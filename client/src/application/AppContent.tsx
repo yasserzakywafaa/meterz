@@ -1,0 +1,141 @@
+import "./App.scss";
+
+import { BrowserRouter, Route, Routes, useNavigate } from "react-router-dom";
+import { darkTheme, lightTheme } from "./shared/themes";
+import { lazy, useEffect } from "react";
+
+import { CssBaseline } from "@mui/material";
+import DashboardUser from "src/Pages/Dashboard/DashboardUser/DashboardUser";
+import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
+import { LoaderVariantEnum } from "src/shared/types/types";
+import NotFoundPage from "../Pages/NotFound/NotFound";
+import { ThemeProvider } from "@emotion/react";
+import { getApplicationInitialState } from "./store/state";
+import { hasAdminRights } from "src/shared/utils/getUserRoles";
+import { removeLocalStorageAuthItems } from "src/shared/utils/localstorage";
+import { routes } from "./routes";
+import { useApplicationContext } from "./store/Provider";
+
+const ResetAndRedirectHome = () => {
+  const navigate = useNavigate();
+  const {
+    manager: { handleSetAuthInfo },
+  } = useApplicationContext();
+
+  useEffect(() => {
+    removeLocalStorageAuthItems();
+    handleSetAuthInfo(getApplicationInitialState().auth);
+
+    // Optional: Redirect to Login page (if any)
+    navigate(routes.features, { replace: true });
+  }, [handleSetAuthInfo, navigate]);
+
+  return null;
+};
+
+const FeaturesPage = lazy(() => import("../Pages/Features/FeaturesPage"));
+const PricingPage = lazy(() => import("../Pages/Pricing/Pricing"));
+
+const MyProfilePage = lazy(() => import("../Pages/MyProfile/MyProfile"));
+
+const ContactPage = lazy(() => import("../Pages/Contact/Contact"));
+
+const PaymentStatusPage = lazy(
+  () => import("../Pages/PaymentStatus/PaymentStatus"),
+);
+const PrivacyPolicyPage = lazy(
+  () => import("../Pages/PrivacyPolicy/PrivacyPolicy"),
+);
+const TermsAndConditionsPage = lazy(
+  () => import("../Pages/TermsAndConditions/TermsAndConditions"),
+);
+
+// Dashboard Layout and Pages
+const DashboardLayout = lazy(
+  () => import("./layouts/DashboardLayout/DashboardLayout"),
+);
+const DashboardPage = lazy(
+  () => import("../Pages/Dashboard/DashboardOverview/DashboardOverview"),
+);
+const DashboardUsersPage = lazy(
+  () => import("../Pages/Dashboard/DashboardUsers/DashboardUsers"),
+);
+
+const AppContent = () => {
+  const {
+    store: { state },
+    manager: { handleInitialAuthentication },
+  } = useApplicationContext();
+
+  useEffect(() => {
+    handleInitialAuthentication();
+  }, []);
+
+  return (
+    <ThemeProvider theme={state.themeMode === "light" ? lightTheme : darkTheme}>
+      <CssBaseline />
+
+      {state.isFetchingUserInfo && (
+        <LoaderSpinner variant={LoaderVariantEnum.Dots} />
+      )}
+
+      {!state.isFetchingUserInfo && (
+        <BrowserRouter>
+          <Routes>
+            {/* Public Routes */}
+            <Route index path={routes.features} element={<FeaturesPage />} />
+            <Route path={routes.pricing} element={<PricingPage />} />
+            <Route path={routes.contact} element={<ContactPage />} />
+            <Route
+              path={routes.privacyPolicy}
+              element={<PrivacyPolicyPage />}
+            />
+            <Route
+              path={routes.termsAndConditions}
+              element={<TermsAndConditionsPage />}
+            />
+
+            {state.auth.isAuthenticated && !!state.auth.user ? (
+              <>
+                <Route
+                  path={routes.dashboard.users.userById(":userId")}
+                  element={<MyProfilePage />}
+                />
+
+                <Route
+                  path={routes.dashboard.billing.paymentStatus(":sessionId")}
+                  element={<PaymentStatusPage />}
+                />
+
+                {/* Admin Routes */}
+                {hasAdminRights(state.auth.user) && (
+                  <>
+                    {/* Admin Dashboard - Nested Routes */}
+                    <Route
+                      path={routes.dashboard.base}
+                      element={<DashboardLayout />}
+                    >
+                      <Route index element={<DashboardPage />} />
+                      <Route path="users" element={<DashboardUsersPage />} />
+                      <Route
+                        path={routes.dashboard.users.userById(":userId")}
+                        element={<DashboardUser />}
+                      />
+                    </Route>
+                  </>
+                )}
+              </>
+            ) : (
+              <Route path="*" element={<ResetAndRedirectHome />} />
+            )}
+
+            {/* Fallback route for 404 errors */}
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </BrowserRouter>
+      )}
+    </ThemeProvider>
+  );
+};
+
+export default AppContent;
