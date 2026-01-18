@@ -5,7 +5,6 @@ import {
   Dashboard as DashboardIcon,
   LogoutOutlined,
   PersonOutlined,
-  WebStoriesOutlined,
 } from "@mui/icons-material";
 
 import END_POINTS from "src/application/shared/endpoints";
@@ -32,6 +31,7 @@ const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
 
   const { user } = props;
   const [element, setElement] = React.useState<null | HTMLElement>(null);
+  const isDashboardPage = location.pathname.includes(routes.dashboard.base);
 
   if (!user) return;
 
@@ -48,12 +48,7 @@ const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
   const handleCloseMenu = () => setElement(null);
 
   const handleOnProfileClick = () => {
-    user && navigate(routes.dashboard.users.userById(user._id));
-    handleCloseMenu();
-  };
-
-  const handleOnMyProjectsClick = () => {
-    user && navigate(routes.dashboard.users.userProjects(user._id));
+    user && navigate(routes.dashboard.user.profile);
     handleCloseMenu();
   };
 
@@ -160,37 +155,25 @@ const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
           </Typography>
         </MenuItem>
 
-        <MenuItem
-          sx={{ ...buttonHoverStylePrimary }}
-          onClick={handleOnMyProjectsClick}
-        >
-          <ListItemIcon>
-            <WebStoriesOutlined
-              fontSize="medium"
-              color="secondary"
-              sx={{ mr: 1 }}
-            />
-          </ListItemIcon>
-          <Typography variant="body1">My Projects</Typography>
-        </MenuItem>
+        {!isDashboardPage && (
+          <>
+            <Divider />
 
-        <>
-          <Divider />
-
-          <MenuItem
-            sx={{ ...buttonHoverStylePrimary }}
-            onClick={handleOnDashboardClick}
-          >
-            <ListItemIcon>
-              <DashboardIcon
-                fontSize="medium"
-                color="secondary"
-                sx={{ mr: 1 }}
-              />
-            </ListItemIcon>
-            <Typography variant="body1">Dashboard</Typography>
-          </MenuItem>
-        </>
+            <MenuItem
+              sx={{ ...buttonHoverStylePrimary }}
+              onClick={handleOnDashboardClick}
+            >
+              <ListItemIcon>
+                <DashboardIcon
+                  fontSize="medium"
+                  color="secondary"
+                  sx={{ mr: 1 }}
+                />
+              </ListItemIcon>
+              <Typography variant="body1">Dashboard</Typography>
+            </MenuItem>
+          </>
+        )}
 
         {user && (
           <>

@@ -22,11 +22,13 @@ export const routes = {
   // Dashboard (Admin)
   dashboard: {
     base: "/dashboard",
-    users: {
+    user: {
       base: "/dashboard/users",
+      profile: "/dashboard/users/profile",
       userById: (userId: string) => `/dashboard/users/${userId}`,
       userProjects: (userId: string) => `/dashboard/users/${userId}/projects`,
     },
+    profile: "/dashboard/profile",
     projects: {
       base: "/dashboard/projects",
       create: "/dashboard/projects/create",
@@ -38,6 +40,23 @@ export const routes = {
       base: "/dashboard/billing",
       paymentStatus: (sessionId: string) =>
         `/dashboard/billing/payment-status/${sessionId}`,
+    },
+    admin: {
+      base: "/dashboard/admin",
+      overview: "/dashboard/admin/admin/overview",
+      users: {
+        base: "/dashboard/admin/users",
+        userById: (userId: string) => `/dashboard/admin/users/${userId}`,
+        userProjects: (userId: string) =>
+          `/dashboard/admin/users/${userId}/projects`,
+      },
+      projects: {
+        base: "/dashboard/admin/projects",
+        create: "/dashboard/admin/projects/create",
+        project: (slug: string) => `/project/${slug}`,
+        projectsByUserId: (userId: string) =>
+          `/dashboard/admin/users/${userId}/projects/`,
+      },
     },
   },
 };

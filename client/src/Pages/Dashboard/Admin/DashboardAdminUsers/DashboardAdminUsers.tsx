@@ -6,8 +6,8 @@ import {
 } from "src/application/shared/themes";
 
 import { getDashboardUsersDataGridConfig } from "./features/dataGridConfig";
-import { useEffect } from "react";
 import { useDashboardUsersContext } from "./store/Provider";
+import { useEffect } from "react";
 
 const DashboardUsers = () => {
   const {

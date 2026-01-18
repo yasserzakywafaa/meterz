@@ -2,10 +2,10 @@ import { ApplicationContextProvider } from "./store/Provider";
 import { CancelSubscriptionModalContextProvider } from "src/components/Modals/CancelSubscriptionModal/store/Provider";
 import { ContactContextProvider } from "src/Pages/Contact/store/Provider";
 import { DashboardOverviewContextProvider } from "src/Pages/Dashboard/DashboardOverview/store/Provider";
-import { DashboardUserContextProvider } from "src/Pages/Dashboard/DashboardUser/store/Provider";
-import { DashboardUsersContextProvider } from "src/Pages/Dashboard/DashboardUsers/store/Provider";
+import { DashboardProfileContextProvider } from "src/Pages/Dashboard/DashboardProfile/store/Provider";
+import { DashboardUserContextProvider } from "src/Pages/Dashboard/Admin/DashboardAdminUser/store/Provider";
+import { DashboardUsersContextProvider } from "src/Pages/Dashboard/Admin/DashboardAdminUsers/store/Provider";
 import { LoginModalContextProvider } from "src/components/Modals/LoginModal/store/Provider";
-import { MyProfileContextProvider } from "src/Pages/MyProfile/store/Provider";
 import { PaymentContextProvider } from "src/components/shared/Payment/store/Provider";
 import { PaymentStatusContextProvider } from "src/Pages/PaymentStatus/store/Provider";
 import { PricingContextProvider } from "src/Pages/Pricing/store/Provider";
@@ -21,7 +21,7 @@ const contextProviders = [
   PricingContextProvider,
 
   // User Pages
-  MyProfileContextProvider,
+  DashboardProfileContextProvider,
   PaymentContextProvider,
   PaymentStatusContextProvider,
   CancelSubscriptionModalContextProvider,

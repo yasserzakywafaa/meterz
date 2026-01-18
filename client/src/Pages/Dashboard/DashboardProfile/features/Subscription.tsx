@@ -4,7 +4,7 @@ import { AutoAwesomeOutlined, HeartBrokenOutlined } from "@mui/icons-material";
 import { SubscriptionPlanEnum } from "src/shared/types/user";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useCancelSubscriptionModalContext } from "src/components/Modals/CancelSubscriptionModal/store/Provider";
-import { useMyProfileContext } from "../store/Provider";
+import { useDashboardProfileContext } from "../store/Provider";
 import { usePricingModalContext } from "src/components/Modals/PricingModal/store/Provider";
 
 const SubscriptionSection = () => {
@@ -20,7 +20,7 @@ const SubscriptionSection = () => {
     store: {
       state: { subscription },
     },
-  } = useMyProfileContext();
+  } = useDashboardProfileContext();
 
   if (!user) return null;
 

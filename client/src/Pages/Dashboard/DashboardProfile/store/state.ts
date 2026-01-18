@@ -1,12 +1,12 @@
 import { User, UserSubscription } from "src/shared/types/user";
 
-export interface MyProfileState {
+export interface DashboardProfileState {
   isFetching: boolean;
   user: User | undefined;
   subscription: UserSubscription | undefined;
 }
 
-export const getMyProfileInitialState = (): MyProfileState => {
+export const getDashboardProfileInitialState = (): DashboardProfileState => {
   return {
     isFetching: false,
     user: undefined,

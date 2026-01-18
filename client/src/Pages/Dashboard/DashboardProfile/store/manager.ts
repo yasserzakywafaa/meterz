@@ -2,21 +2,21 @@ import { User, UserSubscription } from "src/shared/types/user";
 import axios, { AxiosResponse } from "axios";
 
 import APP_CONSTANTS from "src/application/shared/app_constants";
+import { DashboardProfileStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
-import { MyProfileStore } from "./store";
 import { Notify } from "src/components/shared/Notification/Notification";
 import { useApplicationContext } from "src/application/store/Provider";
 
-export interface MyProfileManager {
+export interface DashboardProfileManager {
   handleIsFetching: (isFetching: boolean) => void;
   handleUpdateUserInfo: (userInfoToUpdate: Partial<User>) => Promise<void>;
   handleGetSubscriptionDetails: () => Promise<UserSubscription | undefined>;
   handleCancelSubscription: () => Promise<void>;
 }
 
-export const useMyProfileManager = (
-  store: MyProfileStore,
-): MyProfileManager => {
+export const useDashboardProfileManager = (
+  store: DashboardProfileStore,
+): DashboardProfileManager => {
   const {
     store: {
       state: { auth },

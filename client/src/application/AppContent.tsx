@@ -5,7 +5,6 @@ import { darkTheme, lightTheme } from "./shared/themes";
 import { lazy, useEffect } from "react";
 
 import { CssBaseline } from "@mui/material";
-import DashboardUser from "src/Pages/Dashboard/DashboardUser/DashboardUser";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import { LoaderVariantEnum } from "src/shared/types/types";
 import NotFoundPage from "../Pages/NotFound/NotFound";
@@ -36,7 +35,9 @@ const ResetAndRedirectHome = () => {
 const FeaturesPage = lazy(() => import("../Pages/Features/FeaturesPage"));
 const PricingPage = lazy(() => import("../Pages/Pricing/Pricing"));
 
-const MyProfilePage = lazy(() => import("../Pages/MyProfile/MyProfile"));
+const MyProfilePage = lazy(
+  () => import("../Pages/Dashboard/DashboardProfile/DashboardProfile"),
+);
 
 const ContactPage = lazy(() => import("../Pages/Contact/Contact"));
 
@@ -57,8 +58,13 @@ const DashboardLayout = lazy(
 const DashboardPage = lazy(
   () => import("../Pages/Dashboard/DashboardOverview/DashboardOverview"),
 );
-const DashboardUsersPage = lazy(
-  () => import("../Pages/Dashboard/DashboardUsers/DashboardUsers"),
+const DashboardAdminUsersPage = lazy(
+  () =>
+    import("../Pages/Dashboard/Admin/DashboardAdminUsers/DashboardAdminUsers"),
+);
+const DashboardAdminUserPage = lazy(
+  () =>
+    import("../Pages/Dashboard/Admin/DashboardAdminUser/DashboardAdminUser"),
 );
 
 const AppContent = () => {
@@ -97,33 +103,37 @@ const AppContent = () => {
 
             {state.auth.isAuthenticated && !!state.auth.user ? (
               <>
+                {/* User Dashboard Routes */}
                 <Route
-                  path={routes.dashboard.users.userById(":userId")}
-                  element={<MyProfilePage />}
-                />
+                  path={routes.dashboard.base}
+                  element={<DashboardLayout />}
+                >
+                  <Route index element={<DashboardPage />} />
 
-                <Route
-                  path={routes.dashboard.billing.paymentStatus(":sessionId")}
-                  element={<PaymentStatusPage />}
-                />
+                  <Route
+                    path={routes.dashboard.user.profile}
+                    element={<MyProfilePage />}
+                  />
 
-                {/* Admin Routes */}
-                {hasAdminRights(state.auth.user) && (
-                  <>
-                    {/* Admin Dashboard - Nested Routes */}
-                    <Route
-                      path={routes.dashboard.base}
-                      element={<DashboardLayout />}
-                    >
-                      <Route index element={<DashboardPage />} />
-                      <Route path="users" element={<DashboardUsersPage />} />
+                  <Route
+                    path={routes.dashboard.billing.paymentStatus(":sessionId")}
+                    element={<PaymentStatusPage />}
+                  />
+
+                  {hasAdminRights(state.auth.user) && (
+                    <>
                       <Route
-                        path={routes.dashboard.users.userById(":userId")}
-                        element={<DashboardUser />}
+                        path={routes.dashboard.admin.users.base}
+                        element={<DashboardAdminUsersPage />}
                       />
-                    </Route>
-                  </>
-                )}
+
+                      <Route
+                        path={routes.dashboard.user.userById(":userId")}
+                        element={<DashboardAdminUserPage />}
+                      />
+                    </>
+                  )}
+                </Route>
               </>
             ) : (
               <Route path="*" element={<ResetAndRedirectHome />} />

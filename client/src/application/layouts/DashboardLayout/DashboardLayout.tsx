@@ -1,8 +1,18 @@
 import "./DashboardLayout.scss";
 
 import {
+  AdminPanelSettings,
+  Article as ArticleIcon,
+  Dashboard as DashboardIcon,
+  ExpandLess,
+  ExpandMore,
+  Menu as MenuIcon,
+  People as PeopleIcon,
+} from "@mui/icons-material";
+import {
   AppBar,
   Box,
+  Collapse,
   Divider,
   Drawer,
   IconButton,
@@ -13,24 +23,19 @@ import {
   ListItemText,
   Toolbar,
 } from "@mui/material";
-import {
-  Article as ArticleIcon,
-  Dashboard as DashboardIcon,
-  Menu as MenuIcon,
-  People as PeopleIcon,
-} from "@mui/icons-material";
 import Logo, { LogoComponentEnum } from "src/components/shared/Logo";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
 
 import DashboardBreadcrumbs from "./features/DashboardBreadcrumbs/DashboardBreadcrumbs";
 import { InstallAppModal } from "src/components/Modals/InstallAppModal/InstallAppModal";
 import { Notification } from "src/components/shared/Notification/Notification";
 import SettingsMenuButton from "src/components/shared/SettingsMenuButton";
 import UserAccountMenuButton from "src/components/shared/UserAccountButton";
+import { UserRole } from "src/shared/types/user";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import { routes } from "../../../application/routes";
 import { useApplicationContext } from "../../../application/store/Provider";
+import { useState } from "react";
 
 const DRAWER_WIDTH = 240;
 const APP_BAR_HEIGHT = 64; // Material-UI default Toolbar height
@@ -39,13 +44,30 @@ interface DashboardMenuItem {
   label: string;
   path: string;
   icon: React.ReactNode;
+  hide?: boolean;
+  disabled?: boolean;
+  subItems?: DashboardMenuItem[];
+  requiresRole?: UserRole;
 }
 
 const DashboardLayout = () => {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [isInstallAppDialogOpen, setIsInstallAppDialogOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isInstallAppDialogOpen, setIsInstallAppDialogOpen] = useState(false);
+  const [openMenuItem, setOpenMenuItem] = useState<string | null>(() => {
+    // Check if current pathname matches any admin subitem paths
+    const adminSubPaths = [
+      routes.dashboard.admin.users.base,
+      routes.dashboard.admin.projects.base,
+    ];
+
+    const isOnAdminSubPage = adminSubPaths.some((subPath) =>
+      location.pathname.includes(subPath),
+    );
+
+    return isOnAdminSubPage ? routes.dashboard.admin.base : null;
+  });
 
   const {
     store: { state },
@@ -54,13 +76,6 @@ const DashboardLayout = () => {
   const { auth } = state;
   const user = auth.user;
 
-  // Redirect if not admin
-  useEffect(() => {
-    if (!auth.isAuthenticated || !user || !hasAdminRights(user)) {
-      navigate(routes.unauthorized, { replace: true });
-    }
-  }, [auth.isAuthenticated, user, navigate]);
-
   const menuItems: DashboardMenuItem[] = [
     {
       label: "Overview",
@@ -68,24 +83,46 @@ const DashboardLayout = () => {
       icon: <DashboardIcon />,
     },
     {
-      label: "Users",
-      path: routes.dashboard.users.base,
-      icon: <PeopleIcon />,
-    },
-    {
       label: "Projects",
       path: routes.dashboard.projects.base,
       icon: <ArticleIcon />,
     },
+    {
+      label: "Admin",
+      path: routes.dashboard.admin.base,
+      icon: <AdminPanelSettings />,
+      requiresRole: UserRole.admin,
+      subItems: [
+        {
+          label: "Users",
+          path: routes.dashboard.admin.users.base,
+          icon: <PeopleIcon />,
+        },
+        {
+          label: "Projects",
+          path: routes.dashboard.admin.projects.base,
+          icon: <ArticleIcon />,
+        },
+      ],
+    },
   ];
+  const isAdmin = hasAdminRights(user);
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
   };
 
-  const handleMenuItemClick = (path: string) => {
-    setMobileOpen(false);
-    navigate(path);
+  const handleMenuItemClick = (item: DashboardMenuItem) => {
+    if (item.subItems) {
+      // If the item has sub-items, toggle its open state
+      setOpenMenuItem((prevOpenMenuItem) =>
+        prevOpenMenuItem === item.path ? null : item.path,
+      );
+    } else {
+      // If the item does not have sub-items, navigate to its path
+      setMobileOpen(false);
+      navigate(item.path);
+    }
   };
 
   const drawer = (
@@ -116,36 +153,71 @@ const DashboardLayout = () => {
 
       <List sx={{ flexGrow: 1 }} disablePadding>
         {menuItems.map((item) => {
+          if (item.hide) {
+            return null;
+          }
           const isActive = location.pathname === item.path;
-          return (
-            <ListItem key={item.path} disablePadding>
-              <ListItemButton
-                selected={isActive}
-                onClick={() => handleMenuItemClick(item.path)}
-                sx={{
-                  "&.Mui-selected": {
-                    backgroundColor: "primary.main",
-                    color: "primary.contrastText",
-                    "&:hover": {
-                      backgroundColor: "primary.dark",
-                    },
-                    "& .MuiListItemIcon-root": {
-                      color: "primary.contrastText",
-                    },
-                  },
-                }}
-              >
-                <ListItemIcon
+          const isAdminItem = item.requiresRole === UserRole.admin;
+          return !isAdminItem || isAdmin ? (
+            <>
+              <ListItem key={item.path} disablePadding>
+                <ListItemButton
+                  disabled={item.disabled}
+                  selected={isActive}
+                  onClick={() => handleMenuItemClick(item)}
                   sx={{
-                    color: isActive ? "primary.contrastText" : "inherit",
+                    "&.Mui-selected": {
+                      backgroundColor: "primary.main",
+                      color: "primary.contrastText",
+                      "&:hover": {
+                        backgroundColor: "primary.dark",
+                      },
+                      "& .MuiListItemIcon-root": {
+                        color: "primary.contrastText",
+                      },
+                    },
                   }}
                 >
-                  {item.icon}
-                </ListItemIcon>
-                <ListItemText primary={item.label} />
-              </ListItemButton>
-            </ListItem>
-          );
+                  <ListItemIcon
+                    sx={{
+                      color: isActive ? "primary.contrastText" : "inherit",
+                    }}
+                  >
+                    {item.icon}
+                  </ListItemIcon>
+
+                  <ListItemText primary={item.label} />
+
+                  {item.subItems &&
+                    (openMenuItem ? <ExpandLess /> : <ExpandMore />)}
+                </ListItemButton>
+              </ListItem>
+              {item.subItems && (
+                <Collapse
+                  in={openMenuItem === item.path}
+                  timeout="auto"
+                  unmountOnExit
+                >
+                  <List component="div" dense>
+                    {item.subItems?.map((subItem) => {
+                      return (
+                        <ListItem key={subItem.path}>
+                          <ListItemButton
+                            disabled={subItem.disabled}
+                            selected={location.pathname.includes(subItem.path)}
+                            onClick={() => handleMenuItemClick(subItem)}
+                          >
+                            <ListItemIcon>{subItem.icon}</ListItemIcon>
+                            <ListItemText primary={subItem.label} />
+                          </ListItemButton>
+                        </ListItem>
+                      );
+                    })}
+                  </List>
+                </Collapse>
+              )}
+            </>
+          ) : null;
         })}
       </List>
 
@@ -175,7 +247,7 @@ const DashboardLayout = () => {
     </Box>
   );
 
-  if (!auth.isAuthenticated || !user || !hasAdminRights(user)) {
+  if (!auth.isAuthenticated || !user) {
     return null;
   }
 

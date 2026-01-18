@@ -41,7 +41,7 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
 
   const handleOnClickViewEdit =
     (params: GridRenderCellParams<DashboardUsersGridFields>) => () => {
-      navigate(routes.dashboard.users.userById(params.row.id));
+      navigate(routes.dashboard.user.userById(params.row.id));
       handleMenuClose();
     };
 

@@ -2,7 +2,7 @@ import { Breadcrumbs, Link, Typography } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { primaryColor } from "src/application/shared/themes";
-import { useDashboardUserContext } from "src/Pages/Dashboard/DashboardUser/store/Provider";
+import { useDashboardUserContext } from "src/Pages/Dashboard/Admin/DashboardAdminUser/store/Provider";
 
 const DashboardBreadcrumbs = () => {
   const navigate = useNavigate();
@@ -23,7 +23,7 @@ const DashboardBreadcrumbs = () => {
 
   const handleClick = (
     event: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
-    path: string
+    path: string,
   ) => {
     event.preventDefault();
     navigate(path);
@@ -38,7 +38,7 @@ const DashboardBreadcrumbs = () => {
   const getBreadcrumbLabel = (
     segment: string,
     index: number,
-    segments: string[]
+    segments: string[],
   ): string => {
     // Check if this segment is a user ID and we have user context
     if (
@@ -49,6 +49,10 @@ const DashboardBreadcrumbs = () => {
       // Replace user ID with user name
       const user = userContext.store.state.user;
       return `${user.name.givenName} ${user.name.familyName}`;
+    }
+
+    if (segment === "admin") {
+      return "";
     }
 
     // Format label: capitalize first letter and replace hyphens with spaces
@@ -63,6 +67,10 @@ const DashboardBreadcrumbs = () => {
     let currentPath = "";
 
     return pathSegments.map((segment, index) => {
+      if (segment === "admin") {
+        return undefined;
+      }
+
       currentPath += `/${segment}`;
       const isLast = index === pathSegments.length - 1;
 
@@ -74,7 +82,7 @@ const DashboardBreadcrumbs = () => {
     });
   };
 
-  const breadcrumbs = buildBreadcrumbs();
+  const breadcrumbs = buildBreadcrumbs().filter((crumb) => crumb !== undefined);
 
   if (breadcrumbs.length === 0) {
     return null;
@@ -83,6 +91,8 @@ const DashboardBreadcrumbs = () => {
   return (
     <Breadcrumbs aria-label="breadcrumb">
       {breadcrumbs.map((crumb, index) => {
+        if (!crumb) return;
+
         if (crumb.isLast) {
           return (
             <Typography key={index} color="text.primary" variant="body1">

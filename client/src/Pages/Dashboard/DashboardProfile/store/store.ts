@@ -1,17 +1,20 @@
-import { MyProfileState, getMyProfileInitialState } from "./state";
+import {
+  DashboardProfileState,
+  getDashboardProfileInitialState,
+} from "./state";
 
 import { UserSubscription } from "src/shared/types/user";
 import { useState } from "react";
 
-export interface MyProfileStore {
-  state: MyProfileState;
+export interface DashboardProfileStore {
+  state: DashboardProfileState;
   setIsFetching: (isFetching: boolean) => void;
   setSubscriptionDetails: (subscription: UserSubscription) => void;
 }
 
-const useMyProfileStore = (): MyProfileStore => {
-  const initialState = getMyProfileInitialState();
-  const [state, setState] = useState<MyProfileState>(initialState);
+const useDashboardProfileStore = (): DashboardProfileStore => {
+  const initialState = getDashboardProfileInitialState();
+  const [state, setState] = useState<DashboardProfileState>(initialState);
 
   const setIsFetching = (isFetching: boolean) => {
     setState((prev) => ({
@@ -34,4 +37,4 @@ const useMyProfileStore = (): MyProfileStore => {
   };
 };
 
-export default useMyProfileStore;
+export default useDashboardProfileStore;

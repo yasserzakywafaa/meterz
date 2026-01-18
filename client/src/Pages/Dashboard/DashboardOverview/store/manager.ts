@@ -9,7 +9,6 @@ import END_POINTS from "src/application/shared/endpoints";
 
 export interface DashboardOverviewManager {
   setUp: () => Promise<void>;
-  handleFetchUsersCount: () => Promise<void>;
   handleFetchProjectsCount: () => Promise<void>;
 }
 
@@ -20,28 +19,11 @@ export const useDashboardOverviewManager = (
     store.setIsFetching(true);
 
     try {
-      await Promise.all([handleFetchUsersCount(), handleFetchProjectsCount()]);
+      await Promise.all([handleFetchProjectsCount()]);
     } catch (error) {
       console.error("Failed to fetch dashboard overview data:", error);
     } finally {
       store.setIsFetching(false);
-    }
-  };
-
-  const handleFetchUsersCount = async (): Promise<void> => {
-    try {
-      const response: AxiosResponse<{ count: number }> = await axios.get(
-        END_POINTS.DASHBOARD.OVERVIEW.GET_USERS_COUNT,
-      );
-      store.setUsersCount(response.data.count);
-    } catch (error) {
-      console.error("❌ Failed to fetch users count:", error);
-      if (axios.isAxiosError(error) && error.response) {
-        Notify({
-          content: error.response.data.message || "Failed to fetch users count",
-          type: ToastTypes.Error,
-        });
-      }
     }
   };
 
@@ -65,7 +47,6 @@ export const useDashboardOverviewManager = (
 
   return {
     setUp,
-    handleFetchUsersCount,
     handleFetchProjectsCount,
   };
 };

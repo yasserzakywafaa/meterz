@@ -84,11 +84,7 @@ const DashboardUser = () => {
             <UserInfoCard user={user} />
           </Grid>
 
-          <Grid size={{ xs: 12, sm: 3 }}>
-            <ProjectsCard projectsCount={projectsCount} userId={user._id} />
-          </Grid>
-
-          <Grid size={{ xs: 12, sm: 3 }}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <ProjectsCard projectsCount={projectsCount} userId={user._id} />
           </Grid>
         </Grid>

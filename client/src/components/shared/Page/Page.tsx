@@ -8,7 +8,7 @@ import {
   lightTheme,
   white,
 } from "src/application/shared/themes";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import APP_CONSTANTS from "src/application/shared/app_constants";
 import ApplicationBar from "../ApplicationBar/ApplicationBar";
@@ -18,6 +18,7 @@ import { Notification } from "../Notification/Notification";
 import { OverridableComponent } from "@mui/material/OverridableComponent";
 import ScrollToTopButton from "../ScrollToTopButton";
 import classNames from "classnames";
+import { routes } from "src/application/routes";
 import { scrollToTop } from "src/shared/utils/scrollTo";
 import { useApplicationContext } from "src/application/store/Provider";
 
@@ -50,6 +51,7 @@ const Page = (params: PageProps) => {
   } = useApplicationContext();
 
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const authStatus = searchParams.get("authStatus");
   const provider = searchParams.get("provider");
@@ -79,6 +81,7 @@ const Page = (params: PageProps) => {
         isAuthenticated: true,
         user: fetchedUser,
       });
+      navigate(routes.dashboard.base);
     } catch (error) {
       console.error("❌ Failed to fetch user info after OAuth:", error);
       // Still set authenticated state but with null user

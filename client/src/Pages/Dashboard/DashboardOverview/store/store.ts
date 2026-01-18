@@ -8,7 +8,6 @@ import { useState } from "react";
 export interface DashboardOverviewStore {
   state: DashboardOverviewState;
   setIsFetching: (isFetching: boolean) => void;
-  setUsersCount: (usersCount: number) => void;
   setProjectsCount: (projectsCount: number) => void;
 }
 
@@ -23,13 +22,6 @@ const useDashboardOverviewStore = (): DashboardOverviewStore => {
     }));
   };
 
-  const setUsersCount = (usersCount: number) => {
-    setState((prev) => ({
-      ...prev,
-      usersCount,
-    }));
-  };
-
   const setProjectsCount = (projectsCount: number) => {
     setState((prev) => ({
       ...prev,
@@ -40,7 +32,6 @@ const useDashboardOverviewStore = (): DashboardOverviewStore => {
   return {
     state,
     setIsFetching,
-    setUsersCount,
     setProjectsCount,
   };
 };

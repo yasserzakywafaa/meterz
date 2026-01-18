@@ -10,7 +10,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useCancelSubscriptionModalContext } from "./store/Provider";
-import { useMyProfileContext } from "src/Pages/MyProfile/store/Provider";
+import { useDashboardProfileContext } from "src/Pages/Dashboard/DashboardProfile/store/Provider";
 import { usePricing } from "src/components/shared/Pricing/usePricing";
 
 export const CancelSubscriptionModal = () => {
@@ -25,7 +25,7 @@ export const CancelSubscriptionModal = () => {
 
   const {
     manager: { handleCancelSubscription },
-  } = useMyProfileContext();
+  } = useDashboardProfileContext();
   const { plans } = usePricing();
 
   const currentPlan = plans.find(

@@ -54,7 +54,7 @@ const PaymentStatusPage = () => {
 
   const handleOnCreateClick = () => navigate(routes.dashboard.projects.create);
   const handleOnMyProfileClick = () =>
-    auth.user && navigate(routes.dashboard.users.userById(auth.user._id));
+    auth.user && navigate(routes.dashboard.user.userById(auth.user._id));
 
   useEffect(() => {
     let intervalId: NodeJS.Timeout;
