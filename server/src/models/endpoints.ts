@@ -48,23 +48,33 @@ const END_POINTS = {
       GET_PROJECTS_COUNT: "/api/v1/dashboard/overview/projects-count",
       GET_CAMPAIGNS_COUNT: "/api/v1/dashboard/overview/campaigns-count",
     },
+    ADMIN: {
+      USERS: {
+        GET_ALL_USERS: `/api/v1/dashboard/admin/users`,
+        BLOCK_USER: (userId: string) =>
+          `/api/v1/dashboard/users/block/${userId}`,
+        UNBLOCK_USER: (userId: string) =>
+          `/api/v1/dashboard/users/unblock/${userId}`,
+      },
+      PROJECTS: {
+        GET_ALL_PROJECTS: `/api/v1/dashboard/admin/projects`,
+      },
+    },
     USERS: {
-      GET_ALL_USERS: "/api/v1/dashboard/users",
+      GET_ALL_USERS: `/api/v1/dashboard/users`,
       GET_USER_BY_ID: (userId: string) => `/api/v1/dashboard/users/${userId}`,
       GET_USER_PROJECTS_COUNT: (userId: string) =>
         `/api/v1/dashboard/users/${userId}/projects/count`,
-      GET_USER_CAMPAIGNS_COUNT: (userId: string) =>
-        `/api/v1/dashboard/users/${userId}/campaigns/count`,
       UPDATE_USER_INFO: (userId: string) =>
         `/api/v1/dashboard/users/${userId}/info`,
-      BLOCK_USER: (userId: string) => `/api/v1/dashboard/users/block/${userId}`,
-      UNBLOCK_USER: (userId: string) =>
-        `/api/v1/dashboard/users/unblock/${userId}`,
       DELETE_USER: (userId: string) =>
         `/api/v1/dashboard/users/delete/${userId}`,
     },
+    // Projects
     PROJECTS: {
-      GET_ALL_PROJECTS: "/api/v1/dashboard/projects",
+      CREATE_PROJECT: `/api/v1/dashboard/projects/create`,
+      GET_USER_PROJECTS: (userId: string) =>
+        `/api/v1/dashboard/projects/${userId}`,
       GET_PROJECT_BY_ID: (projectId: string) =>
         `/api/v1/dashboard/projects/${projectId}`,
       DELETE_PROJECT: (projectId: string) =>

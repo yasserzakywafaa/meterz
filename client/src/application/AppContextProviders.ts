@@ -1,8 +1,10 @@
 import { ApplicationContextProvider } from "./store/Provider";
 import { CancelSubscriptionModalContextProvider } from "src/components/Modals/CancelSubscriptionModal/store/Provider";
 import { ContactContextProvider } from "src/Pages/Contact/store/Provider";
+import { DashboardCreateProjectContextProvider } from "src/Pages/Dashboard/DashboardCreateProject/store/Provider";
 import { DashboardOverviewContextProvider } from "src/Pages/Dashboard/DashboardOverview/store/Provider";
 import { DashboardProfileContextProvider } from "src/Pages/Dashboard/DashboardProfile/store/Provider";
+import { DashboardProjectsContextProvider } from "src/Pages/Dashboard/DashboardProjects/store/Provider";
 import { DashboardUserContextProvider } from "src/Pages/Dashboard/Admin/DashboardAdminUser/store/Provider";
 import { DashboardUsersContextProvider } from "src/Pages/Dashboard/Admin/DashboardAdminUsers/store/Provider";
 import { LoginModalContextProvider } from "src/components/Modals/LoginModal/store/Provider";
@@ -28,6 +30,8 @@ const contextProviders = [
 
   // Dashboard Pages
   DashboardOverviewContextProvider,
+  DashboardProjectsContextProvider,
+  DashboardCreateProjectContextProvider,
   DashboardUsersContextProvider,
   DashboardUserContextProvider,
 

@@ -32,7 +32,7 @@ export const routes = {
     projects: {
       base: "/dashboard/projects",
       create: "/dashboard/projects/create",
-      project: (slug: string) => `/project/${slug}`,
+      project: (slug: string) => `/dashboard/projects/${slug}`,
       projectsByUserId: (userId: string) =>
         `/dashboard/users/${userId}/projects/`,
     },

@@ -56,6 +56,18 @@ const END_POINTS = {
       GET_USERS_COUNT: `${publicApiUrl}/api/v1/dashboard/overview/users-count`,
       GET_PROJECTS_COUNT: `${publicApiUrl}/api/v1/dashboard/overview/projects-count`,
     },
+    ADMIN: {
+      USERS: {
+        GET_ALL_USERS: `${publicApiUrl}/api/v1/dashboard/admin/users`,
+        BLOCK_USER: (userId: string) =>
+          `${publicApiUrl}/api/v1/dashboard/users/block/${userId}`,
+        UNBLOCK_USER: (userId: string) =>
+          `${publicApiUrl}/api/v1/dashboard/users/unblock/${userId}`,
+      },
+      PROJECTS: {
+        GET_ALL_PROJECTS: `${publicApiUrl}/api/v1/dashboard/admin/projects`,
+      },
+    },
     USERS: {
       GET_ALL_USERS: `${publicApiUrl}/api/v1/dashboard/users`,
       GET_USER_BY_ID: (userId: string) =>
@@ -64,19 +76,15 @@ const END_POINTS = {
         `${publicApiUrl}/api/v1/dashboard/users/${userId}/projects/count`,
       UPDATE_USER_INFO: (userId: string) =>
         `${publicApiUrl}/api/v1/dashboard/users/${userId}/info`,
-      BLOCK_USER: (userId: string) =>
-        `${publicApiUrl}/api/v1/dashboard/users/block/${userId}`,
-      UNBLOCK_USER: (userId: string) =>
-        `${publicApiUrl}/api/v1/dashboard/users/unblock/${userId}`,
       DELETE_USER: (userId: string) =>
         `${publicApiUrl}/api/v1/dashboard/users/delete/${userId}`,
     },
     PROJECTS: {
-      GET_ALL_PROJECTS: `${publicApiUrl}/api/v1/dashboard/projects`,
+      CREATE_PROJECT: `${publicApiUrl}/api/v1/dashboard/projects/create`,
       GET_PROJECT_BY_ID: (projectId: string) =>
         `${publicApiUrl}/api/v1/dashboard/projects/${projectId}`,
       GET_USER_PROJECTS: (userId: string) =>
-        `${publicApiUrl}/api/v1/dashboard/users/${userId}/projects`,
+        `${publicApiUrl}/api/v1/dashboard/projects/${userId}`,
       DELETE_PROJECT: (projectId: string) =>
         `${publicApiUrl}/api/v1/dashboard/projects/delete/${projectId}`,
     },

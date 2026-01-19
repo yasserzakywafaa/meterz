@@ -13,7 +13,7 @@ export interface DashboardUsersManager {
   setUp: () => Promise<void>;
   handleGetUsersByPage: (
     pageNumber?: number,
-    pageSize?: number
+    pageSize?: number,
   ) => Promise<void>;
   handleBlockUser: (userId: string) => Promise<void>;
   handleUnblockUser: (userId: string) => Promise<void>;
@@ -21,7 +21,7 @@ export interface DashboardUsersManager {
 }
 
 export const useDashboardUsersManager = (
-  store: DashboardUsersStore
+  store: DashboardUsersStore,
 ): DashboardUsersManager => {
   const setUp = async () => {
     store.setIsFetching(false);
@@ -35,7 +35,7 @@ export const useDashboardUsersManager = (
 
   const handleGetUsersByPage = async (
     pageNumber: number = 1,
-    pageSize: number = 10
+    pageSize: number = 10,
   ): Promise<void> => {
     store.setIsFetching(true);
 
@@ -70,7 +70,7 @@ export const useDashboardUsersManager = (
 
   const handleBlockUser = async (userId: string): Promise<void> => {
     try {
-      await axios.post(END_POINTS.DASHBOARD.USERS.BLOCK_USER(userId));
+      await axios.post(END_POINTS.DASHBOARD.ADMIN.USERS.BLOCK_USER(userId));
 
       Notify({
         content: "User blocked successfully",
@@ -92,7 +92,7 @@ export const useDashboardUsersManager = (
 
   const handleUnblockUser = async (userId: string): Promise<void> => {
     try {
-      await axios.post(END_POINTS.DASHBOARD.USERS.UNBLOCK_USER(userId));
+      await axios.post(END_POINTS.DASHBOARD.ADMIN.USERS.UNBLOCK_USER(userId));
 
       Notify({
         content: "User unblocked successfully",

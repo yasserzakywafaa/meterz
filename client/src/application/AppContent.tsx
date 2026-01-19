@@ -58,6 +58,15 @@ const DashboardLayout = lazy(
 const DashboardPage = lazy(
   () => import("../Pages/Dashboard/DashboardOverview/DashboardOverview"),
 );
+const DashboardProjectsPage = lazy(
+  () => import("../Pages/Dashboard/DashboardProjects/DashboardProjects"),
+);
+const DashboardCreateProjectPage = lazy(
+  () =>
+    import("../Pages/Dashboard/DashboardCreateProject/DashboardCreateProject"),
+);
+
+// Dashboard Layout and Pages
 const DashboardAdminUsersPage = lazy(
   () =>
     import("../Pages/Dashboard/Admin/DashboardAdminUsers/DashboardAdminUsers"),
@@ -109,6 +118,16 @@ const AppContent = () => {
                   element={<DashboardLayout />}
                 >
                   <Route index element={<DashboardPage />} />
+
+                  <Route
+                    path={routes.dashboard.projects.base}
+                    element={<DashboardProjectsPage />}
+                  />
+
+                  <Route
+                    path={routes.dashboard.projects.create}
+                    element={<DashboardCreateProjectPage />}
+                  />
 
                   <Route
                     path={routes.dashboard.user.profile}

@@ -10,9 +10,14 @@ import {
   UserRole,
   UserStatus,
 } from "../models/types/user";
+import {
+  createDocument,
+  deleteDocument,
+} from "../models/mongoDb/crudOperations";
 
 import { ObjectId } from "mongodb";
 import { PageResponse } from "../models/types";
+import { Project } from "../models/types/project";
 import { getDocumentFromDb } from "../models/mongoDb";
 
 export const getUsersCount = async (
@@ -340,6 +345,150 @@ export const updateUserInfo = async (
   }
 };
 
+// Project Controller
+const createProject = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  const { userId, name, description, startDate, endDate } = request.body;
+  console.log("⌛︎ Creating Project...", { name });
+
+  try {
+    const project = await createDocument(
+      {
+        name,
+        description,
+        userId,
+        startDate,
+        endDate,
+      },
+      DBCollectionsEnum.projects,
+    );
+
+    console.log("✅ Project created successfully:", { project });
+
+    response.status(201).json({
+      message: "✅ Project created successfully",
+      project,
+    });
+  } catch (error) {
+    console.error("❌ Failed to create project:", error);
+    next(error);
+  }
+};
+
+const getUserProjects = async (
+  request: Request,
+  response: Response<PageResponse<Project> | { message: string }>,
+  next: NextFunction,
+) => {
+  console.log("⌛︎ Getting User Projects...", {
+    userId: new ObjectId(request.params.userId),
+    request: decodeURIComponent(request.path),
+  });
+
+  try {
+    const pageNumber = parseInt(request.query.pageNumber as string) || 1;
+    const pageSize = parseInt(request.query.pageSize as string) || 10;
+
+    const { results, paging } = await getPaginatedDocuments<Project>(
+      { userId: request.params.userId },
+      DBCollectionsEnum.projects,
+      { pageNumber, pageSize },
+      {
+        sort: { createdAt: -1 },
+      },
+    );
+
+    console.log("✅ Projects fetched successfully:", {
+      totalCount: paging?.totalCount,
+      pageNumber,
+      pageSize,
+    });
+
+    response.status(200).json({
+      results,
+      paging: paging || {
+        pageNumber: 1,
+        pageSize: 10,
+        totalCount: 0,
+        totalPagesCount: 0,
+      },
+    });
+  } catch (error) {
+    console.error("❌ Failed to get all users:", error);
+    next(error);
+  }
+};
+
+const getProjectById = async (
+  request: Request,
+  response: Response<{ result: Project | null; message: string }>,
+  next: NextFunction,
+) => {
+  console.log("⌛︎ Getting Project By ID...", {
+    projectId: request.params.projectId,
+  });
+
+  try {
+    const project = (await getDocumentFromDb(
+      new ObjectId(request.params.projectId),
+      DBCollectionsEnum.projects,
+    )) as Project | null;
+
+    if (!project) {
+      response
+        .status(404)
+        .json({ result: null, message: "❌ Project not found" });
+      return;
+    }
+
+    console.log("✅ Project fetched successfully:", { project });
+
+    response.status(200).json({
+      result: project,
+      message: "✅ Project fetched successfully",
+    });
+  } catch (error) {
+    console.error("❌ Failed to get project by ID:", error);
+    next(error);
+  }
+};
+
+const deleteProject = async (
+  request: Request,
+  response: Response<{ message: string }>,
+  next: NextFunction,
+) => {
+  console.log("⌛︎ Deleting Project...", {
+    projectId: request.params.projectId,
+  });
+
+  try {
+    const result = await deleteDocument(
+      request.params.projectId,
+      DBCollectionsEnum.projects,
+    );
+
+    if (!result) {
+      response.status(404).json({ message: "❌ Project not found" });
+      return;
+    }
+
+    console.log("✅ Project deleted successfully:", {
+      projectId: request.params.projectId,
+    });
+
+    response.status(200).json({
+      message: "✅ Project deleted successfully",
+    });
+  } catch (error) {
+    console.error("❌ Failed to delete project:", error);
+    next(error);
+  }
+};
+
 const DashboardController = {
   getUsersCount,
   getAllUsers,
@@ -348,6 +497,11 @@ const DashboardController = {
   blockUser,
   unblockUser,
   deleteUser,
+  // Projects
+  createProject,
+  getUserProjects,
+  getProjectById,
+  deleteProject,
 };
 
 export default DashboardController;
