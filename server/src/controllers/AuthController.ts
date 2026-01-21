@@ -2,12 +2,14 @@ import { AuthProviderEnum, User, getInitialUserData } from "../models/types";
 import { NextFunction, Request, Response } from "express";
 import {
   getDocumentByFieldFromDb,
+  getDocumentFromDb,
   saveUserDataToDb,
   updateUserInDb,
 } from "../models/mongoDb";
 
 import CONFIG from "../config";
 import { DBCollectionsEnum } from "../models/mongoDb";
+import { ObjectId } from "mongodb";
 import { TokenService } from "../services/tokenService";
 import passport from "passport";
 import { sendRegistrationWelcomeEmail } from "../services/email/registrationEmailService";
@@ -24,7 +26,7 @@ const oauth2Google = (req: Request, res: Response, next: NextFunction) => {
 const oauth2GoogleCallback = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   console.log("🔄 Google OAuth callback received");
 
@@ -45,7 +47,7 @@ const oauth2GoogleCallback = async (
           console.error("🔧 Info object:", info);
 
           return res.redirect(
-            `${CONFIG.APP_URL}/unauthorized?error=google_auth_failed`
+            `${CONFIG.APP_URL}/unauthorized?error=google_auth_failed`,
           );
         }
 
@@ -59,7 +61,7 @@ const oauth2GoogleCallback = async (
         let tokenPair = (user as any)._tokenPair;
         if (!tokenPair) {
           tokenPair = TokenService.generateTokenPair({
-            userId: dbUser.userId!,
+            userId: dbUser._id?.toString() || "",
             email: dbUser.email,
           });
         }
@@ -77,16 +79,16 @@ const oauth2GoogleCallback = async (
         const redirectUrl = CONFIG.OAUTH_CALLBACK_URL(
           CONFIG.APP_URL,
           dbUser._id?.toString() || "",
-          AuthProviderEnum.google
+          AuthProviderEnum.google,
         );
         return res.redirect(redirectUrl);
       } catch (error) {
         console.error("❌ Google OAuth callback error:", error);
         return res.redirect(
-          `${CONFIG.APP_URL}/unauthorized?error=server_error`
+          `${CONFIG.APP_URL}/unauthorized?error=server_error`,
         );
       }
-    }
+    },
   )(req, res, next);
 };
 
@@ -103,7 +105,7 @@ const oauth2LinkedIn = () =>
 const oauth2LinkedInCallback = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   passport.authenticate(
     AuthProviderEnum.linkedin,
@@ -113,25 +115,34 @@ const oauth2LinkedInCallback = async (
         if (err || !user) {
           console.error("❌ LinkedIn OAuth callback error:", err);
           return res.redirect(
-            `${CONFIG.APP_URL}/login?error=linkedin_auth_failed`
+            `${CONFIG.APP_URL}/login?error=linkedin_auth_failed`,
           );
         }
 
         // Find or create user in database
         let dbUser = await findOrCreateUser(user);
-
         if (!dbUser) {
           throw new Error("Failed to create or find user");
         }
+
+        console.log("🔍 User:>>>:", {
+          userName: dbUser.name?.givenName || "No name",
+          userEmail: dbUser.email,
+        });
 
         // Use token pair from strategy if available (first-time auth), otherwise generate new one
         let tokenPair = (user as any)._tokenPair;
         if (!tokenPair) {
           tokenPair = TokenService.generateTokenPair({
-            userId: dbUser.userId!,
+            userId: dbUser._id?.toString() || "",
             email: dbUser.email,
           });
         }
+        // Debug: Log token generation
+        console.log("🍪 Setting cookies with tokenPair:", {
+          hasAccessToken: !!tokenPair.accessToken,
+          hasRefreshToken: !!tokenPair.refreshToken,
+        });
 
         // Set HTTP-only cookies
         TokenService.setTokenCookies(res, tokenPair);
@@ -140,23 +151,23 @@ const oauth2LinkedInCallback = async (
         const redirectUrl = CONFIG.OAUTH_CALLBACK_URL(
           CONFIG.APP_URL,
           dbUser._id?.toString() || "",
-          AuthProviderEnum.linkedin
+          AuthProviderEnum.linkedin,
         );
         return res.redirect(redirectUrl);
       } catch (error) {
         console.error("❌ LinkedIn OAuth callback error:", error);
         return res.redirect(
-          `${CONFIG.APP_URL}/unauthorized?error=server_error`
+          `${CONFIG.APP_URL}/unauthorized?error=server_error`,
         );
       }
-    }
+    },
   )(req, res, next);
 };
 
 const refreshToken = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { refreshToken } = TokenService.extractTokenFromCookies(req);
@@ -169,10 +180,9 @@ const refreshToken = async (
     const decoded = TokenService.verifyRefreshToken(refreshToken);
 
     // Find user in database
-    const user = (await getDocumentByFieldFromDb(
-      "userId",
-      decoded.userId,
-      DBCollectionsEnum.users
+    const user = (await getDocumentFromDb(
+      new ObjectId(decoded.userId),
+      DBCollectionsEnum.users,
     )) as User;
 
     if (!user) {
@@ -181,7 +191,7 @@ const refreshToken = async (
 
     // Generate new token pair
     const tokenPair = TokenService.generateTokenPair({
-      userId: user.userId!,
+      userId: user._id?.toString() || "",
       email: user.email,
     });
 
@@ -212,7 +222,7 @@ const logout = async (req: Request, res: Response, next: NextFunction) => {
 const getAuthUserInfo = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { accessToken } = TokenService.extractTokenFromCookies(req);
@@ -225,10 +235,9 @@ const getAuthUserInfo = async (
     const decoded = TokenService.verifyAccessToken(accessToken);
 
     // Find user in database
-    const user = (await getDocumentByFieldFromDb(
-      "userId",
-      decoded.userId,
-      DBCollectionsEnum.users
+    const user = (await getDocumentFromDb(
+      new ObjectId(decoded.userId),
+      DBCollectionsEnum.users,
     )) as User;
 
     if (!user) {
@@ -251,7 +260,7 @@ const findOrCreateUser = async (oauthUser: any): Promise<User | null> => {
     let user = (await getDocumentByFieldFromDb(
       "userId",
       oauthUser.userId,
-      DBCollectionsEnum.users
+      DBCollectionsEnum.users,
     )) as User;
 
     if (!user) {
@@ -298,7 +307,7 @@ const findOrCreateUser = async (oauthUser: any): Promise<User | null> => {
 
       const updatedUser = (await updateUserInDb(
         user._id?.toString() as string,
-        updateData
+        updateData,
       )) as User;
       user = updatedUser;
     }
@@ -313,7 +322,7 @@ const findOrCreateUser = async (oauthUser: any): Promise<User | null> => {
 const updateUserInfo = async (
   request: Request,
   response: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   const { userId, userInfoToUpdate } = request.body;
 

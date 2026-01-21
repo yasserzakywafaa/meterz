@@ -1,16 +1,16 @@
 import { Button } from "@mui/material";
 import END_POINTS from "src/application/shared/endpoints";
-import { Google as GoogleIcon } from "@mui/icons-material";
+import { LinkedIn as LinkedInIcon } from "@mui/icons-material";
 import React from "react";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
 import { useRegisterModalContext } from "src/components/Modals/RegisterModal/store/Provider";
 
-interface OAuth2GoogleAuthProps {
+interface LinkedInAuthProps {
   authType?: "login" | "register";
   disabled?: boolean;
 }
 
-const GoogleAuth: React.FC<OAuth2GoogleAuthProps> = ({
+const LinkedInAuth: React.FC<LinkedInAuthProps> = ({
   authType = "login",
   disabled = false,
 }) => {
@@ -18,29 +18,31 @@ const GoogleAuth: React.FC<OAuth2GoogleAuthProps> = ({
   const { store: loginStore } = useLoginModalContext();
   const { store: registerStore } = useRegisterModalContext();
 
-  const handleGoogleLogin = async () => {
+  const handleLinkedInLogin = () => {
     if (isRegister) {
       registerStore.handleIsFetching(true);
     } else {
       loginStore.handleIsFetching(true);
     }
-    window.location.assign(END_POINTS.AUTH.GOOGLE);
+    window.location.assign(END_POINTS.AUTH.LINKEDIN);
   };
 
   return (
     <Button
       fullWidth
       variant="contained"
-      startIcon={<GoogleIcon />}
-      onClick={handleGoogleLogin}
+      startIcon={<LinkedInIcon />}
+      onClick={handleLinkedInLogin}
       disabled={disabled}
       sx={{
+        display: "flex",
+        justifyContent: "flex-start",
         textTransform: "none",
       }}
     >
-      {isRegister ? "Register with Google" : "Login with Google"}
+      {isRegister ? "Register with LinkedIn" : "Login with LinkedIn"}
     </Button>
   );
 };
 
-export default GoogleAuth;
+export default LinkedInAuth;

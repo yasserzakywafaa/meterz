@@ -39,7 +39,7 @@ const END_POINTS = {
     LOGOUT: `${publicApiUrl}/api/v1/auth/logout`,
     // OAuth
     GOOGLE: `${publicApiUrl}/api/v1/auth/google`,
-    LINKEDIN: `${publicApiUrl}/oauth2/linkedin`,
+    LINKEDIN: `${publicApiUrl}/api/v1/auth/linkedin`,
   },
   PAYMENTS: {
     CONFIG: `${publicApiUrl}/api/v1/payments/config`,

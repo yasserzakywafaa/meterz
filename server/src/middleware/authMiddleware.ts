@@ -1,9 +1,9 @@
+import { DBCollectionsEnum, getDocumentFromDb } from "../models/mongoDb";
 import { NextFunction, Request, Response } from "express";
 
-import { DBCollectionsEnum } from "../models/mongoDb";
+import { ObjectId } from "mongodb";
 import { TokenService } from "../services/tokenService";
 import { User } from "../models/types";
-import { getDocumentByFieldFromDb } from "../models/mongoDb";
 
 export interface AuthenticatedRequest extends Request {
   user?: User;
@@ -12,7 +12,7 @@ export interface AuthenticatedRequest extends Request {
 export const authMiddleware = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { accessToken } = TokenService.extractTokenFromCookies(req);
@@ -25,11 +25,9 @@ export const authMiddleware = async (
     // Verify access token
     const decoded = TokenService.verifyAccessToken(accessToken);
 
-    // Find user in database
-    const user = (await getDocumentByFieldFromDb(
-      "userId",
-      decoded.userId,
-      DBCollectionsEnum.users
+    const user = (await getDocumentFromDb(
+      new ObjectId(decoded.userId),
+      DBCollectionsEnum.users,
     )) as User;
 
     if (!user) {

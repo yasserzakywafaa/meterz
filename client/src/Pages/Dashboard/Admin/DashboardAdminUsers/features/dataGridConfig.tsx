@@ -90,13 +90,12 @@ export const getDashboardUsersDataGridConfig = (
       headerName: "USER",
       editable: false,
       sortable: true,
-      minWidth: 250,
+      minWidth: 200,
       flex: 1,
       description: "User information",
       renderCell: (params) => {
         const user = params.row.user;
         const userId = user.userId || user._id || "";
-        // Format user ID for display (e.g., USR-001)
         const displayId =
           userId.length > 8
             ? `#${userId.slice(-6).toUpperCase()}`
@@ -139,7 +138,7 @@ export const getDashboardUsersDataGridConfig = (
       headerName: "EMAIL",
       editable: false,
       sortable: true,
-      minWidth: 200,
+      minWidth: 220,
       flex: 1,
       display: "flex",
       description: "User email address",
@@ -152,7 +151,7 @@ export const getDashboardUsersDataGridConfig = (
       headerName: "TYPE",
       editable: false,
       sortable: true,
-      minWidth: 120,
+      minWidth: 100,
       flex: 1,
       display: "flex",
       description: "User account type",
@@ -179,7 +178,7 @@ export const getDashboardUsersDataGridConfig = (
       headerName: "JOIN DATE",
       editable: false,
       sortable: true,
-      minWidth: 120,
+      minWidth: 100,
       flex: 1,
       display: "flex",
       description: "Date user joined",
