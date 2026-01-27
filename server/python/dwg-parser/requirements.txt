@@ -1,0 +1,6 @@
+ezdxf>=1.1.0
+
+# For automatic DWG to DXF conversion, install LibreDWG:
+# macOS: brew install libredwg
+# Ubuntu/Debian: sudo apt-get install libredwg-dev
+# Fedora/RHEL: sudo dnf install libredwg

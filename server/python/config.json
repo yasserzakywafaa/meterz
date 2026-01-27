@@ -1,0 +1,53 @@
+{
+  "material_detection": {
+    "concrete_keywords": [
+      "conc",
+      "concrete",
+      "slab",
+      "wall",
+      "foundation",
+      "footing",
+      "beam_conc",
+      "column_conc"
+    ],
+    "steel_keywords": [
+      "steel",
+      "rebar",
+      "reinf",
+      "beam",
+      "column",
+      "stl",
+      "bar"
+    ]
+  },
+  "default_properties": {
+    "concrete": {
+      "density_kg_m3": 2400,
+      "default_thickness_m": 0.2,
+      "column_height_m": 3.0
+    },
+    "steel": {
+      "rebar_12mm_kg_m": 0.888,
+      "rebar_16mm_kg_m": 1.578,
+      "rebar_20mm_kg_m": 2.466,
+      "default_diameter": "12mm"
+    }
+  },
+  "calculation_rules": {
+    "use_closed_polylines_for_area": true,
+    "detect_circles_as_columns": true,
+    "minimum_area_threshold_m2": 0.01,
+    "minimum_length_threshold_m": 0.01
+  },
+  "output_format": {
+    "round_decimals": 2,
+    "include_detailed_elements": true,
+    "max_elements_in_summary": 10
+  },
+  "api_settings": {
+    "max_file_size_mb": 50,
+    "allowed_extensions": [".dwg", ".dxf"],
+    "upload_directory": "uploads",
+    "enable_cors": true
+  }
+}

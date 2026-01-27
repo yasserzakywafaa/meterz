@@ -46,7 +46,6 @@ const END_POINTS = {
     OVERVIEW: {
       GET_USERS_COUNT: "/api/v1/dashboard/overview/users-count",
       GET_PROJECTS_COUNT: "/api/v1/dashboard/overview/projects-count",
-      GET_CAMPAIGNS_COUNT: "/api/v1/dashboard/overview/campaigns-count",
     },
     ADMIN: {
       USERS: {
@@ -77,6 +76,9 @@ const END_POINTS = {
       GET_PROJECT_BY_ID: `/api/v1/dashboard/projects/get-project-by-id`,
       DELETE_PROJECT: (projectId: string) =>
         `/api/v1/dashboard/projects/delete/${projectId}`,
+    },
+    QTO_DEMO: {
+      UPLOAD: "/api/v1/qto/upload",
     },
   },
 };

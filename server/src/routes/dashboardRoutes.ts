@@ -1,6 +1,7 @@
 import DashboardController from "../controllers/DashboardController";
 import END_POINTS from "../models/endpoints";
 import { Router } from "express";
+import multer from "multer";
 
 const dashboardRoutes = Router();
 
@@ -41,6 +42,11 @@ dashboardRoutes.delete(
 );
 
 // Project Routes
+dashboardRoutes.get(
+  END_POINTS.DASHBOARD.OVERVIEW.GET_PROJECTS_COUNT,
+  DashboardController.getProjectsCount,
+);
+
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.PROJECTS.CREATE_PROJECT,
   DashboardController.createProject,
@@ -59,6 +65,12 @@ dashboardRoutes.get(
 dashboardRoutes.delete(
   END_POINTS.DASHBOARD.PROJECTS.DELETE_PROJECT(":projectId"),
   DashboardController.deleteProject,
+);
+
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.QTO_DEMO.UPLOAD,
+  multer({ storage: multer.memoryStorage() }).single("dwgFile"),
+  DashboardController.uploadQtoDemo,
 );
 
 export default dashboardRoutes;

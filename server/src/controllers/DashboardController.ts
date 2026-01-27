@@ -1,69 +1,34 @@
-import {
-  DBCollectionsEnum,
-  database,
-  getPaginatedDocuments,
-} from "../models/mongoDb";
 import { NextFunction, Request, Response } from "express";
-import {
-  SubscriptionPlanEnum,
-  User,
-  UserRole,
-  UserStatus,
-} from "../models/types/user";
-import {
-  createDocument,
-  deleteDocument,
-} from "../models/mongoDb/crudOperations";
 
-import { ObjectId } from "mongodb";
-import { PageResponse } from "../models/types";
-import { Project } from "../models/types/project";
-import { getDocumentFromDb } from "../models/mongoDb";
+import DashboardServices from "../services/dashboardService";
+import ProjectServices from "../services/projectService";
+import QtoService from "../services/QtoService";
 
-export const getUsersCount = async (
+const getUsersCount = async (
   request: Request,
   response: Response,
   next: NextFunction,
 ) => {
-  console.log("⌛︎ Getting Users Count...", {
-    request: decodeURIComponent(request.path),
-  });
-
   try {
-    const collection = database.collection(DBCollectionsEnum.users);
-    const count = await collection.countDocuments({
-      status: UserStatus.active,
-    });
-
-    console.log("✅ Users count fetched:", { count });
-
-    response.status(200).json({ count });
+    const usersCount = await DashboardServices.getUsersCount();
+    response.status(200).json({ count: usersCount });
   } catch (error) {
-    console.error("❌ Failed to get users count:", error);
     next(error);
   }
 };
 
-export const getAllUsers = async (
+const getAllUsers = async (
   request: Request,
-  response: Response<PageResponse<User> | { message: string }>,
+  response: Response,
   next: NextFunction,
 ) => {
-  console.log("⌛︎ Getting All Users...", {
-    request: decodeURIComponent(request.path),
-  });
+  const pageNumber = parseInt(request.query.pageNumber as string) || 1;
+  const pageSize = parseInt(request.query.pageSize as string) || 10;
 
   try {
-    const pageNumber = parseInt(request.query.pageNumber as string) || 1;
-    const pageSize = parseInt(request.query.pageSize as string) || 10;
-
-    const { results, paging } = await getPaginatedDocuments<User>(
-      {},
-      DBCollectionsEnum.users,
-      { pageNumber, pageSize },
-      {
-        sort: { createdAt: -1 },
-      },
+    const { results, paging } = await DashboardServices.getAllUsers(
+      pageNumber,
+      pageSize,
     );
 
     console.log("✅ Users fetched successfully:", {
@@ -82,410 +47,176 @@ export const getAllUsers = async (
       },
     });
   } catch (error) {
-    console.error("❌ Failed to get all users:", error);
     next(error);
   }
 };
 
-export const blockUser = async (
+const getUserById = async (
   request: Request,
   response: Response,
   next: NextFunction,
 ) => {
-  const userId = request.params.userId;
-
-  console.log("⌛︎ Blocking User...", {
-    userId,
-    request: decodeURIComponent(request.path),
-  });
-
-  if (!userId || !ObjectId.isValid(userId)) {
-    response.status(400).json({ message: "❌ Invalid user ID" });
-    return;
-  }
-
   try {
-    const collection = database.collection(DBCollectionsEnum.users);
-    const result = await collection.updateOne(
-      { _id: new ObjectId(userId) },
-      { $set: { status: UserStatus.blocked } },
-    );
-
-    if (result.matchedCount === 0) {
-      response.status(404).json({ message: "❌ User not found" });
-      return;
-    }
-
-    console.log("✅ User blocked successfully:", { userId });
-
-    response.status(200).json({
-      message: "✅ User blocked successfully",
-    });
-  } catch (error) {
-    console.error("❌ Failed to block user:", error);
-    next(error);
-  }
-};
-
-export const unblockUser = async (
-  request: Request,
-  response: Response,
-  next: NextFunction,
-) => {
-  const userId = request.params.userId;
-
-  console.log("⌛︎ Unblocking User...", {
-    userId,
-    request: decodeURIComponent(request.path),
-  });
-
-  if (!userId || !ObjectId.isValid(userId)) {
-    response.status(400).json({ message: "❌ Invalid user ID" });
-    return;
-  }
-
-  try {
-    const collection = database.collection(DBCollectionsEnum.users);
-    const result = await collection.updateOne(
-      { _id: new ObjectId(userId) },
-      { $set: { status: UserStatus.active } },
-    );
-
-    if (result.matchedCount === 0) {
-      response.status(404).json({ message: "❌ User not found" });
-      return;
-    }
-
-    console.log("✅ User unblocked successfully:", { userId });
-
-    response.status(200).json({
-      message: "✅ User unblocked successfully",
-    });
-  } catch (error) {
-    console.error("❌ Failed to unblock user:", error);
-    next(error);
-  }
-};
-
-export const deleteUser = async (
-  request: Request,
-  response: Response,
-  next: NextFunction,
-) => {
-  const userId = request.params.userId;
-
-  console.log("⌛︎ Deleting User...", {
-    userId,
-    request: decodeURIComponent(request.path),
-  });
-
-  if (!userId || !ObjectId.isValid(userId)) {
-    response.status(400).json({ message: "❌ Invalid user ID" });
-    return;
-  }
-
-  try {
-    const collection = database.collection(DBCollectionsEnum.users);
-    const result = await collection.deleteOne({ _id: new ObjectId(userId) });
-
-    if (result.deletedCount === 0) {
-      response.status(404).json({ message: "❌ User not found" });
-      return;
-    }
-
-    console.log("✅ User deleted successfully:", { userId });
-
-    response.status(200).json({
-      message: "✅ User deleted successfully",
-    });
-  } catch (error) {
-    console.error("❌ Failed to delete user:", error);
-    next(error);
-  }
-};
-
-export const getUserById = async (
-  request: Request,
-  response: Response,
-  next: NextFunction,
-) => {
-  const userId = request.params.userId;
-
-  console.log("⌛︎ Getting User by ID...", {
-    userId,
-    request: decodeURIComponent(request.path),
-  });
-
-  if (!userId || !ObjectId.isValid(userId)) {
-    response.status(400).json({ message: "❌ Invalid user ID" });
-    return;
-  }
-
-  try {
-    const user = (await getDocumentFromDb(
-      new ObjectId(userId),
-      DBCollectionsEnum.users,
-    )) as User | null;
-
-    if (!user) {
-      response.status(404).json({ message: "❌ User not found" });
-      return;
-    }
-
-    console.log("✅ User fetched successfully:", { userId });
-
+    const user = await DashboardServices.getUserById(request.params.userId);
     response.status(200).json(user);
   } catch (error) {
-    console.error("❌ Failed to get user:", error);
     next(error);
   }
 };
 
-export const updateUserInfo = async (
+const updateUserInfo = async (
   request: Request,
   response: Response,
   next: NextFunction,
 ) => {
-  const userId = request.params.userId;
-  const { role, isPaidUser, projectCount, subscription } = request.body;
-
-  console.log("⌛︎ Updating User Info...", {
-    userId,
-    role,
-    isPaidUser,
-    projectCount,
-    subscription,
-    request: decodeURIComponent(request.path),
-  });
-
-  if (!userId || !ObjectId.isValid(userId)) {
-    response.status(400).json({ message: "❌ Invalid user ID" });
-    return;
-  }
-
   try {
-    const collection = database.collection(DBCollectionsEnum.users);
-    const updateData: any = {};
-
-    // Update role if provided
-    if (role && Object.values(UserRole).includes(role)) {
-      updateData.role = role;
-    }
-
-    // Update isPaidUser if provided
-    if (typeof isPaidUser === "boolean") {
-      updateData.isPaidUser = isPaidUser;
-    }
-
-    // Update projectCount if provided
-    if (typeof projectCount === "number" && projectCount >= 0) {
-      updateData.projectCount = projectCount;
-    }
-
-    // Update subscription fields if provided
-    if (subscription) {
-      if (
-        subscription.type &&
-        Object.values(SubscriptionPlanEnum).includes(subscription.type)
-      ) {
-        updateData["subscription.type"] = subscription.type;
-      }
-
-      if (
-        typeof subscription.maxProjectsAllowed === "number" &&
-        subscription.maxProjectsAllowed >= 0
-      ) {
-        updateData["subscription.maxProjectsAllowed"] =
-          subscription.maxProjectsAllowed;
-      }
-
-      if (subscription.paymentStatus) {
-        // Valid payment statuses from Stripe.Checkout.Session.PaymentStatus
-        const validPaymentStatuses = ["paid", "unpaid", "no_payment_required"];
-        if (validPaymentStatuses.includes(subscription.paymentStatus)) {
-          updateData["subscription.paymentStatus"] = subscription.paymentStatus;
-        }
-      }
-
-      if (subscription.api?.apiAccessAllowed !== undefined) {
-        updateData["subscription.api.apiAccessAllowed"] =
-          subscription.api.apiAccessAllowed;
-      }
-    }
-
-    if (Object.keys(updateData).length === 0) {
-      response.status(400).json({ message: "❌ No valid fields to update" });
-      return;
-    }
-
-    const result = await collection.updateOne(
-      { _id: new ObjectId(userId) },
-      { $set: updateData },
+    const user = await DashboardServices.updateUserInfo(
+      request.params.userId,
+      request.body,
     );
-
-    if (result.matchedCount === 0) {
-      response.status(404).json({ message: "❌ User not found" });
-      return;
-    }
-
-    const updatedUser = (await getDocumentFromDb(
-      new ObjectId(userId),
-      DBCollectionsEnum.users,
-    )) as User;
-
-    console.log("✅ User info updated successfully:", { userId, updateData });
-
-    response.status(200).json({
-      message: "✅ User profile updated successfully",
-      user: updatedUser,
-    });
+    response.status(200).json(user);
   } catch (error) {
-    console.error("❌ Failed to update user info:", error);
     next(error);
   }
 };
 
-// Project Controller
+const blockUser = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const user = await DashboardServices.blockUser(request.params.userId);
+    response.status(200).json(user);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const unblockUser = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const user = await DashboardServices.unblockUser(request.params.userId);
+    response.status(200).json(user);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const deleteUser = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const user = await DashboardServices.deleteUser(request.params.userId);
+    response.status(200).json(user);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Projects
+const getProjectsCount = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const projectsCount = await ProjectServices.getProjectsCount();
+    response.status(200).json({ count: projectsCount });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createProject = async (
   request: Request,
   response: Response,
   next: NextFunction,
 ) => {
-  const { userId, name, description, startDate, endDate } = request.body;
-  console.log("⌛︎ Creating Project...", { name });
-
   try {
-    const project = await createDocument(
-      {
-        name,
-        description,
-        userId,
-        startDate,
-        endDate,
-      },
-      DBCollectionsEnum.projects,
-    );
-
-    console.log("✅ Project created successfully:", { project });
-
-    response.status(201).json({
-      message: "✅ Project created successfully",
-      project,
-    });
+    const project = await ProjectServices.createProject(request.body);
+    response.status(201).json(project);
   } catch (error) {
-    console.error("❌ Failed to create project:", error);
     next(error);
   }
 };
 
 const getUserProjects = async (
   request: Request,
-  response: Response<PageResponse<Project> | { message: string }>,
+  response: Response,
   next: NextFunction,
 ) => {
-  const userId = request.query.userId as string;
-  const pageNumber = parseInt(request.query.pageNumber as string) || 1;
-  const pageSize = parseInt(request.query.pageSize as string) || 10;
-
-  console.log("⌛︎ Getting User Projects...", {
-    userId,
-    request: decodeURIComponent(request.path),
-  });
-
   try {
-    const { results, paging } = await getPaginatedDocuments<Project>(
-      { userId },
-      DBCollectionsEnum.projects,
-      { pageNumber, pageSize },
-      {
-        sort: { createdAt: -1 },
-      },
+    const { userId, page, limit } = request.query;
+    const projects = await ProjectServices.getUserProjects(
+      userId as string,
+      Number(page) || 1,
+      Number(limit) || 10,
     );
-
-    console.log("✅ Projects fetched successfully:", {
-      totalCount: paging?.totalCount,
-      pageNumber,
-      pageSize,
-    });
-
-    response.status(200).json({
-      results,
-      paging: paging || {
-        pageNumber: 1,
-        pageSize: 10,
-        totalCount: 0,
-        totalPagesCount: 0,
-      },
-    });
+    response.status(200).json(projects);
   } catch (error) {
-    console.error("❌ Failed to get user projects:", error);
     next(error);
   }
 };
 
 const getProjectById = async (
   request: Request,
-  response: Response<{ results: Project | null; message: string }>,
+  response: Response,
   next: NextFunction,
 ) => {
-  console.log("⌛︎ Getting Project By ID...", {
-    projectId: request.query.projectId,
-  });
-
   try {
-    const project = (await getDocumentFromDb(
-      new ObjectId(request.query.projectId as string),
-      DBCollectionsEnum.projects,
-    )) as Project | null;
-
-    if (!project) {
-      response
-        .status(404)
-        .json({ results: null, message: "❌ Project not found" });
-      return;
-    }
-
-    console.log("✅ Project fetched successfully:", { project });
-
-    response.status(200).json({
-      results: project,
-      message: "✅ Project fetched successfully",
-    });
+    const project = await ProjectServices.getProjectById(
+      request.query.projectId as string,
+    );
+    response.status(200).json(project);
   } catch (error) {
-    console.error("❌ Failed to get project by ID:", error);
     next(error);
   }
 };
 
 const deleteProject = async (
   request: Request,
-  response: Response<{ message: string }>,
+  response: Response,
   next: NextFunction,
 ) => {
-  console.log("⌛︎ Deleting Project...", {
-    projectId: request.params.projectId,
+  try {
+    const project = await ProjectServices.deleteProject(
+      request.params.projectId,
+    );
+    response.status(200).json(project);
+  } catch (error) {
+    next(error);
+  }
+};
+
+interface MulterRequest extends Request {
+  file?: Express.Multer.File;
+}
+
+const uploadQtoDemo = async (
+  request: MulterRequest,
+  response: Response,
+  next: NextFunction,
+) => {
+  console.log("⌛︎ Uploading QTO Demo...", {
+    fileName: request.file?.originalname,
   });
 
   try {
-    const result = await deleteDocument(
-      request.params.projectId,
-      DBCollectionsEnum.projects,
-    );
-
-    if (!result) {
-      response.status(404).json({ message: "❌ Project not found" });
+    if (!request.file) {
+      response.status(400).json({ message: "❌ No file uploaded" });
       return;
     }
 
-    console.log("✅ Project deleted successfully:", {
-      projectId: request.params.projectId,
-    });
-
-    response.status(200).json({
-      message: "✅ Project deleted successfully",
-    });
+    const result = await QtoService.processDwgFile(request.file);
+    response.status(200).json(result);
   } catch (error) {
-    console.error("❌ Failed to delete project:", error);
+    console.error("❌ Failed to upload QTO Demo:", error);
     next(error);
   }
 };
@@ -499,10 +230,14 @@ const DashboardController = {
   unblockUser,
   deleteUser,
   // Projects
+  getProjectsCount,
   createProject,
   getUserProjects,
   getProjectById,
   deleteProject,
+
+  //QTO DEMO
+  uploadQtoDemo,
 };
 
 export default DashboardController;

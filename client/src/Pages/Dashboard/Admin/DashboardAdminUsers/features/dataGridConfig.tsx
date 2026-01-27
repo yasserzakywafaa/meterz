@@ -63,7 +63,7 @@ export const getUserStatusColor = (status: UserStatus) => {
 export const getDashboardUsersDataGridConfig = (
   users: User[],
 ): DashboardUsersGridResult => {
-  if (users.length === 0) return { rows: [], columns: [] };
+  if (!users || users.length === 0) return { rows: [], columns: [] };
 
   const rows: DashboardUsersGridFields[] = users.map((user) => {
     return {

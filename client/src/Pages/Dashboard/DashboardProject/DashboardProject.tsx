@@ -1,5 +1,6 @@
 import { Box, Container, Typography } from "@mui/material";
 
+import QtoDemo from "./features/qto_demo";
 import { useDashboardProjectContext } from "./store/Provider";
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
@@ -27,6 +28,9 @@ const DashboardProject = () => {
         <Typography variant="h4" component="h1" color="primary" gutterBottom>
           {project?.name || "Project"}
         </Typography>
+      </Box>
+      <Box sx={{ mt: 4 }}>
+        <QtoDemo />
       </Box>
     </Container>
   );

@@ -86,6 +86,9 @@ const END_POINTS = {
       DELETE_PROJECT: (projectId: string) =>
         `${publicApiUrl}/api/v1/dashboard/projects/delete/${projectId}`,
     },
+    QTO_DEMO: {
+      UPLOAD: `${publicApiUrl}/api/v1/qto/upload`,
+    },
   },
 };
 
