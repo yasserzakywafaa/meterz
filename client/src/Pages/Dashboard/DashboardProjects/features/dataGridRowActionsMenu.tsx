@@ -40,7 +40,7 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
 
   const handleOnClickViewEdit =
     (params: GridRenderCellParams<DashboardProjectsGridFields>) => () => {
-      navigate(routes.dashboard.projects.project(params.row.id));
+      navigate(routes.dashboard.projects.projectById(params.row.id));
       handleMenuClose();
     };
 

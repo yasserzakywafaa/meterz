@@ -61,6 +61,10 @@ const DashboardPage = lazy(
 const DashboardProjectsPage = lazy(
   () => import("../Pages/Dashboard/DashboardProjects/DashboardProjects"),
 );
+const DashboardProjectPage = lazy(
+  () => import("../Pages/Dashboard/DashboardProject/DashboardProject"),
+);
+
 const DashboardCreateProjectPage = lazy(
   () =>
     import("../Pages/Dashboard/DashboardCreateProject/DashboardCreateProject"),
@@ -122,6 +126,11 @@ const AppContent = () => {
                   <Route
                     path={routes.dashboard.projects.base}
                     element={<DashboardProjectsPage />}
+                  />
+
+                  <Route
+                    path={routes.dashboard.projects.projectById(":projectId")}
+                    element={<DashboardProjectPage />}
                   />
 
                   <Route

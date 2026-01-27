@@ -73,10 +73,8 @@ const END_POINTS = {
     // Projects
     PROJECTS: {
       CREATE_PROJECT: `/api/v1/dashboard/projects/create`,
-      GET_USER_PROJECTS: (userId: string) =>
-        `/api/v1/dashboard/projects/${userId}`,
-      GET_PROJECT_BY_ID: (projectId: string) =>
-        `/api/v1/dashboard/projects/${projectId}`,
+      GET_USER_PROJECTS: `/api/v1/dashboard/projects/get-user-projects`,
+      GET_PROJECT_BY_ID: `/api/v1/dashboard/projects/get-project-by-id`,
       DELETE_PROJECT: (projectId: string) =>
         `/api/v1/dashboard/projects/delete/${projectId}`,
     },

@@ -47,12 +47,12 @@ dashboardRoutes.post(
 );
 
 dashboardRoutes.get(
-  END_POINTS.DASHBOARD.PROJECTS.GET_USER_PROJECTS(":userId"),
+  END_POINTS.DASHBOARD.PROJECTS.GET_USER_PROJECTS,
   DashboardController.getUserProjects,
 );
 
 dashboardRoutes.get(
-  END_POINTS.DASHBOARD.PROJECTS.GET_PROJECT_BY_ID(":projectId"),
+  END_POINTS.DASHBOARD.PROJECTS.GET_PROJECT_BY_ID,
   DashboardController.getProjectById,
 );
 

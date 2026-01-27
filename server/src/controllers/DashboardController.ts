@@ -383,17 +383,18 @@ const getUserProjects = async (
   response: Response<PageResponse<Project> | { message: string }>,
   next: NextFunction,
 ) => {
+  const userId = request.query.userId as string;
+  const pageNumber = parseInt(request.query.pageNumber as string) || 1;
+  const pageSize = parseInt(request.query.pageSize as string) || 10;
+
   console.log("⌛︎ Getting User Projects...", {
-    userId: new ObjectId(request.params.userId),
+    userId,
     request: decodeURIComponent(request.path),
   });
 
   try {
-    const pageNumber = parseInt(request.query.pageNumber as string) || 1;
-    const pageSize = parseInt(request.query.pageSize as string) || 10;
-
     const { results, paging } = await getPaginatedDocuments<Project>(
-      { userId: request.params.userId },
+      { userId },
       DBCollectionsEnum.projects,
       { pageNumber, pageSize },
       {
@@ -417,37 +418,37 @@ const getUserProjects = async (
       },
     });
   } catch (error) {
-    console.error("❌ Failed to get all users:", error);
+    console.error("❌ Failed to get user projects:", error);
     next(error);
   }
 };
 
 const getProjectById = async (
   request: Request,
-  response: Response<{ result: Project | null; message: string }>,
+  response: Response<{ results: Project | null; message: string }>,
   next: NextFunction,
 ) => {
   console.log("⌛︎ Getting Project By ID...", {
-    projectId: request.params.projectId,
+    projectId: request.query.projectId,
   });
 
   try {
     const project = (await getDocumentFromDb(
-      new ObjectId(request.params.projectId),
+      new ObjectId(request.query.projectId as string),
       DBCollectionsEnum.projects,
     )) as Project | null;
 
     if (!project) {
       response
         .status(404)
-        .json({ result: null, message: "❌ Project not found" });
+        .json({ results: null, message: "❌ Project not found" });
       return;
     }
 
     console.log("✅ Project fetched successfully:", { project });
 
     response.status(200).json({
-      result: project,
+      results: project,
       message: "✅ Project fetched successfully",
     });
   } catch (error) {

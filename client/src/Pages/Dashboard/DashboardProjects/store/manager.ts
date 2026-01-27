@@ -46,15 +46,13 @@ export const useDashboardProjectsManager = (
 
     try {
       const response: AxiosResponse<ApiResponseWithPaging<Project[]>> =
-        await axios.get(
-          END_POINTS.DASHBOARD.PROJECTS.GET_USER_PROJECTS(auth.user?._id || ""),
-          {
-            params: {
-              pageNumber,
-              pageSize,
-            },
+        await axios.get(END_POINTS.DASHBOARD.PROJECTS.GET_USER_PROJECTS, {
+          params: {
+            pageNumber,
+            pageSize,
+            userId: auth.user?._id || "",
           },
-        );
+        });
 
       store.setProjects(response.data.results as Project[]);
       store.setPaging({

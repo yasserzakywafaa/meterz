@@ -4,6 +4,7 @@ import { ContactContextProvider } from "src/Pages/Contact/store/Provider";
 import { DashboardCreateProjectContextProvider } from "src/Pages/Dashboard/DashboardCreateProject/store/Provider";
 import { DashboardOverviewContextProvider } from "src/Pages/Dashboard/DashboardOverview/store/Provider";
 import { DashboardProfileContextProvider } from "src/Pages/Dashboard/DashboardProfile/store/Provider";
+import { DashboardProjectContextProvider } from "src/Pages/Dashboard/DashboardProject/store/Provider";
 import { DashboardProjectsContextProvider } from "src/Pages/Dashboard/DashboardProjects/store/Provider";
 import { DashboardUserContextProvider } from "src/Pages/Dashboard/Admin/DashboardAdminUser/store/Provider";
 import { DashboardUsersContextProvider } from "src/Pages/Dashboard/Admin/DashboardAdminUsers/store/Provider";
@@ -34,6 +35,7 @@ const contextProviders = [
   DashboardCreateProjectContextProvider,
   DashboardUsersContextProvider,
   DashboardUserContextProvider,
+  DashboardProjectContextProvider,
 
   // Modals
   LoginModalContextProvider,
