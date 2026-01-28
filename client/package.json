@@ -15,7 +15,9 @@
     "start:windows": "set REACT_APP_ENV=local&& react-scripts start",
     "start:dev": "REACT_APP_ENV=development react-scripts start",
     "start:prod": "serve -l 5000 -s build",
-    "build": "rimraf build && react-scripts build && node ./public/generate-nonce.js",
+    "prebuild": "node public/scripts/update-sw-version.js",
+    "build": "rimraf build && react-scripts build",
+    "postbuild": "node public/scripts/generate-nonce.js",
     "test": "react-scripts test",
     "test-watch": "react-scripts test --watch",
     "eject": "react-scripts eject"

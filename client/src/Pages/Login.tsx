@@ -1,5 +1,6 @@
 import { Avatar, Box, Container, Typography } from "@mui/material";
 
+import APP_CONSTANTS from "src/application/shared/app_constants";
 import GoogleAuth from "src/components/shared/SocialLogins/GoogleAuth";
 import LinkedInAuth from "src/components/shared/SocialLogins/LinkedInAuth";
 import { LockOpenOutlined } from "@mui/icons-material";
@@ -18,12 +19,37 @@ const LoginPage = () => {
   } = useApplicationContext();
 
   useEffect(() => {
-    if (auth?.user?._id) {
+    // Check BOTH localStorage AND context to be safe
+    const isAuthenticated = localStorage.getItem(
+      APP_CONSTANTS.LOCAL_STORAGE.AUTHENTICATED,
+    );
+    const hasUserInStorage = localStorage.getItem(
+      APP_CONSTANTS.LOCAL_STORAGE.USER,
+    );
+
+    // Only redirect if BOTH localStorage says authenticated AND user exists in context
+    if (
+      isAuthenticated === "true" &&
+      hasUserInStorage !== "null" &&
+      auth?.user?._id
+    ) {
       navigate(routes.dashboard.user.profile, { replace: true });
     }
   }, [auth, navigate]);
 
-  if (auth?.user?._id) {
+  // Check localStorage before rendering to prevent flash
+  const isAuthenticated = localStorage.getItem(
+    APP_CONSTANTS.LOCAL_STORAGE.AUTHENTICATED,
+  );
+  const hasUserInStorage = localStorage.getItem(
+    APP_CONSTANTS.LOCAL_STORAGE.USER,
+  );
+
+  if (
+    isAuthenticated === "true" &&
+    hasUserInStorage !== "null" &&
+    auth?.user?._id
+  ) {
     return null;
   }
 

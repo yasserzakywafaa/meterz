@@ -18,6 +18,7 @@ const APP_CONSTANTS = {
 
   // Others
   LOCAL_STORAGE: {
+    SW_RELOAD_ONCE: "SW_RELOAD_ONCE",
     TOKEN: "token",
     USER: "user",
     AUTHENTICATED: "isAuthenticated",

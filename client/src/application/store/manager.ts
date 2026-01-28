@@ -19,12 +19,12 @@ export interface ApplicationManager {
   handleFetchUserInfo: (userId: string) => Promise<User | null>;
   handleInitialAuthentication: () => Promise<void>;
   handleUpdateUserInfoInApplication: (
-    userInfoToUpdate: Partial<User>
+    userInfoToUpdate: Partial<User>,
   ) => Promise<void>;
 }
 
 export const useApplicationManager = (
-  store: ApplicationStore
+  store: ApplicationStore,
 ): ApplicationManager => {
   const handleIsFetching = (isFetching: boolean) => {
     store.handleIsFetching(isFetching);
@@ -60,7 +60,7 @@ export const useApplicationManager = (
             _id: userId,
           },
           withCredentials: true, // Include cookies in the request
-        }
+        },
       );
 
       return response.data;
@@ -77,45 +77,50 @@ export const useApplicationManager = (
     const initialTheme = getThemePreference(storedAuthInfo.user);
     document.body.classList.remove(
       APP_CONSTANTS.APP_THEME_CLASS.DARK,
-      APP_CONSTANTS.APP_THEME_CLASS.LIGHT
+      APP_CONSTANTS.APP_THEME_CLASS.LIGHT,
     );
     document.body.classList.add(
       initialTheme === "dark"
         ? APP_CONSTANTS.APP_THEME_CLASS.DARK
-        : APP_CONSTANTS.APP_THEME_CLASS.LIGHT
+        : APP_CONSTANTS.APP_THEME_CLASS.LIGHT,
     );
 
-    if (!storedAuthInfo.isAuthenticated) {
+    // Check if localStorage says NOT authenticated
+    // This prevents the fetch loop after logout
+    if (!storedAuthInfo.isAuthenticated || storedAuthInfo.user === null) {
       // User is not logged in, set initial auth state
       handleSetAuthInfo(getApplicationInitialState().auth);
-    } else {
-      // User is already logged in, update auth state
-      const userId = storedAuthInfo.user?._id;
-      if (userId) {
-        const fetchedUser = await handleFetchUserInfo(userId);
-        if (fetchedUser) {
-          handleSetAuthInfo({
-            ...store.state.auth,
-            isAuthenticated: true,
-            user: fetchedUser,
-          });
+      store.handleIsFetchingUserInfo(false);
+      return;
+    }
 
-          localStorage.setItem(
-            APP_CONSTANTS.LOCAL_STORAGE.USER,
-            JSON.stringify(fetchedUser)
-          );
-        } else {
-          // Fallback to stored user info if API fails
-          if (storedAuthInfo.user) {
-            handleSetAuthInfo({
-              ...store.state.auth,
-              isAuthenticated: true,
-              user: storedAuthInfo.user,
-            });
-          }
-        }
+    // User is already logged in, update auth state
+    const userId = storedAuthInfo.user?._id;
+    if (userId) {
+      const fetchedUser = await handleFetchUserInfo(userId);
+      if (fetchedUser) {
+        handleSetAuthInfo({
+          ...store.state.auth,
+          isAuthenticated: true,
+          user: fetchedUser,
+        });
+
+        localStorage.setItem(
+          APP_CONSTANTS.LOCAL_STORAGE.USER,
+          JSON.stringify(fetchedUser),
+        );
+      } else {
+        // API failed but we have stored user - clear everything
+        // This handles the case where cookies are invalid
+        localStorage.setItem(
+          APP_CONSTANTS.LOCAL_STORAGE.AUTHENTICATED,
+          "false",
+        );
+        localStorage.setItem(APP_CONSTANTS.LOCAL_STORAGE.USER, "null");
+        handleSetAuthInfo(getApplicationInitialState().auth);
       }
     }
+
     store.handleIsFetchingUserInfo(false);
 
     // Google Analytics Tracking
@@ -128,7 +133,7 @@ export const useApplicationManager = (
   };
 
   const handleUpdateUserInfoInApplication = async (
-    userInfoToUpdate: Partial<User>
+    userInfoToUpdate: Partial<User>,
   ) => {
     if (!store.state.auth.user) return;
 
@@ -145,7 +150,7 @@ export const useApplicationManager = (
         },
         {
           withCredentials: true,
-        }
+        },
       );
 
       store.updateAuthInfo({

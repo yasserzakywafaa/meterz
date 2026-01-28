@@ -5,6 +5,7 @@ import { routes } from "../routes";
 
 let isRefreshing = false;
 let refreshQueue: Array<() => void> = [];
+let isLoggingOut = false;
 
 const processQueue = () => {
   refreshQueue.forEach((cb) => cb());
@@ -12,8 +13,22 @@ const processQueue = () => {
 };
 
 const clearAuthAndRedirect = () => {
+  // Prevent multiple logout attempts
+  if (isLoggingOut) return;
+  isLoggingOut = true;
+
+  // Clear any pending requests FIRST
+  refreshQueue = [];
+  isRefreshing = false;
+
+  // Clear authentication state SYNCHRONOUSLY
   localStorage.setItem(APP_CONSTANTS.LOCAL_STORAGE.AUTHENTICATED, "false");
   localStorage.setItem(APP_CONSTANTS.LOCAL_STORAGE.USER, "null");
+  localStorage.setItem(APP_CONSTANTS.LOCAL_STORAGE.TOKEN, "null");
+
+  // Use replace to navigate WITHOUT reloading
+  // This works because we've already cleared localStorage
+  // So when Login.tsx checks localStorage, it will see "false" and not redirect
   window.location.replace(routes.auth.login);
 };
 
@@ -21,6 +36,11 @@ const clearAuthAndRedirect = () => {
 axios.interceptors.response.use(
   (response) => response,
   async (error) => {
+    // If we're already logging out, reject everything immediately
+    if (isLoggingOut) {
+      return Promise.reject(new Error("Logging out"));
+    }
+
     const originalRequest = error.config;
 
     // Don't intercept refresh token or logout calls
@@ -36,8 +56,9 @@ axios.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Already tried refreshing
+    // Already tried refreshing - logout if retry also failed
     if (originalRequest._retry) {
+      clearAuthAndRedirect();
       return Promise.reject(error);
     }
 
@@ -45,7 +66,11 @@ axios.interceptors.response.use(
     if (isRefreshing) {
       return new Promise((resolve, reject) => {
         refreshQueue.push(() => {
-          axios(originalRequest).then(resolve).catch(reject);
+          if (isLoggingOut) {
+            reject(new Error("Logging out"));
+          } else {
+            axios(originalRequest).then(resolve).catch(reject);
+          }
         });
       });
     }

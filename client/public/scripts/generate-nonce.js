@@ -86,7 +86,7 @@ const injectNonceIntoIndexHtml = (indexHtml, nonce) => {
   if (placeholderRegex.test(modifiedIndexHtml)) {
     modifiedIndexHtml = modifiedIndexHtml.replace(
       placeholderRegex,
-      replacement
+      replacement,
     );
   }
 
@@ -118,23 +118,34 @@ const injectNonceIntoCustomHeaders = (customHeadersContent, nonce) =>
 const processBuildFiles = () => {
   console.log(`[Nonce Script] Started.`);
 
-  // --- Paths ---
-  const buildDir = resolvePath("..", BUILD_DIR_NAME);
+  // --- Paths ---  const buildDir = resolvePath("..", BUILD_DIR_NAME);
+  const buildDir = resolvePath("..", "..", BUILD_DIR_NAME);
   const buildIndexPath = resolvePath(
     "..",
+    "..",
     BUILD_DIR_NAME,
-    INDEX_HTML_FILE_NAME
+    INDEX_HTML_FILE_NAME,
   );
-  const nonceFilePath = resolvePath("..", BUILD_DIR_NAME, NONCE_FILE_NAME);
-  const customHeadersPath = resolvePath("../../", CUSTOM_HEADERS_FILE_NAME);
+  const nonceFilePath = resolvePath(
+    "..",
+    "..",
+    BUILD_DIR_NAME,
+    NONCE_FILE_NAME,
+  );
+  const customHeadersPath = resolvePath(
+    "..",
+    "..",
+    "..",
+    CUSTOM_HEADERS_FILE_NAME,
+  );
 
   // --- Validation ---
   if (!directoryExists(buildDir)) {
     console.error(
-      `[Nonce Script] ERROR: Build directory not found: ${buildDir}`
+      `[Nonce Script] ERROR: Build directory not found: ${buildDir}`,
     );
     console.error(
-      "[Nonce Script] Please run 'npm run build' or 'yarn build' first."
+      "[Nonce Script] Please run 'npm run build' or 'yarn build' first.",
     );
     process.exit(1);
   }
@@ -155,12 +166,12 @@ const processBuildFiles = () => {
     let customHeadersContent = readFile(customHeadersPath);
     customHeadersContent = injectNonceIntoCustomHeaders(
       customHeadersContent,
-      nonce
+      nonce,
     );
     writeFile(customHeadersPath, customHeadersContent);
   } else {
     console.warn(
-      `[Nonce Script] WARNING: customHttp.yml not found at ${customHeadersPath}`
+      `[Nonce Script] WARNING: customHttp.yml not found at ${customHeadersPath}`,
     );
   }
 
