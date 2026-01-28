@@ -35,6 +35,9 @@ const ResetAndRedirectHome = () => {
 const FeaturesPage = lazy(() => import("../Pages/Features/FeaturesPage"));
 const PricingPage = lazy(() => import("../Pages/Pricing/Pricing"));
 
+const LoginPage = lazy(() => import("../Pages/Login"));
+const RegisterPage = lazy(() => import("../Pages/Register"));
+
 const MyProfilePage = lazy(
   () => import("../Pages/Dashboard/DashboardProfile/DashboardProfile"),
 );
@@ -101,6 +104,10 @@ const AppContent = () => {
       {!state.isFetchingUserInfo && (
         <BrowserRouter>
           <Routes>
+            {/* Auth Routes */}
+            <Route path={routes.auth.login} element={<LoginPage />} />
+            <Route path={routes.auth.register} element={<RegisterPage />} />
+
             {/* Public Routes */}
             <Route index path={routes.features} element={<FeaturesPage />} />
             <Route path={routes.pricing} element={<PricingPage />} />

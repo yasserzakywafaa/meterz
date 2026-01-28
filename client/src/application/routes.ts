@@ -12,9 +12,14 @@ export const routes = {
   contact: `/contact`,
   privacyPolicy: `/privacy-policy`,
   termsAndConditions: `/terms-and-conditions`,
-  logout: `/logout`,
   unauthorized: `/unauthorized`,
   notfound: `/notfound`,
+  // Auth
+  auth: {
+    login: "/login",
+    register: "/register",
+    logout: `/logout`,
+  },
   // Documentation
   documentation: {
     base: `${externalLinks.docs}`,
