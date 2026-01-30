@@ -20,8 +20,6 @@ const DashboardProject = () => {
     }
   }, [projectId]);
 
-  console.log("🔍 DashboardProject:>>>", { project });
-
   return (
     <Container sx={{ margin: "0" }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>

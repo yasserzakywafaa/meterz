@@ -1,134 +1,155 @@
-import { exec } from "child_process";
+import { Response } from "express";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { spawn } from "child_process";
 
-const processDwgFile = async (file: Express.Multer.File): Promise<any> => {
-  if (!file) {
-    throw new Error("❌ No file uploaded");
-  }
+export const processAndStreamDwgFile = async (
+  file: any,
+  res: Response,
+): Promise<any> => {
+  console.log("📦 Streaming QTO Demo...");
 
-  // Create a temporary file
+  if (!file) throw new Error("❌ No file uploaded");
+
   const tempDir = os.tmpdir();
   const tempFilePath = path.join(
     tempDir,
     `qto_${Date.now()}_${file.originalname}`,
   );
-
-  // Write buffer to temp file
   await fs.promises.writeFile(tempFilePath, file.buffer);
-  console.log(`✅ File saved to temp: ${tempFilePath}`);
-
-  // Path to python script
-  // Adjust path based on project structure: server/src/services -> server/python/dwg-parser
   const pythonScriptPath = path.resolve(
     __dirname,
-    "../../python/dwg-parser/dwg_parser.py",
+    "../../python/dwg_parser/dwg_parser.py",
   );
 
-  console.log(`⌛︎ Running Python script: ${pythonScriptPath}`);
+  // Setup SSE
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders();
+  res.write(
+    `data: ${JSON.stringify({ event: "log", message: "Starting QTO processing" })}\n\n`,
+  );
 
-  return new Promise((resolve, reject) => {
-    exec(
-      `python3 "${pythonScriptPath}" "${tempFilePath}"`,
-      async (error, stdout, stderr) => {
-        if (error) {
-          console.error(`❌ Python execution error: ${error.message}`);
-          console.error(`Stderr: ${stderr}`);
+  const py = spawn("python3", [pythonScriptPath, tempFilePath], {
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let collecting = false;
+  let jsonPayload = "";
+  let stdoutBuffer = "";
 
-          // Cleanup input file
-          try {
-            await fs.promises.unlink(tempFilePath);
-          } catch (e) {
-            /* ignore */
-          }
+  py.stdout.on("data", (data: any) => {
+    stdoutBuffer += data.toString();
+    const lines = stdoutBuffer.split("\n");
+    stdoutBuffer = lines.pop() || ""; // Keep the last incomplete line
 
-          reject(new Error(`Failed to process file: ${error.message}`));
-          return;
-        }
+    for (const line of lines) {
+      const trimmedLine = line.trim();
+      if (!trimmedLine) continue;
 
-        console.log(`✅ Python script completed`);
+      if (trimmedLine.includes("QTO_JSON_START")) {
+        collecting = true;
+        continue; // Don't log the marker
+      }
 
-        // The python script generates a file ending with _qto.json in the same directory as input
-        const resultFilePath = path.join(
-          path.dirname(tempFilePath),
-          path.basename(tempFilePath, path.extname(tempFilePath)) + "_qto.json",
+      if (trimmedLine.includes("QTO_JSON_END")) {
+        collecting = false;
+        processPayload(jsonPayload, res);
+        continue; // Don't log the marker
+      }
+
+      if (collecting) {
+        jsonPayload += line + "\n";
+      } else {
+        // Only send as log if not collecting JSON
+        res.write(
+          `data: ${JSON.stringify({ event: "log", message: trimmedLine })}\n\n`,
         );
+      }
+    }
+  });
 
-        try {
-          if (fs.existsSync(resultFilePath)) {
-            const resultData = await fs.promises.readFile(
-              resultFilePath,
-              "utf-8",
-            );
-            const qtoReport = JSON.parse(resultData);
-
-            // Transform to expected client format
-            // Client expects: { success: boolean, qto: { summary: ... }, boq: { items: ... } }
-
-            // Generate BOQ items from report
-            const boqItems: any[] = [];
-            let itemCounter = 1;
-
-            // Concrete items
-            if (qtoReport.summary.concrete.volume_m3 > 0) {
-              boqItems.push({
-                item_no: `C-${itemCounter++}`,
-                description: "Concrete Works (Walls, Slabs, Foundations)",
-                quantity: qtoReport.summary.concrete.volume_m3,
-                unit: "m³",
-                notes: `Total area: ${qtoReport.summary.concrete.area_m2} m²`,
-              });
-            }
-
-            // Steel items
-            if (qtoReport.summary.steel.weight_tonnes > 0) {
-              boqItems.push({
-                item_no: `S-${itemCounter++}`,
-                description: "Reinforcement Steel Bars",
-                quantity: qtoReport.summary.steel.weight_tonnes,
-                unit: "tonnes",
-                notes: `Total length: ${qtoReport.summary.steel.length_m} m`,
-              });
-            }
-
-            const responseData = {
-              success: true,
-              qto: {
-                summary: qtoReport.summary,
-              },
-              boq: {
-                items: boqItems,
-              },
-              metadata: qtoReport.metadata,
-            };
-
-            // Cleanup result file
-            await fs.promises.unlink(resultFilePath);
-
-            resolve(responseData);
-          } else {
-            console.error("❌ Result file not found");
-            reject(new Error("Result processing failed: Output file missing"));
-          }
-        } catch (err) {
-          console.error("❌ Error reading result:", err);
-          reject(new Error(`Failed to read results: ${(err as any).message}`));
-        } finally {
-          // Cleanup input file
-          try {
-            await fs.promises.unlink(tempFilePath);
-          } catch (e) {
-            /* ignore */
-          }
+  py.stderr.on("data", (d: any) => {
+    const errorText = d.toString().trim();
+    if (errorText) {
+      const lines = errorText.split("\n");
+      for (const line of lines) {
+        if (line.trim()) {
+          res.write(
+            `data: ${JSON.stringify({ event: "log", message: line.trim() })}\n\n`,
+          );
         }
-      },
-    );
+      }
+    }
+  });
+
+  py.on("close", (code: number) => {
+    if (code !== 0) {
+      res.write(
+        `data: ${JSON.stringify({ event: "error", message: "Python exited with code " + code })}\n\n`,
+      );
+      res.end();
+    } else {
+      // If successful, end is handled in processPayload or here if strictly necessary,
+      // but usually processPayload should have fired.
+      // We can send a final done message if needed, but the payload event serves as success.
+      // res.end(); // Handled in processPayload
+    }
   });
 };
 
+const processPayload = (jsonStr: string, res: Response) => {
+  try {
+    const payload = JSON.parse(jsonStr);
+
+    // Build BOQ items from payload
+    const boqItems: any[] = [];
+    let itemCounter = 1;
+
+    if (payload?.summary?.concrete?.volume_m3 > 0) {
+      boqItems.push({
+        item_no: `C-${itemCounter++}`,
+        description: "Concrete Works (Walls, Slabs, Foundations)",
+        quantity: payload.summary.concrete.volume_m3,
+        unit: "m³",
+        notes: `Total area: ${payload.summary.concrete.area_m2} m²`,
+      });
+    }
+
+    if (payload?.summary?.steel?.weight_tonnes > 0) {
+      boqItems.push({
+        item_no: `S-${itemCounter++}`,
+        description: "Reinforcement Steel Bars",
+        quantity: payload.summary.steel.weight_tonnes,
+        unit: "tonnes",
+        notes: `Total length: ${payload.summary.steel.length_m} m`,
+      });
+    }
+
+    const responseData = {
+      success: true,
+      qto: { summary: payload.summary },
+      boq: { items: boqItems },
+      metadata: payload.metadata,
+    };
+
+    res.write(
+      `data: ${JSON.stringify({ event: "payload", payload: responseData })}\n\n`,
+    );
+    res.end();
+  } catch (e) {
+    console.error("Error parsing QTO JSON:", e);
+    res.write(
+      `data: ${JSON.stringify({ event: "error", message: "Failed to parse QTO JSON" })}\n\n`,
+    );
+    res.end();
+  }
+};
+
 const QtoService = {
-  processDwgFile,
+  // processDwgFile,
+  processAndStreamDwgFile,
 };
 
 export default QtoService;

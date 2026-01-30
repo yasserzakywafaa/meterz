@@ -23,6 +23,7 @@ import {
   ListItemText,
   Toolbar,
 } from "@mui/material";
+import { Fragment, useState } from "react";
 import Logo, { LogoComponentEnum } from "src/components/shared/Logo";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
@@ -35,7 +36,6 @@ import { UserRole } from "src/shared/types/user";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import { routes } from "../../../application/routes";
 import { useApplicationContext } from "../../../application/store/Provider";
-import { useState } from "react";
 
 const DRAWER_WIDTH = 240;
 const APP_BAR_HEIGHT = 64; // Material-UI default Toolbar height
@@ -159,8 +159,8 @@ const DashboardLayout = () => {
           const isActive = location.pathname === item.path;
           const isAdminItem = item.requiresRole === UserRole.admin;
           return !isAdminItem || isAdmin ? (
-            <>
-              <ListItem key={item.path} disablePadding>
+            <Fragment key={item.path}>
+              <ListItem disablePadding>
                 <ListItemButton
                   disabled={item.disabled}
                   selected={isActive}
@@ -216,7 +216,7 @@ const DashboardLayout = () => {
                   </List>
                 </Collapse>
               )}
-            </>
+            </Fragment>
           ) : null;
         })}
       </List>

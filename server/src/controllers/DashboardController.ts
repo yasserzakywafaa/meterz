@@ -198,7 +198,7 @@ interface MulterRequest extends Request {
   file?: Express.Multer.File;
 }
 
-const uploadQtoDemo = async (
+const uploadStreamQtoDemo = async (
   request: MulterRequest,
   response: Response,
   next: NextFunction,
@@ -213,8 +213,8 @@ const uploadQtoDemo = async (
       return;
     }
 
-    const result = await QtoService.processDwgFile(request.file);
-    response.status(200).json(result);
+    // Stream the response
+    await QtoService.processAndStreamDwgFile(request.file, response);
   } catch (error) {
     console.error("❌ Failed to upload QTO Demo:", error);
     next(error);
@@ -237,7 +237,7 @@ const DashboardController = {
   deleteProject,
 
   //QTO DEMO
-  uploadQtoDemo,
+  uploadStreamQtoDemo,
 };
 
 export default DashboardController;

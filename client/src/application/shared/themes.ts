@@ -7,7 +7,7 @@ export const lightGrey = "#666666"; // Light Grey
 export const charcoal = "#333333"; // Dark Charcoal
 export const darkCharcoal = "#121212"; // Black Charcoal
 
-export const primaryColor = "#76d6b6ff"; // green
+export const primaryColor = "#d69806"; // dark-yellow
 export const primaryColorOpaqueTen = "rgba(0, 0, 0, 0.1)"; // Black 10% Opacity
 export const primaryColorOpaqueThirty = "rgba(0, 0, 0, 0.3)"; // Black 30% Opacity
 export const secondaryColor = white; // white

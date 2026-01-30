@@ -20,7 +20,7 @@ export class TokenService {
   };
 
   static generateAccessToken(
-    payload: Omit<TokenPayload, "iat" | "exp">
+    payload: Omit<TokenPayload, "iat" | "exp">,
   ): string {
     return jwt.sign(payload, CONFIG.JWT_SECRET!, {
       expiresIn: this.ACCESS_TOKEN_EXPIRY,
@@ -28,7 +28,7 @@ export class TokenService {
   }
 
   static generateRefreshToken(
-    payload: Omit<RefreshTokenPayload, "iat" | "exp">
+    payload: Omit<RefreshTokenPayload, "iat" | "exp">,
   ): string {
     return jwt.sign(payload, CONFIG.JWT_SECRET!, {
       expiresIn: this.REFRESH_TOKEN_EXPIRY,
@@ -37,7 +37,7 @@ export class TokenService {
 
   static generateTokenPair(
     user: { userId: string; email: string },
-    tokenVersion: number = 0
+    tokenVersion: number = 0,
   ): TokenPair {
     const accessTokenPayload: TokenPayload = {
       userId: user.userId,
@@ -64,15 +64,13 @@ export class TokenService {
   }
 
   static setTokenCookies(response: Response, tokenPair: TokenPair): void {
-    response.cookie("accessToken", tokenPair.accessToken, {
-      ...this.COOKIE_OPTIONS,
-      maxAge: 15 * 60 * 1000, // 15 minutes
-    });
+    response.cookie("accessToken", tokenPair.accessToken, this.COOKIE_OPTIONS);
 
-    response.cookie("refreshToken", tokenPair.refreshToken, {
-      ...this.COOKIE_OPTIONS,
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
+    response.cookie(
+      "refreshToken",
+      tokenPair.refreshToken,
+      this.COOKIE_OPTIONS,
+    );
   }
 
   static clearTokenCookies(response: Response): void {

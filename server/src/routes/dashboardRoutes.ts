@@ -67,10 +67,11 @@ dashboardRoutes.delete(
   DashboardController.deleteProject,
 );
 
+// QTO DEMO
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO_DEMO.UPLOAD,
   multer({ storage: multer.memoryStorage() }).single("dwgFile"),
-  DashboardController.uploadQtoDemo,
+  DashboardController.uploadStreamQtoDemo,
 );
 
 export default dashboardRoutes;
