@@ -10,13 +10,61 @@ from typing import Dict, Any, List
 
 class Config:
     """Configuration class for DWG QTO Application"""
-    
+
     # Default values
     DEFAULT_STEEL_DENSITY = 7850  # kg/m³
     DEFAULT_CONCRETE_DENSITY = 2400  # kg/m³
     DEFAULT_REBAR_DIAMETER = 12  # mm
     DEFAULT_CONCRETE_THICKNESS = 200  # mm
     DEFAULT_UNIT_SCALE = None  # Auto-detect
+
+    # Imperial rebar conversion table (ASTM A615 standard)
+    # Maps bar number to diameter in millimeters
+    IMPERIAL_REBAR_MM = {
+        3: 9.5,    # #3 = 3/8" = 9.5mm
+        4: 12.7,   # #4 = 1/2" = 12.7mm
+        5: 15.9,   # #5 = 5/8" = 15.9mm
+        6: 19.1,   # #6 = 3/4" = 19.1mm
+        7: 22.2,   # #7 = 7/8" = 22.2mm
+        8: 25.4,   # #8 = 1" = 25.4mm
+        9: 28.7,   # #9 = 1-1/8" = 28.7mm
+        10: 32.3,  # #10 = 1-1/4" = 32.3mm
+        11: 35.8,  # #11 = 1-3/8" = 35.8mm
+        14: 43.0,  # #14 = 1-3/4" = 43.0mm
+        18: 57.3,  # #18 = 2-1/4" = 57.3mm
+    }
+
+    # Element-specific concrete thickness defaults (in meters)
+    CONCRETE_THICKNESS_BY_TYPE = {
+        'slab': 0.15,       # 150mm typical slab
+        'wall': 0.20,       # 200mm typical wall
+        'foundation': 0.45, # 450mm typical foundation
+        'footing': 0.50,    # 500mm typical footing
+        'raft': 0.60,       # 600mm raft foundation
+        'beam': 0.50,       # 500mm beam depth
+        'pile': 0.60,       # 600mm pile cap
+        'column': 0.40,     # 400mm column depth (for rectangular)
+        'default': 0.20     # Fallback
+    }
+
+    # Storey heights for column volume calculation (in meters)
+    STOREY_HEIGHTS = {
+        'basement': 3.5,
+        'bsmt': 3.5,
+        'ground': 4.0,
+        'gf': 4.0,
+        'g': 4.0,
+        '1f': 3.0,
+        '2f': 3.0,
+        '3f': 3.0,
+        'typical': 3.0,
+        'roof': 3.5,
+        'default': 3.2
+    }
+
+    # Rebar length bounds for line reclassification validation (in meters)
+    MIN_REBAR_LENGTH_M = 0.3   # 300mm minimum
+    MAX_REBAR_LENGTH_M = 15.0  # 15m maximum (standard bar length ~12m)
     
     # Material detection keywords - expanded for better coverage
     DEFAULT_CONCRETE_KEYWORDS = [
@@ -52,10 +100,19 @@ class Config:
         self.max_line_length = self.MAX_LINE_LENGTH_M
         self.min_polyline_area = self.MIN_POLYLINE_AREA_M2
         
-        # Layer exclusion patterns
+        # Layer exclusion patterns (expanded for better coverage)
         self.excluded_layers = [
             'defpoints', '0', 'annotation', 'dim', 'dimension',
-            'text', 'label', 'grid', 'centerline', 'cl'
+            'text', 'label', 'grid', 'centerline', 'cl',
+            'formwork', 'shutter', 'fwk', 'shuttering',
+            'axis', 'center', 'outline', 'boundary', 'edge',
+            'border', 'title', 'legend', 'viewport', 'xref'
+        ]
+
+        # Layer keywords that should NOT be reclassified as steel
+        self.non_rebar_layer_keywords = [
+            'grid', 'axis', 'center', 'outline', 'boundary',
+            'edge', 'section', 'cut', 'elevation', 'plan'
         ]
     
     def load_from_file(self, config_path: str) -> None:
@@ -90,7 +147,13 @@ class Config:
             'min_line_length_mm': self.min_line_length,
             'max_line_length_m': self.max_line_length,
             'min_polyline_area_m2': self.min_polyline_area,
-            'excluded_layers': self.excluded_layers
+            'excluded_layers': self.excluded_layers,
+            'non_rebar_layer_keywords': self.non_rebar_layer_keywords,
+            'imperial_rebar_mm': self.IMPERIAL_REBAR_MM,
+            'concrete_thickness_by_type': self.CONCRETE_THICKNESS_BY_TYPE,
+            'storey_heights': self.STOREY_HEIGHTS,
+            'min_rebar_length_m': self.MIN_REBAR_LENGTH_M,
+            'max_rebar_length_m': self.MAX_REBAR_LENGTH_M,
         }
     
     def get_rebar_weight_per_meter(self) -> float:

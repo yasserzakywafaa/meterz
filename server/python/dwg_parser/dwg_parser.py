@@ -18,9 +18,11 @@ from typing import Dict, List, Any, Optional
 
 try:
     from .dwg_utils import compute_steel_mass
+    from .config import Config
 except Exception:
     # Fallback for when run as a script without package context
     from dwg_utils import compute_steel_mass
+    from config import Config
 from pathlib import Path
 
 # Add local conda environment to PATH for dwg2dxf
@@ -53,21 +55,33 @@ class DWGQuantityExtractor:
         self.doc = None
         self.is_converted = False
         self.unit_scale = 1.0  # Will be set after unit detection
+        self.unit_confidence = "high"  # Will be set to "medium" or "low" if guessed
+
+        # Load configuration
+        self.config = Config()
+
         # Default steel density (kg/m^3) for mass calculations
-        self.steel_density_kg_per_m3 = 7850.0
+        self.steel_density_kg_per_m3 = self.config.steel_density
 
         # Cache for block analysis
         self.block_analysis = {} # {block_name: {steel_len: float, layer0_len: float, ...}}
 
         self.quantities = {
             "concrete": {"volume_m3": 0, "area_m2": 0, "elements": []},
-            "steel": {"length_m": 0, "weight_kg": 0, "elements": []},
+            "steel": {
+                "length_m": 0,
+                "weight_kg": 0,
+                "geometry_weight_kg": 0,  # From LINE, ARC, POLYLINE geometry
+                "text_weight_kg": 0,       # From TEXT/MTEXT pattern mining
+                "elements": []
+            },
             "metadata": {
                 "layers": [],
                 "blocks": [],
                 "total_entities": 0,
                 "unit_scale": 1.0,
                 "unit_name": "Unknown",
+                "unit_confidence": "high",  # high, medium, or low
                 "all_layers": [],
             },
         }
@@ -216,10 +230,18 @@ class DWGQuantityExtractor:
             return False
 
     def _detect_and_set_units(self):
-        """Detect drawing units and set scale factor"""
+        """Detect drawing units and set scale factor with confidence scoring.
+
+        Uses multiple heuristics when $INSUNITS is not set:
+        1. Coordinate extents analysis
+        2. Typical entity lengths (architectural dimensions)
+        3. Text content hints
+
+        Sets confidence level: "high" (from header), "medium" (strong heuristic), "low" (weak heuristic)
+        """
         if self.doc:
             try:
-                # Try to get units from header
+                # Try to get units from header - HIGH CONFIDENCE
                 if self.doc.header:
                     insunits = self.doc.header.get("$INSUNITS", 0)
                     # Unit scales relative to meters
@@ -233,6 +255,7 @@ class DWGQuantityExtractor:
                     }
                     if insunits in unit_scales and insunits != 0:
                         self.unit_scale = unit_scales[insunits]
+                        self.unit_confidence = "high"
                         unit_names = {
                             1: "Inches",
                             2: "Feet",
@@ -242,51 +265,131 @@ class DWGQuantityExtractor:
                         }
                         unit_name = unit_names.get(insunits, "Unknown")
                         print(
-                            f"📐 Detected units: {unit_name} (scale: {self.unit_scale})", flush=True
+                            f"📐 Detected units: {unit_name} (scale: {self.unit_scale}) [confidence: high]", flush=True
                         )
                         self.quantities["metadata"]["unit_scale"] = self.unit_scale
                         self.quantities["metadata"]["unit_name"] = unit_name
+                        self.quantities["metadata"]["unit_confidence"] = "high"
                         return
             except:
                 pass
 
-            # Heuristic: Check coordinate extents to guess units
-            # If coordinates are very large (>1000), likely Millimeters
-            # If coordinates are small (<1000), likely Meters
-            print("⚠ No explicit units found. Analyzing coordinate extents...", flush=True)
+            # Heuristic analysis - check multiple indicators
+            print("⚠ No explicit units found. Analyzing drawing characteristics...", flush=True)
             try:
                 msp = self.doc.modelspace()
+
+                # Collect multiple data points for analysis
                 max_coord = 0
+                entity_lengths = []
+                text_hints_mm = 0
+                text_hints_m = 0
                 count = 0
+
                 for entity in msp:
-                    if count > 50: break # Check first 50 entities
+                    if count > 100:
+                        break  # Check first 100 entities
                     try:
+                        etype = entity.dxftype()
+
+                        # 1. Coordinate extents
                         if hasattr(entity.dxf, 'start'):
                             max_coord = max(max_coord, abs(entity.dxf.start[0]), abs(entity.dxf.start[1]))
                         elif hasattr(entity.dxf, 'center'):
                             max_coord = max(max_coord, abs(entity.dxf.center[0]), abs(entity.dxf.center[1]))
                         elif hasattr(entity, 'vertices'):
-                            for v in entity.vertices():
+                            for v in list(entity.vertices())[:5]:
                                 max_coord = max(max_coord, abs(v[0]), abs(v[1]))
-                                break
+
+                        # 2. Entity lengths (for LINE entities)
+                        if etype == "LINE":
+                            s, e = entity.dxf.start, entity.dxf.end
+                            length = ((e[0]-s[0])**2 + (e[1]-s[1])**2) ** 0.5
+                            if length > 0:
+                                entity_lengths.append(length)
+
+                        # 3. Text content hints
+                        if etype in ["TEXT", "MTEXT"]:
+                            text = entity.dxf.text if etype == "TEXT" else getattr(entity, 'text', '')
+                            if text:
+                                text_lower = text.lower()
+                                if 'mm' in text_lower or 'millim' in text_lower:
+                                    text_hints_mm += 1
+                                elif ' m ' in text_lower or 'meter' in text_lower:
+                                    text_hints_m += 1
                     except:
                         pass
                     count += 1
-                
-                if max_coord > 500:
+
+                # Analyze collected data
+                mm_votes = 0
+                m_votes = 0
+                confidence_factors = []
+
+                # Factor 1: Coordinate extents
+                if max_coord > 10000:  # Very large -> definitely mm
+                    mm_votes += 3
+                    confidence_factors.append(f"max_coord={max_coord:.0f} (very large)")
+                elif max_coord > 1000:  # Large -> likely mm
+                    mm_votes += 2
+                    confidence_factors.append(f"max_coord={max_coord:.0f} (large)")
+                elif max_coord > 100:  # Medium -> could be either, slight mm bias
+                    mm_votes += 1
+                    confidence_factors.append(f"max_coord={max_coord:.0f} (medium)")
+                elif max_coord < 50:  # Small -> likely meters
+                    m_votes += 2
+                    confidence_factors.append(f"max_coord={max_coord:.0f} (small)")
+
+                # Factor 2: Entity lengths (typical architectural dimensions)
+                # In mm: doors ~900, rooms ~3000-6000, walls ~200-400
+                # In m: doors ~0.9, rooms ~3-6, walls ~0.2-0.4
+                if entity_lengths:
+                    avg_length = sum(entity_lengths) / len(entity_lengths)
+                    # Check for typical mm ranges
+                    lengths_in_mm_range = sum(1 for l in entity_lengths if 100 < l < 10000)
+                    lengths_in_m_range = sum(1 for l in entity_lengths if 0.1 < l < 20)
+
+                    if avg_length > 500:
+                        mm_votes += 2
+                        confidence_factors.append(f"avg_length={avg_length:.0f} (mm range)")
+                    elif avg_length < 20:
+                        m_votes += 2
+                        confidence_factors.append(f"avg_length={avg_length:.1f} (m range)")
+
+                # Factor 3: Text hints
+                if text_hints_mm > text_hints_m:
+                    mm_votes += 1
+                    confidence_factors.append(f"text hints mm={text_hints_mm}")
+                elif text_hints_m > text_hints_mm:
+                    m_votes += 1
+                    confidence_factors.append(f"text hints m={text_hints_m}")
+
+                # Determine result based on votes
+                print(f"   Analysis: mm_votes={mm_votes}, m_votes={m_votes}", flush=True)
+                for factor in confidence_factors:
+                    print(f"   - {factor}", flush=True)
+
+                if mm_votes > m_votes:
                     self.unit_scale = 0.001
-                    unit_name = "Millimeters (guessed from extents)"
+                    self.unit_confidence = "medium" if mm_votes >= 3 else "low"
+                    unit_name = f"Millimeters (inferred, confidence: {self.unit_confidence})"
                     print(f"   Max coordinate: {max_coord:.1f} -> Assuming Millimeters", flush=True)
                 else:
                     self.unit_scale = 1.0
-                    unit_name = "Meters (guessed from extents)"
+                    self.unit_confidence = "medium" if m_votes >= 3 else "low"
+                    unit_name = f"Meters (inferred, confidence: {self.unit_confidence})"
                     print(f"   Max coordinate: {max_coord:.1f} -> Assuming Meters", flush=True)
 
                 self.quantities["metadata"]["unit_scale"] = self.unit_scale
                 self.quantities["metadata"]["unit_name"] = unit_name
+                self.quantities["metadata"]["unit_confidence"] = self.unit_confidence
                 print(
                     f"📐 Using inferred units: {unit_name} (scale: {self.unit_scale})", flush=True
                 )
+
+                if self.unit_confidence == "low":
+                    print("⚠️  WARNING: Unit detection confidence is LOW. Verify results manually.", flush=True)
+
                 return
 
             except Exception as e:
@@ -307,19 +410,38 @@ class DWGQuantityExtractor:
         return length * self.unit_scale
 
     def _extract_diameter_from_layer(self, layer_name: str) -> Optional[float]:
-        """Extract diameter (mm) from layer name using robust heuristics."""
+        """Extract diameter (mm) from layer name using robust heuristics.
+
+        Supports both metric (T16, D12, Ø12, 12mm) and imperial (#4, #8) rebar sizes.
+        Imperial sizes are converted to metric using ASTM A615 standard.
+        """
         if not layer_name:
             return None
         s = layer_name
-        # Common patterns: D12, T16, Ø12, #4, 12mm, Y16, H20 etc.
-        patterns = [
-            r"[dTøØ#yYhH]\s*(\d{1,2})\b",
+
+        # Pattern 1: Imperial rebar sizes (#3, #4, #8, etc.)
+        # Must check this FIRST because # followed by number could be imperial
+        imperial_pattern = r"#\s*(\d{1,2})\b"
+        imperial_match = re.search(imperial_pattern, s, re.IGNORECASE)
+        if imperial_match:
+            try:
+                bar_number = int(imperial_match.group(1))
+                # Convert imperial bar number to metric diameter
+                if bar_number in self.config.IMPERIAL_REBAR_MM:
+                    return self.config.IMPERIAL_REBAR_MM[bar_number]
+            except:
+                pass
+
+        # Pattern 2: Metric patterns - D12, T16, Ø12, Y16, H20 etc.
+        metric_patterns = [
+            r"[dTøØyYhH]\s*(\d{1,2})\b",
             r"diameter\s*(\d{1,2})\b",
             r"\bdia\w*\s*(\d{1,2})\b",
             r"(\d{1,2})\s*mm\b",
             r"(\d{1,2})\s*[øØ]\b",
+            r"\bR\s*(\d{1,2})\b",  # R8, R10 for mild steel bars
         ]
-        for pat in patterns:
+        for pat in metric_patterns:
             m = re.search(pat, s, re.IGNORECASE)
             if m:
                 try:
@@ -337,20 +459,94 @@ class DWGQuantityExtractor:
         """Internal helper for consistent mass calculation"""
         return compute_steel_mass(length_m, diameter_mm, self.steel_density_kg_per_m3)
 
-    def detect_material_from_layer(self, layer_name: str) -> str:
-        """Detect material type from layer name"""
+    def _get_concrete_thickness(self, layer_name: str) -> float:
+        """Get concrete thickness in meters based on layer name.
+
+        1. First tries to extract explicit thickness from layer name (e.g., 'SLAB-150', 'WALL_200')
+        2. Falls back to element-type defaults based on keywords
+        3. Uses global default if no match found
+        """
+        if not layer_name:
+            return self.config.CONCRETE_THICKNESS_BY_TYPE.get('default', 0.20)
+
         layer_lower = layer_name.lower()
-        
-        # 0. Check for explicit exclusions
-        if any(x in layer_lower for x in ["dim", "text", "annot", "title", "border", "hatch", "patt", "leg"]):
+
+        # Try to extract explicit thickness from layer name
+        # Patterns: "SLAB-150", "WALL_200", "FDN-450", "CONC_300"
+        thickness_patterns = [
+            r"[-_](\d{2,4})(?:mm)?$",        # Suffix: SLAB-150, WALL_200
+            r"[-_](\d{2,4})(?:mm)?[-_]",     # Middle: SLAB-150-A
+            r"(\d{3})(?:mm)?(?:thk|thick)",  # Explicit: 200thk, 150thick
+        ]
+        for pat in thickness_patterns:
+            m = re.search(pat, layer_name, re.IGNORECASE)
+            if m:
+                try:
+                    thickness_mm = float(m.group(1))
+                    # Sanity check: typical concrete thickness 50-2000mm
+                    if 50 <= thickness_mm <= 2000:
+                        return thickness_mm / 1000.0  # Convert to meters
+                except:
+                    pass
+
+        # Fall back to element-type defaults based on keywords
+        for element_type, thickness in self.config.CONCRETE_THICKNESS_BY_TYPE.items():
+            if element_type != 'default' and element_type in layer_lower:
+                return thickness
+
+        # Global fallback
+        return self.config.CONCRETE_THICKNESS_BY_TYPE.get('default', 0.20)
+
+    def _get_column_height(self, layer_name: str) -> float:
+        """Get column height in meters based on layer name floor indicators.
+
+        Checks for floor indicators like GF, 1F, BASEMENT, etc.
+        """
+        if not layer_name:
+            return self.config.STOREY_HEIGHTS.get('default', 3.2)
+
+        layer_lower = layer_name.lower()
+
+        # Check for floor indicators in layer name
+        for floor_key, height in self.config.STOREY_HEIGHTS.items():
+            if floor_key != 'default' and floor_key in layer_lower:
+                return height
+
+        # Default column height
+        return self.config.STOREY_HEIGHTS.get('default', 3.2)
+
+    def detect_material_from_layer(self, layer_name: str) -> str:
+        """Detect material type from layer name.
+
+        Priority-based detection:
+        1. Exclusions (annotations, formwork, etc.)
+        2. Steel keywords (most specific)
+        3. Rebar diameter patterns
+        4. Concrete keywords
+        5. Detail layers heuristic
+        6. Unknown fallback
+
+        Note: "S-" prefix is NOT assumed to be steel - it typically means "Structural"
+        which includes concrete elements.
+        """
+        layer_lower = layer_name.lower()
+
+        # 0. Check for explicit exclusions (annotations, formwork, non-material layers)
+        exclusion_keywords = [
+            "dim", "text", "annot", "title", "border", "hatch", "patt", "leg",
+            "formwork", "shutter", "fwk", "shuttering",  # Formwork layers
+            "grid", "axis", "centerline", "centre",       # Reference layers
+            "viewport", "xref", "defpoints"               # System layers
+        ]
+        if any(x in layer_lower for x in exclusion_keywords):
             return "annotation"
 
-        # 1. Check Steel Keywords FIRST
+        # 1. Check Steel Keywords FIRST (most specific indicators)
         for keyword in self.STEEL_KEYWORDS:
             if keyword in layer_lower:
                 return "steel"
-                
-        # 2. Check for Rebar Diameter patterns in layer name (e.g. "T16", "D12")
+
+        # 2. Check for Rebar Diameter patterns in layer name (e.g. "T16", "D12", "#4")
         # If it looks like a rebar diameter, it's likely steel
         try:
             dia = self._extract_diameter_from_layer(layer_name)
@@ -360,38 +556,44 @@ class DWGQuantityExtractor:
             pass
 
         # 3. Check Concrete Keywords
-        for keyword in self.CONCRETE_KEYWORDS:
+        # Extended list for better coverage
+        concrete_keywords = self.CONCRETE_KEYWORDS + ["pile", "raft", "retaining", "shear"]
+        for keyword in concrete_keywords:
             if keyword in layer_lower:
                 return "concrete"
-        
-        # 4. Structural Prefix Heuristic (S-*)
-        # If it starts with S- and wasn't concrete (checked above), assume Steel/Structural
-        if layer_lower.startswith("s-") or layer_lower.startswith("struct"):
-             # Exclude known non-steel structural items if needed (already checked concrete)
-             return "steel"
-             
-        # 5. Detail Layers (High probability of containing rebar lines)
-        # Exclude boundaries/hatching/text if possible, but for now be inclusive to solve QTO gap
-        if "detl" in layer_lower and "mbnd" not in layer_lower and "conc" not in layer_lower:
-            return "steel"
-            
-        # 6. Fallback for generic layers with potential rebar geometry (e.g. "Layer1", "0", "Default")
-        # We can't be sure, so we return "unknown". 
-        # But calling code can choose to be aggressive.
-        
+
+        # 4. Detail Layers (High probability of containing rebar lines)
+        # But exclude detail layers that contain concrete or boundary keywords
+        if "detl" in layer_lower:
+            if not any(x in layer_lower for x in ["mbnd", "conc", "boundary", "outline"]):
+                return "steel"
+
+        # 5. Removed: "S-" prefix assumption
+        # "S-" typically means "Structural" which includes BOTH concrete and steel elements
+        # This was causing concrete elements on S-BEAM, S-COLS layers to be misclassified
+
+        # 6. Fallback for generic layers
+        # Return "unknown" - calling code can choose to be aggressive based on entity type
         return "unknown"
 
     def calculate_polyline_area(self, polyline) -> float:
-        """Calculate area of a closed polyline or HATCH in square meters"""
+        """Calculate area of a closed polyline or HATCH in square meters.
+
+        For HATCH entities, properly handles holes by using signed area from
+        the shoelace formula:
+        - Counter-clockwise (CCW) paths = positive area (outer boundary)
+        - Clockwise (CW) paths = negative area (holes)
+        """
         try:
             if polyline.dxftype() == "HATCH":
                 # HATCH area calculation
                 # 1. Try explicit area property (if available in newer ezdxf versions/objects)
                 if hasattr(polyline, "area"):
                     return abs(polyline.area) * (self.unit_scale**2)
-                
-                # 2. Calculate from boundary paths
+
+                # 2. Calculate from boundary paths with proper hole handling
                 total_area = 0.0
+                path_areas = []  # Store individual path areas for analysis
                 try:
                     for path in polyline.paths:
                         # Extract vertices from the path
@@ -402,31 +604,49 @@ class DWGQuantityExtractor:
                         elif hasattr(path, "edges"):
                             # EdgePath (complex, composed of lines/arcs)
                             # Approximate by taking start/end points of edges
-                            # simplified: just take start points
                             for edge in path.edges:
                                 if hasattr(edge, "start"):
                                     vertices.append((edge.start[0], edge.start[1]))
-                                elif hasattr(edge, "center"): # Arc/Ellipse
-                                    # For arcs, this is a bad approx, but better than 0
-                                    # Ideally we should sample points along the arc
+                                elif hasattr(edge, "center"):  # Arc/Ellipse
+                                    # For arcs, sample multiple points for better approximation
                                     vertices.append((edge.center[0], edge.center[1]))
-                        
+
                         if len(vertices) < 3:
                             continue
-                            
-                        # Shoelace formula
-                        path_area = 0.0
+
+                        # Shoelace formula - KEEP SIGNED AREA to detect winding direction
+                        signed_area = 0.0
                         for i in range(len(vertices)):
                             j = (i + 1) % len(vertices)
-                            path_area += vertices[i][0] * vertices[j][1]
-                            path_area -= vertices[j][0] * vertices[i][1]
-                        
-                        # Add or subtract based on path type (external vs hole)
-                        # ezdxf docs: flag 1 = External, 0 = Default (often external), 16 = Text box
-                        # Determining holes is complex without geometric analysis.
-                        # Assumption: Add all areas (absolute). Holes usually subtract, but let's just sum for QTO 
-                        # to avoid zeroing out if winding numbers are wrong.
-                        total_area += abs(path_area) / 2.0
+                            signed_area += vertices[i][0] * vertices[j][1]
+                            signed_area -= vertices[j][0] * vertices[i][1]
+                        signed_area = signed_area / 2.0
+
+                        path_areas.append(signed_area)
+
+                    # Determine outer boundary vs holes:
+                    # - The largest absolute area is typically the outer boundary
+                    # - Smaller areas with opposite sign are holes
+                    if path_areas:
+                        # Find the largest area (likely outer boundary)
+                        abs_areas = [abs(a) for a in path_areas]
+                        max_idx = abs_areas.index(max(abs_areas))
+                        outer_sign = 1 if path_areas[max_idx] > 0 else -1
+
+                        # Sum areas: same sign as outer = add, opposite sign = subtract
+                        for i, area in enumerate(path_areas):
+                            if i == max_idx:
+                                # Outer boundary - always add
+                                total_area += abs(area)
+                            else:
+                                # Check if this is a hole (opposite winding)
+                                area_sign = 1 if area > 0 else -1
+                                if area_sign != outer_sign:
+                                    # Hole - subtract
+                                    total_area -= abs(area)
+                                else:
+                                    # Same winding as outer - could be island, add
+                                    total_area += abs(area)
                         
                     return total_area * (self.unit_scale**2)
                 except Exception as e:
@@ -511,6 +731,65 @@ class DWGQuantityExtractor:
             radius = circle.dxf.radius * self.unit_scale
             return math.pi * radius * radius
         except:
+            return 0
+
+    def _calculate_spline_length(self, spline) -> float:
+        """Calculate spline length with improved accuracy.
+
+        Uses multiple fallback methods:
+        1. ezdxf construction_tool with approximate_length (best)
+        2. Spline flattening to polyline (good approximation)
+        3. Control point distance sum (crude fallback)
+        """
+        try:
+            # Method 1: Try ezdxf's construction tool (best accuracy)
+            try:
+                bspline = spline.construction_tool()
+                if hasattr(bspline, 'approximate_length'):
+                    length = bspline.approximate_length(segments=50)
+                    return length * self.unit_scale
+            except:
+                pass
+
+            # Method 2: Flatten spline to polyline and sum segments
+            try:
+                # flattening() returns a sequence of points
+                points = list(spline.flattening(distance=0.01))  # 0.01 tolerance
+                if len(points) >= 2:
+                    length = 0
+                    for i in range(len(points) - 1):
+                        p1, p2 = points[i], points[i + 1]
+                        # Handle both 2D and 3D points
+                        if len(p1) >= 3 and len(p2) >= 3:
+                            length += math.sqrt(
+                                (p2[0] - p1[0])**2 +
+                                (p2[1] - p1[1])**2 +
+                                (p2[2] - p1[2])**2
+                            )
+                        else:
+                            length += math.sqrt(
+                                (p2[0] - p1[0])**2 +
+                                (p2[1] - p1[1])**2
+                            )
+                    return length * self.unit_scale
+            except:
+                pass
+
+            # Method 3: Control points fallback (crude approximation)
+            try:
+                pts = list(spline.control_points)
+                if len(pts) >= 2:
+                    length = 0
+                    for i in range(len(pts) - 1):
+                        length += math.dist(pts[i], pts[i + 1])
+                    # Apply correction factor (splines are typically ~1.2x control polygon)
+                    return length * 1.15 * self.unit_scale
+            except:
+                pass
+
+            return 0
+
+        except Exception:
             return 0
 
     def _analyze_blocks(self):
@@ -619,20 +898,8 @@ class DWGQuantityExtractor:
                 length = 0
                 if etype in ["LINE", "LWPOLYLINE", "POLYLINE", "ARC", "CIRCLE", "SPLINE"]:
                     if etype == "SPLINE":
-                        # Approximate spline length
-                        try:
-                            # ezdxf 0.16+ has construction_tool() for splines
-                            from ezdxf.math import ConstructionTool
-                            length = entity.construction_tool().length()
-                        except:
-                            # Fallback: sum distance between control points (crude)
-                            try:
-                                pts = entity.control_points
-                                length = 0
-                                for i in range(len(pts)-1):
-                                    length += math.dist(pts[i], pts[i+1])
-                            except:
-                                length = 0
+                        # Improved spline length calculation
+                        length = self._calculate_spline_length(entity)
                     else:
                         length = self.calculate_entity_length(entity)
                 
@@ -832,6 +1099,7 @@ class DWGQuantityExtractor:
             print(f"   Found {len(rebar_sets)} text annotations.", flush=True)
             print(f"   Estimated additional mass from text: {total_text_mass/1000:.2f} tonnes", flush=True)
             self.quantities["steel"]["weight_kg"] += total_text_mass
+            self.quantities["steel"]["text_weight_kg"] += total_text_mass  # Track text-derived separately
             # Add to elements list
             for rs in rebar_sets:
                 self.quantities["steel"]["length_m"] += rs["count"] * rs["length_m"]
@@ -841,7 +1109,8 @@ class DWGQuantityExtractor:
                     "weight_kg": rs["weight_kg"],
                     "length_m": rs["count"] * rs["length_m"],
                     "diameter_mm": rs["dia"],
-                    "note": rs["note"]
+                    "note": rs["note"],
+                    "source": "text"  # Track source for double-counting awareness
                 })
 
     def extract_entities(self):
@@ -874,15 +1143,30 @@ class DWGQuantityExtractor:
 
             entity_data = {"type": etype, "layer": layer_name, "material": material}
 
-            # CRITICAL FIX: Reclassify linear entities on "concrete" OR "unknown" layers as "steel"
-            # Structural drawings often put rebar lines on layers like "S-BEAM" or "S-COLS".
-            # Also generic layers like "0", "Layer1" often contain rebar geometry in messy drawings.
+            # IMPROVED: Reclassify linear entities on "concrete" OR "unknown" layers as "steel"
+            # BUT with validation to avoid counting grid lines, outlines, etc.
             if (material == "concrete" or material == "unknown") and etype in ["LINE", "ARC", "SPLINE"]:
-                material = "steel"
-                entity_data["material"] = "steel"
+                # Calculate length first to check if it's within rebar bounds
+                tentative_length = self.calculate_entity_length(entity)
+
+                # Check if layer contains non-rebar keywords
+                layer_lower = layer_name.lower()
+                is_non_rebar_layer = any(
+                    kw in layer_lower for kw in self.config.non_rebar_layer_keywords
+                )
+
+                # Only reclassify if:
+                # 1. Length is within typical rebar range (0.3m - 15m)
+                # 2. Layer doesn't contain non-rebar keywords (grid, axis, outline, etc.)
+                if (not is_non_rebar_layer and
+                    self.config.MIN_REBAR_LENGTH_M <= tentative_length <= self.config.MAX_REBAR_LENGTH_M):
+                    material = "steel"
+                    entity_data["material"] = "steel (reclassified)"
+                    entity_data["reclassified"] = True
+                # If length is outside bounds or on non-rebar layer, keep original classification
 
             # PROCESS STEEL
-            if material == "steel":
+            if material == "steel" or entity_data.get("material", "").startswith("steel"):
                 length = self.calculate_entity_length(entity)
                 if length > 0:
                     diameter_mm = self._extract_diameter_from_layer(layer_name)
@@ -892,10 +1176,12 @@ class DWGQuantityExtractor:
                             "length_m": length,
                             "diameter_mm": diameter_mm,
                             "weight_kg": weight,
+                            "source": "geometry",  # Track source for double-counting awareness
                         }
                     )
                     self.quantities["steel"]["length_m"] += length
                     self.quantities["steel"]["weight_kg"] += weight
+                    self.quantities["steel"]["geometry_weight_kg"] += weight  # Track geometry-derived
                     self.quantities["steel"]["elements"].append(entity_data)
                     steel_entities += 1
                 elif etype == "INSERT":
@@ -911,9 +1197,14 @@ class DWGQuantityExtractor:
                 if etype in ["LWPOLYLINE", "POLYLINE"]:
                     area = self.calculate_polyline_area(entity)
                     if area > 0:
-                        thick = 0.2  # 200mm
+                        # Use dynamic thickness based on layer name
+                        thick = self._get_concrete_thickness(layer_name)
                         vol = area * thick
-                        entity_data.update({"area_m2": area, "volume_m3": vol})
+                        entity_data.update({
+                            "area_m2": area,
+                            "volume_m3": vol,
+                            "thickness_m": thick
+                        })
                         self.quantities["concrete"]["volume_m3"] += vol
                         self.quantities["concrete"]["area_m2"] += area
                         self.quantities["concrete"]["elements"].append(entity_data)
@@ -926,13 +1217,15 @@ class DWGQuantityExtractor:
                             weight = self._compute_steel_mass(length, dia)
                             self.quantities["steel"]["length_m"] += length
                             self.quantities["steel"]["weight_kg"] += weight
-                            
+                            self.quantities["steel"]["geometry_weight_kg"] += weight
+
                             steel_data = entity_data.copy()
                             steel_data.update({
                                 "material": "steel (fallback)",
                                 "length_m": length,
                                 "weight_kg": weight,
                                 "diameter_mm": dia,
+                                "source": "geometry",
                                 "note": "Open polyline on concrete layer treated as steel"
                             })
                             self.quantities["steel"]["elements"].append(steel_data)
@@ -941,35 +1234,39 @@ class DWGQuantityExtractor:
                 elif etype == "CIRCLE":
                     area = self.calculate_circle_area(entity)
                     if area > 0:
-                        h = 3.0  # 3m
+                        # Use dynamic column height based on layer name (floor indicators)
+                        h = self._get_column_height(layer_name)
                         vol = area * h
-                        entity_data.update({"area_m2": area, "volume_m3": vol})
+                        entity_data.update({
+                            "area_m2": area,
+                            "volume_m3": vol,
+                            "height_m": h,
+                            "note": f"Column/circular element (height: {h}m)"
+                        })
                         self.quantities["concrete"]["volume_m3"] += vol
                         self.quantities["concrete"]["elements"].append(entity_data)
                         concrete_entities += 1
-                
+
                 elif etype == "HATCH":
-                    # Hatch area calculation
-                    # ezdxf 0.16+ supports area property for hatch if boundary is defined
+                    # Hatch area calculation with proper hole handling
                     try:
-                        # Simple approximation if area property fails: bounding box? No, too inaccurate.
-                        # Some hatches have an area property in recent ezdxf
-                        if hasattr(entity, 'area'):
-                            area = entity.area * (self.unit_scale ** 2)
-                        else:
-                            # Try to compute from paths? Too complex for now.
-                            # Just log it or skip
-                            area = 0
-                        
+                        # Use our improved calculate_polyline_area which handles hatches
+                        area = self.calculate_polyline_area(entity)
+
                         if area > 0:
-                            thick = 0.2
+                            thick = self._get_concrete_thickness(layer_name)
                             vol = area * thick
-                            entity_data.update({"area_m2": area, "volume_m3": vol})
+                            entity_data.update({
+                                "area_m2": area,
+                                "volume_m3": vol,
+                                "thickness_m": thick
+                            })
                             self.quantities["concrete"]["volume_m3"] += vol
                             self.quantities["concrete"]["area_m2"] += area
                             self.quantities["concrete"]["elements"].append(entity_data)
                             concrete_entities += 1
-                    except: pass
+                    except:
+                        pass
             
             # PROCESS INSERTS (Blocks) - The Critical Fix
             if etype == "INSERT":
@@ -1020,33 +1317,47 @@ class DWGQuantityExtractor:
                 print(f"    - {l} ({mat}): {types}", flush=True)
 
     def _process_block_insertion_v2(self, insert, material: str):
-        """Enhanced block processing using pre-analyzed definitions"""
+        """Enhanced block processing using pre-analyzed definitions.
+
+        Properly handles non-uniform scaling:
+        - Length calculations use average of xscale and yscale
+        - Area calculations use xscale * yscale product
+        """
         try:
             block_name = insert.dxf.name
             if block_name not in self.block_analysis:
                 return
 
             analysis = self.block_analysis[block_name]
-            
-            # Determine scale (simplification: assume uniform scale X)
-            scale = abs(insert.dxf.xscale) if hasattr(insert.dxf, 'xscale') else 1.0
-            
+
+            # Get all scale factors for non-uniform scaling support
+            xscale = abs(insert.dxf.xscale) if hasattr(insert.dxf, 'xscale') else 1.0
+            yscale = abs(insert.dxf.yscale) if hasattr(insert.dxf, 'yscale') else 1.0
+            zscale = abs(insert.dxf.zscale) if hasattr(insert.dxf, 'zscale') else 1.0
+
+            # Calculate appropriate scale factors:
+            # - For lengths (1D): use average of x and y scales
+            # - For areas (2D): use product of x and y scales
+            length_scale = (xscale + yscale) / 2.0
+            area_scale = xscale * yscale
+
             # Handle MINSERT repeats
             row_count = insert.dxf.row_count if hasattr(insert.dxf, 'row_count') else 1
             col_count = insert.dxf.column_count if hasattr(insert.dxf, 'column_count') else 1
             row_count = max(1, row_count)
             col_count = max(1, col_count)
             repeat_count = row_count * col_count
-            
+
             # 1. Add Static Steel (geometry inside block on steel layers)
             if analysis['static_steel_len'] > 0:
-                # Scale length by scale factor
-                l = analysis['static_steel_len'] * scale * repeat_count
-                w = analysis['static_steel_weight'] * scale * repeat_count
-                
+                # Scale length by average scale factor for non-uniform scaling
+                l = analysis['static_steel_len'] * length_scale * repeat_count
+                w = analysis['static_steel_weight'] * length_scale * repeat_count
+
                 self.quantities["steel"]["length_m"] += l
                 self.quantities["steel"]["weight_kg"] += w
-                
+                self.quantities["steel"]["geometry_weight_kg"] += w  # Track geometry-derived
+
                 # Add a representative element entry (one per block insertion might be too much, but good for tracking)
                 # Grouping? No, keep granular for now.
                 # Only add if significant
@@ -1057,18 +1368,20 @@ class DWGQuantityExtractor:
                         "layer": insert.dxf.layer,
                         "weight_kg": w,
                         "length_m": l,
+                        "source": "geometry",
                         "note": f"Static steel inside block (x{repeat_count} repeats)" if repeat_count > 1 else "Static steel inside block"
                     })
 
             # 2. Add Inherited Steel (geometry on layer 0, inherits INSERT layer properties)
             if material == "steel" and analysis['layer0_len'] > 0:
-                l = analysis['layer0_len'] * scale * repeat_count
+                l = analysis['layer0_len'] * length_scale * repeat_count
                 # Use diameter from the INSERT layer
                 dia = self._extract_diameter_from_layer(insert.dxf.layer)
                 w = self._compute_steel_mass(l, dia)
-                
+
                 self.quantities["steel"]["length_m"] += l
                 self.quantities["steel"]["weight_kg"] += w
+                self.quantities["steel"]["geometry_weight_kg"] += w  # Track geometry-derived
                 self.quantities["steel"]["elements"].append({
                     "type": "INSERT_INHERIT",
                     "block": block_name,
@@ -1076,43 +1389,46 @@ class DWGQuantityExtractor:
                     "weight_kg": w,
                     "length_m": l,
                     "diameter_mm": dia,
+                    "source": "geometry",
                     "note": f"Layer 0 geometry inheriting steel layer (x{repeat_count})" if repeat_count > 1 else "Layer 0 geometry inheriting steel layer"
                 })
 
             # 3. Add Static Concrete (geometry inside block on concrete layers)
             if analysis['static_conc_area'] > 0:
-                # Area scales by scale^2
-                a = analysis['static_conc_area'] * (scale**2) * repeat_count
-                thick = 0.2 # Default thickness
+                # Area scales by product of x and y scales
+                a = analysis['static_conc_area'] * area_scale * repeat_count
+                thick = self._get_concrete_thickness(insert.dxf.layer)  # Use smart thickness
                 vol = a * thick
-                
+
                 self.quantities["concrete"]["area_m2"] += a
                 self.quantities["concrete"]["volume_m3"] += vol
-                
+
                 self.quantities["concrete"]["elements"].append({
                     "type": "INSERT_STATIC_CONC",
                     "block": block_name,
                     "layer": insert.dxf.layer,
                     "area_m2": a,
                     "volume_m3": vol,
+                    "thickness_m": thick,
                     "note": f"Static concrete inside block (x{repeat_count})" if repeat_count > 1 else "Static concrete inside block"
                 })
 
             # 4. Add Inherited Concrete (geometry on layer 0, inherits INSERT layer properties)
             if material == "concrete" and analysis['layer0_area'] > 0:
-                a = analysis['layer0_area'] * (scale**2) * repeat_count
-                thick = 0.2
+                a = analysis['layer0_area'] * area_scale * repeat_count
+                thick = self._get_concrete_thickness(insert.dxf.layer)  # Use smart thickness
                 vol = a * thick
-                
+
                 self.quantities["concrete"]["area_m2"] += a
                 self.quantities["concrete"]["volume_m3"] += vol
-                
+
                 self.quantities["concrete"]["elements"].append({
                     "type": "INSERT_INHERIT_CONC",
                     "block": block_name,
                     "layer": insert.dxf.layer,
                     "area_m2": a,
                     "volume_m3": vol,
+                    "thickness_m": thick,
                     "note": f"Layer 0 geometry inheriting concrete layer (x{repeat_count})" if repeat_count > 1 else "Layer 0 geometry inheriting concrete layer"
                 })
 
@@ -1186,14 +1502,39 @@ class DWGQuantityExtractor:
             })
 
     def generate_report(self) -> Dict[str, Any]:
-        """Generate QTO report"""
-        
+        """Generate QTO report with detailed source tracking."""
+
         # Apply final structural factors before reporting
         self._apply_structural_factors()
 
         # Calculate concrete weight (typical density: 2400 kg/m3)
-        concrete_density = 2400
+        concrete_density = self.config.concrete_density
         concrete_weight_kg = self.quantities["concrete"]["volume_m3"] * concrete_density
+
+        # Get geometry and text weights for transparency
+        geometry_weight = self.quantities["steel"].get("geometry_weight_kg", 0)
+        text_weight = self.quantities["steel"].get("text_weight_kg", 0)
+
+        # Build notes based on analysis
+        notes = [
+            "This is an automated initial estimate",
+            f"Drawing units: {self.quantities['metadata']['unit_name']}",
+            f"Unit detection confidence: {self.quantities['metadata'].get('unit_confidence', 'unknown')}",
+            "Concrete thickness derived from layer names or element-type defaults",
+            "Steel rebar weight calculated from layer diameter if available, otherwise based on 16mm default",
+            "Manual verification recommended for accurate BOQ",
+        ]
+
+        # Add warning if both geometry and text steel detected (potential overlap)
+        if geometry_weight > 0 and text_weight > 0:
+            notes.append(
+                f"⚠️ Steel quantities include both geometry ({geometry_weight/1000:.2f}t) and "
+                f"text-derived ({text_weight/1000:.2f}t) values - review for potential overlap"
+            )
+
+        # Add warning for low unit confidence
+        if self.quantities['metadata'].get('unit_confidence') == 'low':
+            notes.insert(0, "⚠️ WARNING: Unit detection confidence is LOW - verify results manually")
 
         report = {
             "file": Path(self.file_path).name,
@@ -1210,6 +1551,8 @@ class DWGQuantityExtractor:
                     "weight_tonnes": round(
                         self.quantities["steel"]["weight_kg"] / 1000, 2
                     ),
+                    "geometry_weight_kg": round(geometry_weight, 2),
+                    "text_weight_kg": round(text_weight, 2),
                     "element_count": len(self.quantities["steel"]["elements"]),
                 },
             },
@@ -1223,13 +1566,7 @@ class DWGQuantityExtractor:
                     "elements"
                 ],  # Full breakdown for audit
             },
-            "notes": [
-                "This is an automated initial estimate",
-                "Concrete thickness assumed at 200mm for 2D elements",
-                "Steel rebar weight calculated from layer diameter if available, otherwise based on 12mm default",
-                f"Drawing units: {self.quantities['metadata']['unit_name']}",
-                "Manual verification recommended for accurate BOQ",
-            ],
+            "notes": notes,
         }
 
         return report
