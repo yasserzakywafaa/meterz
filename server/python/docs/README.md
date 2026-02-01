@@ -4,10 +4,15 @@ This module provides automated extraction of Steel and Concrete quantities from 
 
 ## 🌟 Features
 
-- **Automatic Unit Detection**: Smartly detects drawing units (mm, cm, m, inches, feet) and converts to meters.
+- **Automatic Unit Detection**: Smartly detects drawing units (mm, cm, m, inches, feet) with confidence scoring and converts to meters.
 - **Smart Material Detection**: Identifies steel and concrete elements based on configurable layer naming conventions.
-- **Entity Filtering**: Automatically excludes annotations, dimensions, and construction lines.
-- **Block Support**: Handles block insertions (commonly used for rebar representation).
+- **Imperial Rebar Support**: Automatically converts US rebar sizes (#3-#18) to metric diameters (ASTM A615 standard).
+- **Dynamic Concrete Thickness**: Extracts thickness from layer names (e.g., "SLAB-150") or uses element-specific defaults.
+- **Storey Height Detection**: Determines column heights from floor indicators (GF, 1F, BASEMENT, etc.).
+- **Entity Filtering**: Automatically excludes annotations, dimensions, formwork, and construction lines.
+- **Block Support**: Handles block insertions with non-uniform scaling support.
+- **Text Mining**: Extracts rebar counts from annotations (e.g., "20-T16", "T12@200").
+- **Dual Output Tracking**: Separates geometry-derived and text-derived steel quantities for transparency.
 - **Dual Mode**: Works as a CLI tool or an integrated server module.
 
 ## 📂 Structure
@@ -97,7 +102,7 @@ python main.py drawing.dwg --unit-scale 0.001
 
 ## ⚙️ Configuration
 
-The parser uses a `config.json` file (or defaults) to customize behavior.
+The parser uses a `config.py` file (or defaults) to customize behavior.
 
 ### Key Configuration Options
 
@@ -108,13 +113,49 @@ The parser uses a `config.json` file (or defaults) to customize behavior.
 | `rebar_diameter` | Default rebar diameter in mm | 12 |
 | `concrete_keywords` | Layer keywords for concrete | `["conc", "concrete", ...]` |
 | `steel_keywords` | Layer keywords for steel | `["steel", "rebar", ...]` |
+| `IMPERIAL_REBAR_MM` | US rebar size conversion (#3-#18) | `{3: 9.5, 4: 12.7, ...}` |
+| `CONCRETE_THICKNESS_BY_TYPE` | Element-specific thickness defaults | `{slab: 0.15, wall: 0.20, ...}` |
+| `STOREY_HEIGHTS` | Floor-specific column heights | `{basement: 3.5, ground: 4.0, ...}` |
+| `MIN_REBAR_LENGTH_M` | Min length for line→steel reclassification | 0.3m |
+| `MAX_REBAR_LENGTH_M` | Max length for line→steel reclassification | 15.0m |
+
+### Concrete Thickness Extraction
+
+The parser extracts thickness from layer names or uses element-specific defaults:
+
+| Pattern | Example | Thickness |
+| :--- | :--- | :--- |
+| Layer suffix | `SLAB-150`, `WALL_200` | Extracted (150mm, 200mm) |
+| Element type | `FOUNDATION`, `FOOTING` | Default (450mm, 500mm) |
+| Slab | `CONC-SLAB` | 150mm |
+| Wall | `CONC-WALL` | 200mm |
+| Beam | `S-BEAM` | 500mm |
+
+### Imperial Rebar Support
+
+US rebar sizes are automatically converted to metric:
+
+| Imperial | Metric (mm) | Imperial | Metric (mm) |
+| :--- | :--- | :--- | :--- |
+| #3 | 9.5 | #8 | 25.4 |
+| #4 | 12.7 | #9 | 28.7 |
+| #5 | 15.9 | #10 | 32.3 |
+| #6 | 19.1 | #11 | 35.8 |
+| #7 | 22.2 | #14 | 43.0 |
 
 ### Layer Naming Conventions
 
 For best results, use standard layer naming:
-- **Concrete**: `CONC-SLAB`, `CONC-WALL`, `FOUNDATION`, `COLUMN_CONC`
-- **Steel**: `REBAR-MAIN`, `REBAR-DIST`, `STEEL-BEAM`
-- **Excluded**: `DEFPOINTS`, `ANNOTATION`, `DIM`, `GRID`
+- **Concrete**: `CONC-SLAB`, `CONC-WALL`, `FOUNDATION`, `COLUMN_CONC`, `SLAB-150`
+- **Steel**: `REBAR-MAIN`, `REBAR-DIST`, `STEEL-BEAM`, `#4-BARS`, `T16-MAIN`
+- **Excluded**: `DEFPOINTS`, `ANNOTATION`, `DIM`, `GRID`, `FORMWORK`, `AXIS`
+
+### Unit Detection Confidence
+
+The parser reports confidence levels for unit detection:
+- **High**: Units explicitly set in DWG header ($INSUNITS)
+- **Medium**: Strong heuristic match (large coordinates + typical entity lengths)
+- **Low**: Weak heuristic - manual verification recommended
 
 ## 🛠️ Development
 
