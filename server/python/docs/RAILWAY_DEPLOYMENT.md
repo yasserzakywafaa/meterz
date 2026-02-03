@@ -72,6 +72,7 @@ railway up
 ### Step 3: Configure Environment Variables (Optional)
 
 In Railway dashboard:
+
 1. Go to your project
 2. Click **"Variables"**
 3. Add any environment variables if needed:
@@ -81,54 +82,26 @@ In Railway dashboard:
 ### Step 4: Get Your Public URL
 
 Railway automatically provides a public URL like:
+
 ```
-https://your-app-name.up.railway.app
+https://metriz-name.up.railway.app
 ```
 
 ---
 
 ## 🐳 How Docker Solves the Multi-Language Problem
 
-The `Dockerfile` I created:
+The project’s `Dockerfile` uses a **multi-stage build**:
 
-```dockerfile
-# Stage 1: Install Python + LibreDWG
-FROM python:3.11-slim
-RUN apt-get install libredwg-dev
-
-# Stage 2: Add Node.js
-FROM node:18-slim
-COPY --from=stage1 /python /python
-COPY --from=stage1 /libredwg /libredwg
-
-# Result: One container with BOTH languages!
-```
+1. **Stage 1 (libredwg-builder):** Builds LibreDWG (including `dwg2dxf`) from source on Debian Bookworm. Debian does not ship LibreDWG in its repos, so we compile it.
+2. **Stage 2 (runtime):** `node:20-slim` with Python 3, Node app, and `dwg2dxf` + `libredwg.so` copied from the builder.
 
 **What this means:**
-- ✅ Single container has Python + Node.js + LibreDWG
-- ✅ No need to install anything manually
+
+- ✅ Single container has Python + Node.js + LibreDWG (`dwg2dxf`)
+- ✅ No need to install anything manually on the host
 - ✅ Works on Railway, Heroku, Render, etc.
-- ✅ Consistent environment everywhere
-
----
-
-## 📊 Railway Pricing
-
-**Free Tier:**
-- $5 credit/month
-- Enough for ~100-500 hours of uptime
-- Good for testing/low-traffic
-
-**Pro Plan:**
-- $20/month
-- More resources
-- Custom domains
-- Better performance
-
-**For DWG QTO:**
-- Processing is fast (seconds per file)
-- Low memory usage
-- Free tier should be fine for moderate use
+- ✅ DWG → DXF conversion works in production
 
 ---
 
@@ -138,16 +111,11 @@ Once deployed:
 
 ```bash
 # Test API health
-curl https://your-app.up.railway.app/api/health
+curl https://metriz.up.railway.app/api/health
 
 # Upload a file
-curl -X POST https://your-app.up.railway.app/api/upload \
+curl -X POST https://metriz.up.railway.app/api/upload \
   -F "dwgFile=@test.dwg"
-```
-
-Or visit the web interface:
-```
-https://your-app.up.railway.app
 ```
 
 ---
@@ -157,6 +125,7 @@ https://your-app.up.railway.app
 ### Build Fails
 
 **Check logs in Railway dashboard:**
+
 - Click on deployment
 - View build logs
 - Common issues:
@@ -166,6 +135,7 @@ https://your-app.up.railway.app
 ### "Module not found" errors
 
 **Solution:** Make sure `package.json` has all dependencies:
+
 ```json
 {
   "dependencies": {
@@ -179,13 +149,15 @@ https://your-app.up.railway.app
 ### Python script not found
 
 **Solution:** Check paths in `server.js`:
+
 ```javascript
-const pythonScript = path.join(__dirname, '../python-parser/dwg_parser.py');
+const pythonScript = path.join(__dirname, "../python-parser/dwg_parser.py");
 ```
 
 ### LibreDWG not working
 
 **Solution:** Verify Dockerfile installs it:
+
 ```dockerfile
 RUN apt-get install -y libredwg-dev
 ```
@@ -212,6 +184,7 @@ git push
 ## 📈 Monitoring
 
 Railway provides:
+
 - **Logs** - Real-time application logs
 - **Metrics** - CPU, memory, network usage
 - **Deployments** - History of all deployments
@@ -225,6 +198,7 @@ Access in Railway dashboard → Your Project → Metrics
 If you want to avoid Docker, you could split the system:
 
 **Architecture:**
+
 ```
 Railway (Node.js only)
     ↓
@@ -234,11 +208,13 @@ AWS Lambda (Python parser)
 ```
 
 **Pros:**
+
 - Node.js on Railway (simpler)
 - Python on Lambda (scales automatically)
 - Only pay per request
 
 **Cons:**
+
 - More complex setup
 - Need AWS account
 - Higher latency (cold starts)
@@ -274,10 +250,12 @@ AWS Lambda (Python parser)
 ## 🆘 Need Help?
 
 **Railway Support:**
+
 - Discord: https://discord.gg/railway
 - Docs: https://docs.railway.app
 
 **Project Issues:**
+
 - Check Railway logs
 - Test locally with Docker first: `docker build -t dwg-qto .`
 - Verify environment variables
@@ -287,6 +265,7 @@ AWS Lambda (Python parser)
 ## ✨ Success!
 
 Once deployed, your users can:
+
 1. Visit your Railway URL
 2. Upload DWG files
 3. Get automatic QTO results

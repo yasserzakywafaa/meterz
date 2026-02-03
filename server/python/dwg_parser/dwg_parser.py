@@ -25,7 +25,8 @@ except Exception:
     from config import Config
 from pathlib import Path
 
-# Add local conda environment to PATH for dwg2dxf
+# Local dev only: add conda env to PATH for dwg2dxf (e.g. brew install libredwg on macOS).
+# In Docker/Railway, dwg2dxf is installed in the image via the Dockerfile (LibreDWG built from source).
 CONDA_BIN = os.path.expanduser("~/miniconda3/envs/dwg_env/bin")
 if os.path.exists(CONDA_BIN):
     os.environ["PATH"] = f"{CONDA_BIN}:{os.environ.get('PATH', '')}"
