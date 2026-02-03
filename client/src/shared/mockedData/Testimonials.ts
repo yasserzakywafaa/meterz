@@ -2,27 +2,27 @@ import { Testimonial } from "src/shared/types/types";
 
 export const testimonials: Testimonial[] = [
   {
-    author: "John Doe",
-    authorTitle: "Marketing Manager",
+    author: "Ahmed Hassan",
+    authorTitle: "Senior Quantity Surveyor",
     reviewBody:
-      "Metriz has revolutionized our content creation process. We can now generate high-quality projects in a fraction of the time!",
+      "Metriz has completely transformed our BOQ process. What used to take us 2-3 days of manual work now takes under an hour. The accuracy is impressive.",
     rating: 5,
-    datePublished: "2023-01-15",
+    datePublished: "2024-11-15",
   },
   {
-    author: "Jane Smith",
-    authorTitle: "Agency Owner",
+    author: "Sara Ibrahim",
+    authorTitle: "Tender Manager",
     reviewBody:
-      "The automated campaigns are a game-changer. We've seen a significant increase in client satisfaction and lead generation.",
+      "With tight tender deadlines, we needed a faster solution. Metriz lets us process dozens of drawings overnight. We've won more bids since adopting it.",
     rating: 5,
-    datePublished: "2023-02-20",
+    datePublished: "2024-10-20",
   },
   {
-    author: "Peter Jones",
-    authorTitle: "Content Strategist",
+    author: "Omar Khalil",
+    authorTitle: "Engineering Director",
     reviewBody:
-      "SEO-optimized projects are crucial for our clients, and Metriz delivers every time. Highly recommended!",
+      "The bulk upload feature is a game-changer for our firm. Our QS team can now focus on verification instead of manual extraction. Highly recommended!",
     rating: 5,
-    datePublished: "2023-03-10",
+    datePublished: "2024-09-10",
   },
 ];

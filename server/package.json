@@ -21,6 +21,7 @@
     "@aws-sdk/client-s3": "3.591.0",
     "@aws-sdk/credential-provider-node": "3.590.0",
     "@types/puppeteer": "^7.0.4",
+    "adm-zip": "^0.5.16",
     "axios": "^1.7.3",
     "compression": "^1.7.5",
     "cookie-parser": "^1.4.7",
@@ -46,6 +47,7 @@
     "tslib": "2.6.2"
   },
   "devDependencies": {
+    "@types/adm-zip": "^0.5.7",
     "@types/agenda": "^4.1.0",
     "@types/compression": "^1.7.5",
     "@types/cookie-parser": "^1.4.10",

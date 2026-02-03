@@ -79,6 +79,8 @@ const END_POINTS = {
     },
     QTO_DEMO: {
       UPLOAD: "/api/v1/qto/upload",
+      BULK_UPLOAD: "/api/v1/qto/bulk-upload",
+      PROCESS_ZIP: "/api/v1/qto/process-zip",
     },
   },
 };

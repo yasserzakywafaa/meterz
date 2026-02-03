@@ -196,6 +196,7 @@ const deleteProject = async (
 
 interface MulterRequest extends Request {
   file?: Express.Multer.File;
+  files?: Express.Multer.File[];
 }
 
 const uploadStreamQtoDemo = async (
@@ -221,6 +222,73 @@ const uploadStreamQtoDemo = async (
   }
 };
 
+/**
+ * Bulk upload multiple DWG/DXF files
+ */
+const bulkUploadQto = async (
+  request: MulterRequest,
+  response: Response,
+  next: NextFunction,
+) => {
+  console.log("⌛︎ Bulk Upload QTO...", {
+    filesCount: request.files?.length || 0,
+  });
+
+  try {
+    const files = request.files as Express.Multer.File[];
+    if (!files || files.length === 0) {
+      response.status(400).json({ message: "❌ No files uploaded" });
+      return;
+    }
+
+    // Extract metadata from request body
+    const metadata = {
+      tenderReferenceId: request.body.tenderReferenceId,
+      submissionDeadline: request.body.submissionDeadline,
+      discipline: request.body.discipline,
+    };
+
+    // Stream the response
+    await QtoService.processMultipleFilesStream(files, response, metadata);
+  } catch (error) {
+    console.error("❌ Failed to bulk upload QTO:", error);
+    next(error);
+  }
+};
+
+/**
+ * Process a ZIP archive containing DWG/DXF files
+ */
+const processZipQto = async (
+  request: MulterRequest,
+  response: Response,
+  next: NextFunction,
+) => {
+  console.log("⌛︎ Processing ZIP for QTO...", {
+    fileName: request.file?.originalname,
+  });
+
+  try {
+    if (!request.file) {
+      response.status(400).json({ message: "❌ No ZIP file uploaded" });
+      return;
+    }
+
+    // Extract metadata from request body
+    const metadata = {
+      tenderReferenceId: request.body.tenderReferenceId,
+      submissionDeadline: request.body.submissionDeadline,
+      discipline: request.body.discipline,
+    };
+
+    // Stream the response
+    await QtoService.processZipFile(request.file, response, metadata);
+  } catch (error) {
+    console.error("❌ Failed to process ZIP for QTO:", error);
+    next(error);
+  }
+};
+
 const DashboardController = {
   getUsersCount,
   getAllUsers,
@@ -236,8 +304,10 @@ const DashboardController = {
   getProjectById,
   deleteProject,
 
-  //QTO DEMO
+  // QTO DEMO
   uploadStreamQtoDemo,
+  bulkUploadQto,
+  processZipQto,
 };
 
 export default DashboardController;

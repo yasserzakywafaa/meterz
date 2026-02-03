@@ -89,6 +89,8 @@ const END_POINTS = {
     QTO_DEMO: {
       UPLOAD: `${publicApiUrl}/api/v1/qto/upload`,
       STREAM: `${publicApiUrl}/api/v1/qto/stream`,
+      BULK_UPLOAD: `${publicApiUrl}/api/v1/qto/bulk-upload`,
+      PROCESS_ZIP: `${publicApiUrl}/api/v1/qto/process-zip`,
     },
   },
 };
