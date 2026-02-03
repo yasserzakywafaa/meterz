@@ -1,0 +1,55 @@
+# Dependencies (reinstalled in image)
+node_modules
+.pnp
+.pnp.js
+
+# Build output (we run `npm run build` in Docker)
+build
+dist
+*.tsbuildinfo
+
+# Env and secrets (Railway injects env at runtime)
+.env
+.env.*
+!.env.example
+
+# Git and IDE
+.git
+.gitignore
+.dockerignore
+Dockerfile*
+docker-compose*
+*.md
+.cursor
+.vscode
+.idea
+
+# Logs and temp
+logs
+*.log
+npm-debug.log*
+uploads
+tmp
+temp
+.temp
+
+# Tests and coverage (not needed in production image)
+coverage
+.nyc_output
+*.test.*
+*.spec.*
+__tests__
+__mocks__
+
+# Python (we only need requirements.txt and dwg_parser; ignore venv/cache)
+python/__pycache__
+python/**/__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.mypy_cache
+*.egg-info
+.eggs
+venv
+.venv
+env

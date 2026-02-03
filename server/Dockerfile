@@ -1,45 +1,44 @@
-# Multi-stage Docker build for Metriz Server with DWG QTO support
-FROM python:3.11-slim as python-base
+# Metriz Server: Node.js + Python (DWG/DXF QTO)
+# Single image for Railway: Node main process + Python child process (dwg_parser)
+# Railway auto-detects Dockerfile when present in the service root.
 
-# Install Python dependencies
-WORKDIR /app/python
-COPY python/dwg-parser/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+FROM node:20-slim
 
-# Node.js stage
-FROM node:18-slim
-
-# Install Python and system dependencies in Node image
-# LibreDWG is recommended for DWG conversion, but might be complex to install in slim.
-# We install python3 and pip to run the parser.
-RUN apt-get update && apt-get install -y \
+# Install Python 3 and pip (DWG parser runs as child process)
+# Optional: libredwg-tools provides dwg2dxf for .dwg → .dxf (may not be in all distros)
+RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     python3-pip \
+    python3-venv \
+    && (apt-get install -y --no-install-recommends libredwg-tools || true) \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy Python dependencies from python-base
-COPY --from=python-base /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+# Ensure python3 is on PATH and usable
+RUN ln -sf /usr/bin/python3 /usr/bin/python
 
-# Set working directory
 WORKDIR /app
 
-# Copy package files
-COPY package.json yarn.lock ./
+# Install Python dependencies for dwg_parser (ezdxf, etc.)
+COPY python/requirements.txt python/requirements.txt
+RUN pip3 install --no-cache-dir --break-system-packages -r python/requirements.txt
 
 # Install Node.js dependencies
+COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile
 
-# Copy application files
+# Copy application source
 COPY . .
 
-# Build the TypeScript application
+# Build TypeScript
 RUN npm run build
 
-# Create necessary directories
+# Create dir for uploads (multer temp files, etc.)
 RUN mkdir -p uploads
 
-# Expose port
-EXPOSE 3000
+# Railway sets PORT; server reads process.env.PORT
+EXPOSE 16004
 
-# Start the application
+ENV NODE_ENV=production
+
+# Start compiled server (build/server.js)
 CMD ["npm", "run", "start:prod"]
