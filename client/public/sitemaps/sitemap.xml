@@ -2,42 +2,42 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
    <!-- Main Pages -->
    <url>
-      <loc>https://www.metriz.ai/</loc>
+      <loc>https://metriz.vercel.app/</loc>
       <lastmod>2025-02-03T12:02:21.758Z</lastmod>
       <priority>1.0</priority>
    </url>
    <url>
-      <loc>https://www.metriz.ai/create</loc>
+      <loc>https://metriz.vercel.app/create</loc>
       <lastmod>2025-02-03T12:02:21.758Z</lastmod>
       <priority>0.8</priority>
    </url>
    <url>
-      <loc>https://www.metriz.ai/pricing</loc>
+      <loc>https://metriz.vercel.app/pricing</loc>
       <lastmod>2025-02-03T12:02:21.758Z</lastmod>
       <priority>0.8</priority>
    </url>
    <url>
-      <loc>https://www.metriz.ai/how-it-works</loc>
+      <loc>https://metriz.vercel.app/how-it-works</loc>
       <lastmod>2025-02-03T12:02:21.758Z</lastmod>
       <priority>0.7</priority>
    </url>
    <url>
-      <loc>https://docs.metriz.ai</loc>
+      <loc>https://docs.metriz.vercel.app</loc>
       <lastmod>2025-12-15T10:00:00.000Z</lastmod>
       <priority>0.7</priority>
    </url>
    <url>
-      <loc>https://www.metriz.ai/contact</loc>
+      <loc>https://metriz.vercel.app/contact</loc>
       <lastmod>2025-02-03T12:02:21.758Z</lastmod>
       <priority>0.7</priority>
    </url>
    <url>
-      <loc>https://www.metriz.ai/privacy-policy</loc>
+      <loc>https://metriz.vercel.app/privacy-policy</loc>
       <lastmod>2025-02-03T12:02:21.758Z</lastmod>
       <priority>0.6</priority>
    </url>
    <url>
-      <loc>https://www.metriz.ai/terms-and-conditions</loc>
+      <loc>https://metriz.vercel.app/terms-and-conditions</loc>
       <lastmod>2025-02-03T12:02:21.758Z</lastmod>
       <priority>0.6</priority>
    </url>

@@ -36,15 +36,15 @@ const APP_CONSTANTS = {
   APP_URL:
     process.env.REACT_APP_ENV === "local" ||
     process.env.REACT_APP_ENV === "development"
-      ? "https://dev.metriz.ai"
-      : "https://www.metriz.ai",
+      ? "https://dev.metriz.vercel.app"
+      : "https://metriz.vercel.app",
 
   // Docs URL
   APP_DOCS_LINK:
     process.env.REACT_APP_ENV === "local" ||
     process.env.REACT_APP_ENV === "development"
-      ? "https://docs-dev.metriz.ai"
-      : "https://docs.metriz.ai",
+      ? "https://docs-dev.metriz.vercel.app"
+      : "https://docs.metriz.vercel.app",
 };
 
 export default APP_CONSTANTS;

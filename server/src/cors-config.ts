@@ -17,7 +17,11 @@ const getAllowedOrigins = (): string[] => {
     return PUBLIC_URLS_CLIENT_PROD.split(", ");
   }
 
-  return ["https://metriz.ai", "https://www.metriz.ai", "https://api.metriz.ai"];
+  return [
+    "https://metriz.vercel.app",
+    "https://metriz.vercel.app",
+    "https://metriz.up.railway.app",
+  ];
 };
 
 const corsOptions = {

@@ -7,7 +7,7 @@ import CONFIG from "../../config";
 
 // Logo URL constant
 export const LOGO_URL =
-  "https://s3.eu-west-2.amazonaws.com/metriz.ai/logo/metriz_logo.webp";
+  "https://s3.eu-west-2.amazonaws.com/metriz.vercel.app/logo/metriz_logo.webp";
 
 // Template cache
 const templateCache: Map<string, HandlebarsTemplateDelegate> = new Map();
@@ -124,7 +124,7 @@ const compileTemplate = (templateName: string): HandlebarsTemplateDelegate => {
  */
 export const renderEmailTemplate = <T extends BaseEmailData>(
   templateName: string,
-  data: T,
+  data: T
 ): string => {
   try {
     const template = compileTemplate(templateName);
@@ -142,7 +142,7 @@ export const renderEmailTemplate = <T extends BaseEmailData>(
     return template(templateData);
   } catch (error: any) {
     throw new Error(
-      `Failed to render email template ${templateName}: ${error.message}`,
+      `Failed to render email template ${templateName}: ${error.message}`
     );
   }
 };

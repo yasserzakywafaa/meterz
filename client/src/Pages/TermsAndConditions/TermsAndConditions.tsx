@@ -30,7 +30,7 @@ const TermsAndConditions = () => {
       "Terms and Conditions",
       "Please read these terms and conditions carefully before using Our Service. These Terms and Conditions set out the rights and obligations of all users regarding the use of the Service.",
       routes.termsAndConditions,
-      new Date("01/01/2025"),
+      new Date("01/01/2025")
     );
   }, []);
 
@@ -117,7 +117,7 @@ const TermsAndConditions = () => {
             <ListItem>
               <ListItemText
                 primary="Website"
-                secondary="refers to Metriz, accessible from www.metriz.ai"
+                secondary="refers to Metriz, accessible from metriz.vercel.app"
               />
             </ListItem>
             <ListItem>

@@ -15,7 +15,7 @@ export const createOpenRouterClient = (externalApiKey?: string): OpenAI => {
   const openRouterApiKey = CONFIG.OPENROUTER_API_KEY;
   if (!openRouterApiKey) {
     throw new Error(
-      "❌ OpenRouter API key is required. Please set OPENROUTER_API_KEY in your environment variables.",
+      "❌ OpenRouter API key is required. Please set OPENROUTER_API_KEY in your environment variables."
     );
   }
 
@@ -23,7 +23,7 @@ export const createOpenRouterClient = (externalApiKey?: string): OpenAI => {
     apiKey: openRouterApiKey,
     baseURL: "https://openrouter.ai/api/v1",
     defaultHeaders: {
-      "HTTP-Referer": CONFIG.APP_URL || "https://www.metriz.ai",
+      "HTTP-Referer": CONFIG.APP_URL || "https://metriz.vercel.app",
       "X-Title": "Metriz",
     },
   });
@@ -31,7 +31,7 @@ export const createOpenRouterClient = (externalApiKey?: string): OpenAI => {
 
 export const normalizeModelName = (
   modelName: string,
-  isDirectOpenAI: boolean,
+  isDirectOpenAI: boolean
 ): string => {
   if (!isDirectOpenAI) {
     // Using OpenRouter - return as-is (supports "openai/gpt-5-mini" format)
@@ -54,7 +54,7 @@ export const handleOpenRouterAIRequest = async (
     max_tokens?: number;
     response_format?: { type: string };
     externalOpenAiApiKey?: string;
-  } = {},
+  } = {}
 ): Promise<any> => {
   // Use direct OpenAI if external key is provided
   if (options.externalOpenAiApiKey) {
@@ -100,7 +100,7 @@ export const handleOpenRouterHttpRequest = async (
     max_tokens?: number;
     response_format?: { type: string };
     provider?: { only: string[] };
-  } = {},
+  } = {}
 ): Promise<any> => {
   console.log("🔍 Making OpenRouter request to fetch URL data:", {
     model,
@@ -111,7 +111,7 @@ export const handleOpenRouterHttpRequest = async (
 
   if (!openRouterApiKey) {
     throw new Error(
-      "OpenRouter API key is required. Please set OPENROUTER_API_KEY in your environment variables.",
+      "OpenRouter API key is required. Please set OPENROUTER_API_KEY in your environment variables."
     );
   }
 
@@ -128,11 +128,11 @@ export const handleOpenRouterHttpRequest = async (
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${openRouterApiKey}`,
-        "HTTP-Referer": CONFIG.APP_URL || "https://www.metriz.ai",
+        "HTTP-Referer": CONFIG.APP_URL || "https://metriz.vercel.app",
         "X-Title": "Metriz",
       },
       body: JSON.stringify(requestBody),
-    },
+    }
   );
 
   if (!response.ok) {
