@@ -15,7 +15,7 @@ export interface DashboardCreateProjectManager {
 }
 
 export const useDashboardCreateProjectManager = (
-  store: DashboardCreateProjectStore,
+  store: DashboardCreateProjectStore
 ): DashboardCreateProjectManager => {
   const {
     store: {
@@ -24,13 +24,14 @@ export const useDashboardCreateProjectManager = (
   } = useApplicationContext();
 
   const handleCreateProject = async (project: Project): Promise<void> => {
+    const { _id, ...projectData } = project;
     if (!auth || !auth.user) {
       throw new Error("User ID is required");
     }
 
     store.setIsFetching(true);
     const payload = {
-      ...project,
+      ...projectData,
       userId: auth.user._id,
     };
 
