@@ -4,12 +4,12 @@ services:
   metriz-server:
     build: .
     ports:
-      - "3000:3000"
+      - "16004:16004"
     volumes:
       - ./uploads:/app/uploads
       # Mount source for dev if needed, but build copies it.
     environment:
       - NODE_ENV=development
-      - PORT=3000
+      - PORT=16004
     restart: unless-stopped
     container_name: metriz-server
