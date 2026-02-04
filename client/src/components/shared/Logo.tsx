@@ -1,7 +1,6 @@
 import * as React from "react";
 
-import FullLogo from "src/assets/images/logo_512x512.webp";
-import SmallLogo from "src/assets/images/icon_192x192.webp";
+import LogoImage from "src/assets/images/metriz_logo.webp";
 import { routes } from "src/application/routes";
 import { useNavigate } from "react-router-dom";
 
@@ -37,7 +36,6 @@ const Logo = (props: LogoProps) => {
   };
 
   const renderImageByVariant = (variant: LogoVariant) => {
-    const logoSrc = variant === "small" ? SmallLogo : FullLogo;
     const defaultStyle: React.CSSProperties = {
       maxWidth: variant === "small" ? "120px" : "200px",
       width: "100%",
@@ -51,7 +49,7 @@ const Logo = (props: LogoProps) => {
 
     return (
       <img
-        src={logoSrc}
+        src={LogoImage}
         alt="Metriz Logo"
         style={defaultStyle}
         width={style?.width}

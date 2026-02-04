@@ -21,6 +21,7 @@ import { useNavigate } from "react-router-dom";
 
 interface UserAccountMenuButtonProps {
   user: User;
+  handleSetDrawer?: (newState: boolean) => void;
 }
 
 const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
@@ -29,14 +30,14 @@ const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
     manager: { handleSetAuthInfo },
   } = useApplicationContext();
 
-  const { user } = props;
+  const { user, handleSetDrawer } = props;
   const [element, setElement] = React.useState<null | HTMLElement>(null);
   const isDashboardPage = location.pathname.includes(routes.dashboard.base);
 
   if (!user) return;
 
   const userFullName = `${user.name.givenName} ${user.name.familyName.charAt(
-    0,
+    0
   )}.`;
 
   const isOpen = Boolean(element);
@@ -45,7 +46,12 @@ const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
     setElement(event.currentTarget);
   };
 
-  const handleCloseMenu = () => setElement(null);
+  const handleCloseMenu = () => {
+    // Restore focus to trigger before closing so the menu's aria-hidden doesn't hide the focused element
+    element?.focus?.();
+    setElement(null);
+    handleSetDrawer?.(false);
+  };
 
   const handleOnProfileClick = () => {
     user && navigate(routes.dashboard.user.profile);
@@ -65,7 +71,7 @@ const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
       },
       {
         withCredentials: true,
-      },
+      }
     );
 
     handleSetAuthInfo({
@@ -95,9 +101,10 @@ const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
     <>
       <Box
         id="user-account-button"
+        tabIndex={-1}
         aria-haspopup="true"
         aria-expanded={isOpen ? "true" : undefined}
-        aria-controls={isOpen ? "user-account-menu" : undefined}
+        aria-controls={isOpen ? "user-account-menu" : ""}
         sx={{
           display: "flex",
           alignItems: "center",

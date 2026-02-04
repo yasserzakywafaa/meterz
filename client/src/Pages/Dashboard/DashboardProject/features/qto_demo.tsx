@@ -16,6 +16,10 @@ import {
   Typography,
 } from "@mui/material";
 import React, { ChangeEvent, useEffect, useRef, useState } from "react";
+import {
+  primaryColor,
+  primaryColorOpaqueThirty,
+} from "src/application/shared/themes";
 
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
@@ -26,7 +30,6 @@ import InfoIcon from "@mui/icons-material/Info";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import TerminalIcon from "@mui/icons-material/Terminal";
 import axios from "src/application/shared/axiosConfig";
-import { primaryColor } from "src/application/shared/themes";
 
 // Types based on the POC response structure
 interface QtoSummary {
@@ -83,7 +86,7 @@ const QtoDemo = () => {
   }, [logs]);
 
   const parseLogLevel = (
-    message: string,
+    message: string
   ): { level: LogLevel; cleanMessage: string } => {
     const trimmed = message.trim();
     if (trimmed.includes("====")) {
@@ -253,7 +256,7 @@ const QtoDemo = () => {
     } catch (err: any) {
       console.error(err);
       setError(
-        err.message || "Connection error. Make sure the API server is running.",
+        err.message || "Connection error. Make sure the API server is running."
       );
       setLoading(false);
     }
@@ -512,8 +515,8 @@ const QtoDemo = () => {
         </Typography>
         <TableContainer component={Paper} variant="outlined">
           <Table>
-            <TableHead sx={{ bgcolor: "grey.100" }}>
-              <TableRow>
+            <TableHead sx={{ bgcolor: primaryColorOpaqueThirty }}>
+              <TableRow sx={{ bgcolor: primaryColorOpaqueThirty }}>
                 <TableCell>
                   <strong>Item No.</strong>
                 </TableCell>

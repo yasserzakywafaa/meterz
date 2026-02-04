@@ -63,7 +63,7 @@ const DashboardLayout = () => {
     ];
 
     const isOnAdminSubPage = adminSubPaths.some((subPath) =>
-      location.pathname.includes(subPath),
+      location.pathname.includes(subPath)
     );
 
     return isOnAdminSubPage ? routes.dashboard.admin.base : null;
@@ -116,7 +116,7 @@ const DashboardLayout = () => {
     if (item.subItems) {
       // If the item has sub-items, toggle its open state
       setOpenMenuItem((prevOpenMenuItem) =>
-        prevOpenMenuItem === item.path ? null : item.path,
+        prevOpenMenuItem === item.path ? null : item.path
       );
     } else {
       // If the item does not have sub-items, navigate to its path
@@ -236,7 +236,10 @@ const DashboardLayout = () => {
         >
           {user && (
             <>
-              <UserAccountMenuButton user={user} />
+              <UserAccountMenuButton
+                user={user}
+                handleSetDrawer={handleDrawerToggle}
+              />
               <SettingsMenuButton
                 setIsInstallAppDialogOpen={setIsInstallAppDialogOpen}
               />

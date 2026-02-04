@@ -71,6 +71,13 @@ const ApplicationBar = () => {
       case "features":
         navigate(routes.features);
         break;
+      case "create":
+        if (auth.user) {
+          navigate(routes.dashboard.projects.create);
+        } else {
+          handleToggleLoginModal();
+        }
+        break;
       case "pricing":
         navigate(routes.pricing);
         break;
@@ -79,10 +86,6 @@ const ApplicationBar = () => {
         break;
       case "install":
         setIsInstallAppDialogOpen(true);
-        return;
-      case "my-projects":
-        auth.user &&
-          navigate(routes.dashboard.projects.projectsByUserId(auth.user._id));
         return;
       default:
         scrollToSection(sectionId);

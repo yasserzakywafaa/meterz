@@ -8,8 +8,8 @@ export const charcoal = "#333333"; // Dark Charcoal
 export const darkCharcoal = "#121212"; // Black Charcoal
 
 export const primaryColor = "#d69806"; // dark-yellow
-export const primaryColorOpaqueTen = "rgba(0, 0, 0, 0.1)"; // Black 10% Opacity
-export const primaryColorOpaqueThirty = "rgba(0, 0, 0, 0.3)"; // Black 30% Opacity
+export const primaryColorOpaqueTen = "rgba(214, 152, 6, 0.1)"; // dark-yellow 10% Opacity
+export const primaryColorOpaqueThirty = "rgba(214, 152, 6, 0.3)"; // dark-yellow 30% Opacity
 export const secondaryColor = white; // white
 export const primaryColorForDarkTheme = primaryColor;
 export const secondaryColorForDarkTheme = secondaryColor;
@@ -36,7 +36,7 @@ export const AvatarSquareStyle = {
   boxShadow: `-1px -1px 0px ${secondaryColor}, 1px 1px 0px ${primaryColor}`,
 };
 const languagesFonts = Languages.filter((language) => language.fontFamily).map(
-  (lang) => lang.fontFamily ?? null,
+  (lang) => lang.fontFamily ?? null
 );
 
 export const theme = createTheme({
