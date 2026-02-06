@@ -1,0 +1,43 @@
+/**
+ * Shared BOQ types for project BOQ persistence and export.
+ * QTO (quantity takeoff) is part of the BOQ process and nested inside boq.
+ */
+
+export interface BoqItem {
+  item_no: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  notes: string;
+  rate?: number;
+  amount?: number;
+}
+
+export interface QtoSummaryEmbedded {
+  concrete: {
+    volume_m3: number;
+    weight_tonnes: number;
+    area_m2?: number;
+  };
+  steel: {
+    length_m: number;
+    weight_tonnes: number;
+  };
+}
+
+/** BOQ document: items plus QTO summary and metadata (all part of the BOQ process). */
+export interface BoqDocument {
+  items: BoqItem[];
+  /** QTO summary nested inside BOQ (quantity takeoff is part of BOQ). */
+  qtoSummary?: QtoSummaryEmbedded;
+  processedAt?: string;
+  sourceFiles?: string[];
+  currency?: string;
+  sections?: { code: string; title: string }[];
+}
+
+export interface TenderInfoEmbedded {
+  referenceId?: string;
+  submissionDeadline?: string;
+  discipline?: string;
+}

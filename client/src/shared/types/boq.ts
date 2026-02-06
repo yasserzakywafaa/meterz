@@ -1,0 +1,45 @@
+/**
+ * Shared BOQ types (client) — aligned with server and DB.
+ * QTO is part of the BOQ process and nested inside boq.
+ */
+
+export interface BoqItem {
+  item_no: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  notes: string;
+  rate?: number;
+  amount?: number;
+}
+
+export interface QtoSummaryEmbedded {
+  concrete: {
+    volume_m3: number;
+    weight_tonnes: number;
+    area_m2?: number;
+  };
+  steel: {
+    length_m: number;
+    weight_tonnes: number;
+  };
+}
+
+/** BOQ document: items plus nested QTO summary and metadata. */
+export interface BoqDocument {
+  items: BoqItem[];
+  qtoSummary?: QtoSummaryEmbedded;
+  processedAt?: string;
+  sourceFiles?: string[];
+  currency?: string;
+  sections?: { code: string; title: string }[];
+}
+
+export interface SaveProjectBoqBody {
+  boq: BoqDocument;
+  tenderInfo?: {
+    referenceId?: string;
+    submissionDeadline?: string;
+    discipline?: string;
+  };
+}

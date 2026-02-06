@@ -8,11 +8,16 @@ import { ApiResponse } from "src/shared/types/types";
 import { DashboardProjectStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
 import { Project } from "src/shared/types/project";
+import { SaveProjectBoqBody } from "src/shared/types/boq";
 
 export interface DashboardProjectManager {
   setUp: (projectId: string) => Promise<void>;
   handleGetProjectsById: (projectId: string) => Promise<void>;
   handleDeleteProject: (projectId: string) => Promise<void>;
+  handleSaveProjectBoq: (
+    projectId: string,
+    body: SaveProjectBoqBody,
+  ) => Promise<void>;
 }
 
 export const useDashboardProjectManager = (
@@ -72,9 +77,37 @@ export const useDashboardProjectManager = (
     }
   };
 
+  const handleSaveProjectBoq = async (
+    projectId: string,
+    body: SaveProjectBoqBody,
+  ): Promise<void> => {
+    try {
+      await axios.put(
+        END_POINTS.DASHBOARD.PROJECTS.SAVE_PROJECT_BOQ(projectId),
+        body,
+      );
+      Notify({
+        content: "BOQ saved successfully",
+        type: ToastTypes.Success,
+      });
+      await handleGetProjectsById(projectId);
+    } catch (error) {
+      console.error("❌ Failed to save BOQ:", error);
+      if (axios.isAxiosError(error) && error.response) {
+        Notify({
+          content:
+            (error.response.data as { message?: string })?.message ||
+            "Failed to save BOQ",
+          type: ToastTypes.Error,
+        });
+      }
+    }
+  };
+
   return {
     setUp,
     handleGetProjectsById,
     handleDeleteProject,
+    handleSaveProjectBoq,
   };
 };

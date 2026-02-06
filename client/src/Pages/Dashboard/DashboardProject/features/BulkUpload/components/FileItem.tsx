@@ -6,12 +6,13 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import DeleteIcon from "@mui/icons-material/Delete";
-import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import { FileUploadStatus, StagedFile } from "src/shared/types/bulkUpload";
+
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DeleteIcon from "@mui/icons-material/Delete";
 import ErrorIcon from "@mui/icons-material/Error";
 import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
-import { FileUploadStatus, StagedFile } from "src/shared/types/bulkUpload";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import { primaryColor } from "src/application/shared/themes";
 
 interface FileItemProps {
@@ -87,7 +88,6 @@ const FileItem = ({
         gap: 2,
         p: 1.5,
         bgcolor: "background.paper",
-        borderRadius: 1,
         border: "1px solid",
         borderColor:
           file.status === FileUploadStatus.ERROR
@@ -150,15 +150,17 @@ const FileItem = ({
               sx={{
                 flex: 1,
                 height: 6,
-                borderRadius: 3,
                 bgcolor: "rgba(214, 152, 6, 0.2)",
                 "& .MuiLinearProgress-bar": {
                   bgcolor: primaryColor,
-                  borderRadius: 3,
                 },
               }}
             />
-            <Typography variant="caption" color="text.secondary" sx={{ minWidth: 35 }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ minWidth: 35 }}
+            >
               {file.progress}%
             </Typography>
           </Box>
@@ -192,7 +194,9 @@ const FileItem = ({
       />
 
       {/* Delete Button */}
-      <Tooltip title={disabled ? "Cannot remove while processing" : "Remove file"}>
+      <Tooltip
+        title={disabled ? "Cannot remove while processing" : "Remove file"}
+      >
         <span>
           <IconButton
             size="small"

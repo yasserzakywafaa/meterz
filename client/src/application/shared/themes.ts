@@ -16,8 +16,9 @@ export const secondaryColorForDarkTheme = secondaryColor;
 export const secondaryColorForLightTheme = primaryColor;
 
 export const defaultBackDropFilterBlur = "blur(4px)";
+export const borderRadius = "4px";
 export const buttonStyle = {
-  // borderRadius: "8px",
+  borderRadius,
   border: `1px solid ${black}`,
   boxShadow: `0px 1px 0 ${charcoal}`,
   "&:hover": {
@@ -36,7 +37,7 @@ export const AvatarSquareStyle = {
   boxShadow: `-1px -1px 0px ${secondaryColor}, 1px 1px 0px ${primaryColor}`,
 };
 const languagesFonts = Languages.filter((language) => language.fontFamily).map(
-  (lang) => lang.fontFamily ?? null
+  (lang) => lang.fontFamily ?? null,
 );
 
 export const theme = createTheme({
@@ -102,7 +103,7 @@ export const theme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 0,
+          borderRadius,
           backgroundColor: "transparent",
           backdropFilter: defaultBackDropFilterBlur,
         },
@@ -142,11 +143,11 @@ export const theme = createTheme({
     MuiSelect: {
       styleOverrides: {
         root: {
-          borderRadius: 0,
+          borderRadius,
           backdropFilter: defaultBackDropFilterBlur,
         },
         outlined: {
-          borderRadius: 0,
+          borderRadius,
           backdropFilter: defaultBackDropFilterBlur,
         },
       },
@@ -155,7 +156,6 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           "& .MuiOutlinedInput-root": {
-            borderRadius: 0,
             backdropFilter: defaultBackDropFilterBlur,
           },
         },
@@ -179,21 +179,14 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           "&:hover": {
-            "& .MuiSwitch-switchBase": {
-              borderRadius: 0,
-            },
+            "& .MuiSwitch-switchBase": {},
           },
           "& .MuiSwitch-thumb": {
-            borderRadius: 0,
             border: `4px solid ${primaryColor}`,
           },
-          "& .MuiSwitch-thumb:hover": {
-            borderRadius: 0,
-          },
+          "& .MuiSwitch-thumb:hover": {},
 
-          "& .MuiSwitch-track": {
-            borderRadius: 0,
-          },
+          "& .MuiSwitch-track": {},
         },
       },
     },
@@ -261,7 +254,6 @@ export const lightTheme = createTheme({
     MuiDialog: {
       styleOverrides: {
         paper: {
-          borderRadius: "4px",
           backgroundColor: white,
           backgroundImage: "unset",
           border: `1px solid ${primaryColor}`,
@@ -331,7 +323,6 @@ export const darkTheme = createTheme({
     MuiDialog: {
       styleOverrides: {
         paper: {
-          borderRadius: "4px",
           backgroundImage: "unset",
           backgroundColor: darkCharcoal,
           border: `1px solid ${primaryColor}`,

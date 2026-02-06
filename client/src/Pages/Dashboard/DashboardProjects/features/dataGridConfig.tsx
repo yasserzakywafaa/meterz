@@ -81,6 +81,22 @@ export const getDashboardProjectsDataGridConfig = (
       },
     },
     {
+      field: "boq",
+      headerName: "BOQ",
+      editable: false,
+      sortable: false,
+      minWidth: 70,
+      flex: 0,
+      description: "Bill of Quantities",
+      renderCell: (params) => {
+        const project = projects.find((p) => p._id === params.row.id);
+        const hasBoq = (project?.boq?.items?.length ?? 0) > 0;
+        return hasBoq ? (
+          <Chip size="small" label="BOQ" color="primary" variant="outlined" />
+        ) : null;
+      },
+    },
+    {
       field: "status",
       headerName: "STATUS",
       editable: false,

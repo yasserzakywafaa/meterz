@@ -113,9 +113,9 @@ Once deployed:
 # Test API health
 curl https://metriz.up.railway.app/api/health
 
-# Upload a file
-curl -X POST https://metriz.up.railway.app/api/upload \
-  -F "dwgFile=@test.dwg"
+# Upload file(s) (QTO bulk upload)
+curl -X POST https://metriz.up.railway.app/api/v1/qto/bulk-upload \
+  -F "dwgFiles=@test.dwg"
 ```
 
 ---

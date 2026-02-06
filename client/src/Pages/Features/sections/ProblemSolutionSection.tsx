@@ -1,11 +1,20 @@
-import { Box, Grid, List, ListItem, ListItemIcon, ListItemText, Typography } from "@mui/material";
 import {
-  SectionWrapper,
+  Box,
+  Grid,
+  List,
+  ListItem,
+  ListItemIcon,
+  ListItemText,
+  Typography,
+} from "@mui/material";
+import {
   SectionTitle,
+  SectionWrapper,
 } from "src/components/shared/LandingSections";
-import { primaryColor } from "src/application/shared/themes";
-import CloseIcon from "@mui/icons-material/Close";
+
 import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
+import { primaryColor } from "src/application/shared/themes";
 
 interface ComparisonItemProps {
   text: string;
@@ -72,7 +81,6 @@ const ProblemSolutionSection = () => {
           <Box
             sx={{
               p: 4,
-              borderRadius: 2,
               bgcolor: "#ff525210",
               border: "1px solid",
               borderColor: "#ff525230",
@@ -106,7 +114,6 @@ const ProblemSolutionSection = () => {
           <Box
             sx={{
               p: 4,
-              borderRadius: 2,
               bgcolor: `${primaryColor}10`,
               border: "1px solid",
               borderColor: `${primaryColor}30`,
@@ -129,7 +136,11 @@ const ProblemSolutionSection = () => {
             </Typography>
             <List disablePadding>
               {solutions.map((solution) => (
-                <ComparisonItem key={solution} text={solution} type="solution" />
+                <ComparisonItem
+                  key={solution}
+                  text={solution}
+                  type="solution"
+                />
               ))}
             </List>
           </Box>

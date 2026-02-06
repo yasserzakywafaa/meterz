@@ -4,9 +4,10 @@ import {
   AccordionSummary,
   Typography,
 } from "@mui/material";
+
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { useState } from "react";
 import { primaryColor } from "src/application/shared/themes";
+import { useState } from "react";
 
 export interface FAQItem {
   question: string;
@@ -20,7 +21,7 @@ interface FAQAccordionProps {
 
 const FAQAccordion = ({ items, defaultExpanded }: FAQAccordionProps) => {
   const [expanded, setExpanded] = useState<number | false>(
-    defaultExpanded !== undefined ? defaultExpanded : false
+    defaultExpanded !== undefined ? defaultExpanded : false,
   );
 
   const handleChange =
@@ -40,7 +41,6 @@ const FAQAccordion = ({ items, defaultExpanded }: FAQAccordionProps) => {
           sx={{
             border: "1px solid",
             borderColor: "divider",
-            borderRadius: "8px !important",
             mb: 2,
             "&:before": {
               display: "none",

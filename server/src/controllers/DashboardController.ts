@@ -1,8 +1,10 @@
 import { NextFunction, Request, Response } from "express";
 
+import BoqExportService from "../services/BoqExportService";
 import DashboardServices from "../services/dashboardService";
 import ProjectServices from "../services/projectService";
 import QtoService from "../services/QtoService";
+import { SaveProjectBoqBody } from "../models/types/project";
 
 const getUsersCount = async (
   request: Request,
@@ -146,6 +148,21 @@ const createProject = async (
   }
 };
 
+const getUserProjectsCount = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const projectsCount = await ProjectServices.getUserProjectsCount(
+      request.params.userId,
+    );
+    response.status(200).json({ count: projectsCount });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getUserProjects = async (
   request: Request,
   response: Response,
@@ -173,7 +190,7 @@ const getProjectById = async (
     const project = await ProjectServices.getProjectById(
       request.query.projectId as string,
     );
-    response.status(200).json(project);
+    response.status(200).json({ results: project });
   } catch (error) {
     next(error);
   }
@@ -194,36 +211,94 @@ const deleteProject = async (
   }
 };
 
-interface MulterRequest extends Request {
-  file?: Express.Multer.File;
-  files?: Express.Multer.File[];
-}
-
-const uploadStreamQtoDemo = async (
-  request: MulterRequest,
+/**
+ * Save or update BOQ (and optional tender info, QTO summary) for a project.
+ */
+const saveProjectBoq = async (
+  request: Request,
   response: Response,
   next: NextFunction,
 ) => {
-  console.log("⌛︎ Uploading QTO Demo...", {
-    fileName: request.file?.originalname,
-  });
-
   try {
-    if (!request.file) {
-      response.status(400).json({ message: "❌ No file uploaded" });
+    const projectId = request.params.projectId as string;
+    const body = request.body as SaveProjectBoqBody;
+    if (!body?.boq?.items) {
+      response.status(400).json({
+        message: "Invalid request: boq.items is required",
+      });
       return;
     }
-
-    // Stream the response
-    await QtoService.processAndStreamDwgFile(request.file, response);
+    const project = await ProjectServices.updateProjectBoq(projectId, body);
+    response.status(200).json(project);
   } catch (error) {
-    console.error("❌ Failed to upload QTO Demo:", error);
     next(error);
   }
 };
 
 /**
- * Bulk upload multiple DWG/DXF files
+ * Export project BOQ as XLSX.
+ */
+const exportBoqXlsx = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const projectId = request.params.projectId as string;
+    const project = (await ProjectServices.getProjectById(projectId)) as any;
+    if (!project?.boq?.items?.length) {
+      response.status(404).json({ message: "No BOQ found for this project" });
+      return;
+    }
+    const buffer = await BoqExportService.generateBoqXlsx(project);
+    response.setHeader(
+      "Content-Disposition",
+      `attachment; filename="boq-${projectId}.xlsx"`,
+    );
+    response.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    response.send(buffer);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Export project BOQ as PDF.
+ */
+const exportBoqPdf = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const projectId = request.params.projectId as string;
+    const project = (await ProjectServices.getProjectById(projectId)) as any;
+    if (!project?.boq?.items?.length) {
+      response.status(404).json({ message: "No BOQ found for this project" });
+      return;
+    }
+    const buffer = await BoqExportService.generateBoqPdf(project);
+    response.setHeader(
+      "Content-Disposition",
+      `attachment; filename="boq-${projectId}.pdf"`,
+    );
+    response.setHeader("Content-Type", "application/pdf");
+    response.send(buffer);
+  } catch (error) {
+    next(error);
+  }
+};
+
+interface MulterRequest extends Request {
+  file?: Express.Multer.File;
+  files?: Express.Multer.File[];
+}
+
+/**
+ * Bulk upload multiple DWG/DXF files (or a single file)
  */
 const bulkUploadQto = async (
   request: MulterRequest,
@@ -300,12 +375,15 @@ const DashboardController = {
   // Projects
   getProjectsCount,
   createProject,
+  getUserProjectsCount,
   getUserProjects,
   getProjectById,
   deleteProject,
+  saveProjectBoq,
+  exportBoqXlsx,
+  exportBoqPdf,
 
-  // QTO DEMO
-  uploadStreamQtoDemo,
+  // QTO
   bulkUploadQto,
   processZipQto,
 };

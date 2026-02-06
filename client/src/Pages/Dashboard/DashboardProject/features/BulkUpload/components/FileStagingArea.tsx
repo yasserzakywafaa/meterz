@@ -1,8 +1,9 @@
 import { Box, Button, Paper, Typography } from "@mui/material";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
-import { StagedFile } from "src/shared/types/bulkUpload";
 import FileItem from "./FileItem";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import { StagedFile } from "src/shared/types/bulkUpload";
 import { primaryColor } from "src/application/shared/themes";
 
 interface FileStagingAreaProps {
@@ -33,12 +34,13 @@ const FileStagingArea = ({
     <Paper
       variant="outlined"
       sx={{
-        p: 2,
-        mt: 2,
+        p: 2.5,
+        mt: 3,
         borderColor: "divider",
+        bgcolor: "background.paper",
+        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
       }}
     >
-      {/* Header */}
       <Box
         sx={{
           display: "flex",
@@ -88,7 +90,6 @@ const FileStagingArea = ({
           },
           "&::-webkit-scrollbar-thumb": {
             bgcolor: "grey.300",
-            borderRadius: "3px",
           },
         }}
       >

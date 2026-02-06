@@ -1,8 +1,7 @@
+import { BoqTable, SummaryCard } from "../../shared";
 import {
   Box,
   Button,
-  Card,
-  CardContent,
   Paper,
   Table,
   TableBody,
@@ -12,47 +11,24 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
+
+import { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 
 interface AggregatedResultsProps {
   result: AggregatedBoqResult;
   onReset: () => void;
+  projectId?: string;
+  onSaveToProject?: (projectId: string) => void;
 }
 
-interface SummaryCardProps {
-  title: string;
-  value: number;
-  unit: string;
-}
-
-const SummaryCard = ({ title, value, unit }: SummaryCardProps) => (
-  <Card
-    sx={{
-      height: "100%",
-      background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-      color: "white",
-    }}
-  >
-    <CardContent>
-      <Typography variant="body2" sx={{ opacity: 0.9, mb: 1 }}>
-        {title}
-      </Typography>
-      <Typography variant="h4" component="div" fontWeight="bold">
-        {value.toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}
-      </Typography>
-      <Typography variant="subtitle2" sx={{ opacity: 0.8 }}>
-        {unit}
-      </Typography>
-    </CardContent>
-  </Card>
-);
-
-const AggregatedResults = ({ result, onReset }: AggregatedResultsProps) => {
+const AggregatedResults = ({
+  result,
+  onReset,
+  projectId,
+  onSaveToProject,
+}: AggregatedResultsProps) => {
   const handleDownload = () => {
     const dataStr = JSON.stringify(result, null, 2);
     const dataBlob = new Blob([dataStr], { type: "application/json" });
@@ -68,29 +44,49 @@ const AggregatedResults = ({ result, onReset }: AggregatedResultsProps) => {
   const failedFiles = result.fileResults.filter((f) => !f.qtoResult.success);
 
   return (
-    <Box sx={{ animation: "fadeIn 0.5s", mt: 3 }}>
-      {/* Header */}
+    <Box sx={{ mt: 3 }}>
       <Box
         sx={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           mb: 3,
+          p: 2.5,
+          bgcolor: "background.paper",
+          border: "1px solid",
+          borderColor: "divider",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+          flexWrap: "wrap",
+          gap: 2,
         }}
       >
         <Box>
-          <Typography variant="h5" component="h2" color="primary" gutterBottom>
-            Aggregated Quantity Takeoff Results
+          <Typography
+            variant="h5"
+            component="h2"
+            fontWeight={600}
+            color="primary"
+            gutterBottom
+          >
+            Quantity takeoff results
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {result.metadata.filesProcessed} files processed
             {result.metadata.tenderReferenceId &&
               ` | Tender: ${result.metadata.tenderReferenceId}`}
-            {failedFiles.length > 0 &&
-              ` | ${failedFiles.length} failed`}
+            {failedFiles.length > 0 && ` | ${failedFiles.length} failed`}
           </Typography>
         </Box>
-        <Box sx={{ display: "flex", gap: 1 }}>
+        <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+          {projectId && onSaveToProject && (
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => onSaveToProject(projectId)}
+            >
+              Save to project
+            </Button>
+          )}
           <Button
             variant="outlined"
             startIcon={<DownloadIcon />}
@@ -104,7 +100,7 @@ const AggregatedResults = ({ result, onReset }: AggregatedResultsProps) => {
             startIcon={<RefreshIcon />}
             onClick={onReset}
           >
-            New Upload
+            New upload
           </Button>
         </Box>
       </Box>
@@ -122,29 +118,70 @@ const AggregatedResults = ({ result, onReset }: AggregatedResultsProps) => {
           title="Total Concrete Volume"
           value={result.totalConcrete.volume_m3}
           unit="m³"
+          size="compact"
         />
         <SummaryCard
           title="Total Concrete Weight"
           value={result.totalConcrete.weight_tonnes}
           unit="tonnes"
+          size="compact"
         />
         <SummaryCard
           title="Total Steel Weight"
           value={result.totalSteel.weight_tonnes}
           unit="tonnes"
+          size="compact"
         />
         <SummaryCard
           title="Total Steel Length"
           value={result.totalSteel.length_m}
           unit="m"
+          size="compact"
         />
       </Box>
 
+      {/* Merged BOQ */}
+      {result.mergedBoq?.items?.length > 0 && (
+        <Paper
+          variant="outlined"
+          sx={{
+            p: 2.5,
+            mb: 4,
+            borderColor: "divider",
+            boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+          }}
+        >
+          <Typography
+            variant="h6"
+            fontWeight={600}
+            gutterBottom
+            color="text.primary"
+          >
+            Merged Bill of Quantities (BOQ)
+          </Typography>
+          <BoqTable items={result.mergedBoq.items} showRateAmount={false} />
+        </Paper>
+      )}
+
       {/* Per-File Breakdown */}
-      <Typography variant="h6" gutterBottom>
+      <Typography
+        variant="h6"
+        fontWeight={600}
+        gutterBottom
+        color="text.primary"
+        sx={{ mb: 1.5 }}
+      >
         Per-File Breakdown
       </Typography>
-      <TableContainer component={Paper} variant="outlined">
+      <TableContainer
+        component={Paper}
+        variant="outlined"
+        sx={{
+          overflow: "hidden",
+          borderColor: "divider",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+        }}
+      >
         <Table size="small">
           <TableHead sx={{ bgcolor: "grey.100" }}>
             <TableRow>

@@ -1,9 +1,19 @@
 // MAIN
 @import "../assets/scss/grid.scss";
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 :root {
   --metriz-primary: #d69806;
   --metriz-secondary: #ffffff;
+  --metriz-border-radius: 4px;
 }
 
 #root {
@@ -20,6 +30,10 @@
   margin-bottom: 2rem;
   padding: 1rem 2rem;
   overflow-x: hidden;
+}
+
+.MuiBox-root {
+  border-radius: var(--metriz-border-radius);
 }
 
 html {

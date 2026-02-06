@@ -31,7 +31,6 @@ export const routes = {
       base: "/dashboard/users",
       profile: "/dashboard/users/profile",
       userById: (userId: string) => `/dashboard/users/${userId}`,
-      userProjects: (userId: string) => `/dashboard/users/${userId}/projects`,
     },
     profile: "/dashboard/profile",
     projects: {

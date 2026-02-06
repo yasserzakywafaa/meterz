@@ -225,11 +225,7 @@ const DashboardProfilePage = () => {
                   fullWidth
                   variant="contained"
                   startIcon={<VisibilityOutlined />}
-                  onClick={() =>
-                    navigate(
-                      routes.dashboard.projects.projectsByUserId(user._id),
-                    )
-                  }
+                  onClick={() => navigate(routes.dashboard.projects.base)}
                 >
                   View My Projects
                 </Button>

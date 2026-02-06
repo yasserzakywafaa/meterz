@@ -1,3 +1,5 @@
+import { BoqDocument, TenderInfoEmbedded } from "./boq";
+
 export interface Project {
   _id: string;
   name: string;
@@ -8,9 +10,17 @@ export interface Project {
   endDate?: string;
   description?: string;
   documents?: string[];
+  tenderInfo?: TenderInfoEmbedded;
+  /** BOQ (includes items and nested QTO summary / processedAt / sourceFiles). */
+  boq?: BoqDocument;
 }
 
 export enum ProjectStatus {
   active = "active",
   inactive = "inactive",
+}
+
+export interface SaveProjectBoqBody {
+  boq: BoqDocument;
+  tenderInfo?: TenderInfoEmbedded;
 }

@@ -1,5 +1,7 @@
 // Bulk Upload Types for QTO Processing
 
+import { BoqItem } from "./boq";
+
 export enum FileUploadStatus {
   PENDING = "pending",
   UPLOADING = "uploading",
@@ -26,14 +28,6 @@ export interface QtoSummary {
     length_m: number;
     weight_tonnes: number;
   };
-}
-
-export interface BoqItem {
-  item_no: string;
-  description: string;
-  quantity: number;
-  unit: string;
-  notes: string;
 }
 
 export interface QtoResult {
@@ -86,6 +80,7 @@ export interface AggregatedBoqResult {
     tenderReferenceId?: string;
     discipline?: string;
   };
+  mergedBoq: { items: BoqItem[] };
 }
 
 // SSE Event Types

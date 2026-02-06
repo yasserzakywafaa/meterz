@@ -4,13 +4,13 @@ import {
   database,
   getPaginatedDocuments,
 } from "../models/mongoDb";
+import { Project, SaveProjectBoqBody } from "src/models/types/project";
 import {
   createDocument,
   deleteDocument,
   readDocument,
+  updateDocument,
 } from "../models/mongoDb/crudOperations";
-
-import { Project } from "src/models/types/project";
 
 const getProjectsCount = async () => {
   const collection: Collection<Project> = database.collection<Project>(
@@ -23,6 +23,14 @@ const getProjectsCount = async () => {
 
 const createProject = async (data: any) => {
   return await createDocument(data, DBCollectionsEnum.projects);
+};
+
+const getUserProjectsCount = async (userId: string) => {
+  const collection: Collection<Project> = database.collection<Project>(
+    DBCollectionsEnum.projects,
+  );
+  const documentsCount = await collection.countDocuments({ userId: userId });
+  return documentsCount;
 };
 
 const getUserProjects = async (userId: string, page: number, limit: number) => {
@@ -44,12 +52,38 @@ const deleteProject = async (projectId: string) => {
   return await deleteDocument(projectId, DBCollectionsEnum.projects);
 };
 
+const updateProjectBoq = async (
+  projectId: string,
+  body: SaveProjectBoqBody,
+): Promise<Project | null> => {
+  const boq = {
+    ...body.boq,
+    processedAt: body.boq.processedAt ?? new Date().toISOString(),
+  };
+  const fieldsToUpdate: Partial<Project> = {
+    boq,
+    updatedAt: new Date().toISOString(),
+  };
+  if (body.tenderInfo !== undefined) {
+    fieldsToUpdate.tenderInfo = body.tenderInfo;
+  }
+
+  const result = await updateDocument<Project>(
+    projectId,
+    fieldsToUpdate,
+    DBCollectionsEnum.projects,
+  );
+  return result as Project | null;
+};
+
 const ProjectServices = {
   getProjectsCount,
   createProject,
+  getUserProjectsCount,
   getUserProjects,
   getProjectById,
   deleteProject,
+  updateProjectBoq,
 };
 
 export default ProjectServices;

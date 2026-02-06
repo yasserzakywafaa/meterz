@@ -6,13 +6,14 @@ import {
   Divider,
   Typography,
 } from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import TerminalIcon from "@mui/icons-material/Terminal";
+import { LogEntry, LogLevel } from "src/shared/types/bulkUpload";
+import { useEffect, useRef } from "react";
+
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import InfoIcon from "@mui/icons-material/Info";
-import { useEffect, useRef } from "react";
-import { LogEntry, LogLevel } from "src/shared/types/bulkUpload";
+import TerminalIcon from "@mui/icons-material/Terminal";
 import { primaryColor } from "src/application/shared/themes";
 
 interface ProcessingLogsProps {
@@ -93,7 +94,6 @@ const ProcessingLogs = ({ logs, isProcessing }: ProcessingLogsProps) => {
       sx={{
         mt: 2,
         bgcolor: "#1e1e1e",
-        borderRadius: "8px !important",
         overflow: "hidden",
         border: `1px solid ${primaryColor}`,
         boxShadow: "0 4px 20px rgba(0,0,0,0.3)",
@@ -137,7 +137,6 @@ const ProcessingLogs = ({ logs, isProcessing }: ProcessingLogsProps) => {
             },
             "&::-webkit-scrollbar-thumb": {
               bgcolor: "#444",
-              borderRadius: "4px",
             },
             "&::-webkit-scrollbar-thumb:hover": {
               bgcolor: "#555",
@@ -160,7 +159,10 @@ const ProcessingLogs = ({ logs, isProcessing }: ProcessingLogsProps) => {
                   >
                     [{log.timestamp}]
                     {log.fileIndex !== undefined && (
-                      <Box component="span" sx={{ color: primaryColor, ml: 0.5 }}>
+                      <Box
+                        component="span"
+                        sx={{ color: primaryColor, ml: 0.5 }}
+                      >
                         [F{log.fileIndex + 1}]
                       </Box>
                     )}
@@ -172,7 +174,9 @@ const ProcessingLogs = ({ logs, isProcessing }: ProcessingLogsProps) => {
                 </Box>
               </Typography>
               {log.level === "header" && (
-                <Divider sx={{ my: 1, borderColor: "rgba(255,255,255,0.05)" }} />
+                <Divider
+                  sx={{ my: 1, borderColor: "rgba(255,255,255,0.05)" }}
+                />
               )}
             </Box>
           ))}

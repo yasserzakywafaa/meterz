@@ -74,7 +74,6 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
         size="small"
         color="secondary"
         sx={{
-          borderRadius: "0px",
           border: `1px solid ${secondaryColor}`,
         }}
         aria-haspopup="true"

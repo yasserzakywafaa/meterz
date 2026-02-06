@@ -1,12 +1,13 @@
 import { Box, Container, Tab, Tabs, Typography } from "@mui/material";
-
-import QtoDemo from "./features/qto_demo";
 import {
-  BulkUploadFeature,
   BulkUploadContextProvider,
+  BulkUploadFeature,
 } from "./features/BulkUpload";
-import { useDashboardProjectContext } from "./store/Provider";
 import { useEffect, useState } from "react";
+
+import ProjectBoqView from "./features/ProjectBoqView";
+import { primaryColor } from "src/application/shared/themes";
+import { useDashboardProjectContext } from "./store/Provider";
 import { useParams } from "react-router-dom";
 
 interface TabPanelProps {
@@ -21,7 +22,7 @@ const TabPanel = ({ children, value, index }: TabPanelProps) => (
     hidden={value !== index}
     id={`qto-tabpanel-${index}`}
     aria-labelledby={`qto-tab-${index}`}
-    sx={{ pt: 3 }}
+    sx={{ pt: 3, animation: "fadeIn 0.25s ease-out" }}
   >
     {value === index && children}
   </Box>
@@ -48,35 +49,59 @@ const DashboardProject = () => {
   };
 
   return (
-    <Container sx={{ margin: "0" }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
-        <Typography variant="h4" component="h1" color="primary" gutterBottom>
+    <Container sx={{ margin: 0, maxWidth: "lg" }}>
+      <Box sx={{ mb: 3 }}>
+        <Typography
+          variant="h4"
+          component="h1"
+          fontWeight={700}
+          sx={{ color: primaryColor }}
+        >
           {project?.name || "Project"}
+        </Typography>
+
+        <Typography variant="body1" component="h2" color="primary">
+          {project?.description || "Project Description"}
         </Typography>
       </Box>
 
-      {/* Upload Mode Tabs */}
-      <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
+      <Box
+        sx={{
+          borderBottom: 1,
+          borderColor: "divider",
+          "& .MuiTabs-indicator": {
+            height: 3,
+            backgroundColor: primaryColor,
+          },
+          "& .MuiTab-root": {
+            textTransform: "none",
+            fontWeight: 600,
+            fontSize: "0.95rem",
+          },
+        }}
+      >
         <Tabs
           value={tabValue}
           onChange={handleTabChange}
           aria-label="QTO upload mode"
         >
-          <Tab label="Single File" id="qto-tab-0" aria-controls="qto-tabpanel-0" />
-          <Tab label="Bulk Upload" id="qto-tab-1" aria-controls="qto-tabpanel-1" />
+          <Tab
+            label="Quantity Takeoff"
+            id="qto-tab-0"
+            aria-controls="qto-tabpanel-0"
+          />
+          <Tab label="BOQ" id="qto-tab-1" aria-controls="qto-tabpanel-1" />
         </Tabs>
       </Box>
 
-      {/* Single File Upload */}
       <TabPanel value={tabValue} index={0}>
-        <QtoDemo />
+        <BulkUploadContextProvider>
+          <BulkUploadFeature projectId={projectId ?? undefined} />
+        </BulkUploadContextProvider>
       </TabPanel>
 
-      {/* Bulk Upload */}
       <TabPanel value={tabValue} index={1}>
-        <BulkUploadContextProvider>
-          <BulkUploadFeature />
-        </BulkUploadContextProvider>
+        <ProjectBoqView />
       </TabPanel>
     </Container>
   );

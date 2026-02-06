@@ -103,7 +103,6 @@ const HeroSection = () => {
                   right: 0,
                   height: 4,
                   bgcolor: `${primaryColor}30`,
-                  borderRadius: 2,
                 },
               }}
             >

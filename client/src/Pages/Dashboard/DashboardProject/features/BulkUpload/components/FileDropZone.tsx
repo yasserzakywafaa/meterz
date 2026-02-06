@@ -1,7 +1,8 @@
 import { Box, Paper, Typography } from "@mui/material";
+import React, { useRef, useState } from "react";
+
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import FolderZipIcon from "@mui/icons-material/FolderZip";
-import React, { useRef, useState } from "react";
 import { primaryColor } from "src/application/shared/themes";
 
 interface FileDropZoneProps {
@@ -61,23 +62,25 @@ const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
         borderStyle: "dashed",
         borderWidth: 2,
         borderColor: disabled
-          ? "grey.300"
+          ? "grey.700"
           : dragActive
             ? primaryColor
-            : "grey.400",
+            : "grey.600",
         bgcolor: disabled
-          ? "grey.100"
+          ? "action.disabledBackground"
           : dragActive
-            ? "action.hover"
+            ? "action.selected"
             : "background.paper",
         cursor: disabled ? "not-allowed" : "pointer",
-        transition: "all 0.2s",
+        transition: "all 0.2s ease",
         opacity: disabled ? 0.6 : 1,
+        boxShadow: dragActive ? `0 0 0 4px ${primaryColor}20` : "none",
         "&:hover": disabled
           ? {}
           : {
               borderColor: primaryColor,
               bgcolor: "action.hover",
+              boxShadow: `0 0 0 2px ${primaryColor}15`,
             },
       }}
       onDragEnter={handleDrag}
@@ -96,35 +99,41 @@ const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
         disabled={disabled}
       />
 
-      <Box sx={{ display: "flex", justifyContent: "center", gap: 2, mb: 2 }}>
-        <CloudUploadIcon
-          sx={{
-            fontSize: 48,
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: 1.5,
+          mb: 2,
+          "& .MuiSvgIcon-root": {
+            fontSize: 44,
             color: dragActive ? primaryColor : "text.secondary",
-            transition: "color 0.2s",
-          }}
-        />
-        <FolderZipIcon
-          sx={{
-            fontSize: 48,
-            color: dragActive ? primaryColor : "text.secondary",
-            transition: "color 0.2s",
-          }}
-        />
+            transition: "color 0.2s, transform 0.2s",
+          },
+          "&:hover .MuiSvgIcon-root": disabled ? {} : { color: primaryColor },
+        }}
+      >
+        <CloudUploadIcon />
+        <FolderZipIcon />
       </Box>
 
-      <Typography variant="h6" gutterBottom>
-        {disabled ? "Processing in progress..." : "Drop DWG/DXF files or ZIP archive here"}
+      <Typography variant="h6" fontWeight={600} gutterBottom>
+        {disabled ? "Processing…" : "Drop files here"}
       </Typography>
 
       <Typography variant="body2" color="text.secondary" gutterBottom>
         {disabled
           ? "Please wait until processing is complete"
-          : "Click to browse or drag and drop your files"}
+          : "DWG/DXF files or a ZIP archive · Click or drag and drop"}
       </Typography>
 
-      <Typography variant="caption" color="text.disabled">
-        Supported: .dwg, .dxf (multiple files) or .zip (single archive) | Max 50MB per file | Max 20 files
+      <Typography
+        variant="caption"
+        color="text.disabled"
+        sx={{ display: "block" }}
+      >
+        .dwg, .dxf or .zip · Max 50MB per file · Max 20 files
       </Typography>
     </Paper>
   );

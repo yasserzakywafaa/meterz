@@ -78,7 +78,6 @@ const FeatureRow = ({ index, icon, title, description }: FeatureRowProps) => {
             flexShrink: 0,
             width: 56,
             height: 56,
-            borderRadius: 2,
             bgcolor: "action.hover",
             border: `1px solid ${theme.palette.divider}`,
             display: "flex",

@@ -1,4 +1,5 @@
-import { AggregatedBoqResult, DisciplineTrade } from "./bulkUpload";
+import { DisciplineTrade } from "./bulkUpload";
+import { BoqDocument } from "./boq";
 
 export interface Project {
   _id: string;
@@ -10,18 +11,13 @@ export interface Project {
   endDate?: string;
   description?: string;
   documents?: string[];
-  // Tender/QTO specific fields
   tenderInfo?: {
     referenceId?: string;
     submissionDeadline?: string;
     discipline?: DisciplineTrade;
   };
-  // QTO Results storage
-  qtoResults?: {
-    aggregatedResult?: AggregatedBoqResult;
-    processedAt?: string;
-    fileCount?: number;
-  };
+  /** BOQ (includes items and nested QTO summary / processedAt / sourceFiles). */
+  boq?: BoqDocument;
 }
 
 export enum ProjectStatus {

@@ -1,4 +1,5 @@
 import { Box, Card, CardContent, Typography } from "@mui/material";
+
 import { ReactNode } from "react";
 import { primaryColor } from "src/application/shared/themes";
 
@@ -38,7 +39,6 @@ const FeatureCard = ({
             justifyContent: "center",
             width: 56,
             height: 56,
-            borderRadius: 2,
             bgcolor: `${primaryColor}15`,
             color: primaryColor,
             mb: 2,

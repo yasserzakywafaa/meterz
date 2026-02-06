@@ -80,8 +80,8 @@ The QTO functionality is exposed via the Metriz API.
     npm run start:watch
     ```
 
-2.  **Upload a File**:
-    POST to `/api/v1/qto/upload` with `dwgFile` (multipart/form-data).
+2.  **Upload files**:
+    POST to `/api/v1/qto/bulk-upload` with `dwgFiles` (multipart/form-data, one or more DWG/DXF files). Or POST to `/api/v1/qto/process-zip` with `zipFile` for a ZIP archive.
 
 ### CLI Usage (Standalone)
 

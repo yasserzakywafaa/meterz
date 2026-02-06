@@ -22,6 +22,8 @@ export interface BulkUploadManager {
   // Processing
   startBulkProcessing: () => Promise<void>;
   startZipProcessing: (zipFile: File) => Promise<void>;
+  // Save to project
+  handleSaveToProject: (projectId: string) => Promise<void>;
   // Utilities
   formatFileSize: (bytes: number) => string;
 }
@@ -283,7 +285,7 @@ export const useBulkUploadManager = (
     }
 
     try {
-      const response = await fetch(END_POINTS.DASHBOARD.QTO_DEMO.BULK_UPLOAD, {
+      const response = await fetch(END_POINTS.DASHBOARD.QTO.BULK_UPLOAD, {
         method: "POST",
         body: formDataBody,
         headers: {
@@ -364,7 +366,7 @@ export const useBulkUploadManager = (
     }
 
     try {
-      const response = await fetch(END_POINTS.DASHBOARD.QTO_DEMO.PROCESS_ZIP, {
+      const response = await fetch(END_POINTS.DASHBOARD.QTO.PROCESS_ZIP, {
         method: "POST",
         body: formDataBody,
         headers: {
@@ -424,11 +426,65 @@ export const useBulkUploadManager = (
     }
   };
 
+  const handleSaveToProject = async (projectId: string): Promise<void> => {
+    const result = store.state.aggregatedResult;
+    if (!result?.mergedBoq?.items?.length) {
+      Notify({
+        content: "No BOQ data to save. Process files first.",
+        type: ToastTypes.Error,
+      });
+      return;
+    }
+    const formData = store.state.formData;
+    try {
+      await axios.put(
+        END_POINTS.DASHBOARD.PROJECTS.SAVE_PROJECT_BOQ(projectId),
+        {
+          boq: {
+            items: result.mergedBoq.items,
+            qtoSummary: {
+              concrete: {
+                volume_m3: result.totalConcrete.volume_m3,
+                weight_tonnes: result.totalConcrete.weight_tonnes,
+                area_m2: result.totalConcrete.area_m2,
+              },
+              steel: {
+                length_m: result.totalSteel.length_m,
+                weight_tonnes: result.totalSteel.weight_tonnes,
+              },
+            },
+            processedAt: new Date().toISOString(),
+            sourceFiles: result.fileResults.map((f) => f.fileName),
+          },
+          tenderInfo: {
+            referenceId: formData.tenderReferenceId || undefined,
+            submissionDeadline: formData.submissionDeadline || undefined,
+            discipline: formData.discipline || undefined,
+          },
+        },
+      );
+      Notify({
+        content: "BOQ saved to project successfully",
+        type: ToastTypes.Success,
+      });
+    } catch (error) {
+      console.error("Save BOQ to project failed:", error);
+      Notify({
+        content:
+          axios.isAxiosError(error) && error.response?.data?.message
+            ? error.response.data.message
+            : "Failed to save BOQ to project",
+        type: ToastTypes.Error,
+      });
+    }
+  };
+
   return {
     handleFilesSelected,
     validateFile,
     startBulkProcessing,
     startZipProcessing,
+    handleSaveToProject,
     formatFileSize,
   };
 };

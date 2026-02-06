@@ -85,10 +85,14 @@ const END_POINTS = {
       GET_USER_PROJECTS: `${publicApiUrl}/api/v1/dashboard/projects/get-user-projects`,
       DELETE_PROJECT: (projectId: string) =>
         `${publicApiUrl}/api/v1/dashboard/projects/delete/${projectId}`,
+      SAVE_PROJECT_BOQ: (projectId: string) =>
+        `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/boq`,
+      EXPORT_BOQ_XLSX: (projectId: string) =>
+        `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/boq/export/xlsx`,
+      EXPORT_BOQ_PDF: (projectId: string) =>
+        `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/boq/export/pdf`,
     },
-    QTO_DEMO: {
-      UPLOAD: `${publicApiUrl}/api/v1/qto/upload`,
-      STREAM: `${publicApiUrl}/api/v1/qto/stream`,
+    QTO: {
       BULK_UPLOAD: `${publicApiUrl}/api/v1/qto/bulk-upload`,
       PROCESS_ZIP: `${publicApiUrl}/api/v1/qto/process-zip`,
     },

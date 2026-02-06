@@ -1,5 +1,3 @@
-import { Box, Typography } from "@mui/material";
-import { useBulkUploadContext } from "./store/Provider";
 import {
   AggregatedResults,
   FileDropZone,
@@ -7,8 +5,15 @@ import {
   ProcessingLogs,
   TenderFormFields,
 } from "./components";
+import { Box, Typography } from "@mui/material";
 
-const BulkUploadFeature = () => {
+import { useBulkUploadContext } from "./store/Provider";
+
+interface BulkUploadFeatureProps {
+  projectId?: string;
+}
+
+const BulkUploadFeature = ({ projectId }: BulkUploadFeatureProps) => {
   const { store, manager } = useBulkUploadContext();
   const { state } = store;
 
@@ -16,7 +21,12 @@ const BulkUploadFeature = () => {
   if (state.aggregatedResult) {
     return (
       <Box>
-        <AggregatedResults result={state.aggregatedResult} onReset={store.reset} />
+        <AggregatedResults
+          result={state.aggregatedResult}
+          onReset={store.reset}
+          projectId={projectId}
+          onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
+        />
         <ProcessingLogs logs={state.logs} isProcessing={state.isProcessing} />
       </Box>
     );
@@ -24,17 +34,35 @@ const BulkUploadFeature = () => {
 
   return (
     <Box>
-      {/* Header */}
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h5" component="h2" gutterBottom>
-          Bulk Upload - Quantity Takeoff
+      <Box
+        sx={{
+          mb: 3,
+          p: 3,
+          bgcolor: "background.paper",
+          border: "1px solid",
+          borderColor: "divider",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+        }}
+      >
+        <Typography
+          variant="h5"
+          component="h2"
+          fontWeight={600}
+          letterSpacing="-0.01em"
+          gutterBottom
+        >
+          Quantity Takeoff
         </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Upload multiple DWG/DXF files or a ZIP archive to process quantities in bulk.
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ maxWidth: 560 }}
+        >
+          Upload one or more DWG/DXF files, or a ZIP archive, to extract
+          quantities and build your Bill of Quantities.
         </Typography>
       </Box>
 
-      {/* Tender Information Form */}
       <TenderFormFields
         formData={state.formData}
         onChange={store.updateFormField}
