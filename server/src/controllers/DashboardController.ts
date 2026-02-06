@@ -171,11 +171,11 @@ const getUserProjects = async (
   next: NextFunction,
 ) => {
   try {
-    const { userId, page, limit } = request.query;
+    const { userId, pageNumber, pageSize } = request.query;
     const projects = await ProjectServices.getUserProjects(
       userId as string,
-      Number(page) || 1,
-      Number(limit) || 10,
+      Number(pageNumber) || 1,
+      Number(pageSize) || 10,
     );
     response.status(200).json(projects);
   } catch (error) {

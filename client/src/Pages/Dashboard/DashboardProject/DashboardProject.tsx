@@ -94,7 +94,7 @@ const DashboardProject = () => {
   };
 
   return (
-    <Container sx={{ margin: 0, maxWidth: "lg" }}>
+    <Container maxWidth="xl" sx={{ margin: 0 }}>
       <Paper
         component="form"
         onSubmit={handleSaveProject}

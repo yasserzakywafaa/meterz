@@ -174,7 +174,11 @@ const BoqTableEditable = ({
                 />
               </TableCell>
               <TableCell>
-                <FormControl size="small" fullWidth sx={{ minWidth: 100, ...inputSx }}>
+                <FormControl
+                  size="small"
+                  fullWidth
+                  sx={{ minWidth: 100, ...inputSx }}
+                >
                   <Select
                     value={item.unit}
                     onChange={(e) =>
@@ -194,8 +198,7 @@ const BoqTableEditable = ({
                       <em>Select unit</em>
                     </MenuItem>
                     {[
-                      ...(item.unit &&
-                      !MEASUREMENT_UNITS.includes(item.unit)
+                      ...(item.unit && !MEASUREMENT_UNITS.includes(item.unit)
                         ? [item.unit]
                         : []),
                       ...MEASUREMENT_UNITS,
@@ -237,6 +240,8 @@ const BoqTableEditable = ({
                 <TextField
                   size="small"
                   fullWidth
+                  multiline
+                  rows={2}
                   value={item.notes}
                   onChange={(e) => updateItem(index, { notes: e.target.value })}
                   disabled={disabled}

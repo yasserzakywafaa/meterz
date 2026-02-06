@@ -2,6 +2,7 @@ import { Breadcrumbs, Link, Typography } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { primaryColor } from "src/application/shared/themes";
+import { useDashboardProjectContext } from "src/Pages/Dashboard/DashboardProject/store/Provider";
 import { useDashboardUserContext } from "src/Pages/Dashboard/Admin/DashboardAdminUser/store/Provider";
 
 const DashboardBreadcrumbs = () => {
@@ -16,6 +17,8 @@ const DashboardBreadcrumbs = () => {
     // Not in user context, that's fine
     userContext = null;
   }
+
+  const projectContext = useDashboardProjectContext();
 
   const pathSegments = location.pathname
     .split("/")
@@ -49,6 +52,15 @@ const DashboardBreadcrumbs = () => {
       // Replace user ID with user name
       const user = userContext.store.state.user;
       return `${user.name.givenName} ${user.name.familyName}`;
+    }
+
+    // Check if this segment is a project ID and we have project context
+    if (
+      isObjectId(segment) &&
+      projectContext?.store.state.project?.name &&
+      segments[index - 1] === "projects"
+    ) {
+      return projectContext.store.state.project.name;
     }
 
     if (segment === "admin") {

@@ -156,7 +156,9 @@ const DashboardLayout = () => {
           if (item.hide) {
             return null;
           }
-          const isActive = location.pathname === item.path;
+          const isActive = item.path === routes.dashboard.base
+            ? location.pathname === item.path
+            : location.pathname.startsWith(item.path);
           const isAdminItem = item.requiresRole === UserRole.admin;
           return !isAdminItem || isAdmin ? (
             <Fragment key={item.path}>
