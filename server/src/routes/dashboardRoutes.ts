@@ -67,6 +67,11 @@ dashboardRoutes.get(
   DashboardController.getProjectById,
 );
 
+dashboardRoutes.put(
+  END_POINTS.DASHBOARD.PROJECTS.UPDATE_PROJECT(":projectId"),
+  DashboardController.updateProject,
+);
+
 dashboardRoutes.delete(
   END_POINTS.DASHBOARD.PROJECTS.DELETE_PROJECT(":projectId"),
   DashboardController.deleteProject,

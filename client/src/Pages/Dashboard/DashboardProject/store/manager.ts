@@ -7,12 +7,16 @@ import axios, { AxiosResponse } from "axios";
 import { ApiResponse } from "src/shared/types/types";
 import { DashboardProjectStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
-import { Project } from "src/shared/types/project";
+import { Project, UpdateProjectBody } from "src/shared/types/project";
 import { SaveProjectBoqBody } from "src/shared/types/boq";
 
 export interface DashboardProjectManager {
   setUp: (projectId: string) => Promise<void>;
   handleGetProjectsById: (projectId: string) => Promise<void>;
+  handleUpdateProject: (
+    projectId: string,
+    body: UpdateProjectBody,
+  ) => Promise<void>;
   handleDeleteProject: (projectId: string) => Promise<void>;
   handleSaveProjectBoq: (
     projectId: string,
@@ -53,6 +57,33 @@ export const useDashboardProjectManager = (
       }
     } finally {
       store.setIsFetching(false);
+    }
+  };
+
+  const handleUpdateProject = async (
+    projectId: string,
+    body: UpdateProjectBody,
+  ): Promise<void> => {
+    try {
+      const response = await axios.put<{ results: Project }>(
+        END_POINTS.DASHBOARD.PROJECTS.UPDATE_PROJECT(projectId),
+        body,
+      );
+      store.setProject(response.data.results);
+      Notify({
+        content: "Project updated successfully",
+        type: ToastTypes.Success,
+      });
+    } catch (error) {
+      console.error("❌ Failed to update project:", error);
+      if (axios.isAxiosError(error) && error.response) {
+        Notify({
+          content:
+            (error.response.data as { message?: string })?.message ||
+            "Failed to update project",
+          type: ToastTypes.Error,
+        });
+      }
     }
   };
 
@@ -107,6 +138,7 @@ export const useDashboardProjectManager = (
   return {
     setUp,
     handleGetProjectsById,
+    handleUpdateProject,
     handleDeleteProject,
     handleSaveProjectBoq,
   };

@@ -1,11 +1,23 @@
-import { Box, Container, Tab, Tabs, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Container,
+  Grid,
+  Paper,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
+} from "@mui/material";
 import {
   BulkUploadContextProvider,
   BulkUploadFeature,
 } from "./features/BulkUpload";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import ProjectBoqView from "./features/ProjectBoqView";
+import SaveIcon from "@mui/icons-material/Save";
 import { primaryColor } from "src/application/shared/themes";
 import { useDashboardProjectContext } from "./store/Provider";
 import { useParams } from "react-router-dom";
@@ -31,11 +43,16 @@ const TabPanel = ({ children, value, index }: TabPanelProps) => (
 const DashboardProject = () => {
   const { projectId } = useParams<{ projectId: string }>();
   const [tabValue, setTabValue] = useState(0);
+  const [isSaving, setIsSaving] = useState(false);
+  const startDateInputRef = useRef<HTMLInputElement>(null);
+  const endDateInputRef = useRef<HTMLInputElement>(null);
+
   const {
     store: {
       state: { project },
+      setProject,
     },
-    manager: { setUp },
+    manager: { setUp, handleUpdateProject },
   } = useDashboardProjectContext();
 
   useEffect(() => {
@@ -44,26 +61,155 @@ const DashboardProject = () => {
     }
   }, [projectId]);
 
+  const handleFieldChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | { name?: string; value: unknown }
+    >,
+  ) => {
+    const { name, value } = e.target;
+    setProject({
+      ...project,
+      [name as string]: value,
+    });
+  };
+
+  const handleSaveProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!projectId) return;
+    setIsSaving(true);
+    try {
+      await handleUpdateProject(projectId, {
+        name: project.name,
+        description: project.description,
+        startDate: project.startDate,
+        endDate: project.endDate,
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleTabChange = (_: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
   };
 
   return (
     <Container sx={{ margin: 0, maxWidth: "lg" }}>
-      <Box sx={{ mb: 3 }}>
+      <Paper
+        component="form"
+        onSubmit={handleSaveProject}
+        sx={{
+          p: 2.5,
+          mb: 3,
+          borderRadius: 2,
+          border: "1px solid",
+          borderColor: "divider",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+        }}
+      >
         <Typography
-          variant="h4"
-          component="h1"
-          fontWeight={700}
-          sx={{ color: primaryColor }}
+          variant="h6"
+          fontWeight={600}
+          color="primary"
+          gutterBottom
+          sx={{ mb: 2 }}
         >
-          {project?.name || "Project"}
+          Project details
         </Typography>
-
-        <Typography variant="body1" component="h2" color="primary">
-          {project?.description || "Project Description"}
-        </Typography>
-      </Box>
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              disabled={isSaving}
+              label="Project Name"
+              name="name"
+              value={project.name}
+              onChange={handleFieldChange}
+              required
+              fullWidth
+              size="small"
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 3 }}>
+            <Box
+              onClick={() => startDateInputRef.current?.showPicker?.()}
+              sx={{ cursor: isSaving ? "default" : "pointer" }}
+            >
+              <TextField
+                inputRef={startDateInputRef}
+                disabled={isSaving}
+                label="Start Date"
+                name="startDate"
+                type="date"
+                value={
+                  project.startDate
+                    ? project.startDate.substring(0, 10)
+                    : new Date().toISOString().substring(0, 10)
+                }
+                onChange={handleFieldChange}
+                InputLabelProps={{ shrink: true }}
+                fullWidth
+                size="small"
+              />
+            </Box>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 3 }}>
+            <Box
+              onClick={() => endDateInputRef.current?.showPicker?.()}
+              sx={{ cursor: isSaving ? "default" : "pointer" }}
+            >
+              <TextField
+                inputRef={endDateInputRef}
+                disabled={isSaving}
+                label="End Date"
+                name="endDate"
+                type="date"
+                value={
+                  project.endDate
+                    ? project.endDate.substring(0, 10)
+                    : new Date().toISOString().substring(0, 10)
+                }
+                onChange={handleFieldChange}
+                InputLabelProps={{ shrink: true }}
+                fullWidth
+                size="small"
+              />
+            </Box>
+          </Grid>
+          <Grid size={{ xs: 12 }}>
+            <TextField
+              disabled={isSaving}
+              label="Description"
+              name="description"
+              multiline
+              rows={3}
+              value={project.description}
+              onChange={handleFieldChange}
+              fullWidth
+              size="small"
+            />
+          </Grid>
+          <Grid
+            size={{ xs: 12 }}
+            sx={{
+              position: "relative",
+              display: "flex",
+              alignItems: "center",
+              gap: 2,
+            }}
+          >
+            <Button
+              type="submit"
+              variant="contained"
+              startIcon={<SaveIcon />}
+              loading={isSaving}
+              loadingIndicator="Saving..."
+            >
+              Save project
+            </Button>
+            {isSaving && <LoaderSpinner position="relative" />}
+          </Grid>
+        </Grid>
+      </Paper>
 
       <Box
         sx={{

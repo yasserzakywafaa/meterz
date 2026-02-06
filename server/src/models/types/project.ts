@@ -24,3 +24,11 @@ export interface SaveProjectBoqBody {
   boq: BoqDocument;
   tenderInfo?: TenderInfoEmbedded;
 }
+
+export interface UpdateProjectBody {
+  name?: string;
+  description?: string;
+  startDate?: string;
+  endDate?: string;
+  status?: ProjectStatus;
+}

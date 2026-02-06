@@ -140,6 +140,13 @@ export const theme = createTheme({
         },
       },
     },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          borderRadius,
+        },
+      },
+    },
     MuiSelect: {
       styleOverrides: {
         root: {

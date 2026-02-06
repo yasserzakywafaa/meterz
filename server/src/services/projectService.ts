@@ -4,7 +4,11 @@ import {
   database,
   getPaginatedDocuments,
 } from "../models/mongoDb";
-import { Project, SaveProjectBoqBody } from "src/models/types/project";
+import {
+  Project,
+  SaveProjectBoqBody,
+  UpdateProjectBody,
+} from "src/models/types/project";
 import {
   createDocument,
   deleteDocument,
@@ -76,6 +80,22 @@ const updateProjectBoq = async (
   return result as Project | null;
 };
 
+const updateProject = async (
+  projectId: string,
+  body: UpdateProjectBody,
+): Promise<Project | null> => {
+  const fieldsToUpdate: Partial<Project> = {
+    ...body,
+    updatedAt: new Date().toISOString(),
+  };
+  const result = await updateDocument<Project>(
+    projectId,
+    fieldsToUpdate,
+    DBCollectionsEnum.projects,
+  );
+  return result as Project | null;
+};
+
 const ProjectServices = {
   getProjectsCount,
   createProject,
@@ -84,6 +104,7 @@ const ProjectServices = {
   getProjectById,
   deleteProject,
   updateProjectBoq,
+  updateProject,
 };
 
 export default ProjectServices;

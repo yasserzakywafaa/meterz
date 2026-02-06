@@ -4,18 +4,18 @@ import {
 } from "src/components/shared/Notification/Notification";
 import axios, { AxiosResponse } from "axios";
 
-import { ApiResponseWithPaging } from "src/shared/types/types";
+import { ApiResponse } from "src/shared/types/types";
 import { DashboardCreateProjectStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
 import { Project } from "src/shared/types/project";
 import { useApplicationContext } from "src/application/store/Provider";
 
 export interface DashboardCreateProjectManager {
-  handleCreateProject: (project: Project) => Promise<void>;
+  handleCreateProject: (project: Project) => Promise<string>;
 }
 
 export const useDashboardCreateProjectManager = (
-  store: DashboardCreateProjectStore
+  store: DashboardCreateProjectStore,
 ): DashboardCreateProjectManager => {
   const {
     store: {
@@ -23,7 +23,7 @@ export const useDashboardCreateProjectManager = (
     },
   } = useApplicationContext();
 
-  const handleCreateProject = async (project: Project): Promise<void> => {
+  const handleCreateProject = async (project: Project): Promise<string> => {
     const { _id, ...projectData } = project;
     if (!auth || !auth.user) {
       throw new Error("User ID is required");
@@ -36,18 +36,18 @@ export const useDashboardCreateProjectManager = (
     };
 
     try {
-      const response: AxiosResponse<ApiResponseWithPaging<Project[]>> =
+      const response: AxiosResponse<ApiResponse<{ projectId: string }>> =
         await axios.post(END_POINTS.DASHBOARD.PROJECTS.CREATE_PROJECT, payload);
 
-      store.setProject(response.data.results[0] as Project);
+      Notify({
+        content: "Project created successfully",
+        type: ToastTypes.Success,
+      });
+
+      return response.data.results.projectId;
     } catch (error) {
-      console.error("❌ Failed to get all projects:", error);
-      if (axios.isAxiosError(error) && error.response) {
-        Notify({
-          content: error.response.data.message || "Failed to create project",
-          type: ToastTypes.Error,
-        });
-      }
+      console.error("❌ Failed to create project:", error);
+      throw error;
     } finally {
       store.setIsFetching(false);
     }

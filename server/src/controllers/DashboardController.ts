@@ -1,10 +1,10 @@
 import { NextFunction, Request, Response } from "express";
+import { SaveProjectBoqBody, UpdateProjectBody } from "../models/types/project";
 
 import BoqExportService from "../services/BoqExportService";
 import DashboardServices from "../services/dashboardService";
 import ProjectServices from "../services/projectService";
 import QtoService from "../services/QtoService";
-import { SaveProjectBoqBody } from "../models/types/project";
 
 const getUsersCount = async (
   request: Request,
@@ -141,8 +141,10 @@ const createProject = async (
   next: NextFunction,
 ) => {
   try {
-    const project = await ProjectServices.createProject(request.body);
-    response.status(201).json(project);
+    const projectId = await ProjectServices.createProject(request.body);
+    response.status(201).json({
+      results: { projectId },
+    });
   } catch (error) {
     next(error);
   }
@@ -206,6 +208,21 @@ const deleteProject = async (
       request.params.projectId,
     );
     response.status(200).json(project);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateProject = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const projectId = request.params.projectId as string;
+    const body = request.body as UpdateProjectBody;
+    const project = await ProjectServices.updateProject(projectId, body);
+    response.status(200).json({ results: project });
   } catch (error) {
     next(error);
   }
@@ -378,6 +395,7 @@ const DashboardController = {
   getUserProjectsCount,
   getUserProjects,
   getProjectById,
+  updateProject,
   deleteProject,
   saveProjectBoq,
   exportBoqXlsx,

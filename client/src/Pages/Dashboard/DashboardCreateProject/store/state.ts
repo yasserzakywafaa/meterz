@@ -13,6 +13,8 @@ export const getDashboardCreateProjectInitialState =
         _id: "",
         name: "",
         description: "",
+        startDate: new Date().toISOString().substring(0, 10),
+        endDate: new Date().toISOString().substring(0, 10),
         status: "active",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),

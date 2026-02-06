@@ -1,5 +1,5 @@
-import { DisciplineTrade } from "./bulkUpload";
 import { BoqDocument } from "./boq";
+import { DisciplineTrade } from "./bulkUpload";
 
 export interface Project {
   _id: string;
@@ -23,4 +23,12 @@ export interface Project {
 export enum ProjectStatus {
   active = "active",
   inactive = "inactive",
+}
+
+export interface UpdateProjectBody {
+  name?: string;
+  description?: string;
+  startDate?: string;
+  endDate?: string;
+  status?: ProjectStatus;
 }
