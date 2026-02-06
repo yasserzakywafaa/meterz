@@ -2,6 +2,13 @@ import { NextFunction, Request, Response } from "express";
 import { SaveProjectBoqBody, UpdateProjectBody } from "../models/types/project";
 
 import BoqExportService from "../services/BoqExportService";
+import { suggestBoqDescriptions } from "../services/BoqDescriptionService";
+import { runBoqPricing } from "../services/BoqPricingService";
+import {
+  getFinancialSummary,
+  getParetoItems,
+  getValueEngineeringSuggestions,
+} from "../services/FinancialAdvisorService";
 import DashboardServices from "../services/dashboardService";
 import ProjectServices from "../services/projectService";
 import QtoService from "../services/QtoService";
@@ -253,6 +260,103 @@ const saveProjectBoq = async (
 };
 
 /**
+ * Suggest SMM-compliant BOQ descriptions for current items (AI). Does not persist.
+ */
+const suggestDescriptions = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const projectId = request.params.projectId as string;
+    const project = (await ProjectServices.getProjectById(projectId)) as any;
+    const items = project?.boq?.items ?? [];
+    if (!items.length) {
+      response.status(400).json({ message: "No BOQ items to describe" });
+      return;
+    }
+    const settings = project?.settings;
+    const suggestions = await suggestBoqDescriptions({
+      items: items.map((i: any) => ({
+        item_no: i.item_no,
+        description: i.description,
+        quantity: i.quantity,
+        unit: i.unit,
+        notes: i.notes,
+      })),
+      smm: settings?.smm,
+      projectType: settings?.projectType,
+      location: settings?.location,
+    });
+    response.status(200).json({ suggestions });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Run pricing: fetch prices from URLs, rate buildup, save BOQ.
+ */
+const runPricing = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const projectId = request.params.projectId as string;
+    const project = await runBoqPricing(projectId);
+    response.status(200).json({ results: project });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get financial summary (budget vs total) and Pareto items.
+ */
+const getFinancialSummaryHandler = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const projectId = request.params.projectId as string;
+    const project = (await ProjectServices.getProjectById(projectId)) as any;
+    if (!project) {
+      response.status(404).json({ message: "Project not found" });
+      return;
+    }
+    const summary = getFinancialSummary(project);
+    const pareto = getParetoItems(project);
+    response.status(200).json({ summary, pareto });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get value engineering suggestions (AI).
+ */
+const getValueEngineeringHandler = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const projectId = request.params.projectId as string;
+    const project = (await ProjectServices.getProjectById(projectId)) as any;
+    if (!project) {
+      response.status(404).json({ message: "Project not found" });
+      return;
+    }
+    const suggestions = await getValueEngineeringSuggestions(project);
+    response.status(200).json({ suggestions });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Export project BOQ as XLSX.
  */
 const exportBoqXlsx = async (
@@ -267,10 +371,19 @@ const exportBoqXlsx = async (
       response.status(404).json({ message: "No BOQ found for this project" });
       return;
     }
-    const buffer = await BoqExportService.generateBoqXlsx(project);
+    const template =
+      (request.query.template as string) === "detailed" ? "detailed" : "default";
+    const buffer = await BoqExportService.generateBoqTenderPackXlsx(
+      project,
+      template,
+    );
+    const filename =
+      template === "detailed"
+        ? `boq-tender-pack-${projectId}.xlsx`
+        : `boq-${projectId}.xlsx`;
     response.setHeader(
       "Content-Disposition",
-      `attachment; filename="boq-${projectId}.xlsx"`,
+      `attachment; filename="${filename}"`,
     );
     response.setHeader(
       "Content-Type",
@@ -398,6 +511,10 @@ const DashboardController = {
   updateProject,
   deleteProject,
   saveProjectBoq,
+  suggestDescriptions,
+  runPricing,
+  getFinancialSummary: getFinancialSummaryHandler,
+  getValueEngineering: getValueEngineeringHandler,
   exportBoqXlsx,
   exportBoqPdf,
 

@@ -82,6 +82,26 @@ dashboardRoutes.put(
   DashboardController.saveProjectBoq,
 );
 
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.PROJECTS.SUGGEST_BOQ_DESCRIPTIONS(":projectId"),
+  DashboardController.suggestDescriptions,
+);
+
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.PROJECTS.RUN_BOQ_PRICING(":projectId"),
+  DashboardController.runPricing,
+);
+
+dashboardRoutes.get(
+  END_POINTS.DASHBOARD.PROJECTS.FINANCIAL_SUMMARY(":projectId"),
+  DashboardController.getFinancialSummary,
+);
+
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.PROJECTS.VALUE_ENGINEERING(":projectId"),
+  DashboardController.getValueEngineering,
+);
+
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.PROJECTS.EXPORT_BOQ_XLSX(":projectId"),
   DashboardController.exportBoqXlsx,

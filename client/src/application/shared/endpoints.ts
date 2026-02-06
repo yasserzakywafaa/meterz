@@ -89,6 +89,14 @@ const END_POINTS = {
         `${publicApiUrl}/api/v1/dashboard/projects/delete/${projectId}`,
       SAVE_PROJECT_BOQ: (projectId: string) =>
         `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/boq`,
+      SUGGEST_BOQ_DESCRIPTIONS: (projectId: string) =>
+        `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/boq/suggest-descriptions`,
+      RUN_BOQ_PRICING: (projectId: string) =>
+        `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/boq/price`,
+      FINANCIAL_SUMMARY: (projectId: string) =>
+        `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/boq/financial-summary`,
+      VALUE_ENGINEERING: (projectId: string) =>
+        `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/boq/value-engineering`,
       EXPORT_BOQ_XLSX: (projectId: string) =>
         `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/boq/export/xlsx`,
       EXPORT_BOQ_PDF: (projectId: string) =>

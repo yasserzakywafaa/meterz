@@ -2,8 +2,10 @@ import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
 import { Project } from "../models/types/project";
 
+export type BoqExportTemplate = "default" | "detailed";
+
 /**
- * Generate XLSX buffer for project BOQ.
+ * Generate XLSX buffer for project BOQ (single sheet).
  */
 export async function generateBoqXlsx(project: Project): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
@@ -47,6 +49,92 @@ export async function generateBoqXlsx(project: Project): Promise<Buffer> {
 
   sheet.addRow([]);
   sheet.addRow(["", "", "", "", "Total:", totalAmount, ""]);
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer as ArrayBuffer);
+}
+
+/**
+ * Generate multi-sheet tender pack XLSX (Cover, Summary, BOQ).
+ */
+export async function generateBoqTenderPackXlsx(
+  project: Project,
+  template: BoqExportTemplate,
+): Promise<Buffer> {
+  if (template === "default") {
+    return generateBoqXlsx(project);
+  }
+
+  const workbook = new ExcelJS.Workbook();
+  const name = (project as any).name || "Project";
+  const tenderRef = project.tenderInfo?.referenceId || "";
+  const date = new Date().toISOString().slice(0, 10);
+  const items = project.boq?.items ?? [];
+  let totalAmount = 0;
+  for (const item of items) {
+    totalAmount +=
+      item.amount ?? (item.quantity != null && item.rate != null ? item.quantity * item.rate : 0);
+  }
+
+  // Sheet 1: Cover
+  const coverSheet = workbook.addWorksheet("Cover", {
+    properties: { tabColor: { argb: "FF2E7D32" } },
+  });
+  coverSheet.addRow(["Tender Pack"]);
+  (coverSheet.getRow(1) as any).font = { size: 18, bold: true };
+  coverSheet.addRow([]);
+  coverSheet.addRow([`Project: ${name}`]);
+  coverSheet.addRow([`Tender reference: ${tenderRef}`]);
+  coverSheet.addRow([`Date: ${date}`]);
+  coverSheet.addRow([]);
+  coverSheet.addRow(["Total estimated value:", totalAmount]);
+  (coverSheet.getRow(coverSheet.rowCount) as any).font = { bold: true };
+
+  // Sheet 2: Summary
+  const summarySheet = workbook.addWorksheet("Summary", {
+    properties: { tabColor: { argb: "FF1565C0" } },
+  });
+  summarySheet.addRow(["Summary"]);
+  (summarySheet.getRow(1) as any).font = { bold: true };
+  summarySheet.addRow([`Project: ${name}`]);
+  summarySheet.addRow([`Date: ${date}`]);
+  summarySheet.addRow([]);
+  summarySheet.addRow(["Total", totalAmount]);
+  (summarySheet.getRow(summarySheet.rowCount) as any).font = { bold: true };
+
+  // Sheet 3: BOQ (full items)
+  const boqSheet = workbook.addWorksheet("BOQ", {
+    properties: { tabColor: { argb: "FF4472C4" } },
+  });
+  boqSheet.addRow(["Bill of Quantities"]);
+  boqSheet.addRow([`Project: ${name}`]);
+  boqSheet.addRow([`Tender ref: ${tenderRef}`]);
+  boqSheet.addRow([`Date: ${date}`]);
+  boqSheet.addRow([]);
+  const headerRow = ["Item No.", "Description", "Quantity", "Unit", "Rate", "Amount", "Notes"];
+  boqSheet.addRow(headerRow);
+  const headerRowIndex = boqSheet.rowCount;
+  (boqSheet.getRow(headerRowIndex) as any).font = { bold: true };
+  (boqSheet.getRow(headerRowIndex) as any).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF4472C4" },
+  };
+  for (const item of items) {
+    const amount =
+      item.amount ?? (item.quantity != null && item.rate != null ? item.quantity * item.rate : 0);
+    boqSheet.addRow([
+      item.item_no,
+      item.description,
+      item.quantity,
+      item.unit,
+      item.rate ?? "",
+      amount,
+      item.notes ?? "",
+    ]);
+  }
+  boqSheet.addRow([]);
+  boqSheet.addRow(["", "", "", "", "Total:", totalAmount, ""]);
 
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer as ArrayBuffer);
@@ -116,6 +204,7 @@ export function generateBoqPdf(project: Project): Promise<Buffer> {
 
 const BoqExportService = {
   generateBoqXlsx,
+  generateBoqTenderPackXlsx,
   generateBoqPdf,
 };
 

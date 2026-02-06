@@ -17,7 +17,11 @@ import { useEffect, useRef, useState } from "react";
 
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import ProjectBoqView from "./features/ProjectBoqView";
+import ProjectSettingsForm from "./features/ProjectSettingsForm";
 import SaveIcon from "@mui/icons-material/Save";
+import { ProjectSettingsEmbedded } from "src/shared/types/project";
+import { Resource } from "src/shared/types/resource";
+import ProjectResourcesForm from "./features/ProjectResourcesForm";
 import { primaryColor } from "src/application/shared/themes";
 import { useDashboardProjectContext } from "./store/Provider";
 import { useParams } from "react-router-dom";
@@ -44,6 +48,12 @@ const DashboardProject = () => {
   const { projectId } = useParams<{ projectId: string }>();
   const [tabValue, setTabValue] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [localSettings, setLocalSettings] = useState<ProjectSettingsEmbedded | undefined>(
+    undefined,
+  );
+  const [localResources, setLocalResources] = useState<Resource[]>([]);
+  const [isSavingResources, setIsSavingResources] = useState(false);
   const startDateInputRef = useRef<HTMLInputElement>(null);
   const endDateInputRef = useRef<HTMLInputElement>(null);
 
@@ -60,6 +70,34 @@ const DashboardProject = () => {
       setUp(projectId);
     }
   }, [projectId]);
+
+  useEffect(() => {
+    setLocalSettings(project?.settings);
+  }, [project?.settings]);
+
+  useEffect(() => {
+    setLocalResources(project?.resources ?? []);
+  }, [project?.resources]);
+
+  const handleSaveSettings = async () => {
+    if (!projectId) return;
+    setIsSavingSettings(true);
+    try {
+      await handleUpdateProject(projectId, { settings: localSettings });
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
+
+  const handleSaveResources = async () => {
+    if (!projectId) return;
+    setIsSavingResources(true);
+    try {
+      await handleUpdateProject(projectId, { resources: localResources });
+    } finally {
+      setIsSavingResources(false);
+    }
+  };
 
   const handleFieldChange = (
     e: React.ChangeEvent<
@@ -237,6 +275,7 @@ const DashboardProject = () => {
             aria-controls="qto-tabpanel-0"
           />
           <Tab label="BOQ" id="qto-tab-1" aria-controls="qto-tabpanel-1" />
+          <Tab label="Settings" id="qto-tab-2" aria-controls="qto-tabpanel-2" />
         </Tabs>
       </Box>
 
@@ -248,6 +287,21 @@ const DashboardProject = () => {
 
       <TabPanel value={tabValue} index={1}>
         <ProjectBoqView />
+      </TabPanel>
+
+      <TabPanel value={tabValue} index={2}>
+        <ProjectSettingsForm
+          settings={localSettings}
+          onChange={setLocalSettings}
+          onSave={handleSaveSettings}
+          saving={isSavingSettings}
+        />
+        <ProjectResourcesForm
+          resources={localResources}
+          onChange={setLocalResources}
+          onSave={handleSaveResources}
+          saving={isSavingResources}
+        />
       </TabPanel>
     </Container>
   );

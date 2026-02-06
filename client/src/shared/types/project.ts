@@ -1,5 +1,16 @@
 import { BoqDocument } from "./boq";
 import { DisciplineTrade } from "./bulkUpload";
+import { Resource } from "./resource";
+
+export interface ProjectSettingsEmbedded {
+  location?: { country?: string; region?: string; currency?: string };
+  projectType?: string;
+  budget?: number;
+  riskProfile?: "low" | "medium" | "high";
+  contingencyPercent?: number;
+  priceSourceUrls?: string[];
+  smm?: string;
+}
 
 export interface Project {
   _id: string;
@@ -18,6 +29,10 @@ export interface Project {
   };
   /** BOQ (includes items and nested QTO summary / processedAt / sourceFiles). */
   boq?: BoqDocument;
+  /** Project context for AI and pricing. */
+  settings?: ProjectSettingsEmbedded;
+  /** Project-scoped resources for rate buildup. */
+  resources?: Resource[];
 }
 
 export enum ProjectStatus {
@@ -31,4 +46,6 @@ export interface UpdateProjectBody {
   startDate?: string;
   endDate?: string;
   status?: ProjectStatus;
+  settings?: ProjectSettingsEmbedded;
+  resources?: Resource[];
 }

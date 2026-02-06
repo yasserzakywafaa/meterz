@@ -39,7 +39,7 @@
     "multer": "^2.0.2",
     "nodemailer": "6.9.14",
     "nodemon": "2.0.19",
-    "openai": "5.23.0",
+    "openai": "^6.18.0",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "passport-linkedin-oauth2": "^2.0.0",

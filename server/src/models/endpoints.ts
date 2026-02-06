@@ -80,6 +80,14 @@ const END_POINTS = {
         `/api/v1/dashboard/projects/delete/${projectId}`,
       SAVE_PROJECT_BOQ: (projectId: string) =>
         `/api/v1/dashboard/projects/${projectId}/boq`,
+      SUGGEST_BOQ_DESCRIPTIONS: (projectId: string) =>
+        `/api/v1/dashboard/projects/${projectId}/boq/suggest-descriptions`,
+      RUN_BOQ_PRICING: (projectId: string) =>
+        `/api/v1/dashboard/projects/${projectId}/boq/price`,
+      FINANCIAL_SUMMARY: (projectId: string) =>
+        `/api/v1/dashboard/projects/${projectId}/boq/financial-summary`,
+      VALUE_ENGINEERING: (projectId: string) =>
+        `/api/v1/dashboard/projects/${projectId}/boq/value-engineering`,
       EXPORT_BOQ_XLSX: (projectId: string) =>
         `/api/v1/dashboard/projects/${projectId}/boq/export/xlsx`,
       EXPORT_BOQ_PDF: (projectId: string) =>

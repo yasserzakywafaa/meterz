@@ -22,6 +22,7 @@ export interface DashboardProjectManager {
     projectId: string,
     body: SaveProjectBoqBody,
   ) => Promise<void>;
+  handleRunBoqPricing: (projectId: string) => Promise<void>;
 }
 
 export const useDashboardProjectManager = (
@@ -135,11 +136,35 @@ export const useDashboardProjectManager = (
     }
   };
 
+  const handleRunBoqPricing = async (projectId: string): Promise<void> => {
+    try {
+      const response = await axios.post<{ results: Project }>(
+        END_POINTS.DASHBOARD.PROJECTS.RUN_BOQ_PRICING(projectId),
+      );
+      store.setProject(response.data.results);
+      Notify({
+        content: "Rates updated from prices",
+        type: ToastTypes.Success,
+      });
+    } catch (error) {
+      console.error("❌ Failed to run BOQ pricing:", error);
+      if (axios.isAxiosError(error) && error.response) {
+        Notify({
+          content:
+            (error.response.data as { message?: string })?.message ||
+            "Failed to fill rates",
+          type: ToastTypes.Error,
+        });
+      }
+    }
+  };
+
   return {
     setUp,
     handleGetProjectsById,
     handleUpdateProject,
     handleDeleteProject,
     handleSaveProjectBoq,
+    handleRunBoqPricing,
   };
 };

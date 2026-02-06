@@ -11,6 +11,10 @@ export interface BoqItem {
   notes: string;
   rate?: number;
   amount?: number;
+  /** AI-suggested SMM-compliant description (review & apply). */
+  suggestedDescription?: string;
+  /** Optional link to project resource for rate buildup. */
+  resourceId?: string;
 }
 
 export interface QtoSummaryEmbedded {
