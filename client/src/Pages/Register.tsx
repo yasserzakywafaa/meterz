@@ -29,7 +29,7 @@ const RegisterPage = () => {
   }
 
   return (
-    <Page title="Register | Blogz">
+    <Page title="Register | Metriz">
       <Container
         sx={{
           display: "flex",

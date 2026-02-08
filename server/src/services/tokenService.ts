@@ -12,13 +12,12 @@ import jwt from "jsonwebtoken";
 export class TokenService {
   private static readonly ACCESS_TOKEN_EXPIRY = "15m";
   private static readonly REFRESH_TOKEN_EXPIRY = "7d";
-  // sameSite: "none" + secure required when client and server are on different origins (e.g. Vercel + Railway)
   // path: "/" required for Safari to send cookies on cross-origin API requests
   // TODO: Revert sameSite when client and server are on the same origin
   private static readonly COOKIE_OPTIONS: CookieOptions = {
     httpOnly: true,
     secure: CONFIG.IS_PROD,
-    sameSite: CONFIG.IS_PROD ? "none" : "strict",
+    sameSite: "strict",
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     path: "/",
   };
@@ -78,20 +77,17 @@ export class TokenService {
   }
 
   static clearTokenCookies(response: Response): void {
-    // sameSite: "none" + secure required when client and server are on different origins (e.g. Vercel + Railway)
-    // TODO: Revert back when client and server are on the same origin
-    const sameSite = CONFIG.IS_PROD ? "none" : "strict";
     response.clearCookie("accessToken", {
       httpOnly: true,
       secure: CONFIG.IS_PROD,
-      sameSite,
+      sameSite: "strict",
       path: "/",
     });
 
     response.clearCookie("refreshToken", {
       httpOnly: true,
       secure: CONFIG.IS_PROD,
-      sameSite,
+      sameSite: "strict",
       path: "/",
     });
   }
