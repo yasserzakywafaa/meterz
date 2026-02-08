@@ -14,6 +14,35 @@ import { TokenService } from "../services/tokenService";
 import passport from "passport";
 import { sendRegistrationWelcomeEmail } from "../services/email/registrationEmailService";
 
+/**
+ * Send 200 with HTML that redirects via meta refresh. Used so cookies are set in a
+ * non-redirect response — Safari often does not persist Set-Cookie when the response
+ * is 302 to another origin. We use meta refresh (not inline script) so CSP does not
+ * block the redirect.
+ */
+const sendRedirectWithCookiesSet = (res: Response, redirectUrl: string) => {
+  res.status(200);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  const urlForMeta = redirectUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  res.send(
+    `<!DOCTYPE html>
+    <html>
+      <head>
+      <meta charset="utf-8"><meta http-equiv="refresh" content="2;url=${urlForMeta}"><title>${CONFIG.APP_URL} - Signing in…</title></head>
+      <body style="background-color: #000; color: #fff; height: 100vh; font-family: sans-serif;">
+        <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh;">
+          <img src="${CONFIG.APP_URL}/icons/icon_512x512.png" alt="Logo" style="margin: 0;">
+          <h1>Please wait while we sign you in</h1>
+          <h2>If you are not redirected, please 
+            <a href="${redirectUrl}" style="color: #d69806; text-decoration: underline; text-decoration-color: #fff;">click here</a>
+             to continue.
+          </h2>
+        </div>
+      </body>
+    </html>`,
+  );
+};
+
 const oauth2Google = (req: Request, res: Response, next: NextFunction) => {
   console.log("🚀 oauth2Google route handler called");
 
@@ -75,13 +104,14 @@ const oauth2GoogleCallback = async (
         // Set HTTP-only cookies
         TokenService.setTokenCookies(res, tokenPair);
 
-        // Redirect to client with success flag to close modal
+        // 200 + HTML redirect (not 302) so Safari persists cookies — Safari often
+        // drops Set-Cookie when the response is a cross-origin redirect
         const redirectUrl = CONFIG.OAUTH_CALLBACK_URL(
           CONFIG.APP_URL,
           dbUser._id?.toString() || "",
           AuthProviderEnum.google,
         );
-        return res.redirect(redirectUrl);
+        return sendRedirectWithCookiesSet(res, redirectUrl);
       } catch (error) {
         console.error("❌ Google OAuth callback error:", error);
         return res.redirect(
@@ -147,13 +177,13 @@ const oauth2LinkedInCallback = async (
         // Set HTTP-only cookies
         TokenService.setTokenCookies(res, tokenPair);
 
-        // Redirect to client with success flag to close modal
+        // 200 + HTML redirect (not 302) so Safari persists cookies
         const redirectUrl = CONFIG.OAUTH_CALLBACK_URL(
           CONFIG.APP_URL,
           dbUser._id?.toString() || "",
           AuthProviderEnum.linkedin,
         );
-        return res.redirect(redirectUrl);
+        return sendRedirectWithCookiesSet(res, redirectUrl);
       } catch (error) {
         console.error("❌ LinkedIn OAuth callback error:", error);
         return res.redirect(

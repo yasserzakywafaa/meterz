@@ -43,7 +43,16 @@ handleCorsConfig(expressApp);
 expressApp.use(paymentWebhooksRouter);
 
 // Security middleware
-expressApp.use(helmet());
+expressApp.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        "img-src": ["'self'", CONFIG.APP_URL],
+      },
+    },
+  }),
+);
 expressApp.disable("x-powered-by");
 
 // Middleware

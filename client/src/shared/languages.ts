@@ -21,21 +21,17 @@ export enum SupportedLanguages {
 
 export const Languages: Language[] = [
   { name: "English", value: SupportedLanguages.en, fontFamily: "LexendDeca" },
-  { name: "Arabic", value: SupportedLanguages.ar, fontFamily: "Cairo" },
+  { name: "Arabic", value: SupportedLanguages.ar },
   { name: "Spanish", value: SupportedLanguages.es },
   { name: "French", value: SupportedLanguages.fr },
   { name: "German", value: SupportedLanguages.de },
   { name: "Portuguese", value: SupportedLanguages.pt },
   { name: "Italian", value: SupportedLanguages.it },
-  { name: "Japanese", value: SupportedLanguages.ja, fontFamily: "NotoSansJP" },
-  { name: "Korean", value: SupportedLanguages.ko, fontFamily: "NotoSansKR" },
-  { name: "Russian", value: SupportedLanguages.ru, fontFamily: "Liter" },
-  { name: "Hindi", value: SupportedLanguages.hi, fontFamily: "Mukta" },
-  {
-    name: "Chinese (Simplified)",
-    value: SupportedLanguages.zh_Hans,
-    fontFamily: "NotoSansSC",
-  },
+  { name: "Japanese", value: SupportedLanguages.ja },
+  { name: "Korean", value: SupportedLanguages.ko },
+  { name: "Russian", value: SupportedLanguages.ru },
+  { name: "Hindi", value: SupportedLanguages.hi },
+  { name: "Chinese (Simplified)", value: SupportedLanguages.zh_Hans },
 ];
 
 export interface CountryLanguage {
