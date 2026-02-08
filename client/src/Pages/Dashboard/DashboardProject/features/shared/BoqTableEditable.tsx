@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  Divider,
   FormControl,
   IconButton,
   MenuItem,
@@ -13,6 +14,7 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Typography,
 } from "@mui/material";
 
 import AddIcon from "@mui/icons-material/Add";
@@ -104,184 +106,196 @@ const BoqTableEditable = ({
   };
 
   return (
-    <TableContainer
-      component={Paper}
-      variant="outlined"
-      sx={{
-        overflow: "hidden",
-        borderColor: "divider",
-        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-      }}
-    >
-      <Table size="small">
-        <TableHead>
-          <TableRow
-            sx={{
-              bgcolor: primaryColor,
-              "& th": { color: "white", fontWeight: 600, border: 0 },
-            }}
-          >
-            <TableCell sx={{ width: 100 }}>Item No.</TableCell>
-            <TableCell>Description</TableCell>
-            <TableCell sx={{ width: 100 }}>Quantity</TableCell>
-            <TableCell sx={{ width: 80 }}>Unit</TableCell>
-            <TableCell sx={{ width: 100 }}>Rate</TableCell>
-            <TableCell sx={{ width: 100 }}>Amount</TableCell>
-            <TableCell>Notes</TableCell>
-            {!disabled && <TableCell sx={{ width: 56 }} align="center" />}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {items.map((item, index) => (
+    <>
+      <Divider sx={{ mb: 2, width: "100%" }} />
+
+      <Typography variant="body2" color="text.secondary">
+        Rows come from the Quantity Takeoff tab (upload DWG/DXF, then Save to
+        project) or add new rows with the{" "}
+        <strong style={{ color: primaryColor }}>+ Add Row</strong> button below.
+      </Typography>
+
+      <TableContainer
+        component={Paper}
+        variant="outlined"
+        sx={{
+          overflow: "hidden",
+          borderColor: "divider",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+        }}
+      >
+        <Table size="small">
+          <TableHead>
             <TableRow
-              key={index}
-              hover
-              sx={{ "&:hover": { bgcolor: "action.hover" } }}
+              sx={{
+                bgcolor: primaryColor,
+                "& th": { color: "white", fontWeight: 600, border: 0 },
+              }}
             >
-              <TableCell sx={{ fontWeight: 500 }}>{item.item_no}</TableCell>
-              <TableCell>
-                <TextField
-                  size="small"
-                  fullWidth
-                  value={item.description}
-                  onChange={(e) =>
-                    updateItem(index, { description: e.target.value })
-                  }
-                  disabled={disabled}
-                  variant="outlined"
-                  inputProps={{ "aria-label": "Description" }}
-                  sx={inputSx}
-                />
-              </TableCell>
-              <TableCell align="right">
-                <TextField
-                  size="small"
-                  type="number"
-                  value={item.quantity}
-                  onChange={(e) =>
-                    updateItem(index, {
-                      quantity: parseFloat(e.target.value) || 0,
-                    })
-                  }
-                  disabled={disabled}
-                  variant="outlined"
-                  inputProps={{
-                    "aria-label": "Quantity",
-                    min: 0,
-                    step: 0.01,
-                  }}
-                  sx={{ width: 90, ...inputSx }}
-                />
-              </TableCell>
-              <TableCell>
-                <FormControl
-                  size="small"
-                  fullWidth
-                  sx={{ minWidth: 100, ...inputSx }}
-                >
-                  <Select
-                    value={item.unit}
+              <TableCell sx={{ width: 100 }}>Item No.</TableCell>
+              <TableCell>Description</TableCell>
+              <TableCell sx={{ width: 100 }}>Quantity</TableCell>
+              <TableCell sx={{ width: 80 }}>Unit</TableCell>
+              <TableCell sx={{ width: 100 }}>Rate</TableCell>
+              <TableCell sx={{ width: 100 }}>Amount</TableCell>
+              <TableCell>Notes</TableCell>
+              {!disabled && <TableCell sx={{ width: 56 }} align="center" />}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {items.map((item, index) => (
+              <TableRow
+                key={index}
+                hover
+                sx={{ "&:hover": { bgcolor: "action.hover" } }}
+              >
+                <TableCell sx={{ fontWeight: 500 }}>{item.item_no}</TableCell>
+                <TableCell>
+                  <TextField
+                    size="small"
+                    fullWidth
+                    value={item.description}
                     onChange={(e) =>
-                      updateItem(index, { unit: e.target.value })
+                      updateItem(index, { description: e.target.value })
                     }
                     disabled={disabled}
-                    displayEmpty
-                    inputProps={{ "aria-label": "Unit" }}
-                    sx={{
-                      backgroundColor: "action.hover",
-                      "&.Mui-focused": {
-                        backgroundColor: "background.paper",
-                      },
-                    }}
-                  >
-                    <MenuItem value="">
-                      <em>Select unit</em>
-                    </MenuItem>
-                    {[
-                      ...(item.unit && !MEASUREMENT_UNITS.includes(item.unit)
-                        ? [item.unit]
-                        : []),
-                      ...MEASUREMENT_UNITS,
-                    ].map((u) => (
-                      <MenuItem key={u} value={u}>
-                        {u}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </TableCell>
-              <TableCell align="right">
-                <TextField
-                  size="small"
-                  type="number"
-                  value={item.rate ?? ""}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    updateItem(index, {
-                      rate: v === "" ? undefined : parseFloat(v) || 0,
-                    });
-                  }}
-                  disabled={disabled}
-                  variant="outlined"
-                  inputProps={{
-                    "aria-label": "Rate",
-                    min: 0,
-                    step: 0.01,
-                  }}
-                  sx={{ width: 90, ...inputSx }}
-                />
-              </TableCell>
-              <TableCell align="center" sx={{ fontWeight: 500 }}>
-                {item.amount != null && Number.isFinite(item.amount)
-                  ? item.amount.toFixed(2)
-                  : "—"}
-              </TableCell>
-              <TableCell>
-                <TextField
-                  size="small"
-                  fullWidth
-                  multiline
-                  rows={2}
-                  value={item.notes}
-                  onChange={(e) => updateItem(index, { notes: e.target.value })}
-                  disabled={disabled}
-                  variant="outlined"
-                  inputProps={{ "aria-label": "Notes" }}
-                  sx={inputSx}
-                />
-              </TableCell>
-              {!disabled && (
-                <TableCell align="center">
-                  <IconButton
-                    size="small"
-                    onClick={() => removeRow(index)}
-                    aria-label="Delete row"
-                    color="error"
-                    sx={{
-                      "&:hover": { bgcolor: "error.main", color: "white" },
-                    }}
-                  >
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
+                    variant="outlined"
+                    inputProps={{ "aria-label": "Description" }}
+                    sx={inputSx}
+                  />
                 </TableCell>
-              )}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      {!disabled && (
-        <Box sx={{ p: 1.5, borderTop: 1, borderColor: "divider" }}>
-          <Button
-            startIcon={<AddIcon />}
-            onClick={addRow}
-            size="medium"
-            sx={{ color: primaryColor, fontWeight: 600 }}
-          >
-            Add row
-          </Button>
-        </Box>
-      )}
-    </TableContainer>
+                <TableCell align="right">
+                  <TextField
+                    size="small"
+                    type="number"
+                    value={item.quantity}
+                    onChange={(e) =>
+                      updateItem(index, {
+                        quantity: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    disabled={disabled}
+                    variant="outlined"
+                    inputProps={{
+                      "aria-label": "Quantity",
+                      min: 0,
+                      step: 0.01,
+                    }}
+                    sx={{ width: 90, ...inputSx }}
+                  />
+                </TableCell>
+                <TableCell>
+                  <FormControl
+                    size="small"
+                    fullWidth
+                    sx={{ minWidth: 100, ...inputSx }}
+                  >
+                    <Select
+                      value={item.unit}
+                      onChange={(e) =>
+                        updateItem(index, { unit: e.target.value })
+                      }
+                      disabled={disabled}
+                      displayEmpty
+                      inputProps={{ "aria-label": "Unit" }}
+                      sx={{
+                        backgroundColor: "action.hover",
+                        "&.Mui-focused": {
+                          backgroundColor: "background.paper",
+                        },
+                      }}
+                    >
+                      <MenuItem value="">
+                        <em>Select unit</em>
+                      </MenuItem>
+                      {[
+                        ...(item.unit && !MEASUREMENT_UNITS.includes(item.unit)
+                          ? [item.unit]
+                          : []),
+                        ...MEASUREMENT_UNITS,
+                      ].map((u) => (
+                        <MenuItem key={u} value={u}>
+                          {u}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </TableCell>
+                <TableCell align="right">
+                  <TextField
+                    size="small"
+                    type="number"
+                    value={item.rate ?? ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      updateItem(index, {
+                        rate: v === "" ? undefined : parseFloat(v) || 0,
+                      });
+                    }}
+                    disabled={disabled}
+                    variant="outlined"
+                    inputProps={{
+                      "aria-label": "Rate",
+                      min: 0,
+                      step: 0.01,
+                    }}
+                    sx={{ width: 90, ...inputSx }}
+                  />
+                </TableCell>
+                <TableCell align="center" sx={{ fontWeight: 500 }}>
+                  {item.amount != null && Number.isFinite(item.amount)
+                    ? item.amount.toFixed(2)
+                    : "—"}
+                </TableCell>
+                <TableCell>
+                  <TextField
+                    size="small"
+                    fullWidth
+                    multiline
+                    rows={2}
+                    value={item.notes}
+                    onChange={(e) =>
+                      updateItem(index, { notes: e.target.value })
+                    }
+                    disabled={disabled}
+                    variant="outlined"
+                    inputProps={{ "aria-label": "Notes" }}
+                    sx={inputSx}
+                  />
+                </TableCell>
+                {!disabled && (
+                  <TableCell align="center">
+                    <IconButton
+                      size="small"
+                      onClick={() => removeRow(index)}
+                      aria-label="Delete row"
+                      color="error"
+                      sx={{
+                        "&:hover": { bgcolor: "error.main", color: "white" },
+                      }}
+                    >
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {!disabled && (
+          <Box sx={{ p: 1.5, borderTop: 1, borderColor: "divider" }}>
+            <Button
+              startIcon={<AddIcon />}
+              onClick={addRow}
+              size="medium"
+              sx={{ color: primaryColor, fontWeight: 600 }}
+            >
+              Add row
+            </Button>
+          </Box>
+        )}
+      </TableContainer>
+    </>
   );
 };
 

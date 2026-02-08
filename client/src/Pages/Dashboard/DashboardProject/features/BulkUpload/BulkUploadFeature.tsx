@@ -56,22 +56,22 @@ const BulkUploadFeature = ({ projectId }: BulkUploadFeatureProps) => {
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ maxWidth: 560 }}
+          sx={{ maxWidth: 560, mb: 3 }}
         >
           Upload one or more DWG/DXF files, or a ZIP archive, to extract
           quantities and build your Bill of Quantities.
         </Typography>
+
+        {/* File Drop Zone */}
+        <FileDropZone
+          onFilesSelected={manager.handleFilesSelected}
+          disabled={state.isProcessing}
+        />
       </Box>
 
       <TenderFormFields
         formData={state.formData}
         onChange={store.updateFormField}
-        disabled={state.isProcessing}
-      />
-
-      {/* File Drop Zone */}
-      <FileDropZone
-        onFilesSelected={manager.handleFilesSelected}
         disabled={state.isProcessing}
       />
 
