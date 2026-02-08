@@ -14,8 +14,7 @@
     "start": "ts-node src/server.ts",
     "start:watch": "nodemon src/server.ts",
     "start:prod": "NODE_ENV=production node build/server.js",
-    "build": "tsc",
-    "build:vercel": "yarn build && mv build ../build/server"
+    "build": "tsc"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.591.0",

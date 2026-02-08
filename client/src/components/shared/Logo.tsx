@@ -55,7 +55,7 @@ const Logo = (props: LogoProps) => {
         width={style?.width}
         height={style?.height}
         onClick={handleClick}
-        aria-label="metriz.vercel.app logo image"
+        aria-label="metriz.yasserzaky.com logo image"
       />
     );
   };

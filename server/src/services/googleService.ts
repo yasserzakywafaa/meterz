@@ -45,7 +45,7 @@ export const handleSubmitSitemapToGoogle = async (siteMapFileName: string) => {
   });
 
   // Specify your site URL (as registered in Search Console)
-  const siteUrl = "sc-domain:metriz.vercel.app"; // Ensure this matches exactly
+  const siteUrl = "sc-domain:metriz.yasserzaky.com"; // Ensure this matches exactly
   const sitemapUrl = `${CONFIG.APP_URL}/${siteMapFileName}`; // Full URL of your sitemap
 
   console.log(`🛠️  Submitting "${siteMapFileName}"  🛠️`);
@@ -61,7 +61,7 @@ export const handleSubmitSitemapToGoogle = async (siteMapFileName: string) => {
     if (error instanceof Error) {
       console.error(
         `❌ Error submitting sitemap "${siteMapFileName}" file:`,
-        error.message
+        error.message,
       );
       if (error.message.includes("Permission denied")) {
         console.error("❌ Verify service account has Search Console ownership");
@@ -85,7 +85,7 @@ export const handleSendIndexingRequestToGoogleSearchConsole = async ({
     // Check if Google Search Console credentials are configured
     if (!clientEmail || !privateKey || !propertyUrl) {
       console.log(
-        "⚠️ Google Search Console credentials not configured, skipping indexing request"
+        "⚠️ Google Search Console credentials not configured, skipping indexing request",
       );
       return false;
     }
@@ -125,7 +125,7 @@ export const handleSendIndexingRequestToGoogleSearchConsole = async ({
   } catch (error) {
     console.error(
       `❌ Error sending indexing request for ${decodedUrl}:`,
-      error
+      error,
     );
     throw error;
   }

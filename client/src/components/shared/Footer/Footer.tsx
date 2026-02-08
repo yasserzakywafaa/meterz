@@ -39,8 +39,8 @@ const Footer = () => {
       >
         <Box mb={{ xs: 3, sm: 0 }} paddingRight={{ sm: "1rem" }}>
           <Typography variant="body1">
-            At <span className="bold">metriz.vercel.app</span>, we're built for
-            companies that need to streamline their tendering process. Our
+            At <span className="bold">metriz.yasserzaky.com</span>, we're built
+            for companies that need to streamline their tendering process. Our
             AI-powered platform helps businesses manage smart tendering
             processes and generate Bill of Quantities (BOQ) in minutes.
           </Typography>
@@ -159,7 +159,7 @@ const Footer = () => {
                   <Link
                     href={routes.termsAndConditions}
                     onClick={handleFooterLinkItemClick(
-                      routes.termsAndConditions
+                      routes.termsAndConditions,
                     )}
                   >
                     Terms and Conditions

@@ -4,7 +4,7 @@ import APP_CONSTANTS from "src/application/shared/app_constants";
  * Get the base URL for the application
  */
 export const getBaseUrl = (): string => {
-  return APP_CONSTANTS.APP_URL || "https://metriz.vercel.app";
+  return APP_CONSTANTS.APP_URL || "https://metriz.yasserzaky.com";
 };
 
 /**
@@ -31,7 +31,7 @@ export const formatDateISO = (date: Date | string): string => {
  * Get image URL (absolute)
  */
 export const getImageUrl = (
-  imagePath: string | undefined
+  imagePath: string | undefined,
 ): string | undefined => {
   if (!imagePath) return undefined;
   if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
@@ -46,7 +46,7 @@ export const getImageUrl = (
 export const createPersonSchema = (
   name: string,
   url?: string,
-  image?: string
+  image?: string,
 ): object => {
   const person: any = {
     "@type": "Person",
@@ -71,7 +71,7 @@ export const createOrganizationSchema = (
   name: string,
   url: string,
   logo?: string,
-  sameAs?: string[]
+  sameAs?: string[],
 ): object => {
   const organization: any = {
     "@type": "Organization",

@@ -36,7 +36,7 @@ const CONFIG = {
     GITLAB_ACCESS_TOKEN: process.env.GITLAB_ACCESS_TOKEN,
     FILE_URL: (projectId: string, filePath: string, branch: string) =>
       `https://gitlab.com/api/v4/projects/${projectId}/repository/files/${encodeURIComponent(
-        filePath
+        filePath,
       )}/raw?ref=${branch}`,
     UPDATE_URL: (projectId: string) =>
       `https://gitlab.com/api/v4/projects/${projectId}/repository/commits`,
@@ -132,19 +132,19 @@ const CONFIG = {
   APP_URL:
     process.env.LOCAL_CLIENT_URL ||
     (process.env.NODE_ENV === "development"
-      ? "https://dev.metriz.vercel.app"
-      : "https://metriz.vercel.app"),
+      ? "https://dev.metriz.yasserzaky.com"
+      : "https://metriz.yasserzaky.com"),
 
   SERVER_URL:
     process.env.LOCAL_SERVER_URL ||
     (process.env.NODE_ENV === "development"
-      ? "https://api-dev.metriz.vercel.app"
-      : "https://metriz.up.railway.app"),
+      ? "https://api-dev.metriz.yasserzaky.com"
+      : "https://api-metriz.yasserzaky.com"),
 
   APP_DOCS_LINK:
     process.env.NODE_ENV === "development"
-      ? "https://docs-dev.metriz.vercel.app"
-      : "https://docs.metriz.vercel.app",
+      ? "https://docs-dev.metriz.yasserzaky.com"
+      : "https://docs.metriz.yasserzaky.com",
 
   INTEGRATION: {
     TEST_WORDPRESS_URL: (websiteUrl: string) => `${websiteUrl}/wp-json/wp/v2/`,

@@ -84,7 +84,7 @@ In Railway dashboard:
 Railway automatically provides a public URL like:
 
 ```
-https://metriz-name.up.railway.app
+https://[SERVER_NAME[.up.railway.app
 ```
 
 ---
@@ -111,10 +111,10 @@ Once deployed:
 
 ```bash
 # Test API health
-curl https://metriz.up.railway.app/api/health
+curl https://api-metriz.yasserzaky.com/api/health
 
 # Upload file(s) (QTO bulk upload)
-curl -X POST https://metriz.up.railway.app/api/v1/qto/bulk-upload \
+curl -X POST https://api-metriz.yasserzaky.com/api/v1/qto/bulk-upload \
   -F "dwgFiles=@test.dwg"
 ```
 
