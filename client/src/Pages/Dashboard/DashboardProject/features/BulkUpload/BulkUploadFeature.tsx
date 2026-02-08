@@ -5,15 +5,17 @@ import {
   ProcessingLogs,
   TenderFormFields,
 } from "./components";
-import { Box, Typography } from "@mui/material";
+import { Accordion, AccordionDetails, AccordionSummary, Box, Typography } from "@mui/material";
 
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { useBulkUploadContext } from "./store/Provider";
 
 interface BulkUploadFeatureProps {
   projectId?: string;
+  onBoqSaved?: () => Promise<void>;
 }
 
-const BulkUploadFeature = ({ projectId }: BulkUploadFeatureProps) => {
+const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) => {
   const { store, manager } = useBulkUploadContext();
   const { state } = store;
 
@@ -26,6 +28,7 @@ const BulkUploadFeature = ({ projectId }: BulkUploadFeatureProps) => {
           onReset={store.reset}
           projectId={projectId}
           onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
+          onBoqSaved={onBoqSaved}
         />
         <ProcessingLogs logs={state.logs} isProcessing={state.isProcessing} />
       </Box>
@@ -69,13 +72,7 @@ const BulkUploadFeature = ({ projectId }: BulkUploadFeatureProps) => {
         />
       </Box>
 
-      <TenderFormFields
-        formData={state.formData}
-        onChange={store.updateFormField}
-        disabled={state.isProcessing}
-      />
-
-      {/* Staged Files List */}
+      {/* Staged Files List (directly after drop zone for uninterrupted flow) */}
       <FileStagingArea
         files={state.stagedFiles}
         isProcessing={state.isProcessing}
@@ -84,6 +81,30 @@ const BulkUploadFeature = ({ projectId }: BulkUploadFeatureProps) => {
         onStartProcessing={manager.startBulkProcessing}
         formatFileSize={manager.formatFileSize}
       />
+
+      {/* Tender Information (optional, collapsed by default) */}
+      <Accordion
+        sx={{
+          mb: 2,
+          border: "1px solid",
+          borderColor: "divider",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+          "&:before": { display: "none" },
+        }}
+      >
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+          <Typography variant="subtitle2" color="text.secondary">
+            Tender information (optional)
+          </Typography>
+        </AccordionSummary>
+        <AccordionDetails>
+          <TenderFormFields
+            formData={state.formData}
+            onChange={store.updateFormField}
+            disabled={state.isProcessing}
+          />
+        </AccordionDetails>
+      </Accordion>
 
       {/* Processing Logs */}
       <ProcessingLogs logs={state.logs} isProcessing={state.isProcessing} />

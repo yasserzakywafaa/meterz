@@ -2,6 +2,11 @@ import {
   Box,
   Button,
   Collapse,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   ListItemIcon,
   ListItemText,
   Menu,
@@ -21,7 +26,7 @@ import {
   Notify,
   ToastTypes,
 } from "src/components/shared/Notification/Notification";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
@@ -40,7 +45,11 @@ import { primaryColor } from "src/application/shared/themes";
 import { useDashboardProjectContext } from "../store/Provider";
 import { useParams } from "react-router-dom";
 
-const ProjectBoqView = () => {
+interface ProjectBoqViewProps {
+  onDirtyChange?: (dirty: boolean) => void;
+}
+
+const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
   const { projectId } = useParams<{ projectId: string }>();
   const {
     store: {
@@ -76,14 +85,30 @@ const ProjectBoqView = () => {
   const [valueOpen, setValueOpen] = useState(false);
   const [loadingValue, setLoadingValue] = useState(false);
   const [actionsAnchor, setActionsAnchor] = useState<null | HTMLElement>(null);
+  const [showApplyAllDialog, setShowApplyAllDialog] = useState(false);
+  const savedItemsRef = useRef<BoqItem[]>([]);
+
+  // Currency from project settings
+  const currency = project?.settings?.location?.currency ?? "";
 
   useEffect(() => {
     if (project?.boq?.items?.length) {
       setItems(project.boq.items);
+      savedItemsRef.current = project.boq.items;
     } else {
       setItems([]);
+      savedItemsRef.current = [];
     }
   }, [project?.boq?.items]);
+
+  // Track dirty state for unsaved changes warning
+  useEffect(() => {
+    if (!onDirtyChange) return;
+    const isDirty =
+      items.length !== savedItemsRef.current.length ||
+      JSON.stringify(items) !== JSON.stringify(savedItemsRef.current);
+    onDirtyChange(isDirty);
+  }, [items, onDirtyChange]);
 
   useEffect(() => {
     if (!projectId || !items.length) {
@@ -148,6 +173,8 @@ const ProjectBoqView = () => {
         },
         tenderInfo: project?.tenderInfo,
       });
+      savedItemsRef.current = items;
+      onDirtyChange?.(false);
     } finally {
       setSaving(false);
     }
@@ -295,15 +322,46 @@ const ProjectBoqView = () => {
           </Box>
 
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-            <Tooltip title="Generate descriptions, fill rates, export Excel/PDF, or tender pack.">
+            {/* Primary AI actions - promoted from dropdown */}
+            <Tooltip title="AI generates SMM-compliant descriptions for each BOQ item.">
+              <span>
+                <Button
+                  variant="outlined"
+                  size="medium"
+                  startIcon={<AutoFixHighIcon />}
+                  onClick={handleGenerateDescriptions}
+                  disabled={suggesting || items.length === 0}
+                >
+                  {suggesting ? "Generating…" : "Generate descriptions"}
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip title="Fill rates using configured price sources and resource library.">
+              <span>
+                <Button
+                  variant="outlined"
+                  size="medium"
+                  color="success"
+                  startIcon={<AttachMoneyIcon />}
+                  onClick={handleFillRates}
+                  disabled={pricing || items.length === 0}
+                >
+                  {pricing ? "Filling…" : "Fill rates"}
+                </Button>
+              </span>
+            </Tooltip>
+
+            {/* Export dropdown (secondary actions) */}
+            <Tooltip title="Export BOQ as Excel, Tender Pack, or PDF.">
               <span>
                 <Button
                   variant="outlined"
                   size="medium"
                   onClick={(e) => setActionsAnchor(e.currentTarget)}
                   endIcon={<MoreVertIcon />}
+                  disabled={items.length === 0}
                 >
-                  Actions
+                  Export
                 </Button>
               </span>
             </Tooltip>
@@ -314,34 +372,6 @@ const ProjectBoqView = () => {
               anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
               transformOrigin={{ vertical: "top", horizontal: "left" }}
             >
-              <MenuItem
-                disabled={suggesting || items.length === 0}
-                onClick={() => {
-                  setActionsAnchor(null);
-                  handleGenerateDescriptions();
-                }}
-              >
-                <ListItemIcon sx={{ color: "primary.main" }}>
-                  <AutoFixHighIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={suggesting ? "Generating…" : "Generate descriptions"}
-                />
-              </MenuItem>
-              <MenuItem
-                disabled={pricing || items.length === 0}
-                onClick={() => {
-                  setActionsAnchor(null);
-                  handleFillRates();
-                }}
-              >
-                <ListItemIcon sx={{ color: "success.main" }}>
-                  <AttachMoneyIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={pricing ? "Filling…" : "Fill rates from prices"}
-                />
-              </MenuItem>
               <MenuItem
                 disabled={items.length === 0}
                 onClick={() => {
@@ -379,6 +409,8 @@ const ProjectBoqView = () => {
                 <ListItemText primary="Export PDF" />
               </MenuItem>
             </Menu>
+
+            {/* Save button */}
             <Tooltip title="Save your edits to the BOQ table to the project.">
               <span>
                 <Button
@@ -396,188 +428,192 @@ const ProjectBoqView = () => {
           </Box>
         </Box>
 
-        <BoqTableEditable items={items} onItemsChange={setItems} />
+        <BoqTableEditable items={items} onItemsChange={setItems} currency={currency} />
       </Box>
 
-      {/* Financial summary */}
-      <Paper
-        sx={{
-          p: 2,
-          mb: 3,
-          borderRadius: 2,
-          border: "1px solid",
-          borderColor: "divider",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-        }}
-      >
-        <Typography
-          variant="subtitle1"
-          fontWeight={600}
-          color="primary"
-          gutterBottom
+      {/* Financial summary — only shown when BOQ has items */}
+      {items.length > 0 && (
+        <Paper
+          sx={{
+            p: 2,
+            mb: 3,
+            borderRadius: 2,
+            border: "1px solid",
+            borderColor: "divider",
+            boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+          }}
         >
-          Financial summary
-        </Typography>
-        {!financialSummary ? (
-          <Typography variant="body2" color="text.secondary">
-            Add BOQ items (from Quantity Takeoff or manually) to see the total.
-            Set a budget in the Settings tab to compare total vs budget and see
-            variance.
+          <Typography
+            variant="subtitle1"
+            fontWeight={600}
+            color="primary"
+            gutterBottom
+          >
+            Financial summary
           </Typography>
-        ) : (
-          <>
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3, mb: 2 }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  Total
-                </Typography>
-                <Typography variant="h6">
-                  {financialSummary.summary.total.toFixed(2)}
-                </Typography>
-                {items.length > 0 && financialSummary.summary.total === 0 && (
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    display="block"
-                    sx={{ mt: 0.5 }}
-                  >
-                    Fill rates from prices or enter rates in the table to see
-                    total and variance.
+          {!financialSummary ? (
+            <Typography variant="body2" color="text.secondary">
+              Loading financial summary…
+            </Typography>
+          ) : (
+            <>
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3, mb: 2 }}>
+                <Box>
+                  <Typography variant="body2" color="text.secondary">
+                    Total{currency && ` (${currency})`}
                   </Typography>
+                  <Typography variant="h6">
+                    {financialSummary.summary.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </Typography>
+                  {items.length > 0 && financialSummary.summary.total === 0 && (
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      display="block"
+                      sx={{ mt: 0.5 }}
+                    >
+                      Click "Fill rates" above or enter rates in the table to see
+                      total and variance.
+                    </Typography>
+                  )}
+                </Box>
+                {financialSummary.summary.budget != null && (
+                  <>
+                    <Box>
+                      <Typography variant="body2" color="text.secondary">
+                        Budget{currency && ` (${currency})`}
+                      </Typography>
+                      <Typography variant="h6">
+                        {financialSummary.summary.budget.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="body2" color="text.secondary">
+                        Variance
+                      </Typography>
+                      <Typography
+                        variant="h6"
+                        color={
+                          financialSummary.summary.withinBudget
+                            ? "success.main"
+                            : "error.main"
+                        }
+                      >
+                        {financialSummary.summary.variance != null &&
+                          `${financialSummary.summary.variance >= 0 ? "+" : ""}${financialSummary.summary.variance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                        {financialSummary.summary.variancePercent != null &&
+                          ` (${financialSummary.summary.variancePercent >= 0 ? "+" : ""}${financialSummary.summary.variancePercent.toFixed(1)}%)`}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography
+                        variant="body2"
+                        color={
+                          financialSummary.summary.withinBudget
+                            ? "success.main"
+                            : "error.main"
+                        }
+                        fontWeight={600}
+                      >
+                        {financialSummary.summary.withinBudget
+                          ? "Within budget"
+                          : "Over budget"}
+                      </Typography>
+                    </Box>
+                  </>
                 )}
               </Box>
-              {financialSummary.summary.budget != null && (
+              {financialSummary.pareto.length > 0 && (
                 <>
-                  <Box>
-                    <Typography variant="body2" color="text.secondary">
-                      Budget
-                    </Typography>
-                    <Typography variant="h6">
-                      {financialSummary.summary.budget.toFixed(2)}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="body2" color="text.secondary">
-                      Variance
-                    </Typography>
-                    <Typography
-                      variant="h6"
-                      color={
-                        financialSummary.summary.withinBudget
-                          ? "success.main"
-                          : "error.main"
-                      }
-                    >
-                      {financialSummary.summary.variance != null &&
-                        `${financialSummary.summary.variance >= 0 ? "+" : ""}${financialSummary.summary.variance.toFixed(2)}`}
-                      {financialSummary.summary.variancePercent != null &&
-                        ` (${financialSummary.summary.variancePercent >= 0 ? "+" : ""}${financialSummary.summary.variancePercent.toFixed(1)}%)`}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography
-                      variant="body2"
-                      color={
-                        financialSummary.summary.withinBudget
-                          ? "success.main"
-                          : "error.main"
-                      }
-                      fontWeight={600}
-                    >
-                      {financialSummary.summary.withinBudget
-                        ? "Within budget"
-                        : "Over budget"}
-                    </Typography>
-                  </Box>
+                  <Typography
+                    variant="subtitle2"
+                    color="text.secondary"
+                    gutterBottom
+                  >
+                    Top items by cost (Pareto)
+                  </Typography>
+                  <TableContainer>
+                    <Table size="small">
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Item</TableCell>
+                          <TableCell>Description</TableCell>
+                          <TableCell align="right">Amount{currency && ` (${currency})`}</TableCell>
+                          <TableCell align="right">Cumulative %</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {financialSummary.pareto.map((p) => (
+                          <TableRow key={p.item_no}>
+                            <TableCell>{p.item_no}</TableCell>
+                            <TableCell sx={{ maxWidth: 200 }}>
+                              {p.description}
+                            </TableCell>
+                            <TableCell align="right">
+                              {p.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </TableCell>
+                            <TableCell align="right">
+                              {p.cumulativePercent.toFixed(1)}%
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                </>
+              )}
+            </>
+          )}
+
+          {/* Value Engineering — only show when total > 0 */}
+          {financialSummary && financialSummary.summary.total > 0 && (
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                AI will suggest ways to reduce cost (e.g. materials or scope).
+              </Typography>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<LightbulbIcon />}
+                onClick={handleGetValueSuggestions}
+                disabled={loadingValue}
+              >
+                {loadingValue ? "Loading…" : "Get suggestions to reduce cost"}
+              </Button>
+              {valueSuggestions.length > 0 && (
+                <>
+                  <Button
+                    size="small"
+                    sx={{ ml: 1 }}
+                    onClick={() => setValueOpen((o) => !o)}
+                    endIcon={valueOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                  >
+                    {valueOpen ? "Hide suggestions" : "Show suggestions"}
+                  </Button>
+                  <Collapse in={valueOpen}>
+                    <Box component="ul" sx={{ mt: 1, pl: 2 }}>
+                      {valueSuggestions.map((s, i) => (
+                        <li key={i}>
+                          <Typography variant="body2">{s.suggestion}</Typography>
+                          {s.estimatedSaving && (
+                            <Typography
+                              variant="caption"
+                              color="success.main"
+                              display="block"
+                            >
+                              {s.estimatedSaving}
+                            </Typography>
+                          )}
+                        </li>
+                      ))}
+                    </Box>
+                  </Collapse>
                 </>
               )}
             </Box>
-            {financialSummary.pareto.length > 0 && (
-              <>
-                <Typography
-                  variant="subtitle2"
-                  color="text.secondary"
-                  gutterBottom
-                >
-                  Top items by cost (Pareto)
-                </Typography>
-                <TableContainer>
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Item</TableCell>
-                        <TableCell>Description</TableCell>
-                        <TableCell align="right">Amount</TableCell>
-                        <TableCell align="right">Cumulative %</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {financialSummary.pareto.map((p) => (
-                        <TableRow key={p.item_no}>
-                          <TableCell>{p.item_no}</TableCell>
-                          <TableCell sx={{ maxWidth: 200 }}>
-                            {p.description}
-                          </TableCell>
-                          <TableCell align="right">
-                            {p.amount.toFixed(2)}
-                          </TableCell>
-                          <TableCell align="right">
-                            {p.cumulativePercent.toFixed(1)}%
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-              </>
-            )}
-          </>
-        )}
-        <Box sx={{ mt: 2 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            AI will suggest ways to reduce cost (e.g. materials or scope).
-          </Typography>
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<LightbulbIcon />}
-            onClick={handleGetValueSuggestions}
-            disabled={loadingValue}
-          >
-            {loadingValue ? "Loading…" : "Get suggestions to reduce cost"}
-          </Button>
-          {valueSuggestions.length > 0 && (
-            <>
-              <Button
-                size="small"
-                sx={{ ml: 1 }}
-                onClick={() => setValueOpen((o) => !o)}
-                endIcon={valueOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-              >
-                {valueOpen ? "Hide suggestions" : "Show suggestions"}
-              </Button>
-              <Collapse in={valueOpen}>
-                <Box component="ul" sx={{ mt: 1, pl: 2 }}>
-                  {valueSuggestions.map((s, i) => (
-                    <li key={i}>
-                      <Typography variant="body2">{s.suggestion}</Typography>
-                      {s.estimatedSaving && (
-                        <Typography
-                          variant="caption"
-                          color="success.main"
-                          display="block"
-                        >
-                          {s.estimatedSaving}
-                        </Typography>
-                      )}
-                    </li>
-                  ))}
-                </Box>
-              </Collapse>
-            </>
           )}
-        </Box>
-      </Paper>
+        </Paper>
+      )}
 
       {hasSuggestions && (
         <Paper
@@ -657,12 +693,35 @@ const ProjectBoqView = () => {
             variant="contained"
             size="small"
             sx={{ mt: 1.5 }}
-            onClick={applyAllSuggestions}
+            onClick={() => setShowApplyAllDialog(true)}
           >
             Apply all
           </Button>
         </Paper>
       )}
+
+      {/* Confirmation dialog for Apply All */}
+      <Dialog open={showApplyAllDialog} onClose={() => setShowApplyAllDialog(false)}>
+        <DialogTitle>Apply all suggested descriptions?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            This will replace descriptions for {Object.keys(suggestions).length} items.
+            You can still undo by not saving.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowApplyAllDialog(false)}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              applyAllSuggestions();
+              setShowApplyAllDialog(false);
+            }}
+          >
+            Apply all
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

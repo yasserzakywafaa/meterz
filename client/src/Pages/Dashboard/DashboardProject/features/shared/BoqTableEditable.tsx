@@ -14,7 +14,6 @@ import {
   TableHead,
   TableRow,
   TextField,
-  Typography,
 } from "@mui/material";
 
 import AddIcon from "@mui/icons-material/Add";
@@ -44,12 +43,14 @@ interface BoqTableEditableProps {
   items: BoqItem[];
   onItemsChange: (items: BoqItem[]) => void;
   disabled?: boolean;
+  currency?: string;
 }
 
 const BoqTableEditable = ({
   items,
   onItemsChange,
   disabled = false,
+  currency = "",
 }: BoqTableEditableProps) => {
   const updateItem = (index: number, updates: Partial<BoqItem>) => {
     const next = items.map((item, i) =>
@@ -109,12 +110,6 @@ const BoqTableEditable = ({
     <>
       <Divider sx={{ mb: 2, width: "100%" }} />
 
-      <Typography variant="body2" color="text.secondary">
-        Rows come from the Quantity Takeoff tab (upload DWG/DXF, then Save to
-        project) or add new rows with the{" "}
-        <strong style={{ color: primaryColor }}>+ Add Row</strong> button below.
-      </Typography>
-
       <TableContainer
         component={Paper}
         variant="outlined"
@@ -136,8 +131,8 @@ const BoqTableEditable = ({
               <TableCell>Description</TableCell>
               <TableCell sx={{ width: 100 }}>Quantity</TableCell>
               <TableCell sx={{ width: 80 }}>Unit</TableCell>
-              <TableCell sx={{ width: 100 }}>Rate</TableCell>
-              <TableCell sx={{ width: 100 }}>Amount</TableCell>
+              <TableCell sx={{ width: 100 }}>Rate{currency && ` (${currency})`}</TableCell>
+              <TableCell sx={{ width: 100 }}>Amount{currency && ` (${currency})`}</TableCell>
               <TableCell>Notes</TableCell>
               {!disabled && <TableCell sx={{ width: 56 }} align="center" />}
             </TableRow>
@@ -252,7 +247,7 @@ const BoqTableEditable = ({
                     size="small"
                     fullWidth
                     multiline
-                    rows={2}
+                    maxRows={3}
                     value={item.notes}
                     onChange={(e) =>
                       updateItem(index, { notes: e.target.value })

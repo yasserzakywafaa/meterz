@@ -1,9 +1,19 @@
 import {
   Box,
   Button,
+  Chip,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Grid,
+  IconButton,
   Paper,
+  Step,
+  StepLabel,
+  Stepper,
   Tab,
   Tabs,
   TextField,
@@ -13,12 +23,16 @@ import {
   BulkUploadContextProvider,
   BulkUploadFeature,
 } from "./features/BulkUpload";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import EditIcon from "@mui/icons-material/Edit";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import ProjectBoqView from "./features/ProjectBoqView";
 import ProjectSettingsForm from "./features/ProjectSettingsForm";
 import SaveIcon from "@mui/icons-material/Save";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { ProjectSettingsEmbedded } from "src/shared/types/project";
 import { Resource } from "src/shared/types/resource";
 import ProjectResourcesForm from "./features/ProjectResourcesForm";
@@ -44,9 +58,15 @@ const TabPanel = ({ children, value, index }: TabPanelProps) => (
   </Box>
 );
 
+// Tab indices after reorder: Settings=0, QTO=1, BOQ=2
+const TAB_SETTINGS = 0;
+const TAB_QTO = 1;
+const TAB_BOQ = 2;
+
 const DashboardProject = () => {
   const { projectId } = useParams<{ projectId: string }>();
-  const [tabValue, setTabValue] = useState(0);
+  const [tabValue, setTabValue] = useState(TAB_SETTINGS);
+  const [initialTabSet, setInitialTabSet] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [localSettings, setLocalSettings] = useState<ProjectSettingsEmbedded | undefined>(
@@ -54,6 +74,10 @@ const DashboardProject = () => {
   );
   const [localResources, setLocalResources] = useState<Resource[]>([]);
   const [isSavingResources, setIsSavingResources] = useState(false);
+  const [headerExpanded, setHeaderExpanded] = useState(false);
+  const [pendingTab, setPendingTab] = useState<number | null>(null);
+  const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
+  const boqDirtyRef = useRef(false);
   const startDateInputRef = useRef<HTMLInputElement>(null);
   const endDateInputRef = useRef<HTMLInputElement>(null);
 
@@ -62,7 +86,7 @@ const DashboardProject = () => {
       state: { project },
       setProject,
     },
-    manager: { setUp, handleUpdateProject },
+    manager: { setUp, handleGetProjectsById, handleUpdateProject },
   } = useDashboardProjectContext();
 
   useEffect(() => {
@@ -71,6 +95,22 @@ const DashboardProject = () => {
     }
   }, [projectId]);
 
+  // Smart default tab based on project state
+  useEffect(() => {
+    if (initialTabSet || !project?._id) return;
+    const hasSettings = !!(project.settings?.location?.currency);
+    const hasBoqItems = !!(project.boq?.items?.length);
+
+    if (!hasSettings) {
+      setTabValue(TAB_SETTINGS);
+    } else if (!hasBoqItems) {
+      setTabValue(TAB_QTO);
+    } else {
+      setTabValue(TAB_BOQ);
+    }
+    setInitialTabSet(true);
+  }, [project?._id, initialTabSet]);
+
   useEffect(() => {
     setLocalSettings(project?.settings);
   }, [project?.settings]);
@@ -78,6 +118,18 @@ const DashboardProject = () => {
   useEffect(() => {
     setLocalResources(project?.resources ?? []);
   }, [project?.resources]);
+
+  // Callback for BulkUpload to refresh project + navigate to BOQ tab
+  const handleBoqSavedFromQto = useCallback(async () => {
+    if (!projectId) return;
+    await handleGetProjectsById(projectId);
+    setTabValue(TAB_BOQ);
+  }, [projectId, handleGetProjectsById]);
+
+  // Track BOQ dirty state
+  const setBoqDirty = useCallback((dirty: boolean) => {
+    boqDirtyRef.current = dirty;
+  }, []);
 
   const handleSaveSettings = async () => {
     if (!projectId) return;
@@ -128,127 +180,245 @@ const DashboardProject = () => {
   };
 
   const handleTabChange = (_: React.SyntheticEvent, newValue: number) => {
+    if (boqDirtyRef.current && tabValue === TAB_BOQ && newValue !== TAB_BOQ) {
+      setPendingTab(newValue);
+      setShowUnsavedDialog(true);
+      return;
+    }
     setTabValue(newValue);
   };
 
+  const handleDiscardAndSwitch = () => {
+    boqDirtyRef.current = false;
+    setShowUnsavedDialog(false);
+    if (pendingTab != null) {
+      setTabValue(pendingTab);
+      setPendingTab(null);
+    }
+  };
+
+  const handleCancelSwitch = () => {
+    setShowUnsavedDialog(false);
+    setPendingTab(null);
+  };
+
+  // Derived state for tab badges
+  const hasSettings = !!(project?.settings?.location?.currency);
+  const hasBudget = !!(project?.settings?.budget);
+  const settingsComplete = hasSettings && hasBudget;
+  const qtoComplete = !!(project?.boq?.sourceFiles?.length);
+  const boqItemCount = project?.boq?.items?.length ?? 0;
+  const showOnboarding = project?._id && !hasSettings;
+
   return (
     <Container maxWidth="xl" sx={{ margin: 0 }}>
+      {/* Compact Project Header (collapsible) */}
       <Paper
         component="form"
         onSubmit={handleSaveProject}
         sx={{
-          p: 2.5,
-          mb: 3,
+          p: headerExpanded ? 2.5 : 1.5,
+          mb: 2,
           borderRadius: 2,
           border: "1px solid",
           borderColor: "divider",
           boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
         }}
       >
-        <Typography
-          variant="h6"
-          fontWeight={600}
-          color="primary"
-          gutterBottom
-          sx={{ mb: 2 }}
-        >
-          Project details
-        </Typography>
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <TextField
-              disabled={isSaving}
-              label="Project Name"
-              name="name"
-              value={project.name}
-              onChange={handleFieldChange}
-              required
-              fullWidth
-              size="small"
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 3 }}>
-            <Box
-              onClick={() => startDateInputRef.current?.showPicker?.()}
-              sx={{ cursor: isSaving ? "default" : "pointer" }}
-            >
-              <TextField
-                inputRef={startDateInputRef}
-                disabled={isSaving}
-                label="Start Date"
-                name="startDate"
-                type="date"
-                value={
-                  project.startDate
-                    ? project.startDate.substring(0, 10)
-                    : new Date().toISOString().substring(0, 10)
-                }
-                onChange={handleFieldChange}
-                InputLabelProps={{ shrink: true }}
-                fullWidth
-                size="small"
-              />
-            </Box>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 3 }}>
-            <Box
-              onClick={() => endDateInputRef.current?.showPicker?.()}
-              sx={{ cursor: isSaving ? "default" : "pointer" }}
-            >
-              <TextField
-                inputRef={endDateInputRef}
-                disabled={isSaving}
-                label="End Date"
-                name="endDate"
-                type="date"
-                value={
-                  project.endDate
-                    ? project.endDate.substring(0, 10)
-                    : new Date().toISOString().substring(0, 10)
-                }
-                onChange={handleFieldChange}
-                InputLabelProps={{ shrink: true }}
-                fullWidth
-                size="small"
-              />
-            </Box>
-          </Grid>
-          <Grid size={{ xs: 12 }}>
-            <TextField
-              disabled={isSaving}
-              label="Description"
-              name="description"
-              multiline
-              rows={3}
-              value={project.description}
-              onChange={handleFieldChange}
-              fullWidth
-              size="small"
-            />
-          </Grid>
-          <Grid
-            size={{ xs: 12 }}
+        {!headerExpanded ? (
+          <Box
             sx={{
-              position: "relative",
               display: "flex",
               alignItems: "center",
+              justifyContent: "space-between",
               gap: 2,
             }}
           >
-            <Button
-              type="submit"
-              variant="contained"
-              startIcon={<SaveIcon />}
-              loading={isSaving}
-              loadingIndicator="Saving..."
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
+              <Typography variant="h6" fontWeight={600} color="primary" noWrap>
+                {project.name || "Untitled Project"}
+              </Typography>
+              {(project.startDate || project.endDate) && (
+                <Typography variant="body2" color="text.secondary" noWrap>
+                  {project.startDate?.substring(0, 10) ?? "—"}
+                  {" to "}
+                  {project.endDate?.substring(0, 10) ?? "—"}
+                </Typography>
+              )}
+            </Box>
+            <IconButton
+              size="small"
+              onClick={() => setHeaderExpanded(true)}
+              aria-label="Edit project details"
             >
-              Save project
-            </Button>
-            {isSaving && <LoaderSpinner position="relative" />}
-          </Grid>
-        </Grid>
+              <EditIcon fontSize="small" />
+            </IconButton>
+          </Box>
+        ) : (
+          <>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                mb: 2,
+              }}
+            >
+              <Typography variant="h6" fontWeight={600} color="primary">
+                Project details
+              </Typography>
+              <IconButton
+                size="small"
+                onClick={() => setHeaderExpanded(false)}
+                aria-label="Collapse project details"
+              >
+                <ExpandMoreIcon fontSize="small" sx={{ transform: "rotate(180deg)" }} />
+              </IconButton>
+            </Box>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  disabled={isSaving}
+                  label="Project Name"
+                  name="name"
+                  value={project.name}
+                  onChange={handleFieldChange}
+                  required
+                  fullWidth
+                  size="small"
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 3 }}>
+                <Box
+                  onClick={() => startDateInputRef.current?.showPicker?.()}
+                  sx={{ cursor: isSaving ? "default" : "pointer" }}
+                >
+                  <TextField
+                    inputRef={startDateInputRef}
+                    disabled={isSaving}
+                    label="Start Date"
+                    name="startDate"
+                    type="date"
+                    value={
+                      project.startDate
+                        ? project.startDate.substring(0, 10)
+                        : new Date().toISOString().substring(0, 10)
+                    }
+                    onChange={handleFieldChange}
+                    InputLabelProps={{ shrink: true }}
+                    fullWidth
+                    size="small"
+                  />
+                </Box>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 3 }}>
+                <Box
+                  onClick={() => endDateInputRef.current?.showPicker?.()}
+                  sx={{ cursor: isSaving ? "default" : "pointer" }}
+                >
+                  <TextField
+                    inputRef={endDateInputRef}
+                    disabled={isSaving}
+                    label="End Date"
+                    name="endDate"
+                    type="date"
+                    value={
+                      project.endDate
+                        ? project.endDate.substring(0, 10)
+                        : new Date().toISOString().substring(0, 10)
+                    }
+                    onChange={handleFieldChange}
+                    InputLabelProps={{ shrink: true }}
+                    fullWidth
+                    size="small"
+                  />
+                </Box>
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  disabled={isSaving}
+                  label="Description"
+                  name="description"
+                  multiline
+                  rows={3}
+                  value={project.description}
+                  onChange={handleFieldChange}
+                  fullWidth
+                  size="small"
+                />
+              </Grid>
+              <Grid
+                size={{ xs: 12 }}
+                sx={{
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 2,
+                }}
+              >
+                <Button
+                  type="submit"
+                  variant="contained"
+                  startIcon={<SaveIcon />}
+                  loading={isSaving}
+                  loadingIndicator="Saving..."
+                >
+                  Save project
+                </Button>
+                {isSaving && <LoaderSpinner position="relative" />}
+              </Grid>
+            </Grid>
+          </>
+        )}
       </Paper>
 
+      {/* Onboarding Banner for unconfigured projects */}
+      {showOnboarding && (
+        <Paper
+          sx={{
+            p: 2.5,
+            mb: 2,
+            borderRadius: 2,
+            border: "1px solid",
+            borderColor: primaryColor,
+            background: `linear-gradient(135deg, rgba(214, 152, 6, 0.08) 0%, rgba(214, 152, 6, 0.03) 100%)`,
+          }}
+        >
+          <Typography variant="subtitle1" fontWeight={600} gutterBottom>
+            Get started with your project
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Configure your project settings first to get the best results from automated quantity takeoff and AI-powered pricing.
+          </Typography>
+          <Stepper
+            activeStep={!hasSettings ? 0 : !qtoComplete ? 1 : boqItemCount === 0 ? 2 : 3}
+            alternativeLabel
+            sx={{ mb: 2 }}
+          >
+            <Step>
+              <StepLabel>Configure Settings</StepLabel>
+            </Step>
+            <Step>
+              <StepLabel>Upload Drawings</StepLabel>
+            </Step>
+            <Step>
+              <StepLabel>Review & Price BOQ</StepLabel>
+            </Step>
+            <Step>
+              <StepLabel>Export</StepLabel>
+            </Step>
+          </Stepper>
+          <Button
+            variant="contained"
+            size="small"
+            onClick={() => setTabValue(TAB_SETTINGS)}
+          >
+            Get started
+          </Button>
+        </Paper>
+      )}
+
+      {/* Tabs: Settings → Quantity Takeoff → BOQ */}
       <Box
         sx={{
           borderBottom: 1,
@@ -267,42 +437,101 @@ const DashboardProject = () => {
         <Tabs
           value={tabValue}
           onChange={handleTabChange}
-          aria-label="QTO upload mode"
+          aria-label="Project workflow tabs"
         >
           <Tab
-            label="Quantity Takeoff"
+            label={
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                Settings
+                {settingsComplete ? (
+                  <CheckCircleIcon sx={{ fontSize: 16, color: "success.main" }} />
+                ) : project?._id ? (
+                  <WarningAmberIcon sx={{ fontSize: 16, color: "warning.main" }} />
+                ) : null}
+              </Box>
+            }
             id="qto-tab-0"
             aria-controls="qto-tabpanel-0"
           />
-          <Tab label="BOQ" id="qto-tab-1" aria-controls="qto-tabpanel-1" />
-          <Tab label="Settings" id="qto-tab-2" aria-controls="qto-tabpanel-2" />
+          <Tab
+            label={
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                Quantity Takeoff
+                {qtoComplete && (
+                  <CheckCircleIcon sx={{ fontSize: 16, color: "success.main" }} />
+                )}
+              </Box>
+            }
+            id="qto-tab-1"
+            aria-controls="qto-tabpanel-1"
+          />
+          <Tab
+            label={
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                BOQ
+                {boqItemCount > 0 && (
+                  <Chip
+                    label={boqItemCount}
+                    size="small"
+                    sx={{ height: 20, fontSize: "0.75rem", minWidth: 28 }}
+                  />
+                )}
+              </Box>
+            }
+            id="qto-tab-2"
+            aria-controls="qto-tabpanel-2"
+          />
         </Tabs>
       </Box>
 
-      <TabPanel value={tabValue} index={0}>
-        <BulkUploadContextProvider>
-          <BulkUploadFeature projectId={projectId ?? undefined} />
-        </BulkUploadContextProvider>
-      </TabPanel>
-
-      <TabPanel value={tabValue} index={1}>
-        <ProjectBoqView />
-      </TabPanel>
-
-      <TabPanel value={tabValue} index={2}>
+      {/* Tab 0: Settings */}
+      <TabPanel value={tabValue} index={TAB_SETTINGS}>
         <ProjectSettingsForm
           settings={localSettings}
           onChange={setLocalSettings}
           onSave={handleSaveSettings}
           saving={isSavingSettings}
         />
-        <ProjectResourcesForm
-          resources={localResources}
-          onChange={setLocalResources}
-          onSave={handleSaveResources}
-          saving={isSavingResources}
-        />
+        <Box sx={{ mt: 3 }}>
+          <ProjectResourcesForm
+            resources={localResources}
+            onChange={setLocalResources}
+            onSave={handleSaveResources}
+            saving={isSavingResources}
+          />
+        </Box>
       </TabPanel>
+
+      {/* Tab 1: Quantity Takeoff */}
+      <TabPanel value={tabValue} index={TAB_QTO}>
+        <BulkUploadContextProvider>
+          <BulkUploadFeature
+            projectId={projectId ?? undefined}
+            onBoqSaved={handleBoqSavedFromQto}
+          />
+        </BulkUploadContextProvider>
+      </TabPanel>
+
+      {/* Tab 2: BOQ */}
+      <TabPanel value={tabValue} index={TAB_BOQ}>
+        <ProjectBoqView onDirtyChange={setBoqDirty} />
+      </TabPanel>
+
+      {/* Unsaved Changes Dialog */}
+      <Dialog open={showUnsavedDialog} onClose={handleCancelSwitch}>
+        <DialogTitle>Unsaved changes</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            You have unsaved changes in the BOQ table. Switching tabs will discard them.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelSwitch}>Cancel</Button>
+          <Button onClick={handleDiscardAndSwitch} color="error">
+            Discard changes
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 };

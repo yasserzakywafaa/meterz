@@ -2,6 +2,7 @@ import { BoqTable, SummaryCard } from "../../shared";
 import {
   Box,
   Button,
+  CircularProgress,
   Paper,
   Table,
   TableBody,
@@ -11,8 +12,10 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
+import { useState } from "react";
 
 import { AggregatedBoqResult } from "src/shared/types/bulkUpload";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Refresh";
 
@@ -21,6 +24,7 @@ interface AggregatedResultsProps {
   onReset: () => void;
   projectId?: string;
   onSaveToProject?: (projectId: string) => void;
+  onBoqSaved?: () => Promise<void>;
 }
 
 const AggregatedResults = ({
@@ -28,7 +32,25 @@ const AggregatedResults = ({
   onReset,
   projectId,
   onSaveToProject,
+  onBoqSaved,
 }: AggregatedResultsProps) => {
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const handleSave = async () => {
+    if (!projectId || !onSaveToProject) return;
+    setSaving(true);
+    try {
+      await onSaveToProject(projectId);
+      setSaved(true);
+      if (onBoqSaved) {
+        await onBoqSaved();
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleDownload = () => {
     const dataStr = JSON.stringify(result, null, 2);
     const dataBlob = new Blob([dataStr], { type: "application/json" });
@@ -81,10 +103,18 @@ const AggregatedResults = ({
           {projectId && onSaveToProject && (
             <Button
               variant="contained"
-              color="primary"
-              onClick={() => onSaveToProject(projectId)}
+              color={saved ? "success" : "primary"}
+              onClick={handleSave}
+              disabled={saving || saved}
+              startIcon={
+                saving ? (
+                  <CircularProgress size={18} color="inherit" />
+                ) : saved ? (
+                  <CheckCircleIcon />
+                ) : undefined
+              }
             >
-              Save to project
+              {saving ? "Saving…" : saved ? "Saved" : "Save to project"}
             </Button>
           )}
           <Button
@@ -104,6 +134,31 @@ const AggregatedResults = ({
           </Button>
         </Box>
       </Box>
+
+      {/* Next Steps Guidance */}
+      {!saved && (
+        <Paper
+          sx={{
+            p: 2,
+            mb: 3,
+            borderRadius: 2,
+            bgcolor: "info.50",
+            border: "1px solid",
+            borderColor: "info.light",
+          }}
+        >
+          <Typography variant="subtitle2" fontWeight={600} gutterBottom>
+            Next steps
+          </Typography>
+          <Typography variant="body2" color="text.secondary" component="div">
+            <ol style={{ margin: 0, paddingLeft: 20 }}>
+              <li><strong>Save to project</strong> to populate your BOQ</li>
+              <li>Switch to the <strong>BOQ tab</strong> to generate descriptions and fill rates</li>
+              <li><strong>Export</strong> your tender-ready BOQ</li>
+            </ol>
+          </Typography>
+        </Paper>
+      )}
 
       {/* Summary Cards */}
       <Box
