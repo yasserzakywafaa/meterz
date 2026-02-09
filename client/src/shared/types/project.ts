@@ -48,4 +48,9 @@ export interface UpdateProjectBody {
   status?: ProjectStatus;
   settings?: ProjectSettingsEmbedded;
   resources?: Resource[];
+  tenderInfo?: {
+    referenceId?: string;
+    submissionDeadline?: string;
+    discipline?: DisciplineTrade;
+  };
 }

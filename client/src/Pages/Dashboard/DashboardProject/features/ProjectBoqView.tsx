@@ -1,7 +1,6 @@
 import {
   Box,
   Button,
-  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
@@ -33,10 +32,7 @@ import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
 import { BoqItem } from "src/shared/types/boq";
 import { BoqTableEditable } from "./shared";
 import END_POINTS from "src/application/shared/endpoints";
-import ExpandLessIcon from "@mui/icons-material/ExpandLess";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import GetAppIcon from "@mui/icons-material/GetApp";
-import LightbulbIcon from "@mui/icons-material/Lightbulb";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import SaveIcon from "@mui/icons-material/Save";
@@ -79,11 +75,6 @@ const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
       cumulativePercent: number;
     }>;
   } | null>(null);
-  const [valueSuggestions, setValueSuggestions] = useState<
-    Array<{ suggestion: string; estimatedSaving?: string }>
-  >([]);
-  const [valueOpen, setValueOpen] = useState(false);
-  const [loadingValue, setLoadingValue] = useState(false);
   const [actionsAnchor, setActionsAnchor] = useState<null | HTMLElement>(null);
   const [showApplyAllDialog, setShowApplyAllDialog] = useState(false);
   const savedItemsRef = useRef<BoqItem[]>([]);
@@ -140,25 +131,6 @@ const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
       )
       .catch(() => setFinancialSummary(null));
   }, [projectId, items.length]);
-
-  const handleGetValueSuggestions = useCallback(async () => {
-    if (!projectId) return;
-    setLoadingValue(true);
-    try {
-      const { data } = await axios.post<{
-        suggestions: Array<{ suggestion: string; estimatedSaving?: string }>;
-      }>(END_POINTS.DASHBOARD.PROJECTS.VALUE_ENGINEERING(projectId));
-      setValueSuggestions(data.suggestions ?? []);
-      setValueOpen(true);
-    } catch {
-      Notify({
-        content: "Failed to load suggestions",
-        type: ToastTypes.Error,
-      });
-    } finally {
-      setLoadingValue(false);
-    }
-  }, [projectId]);
 
   const handleSave = useCallback(async () => {
     if (!projectId) return;
@@ -565,53 +537,6 @@ const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
             </>
           )}
 
-          {/* Value Engineering — only show when total > 0 */}
-          {financialSummary && financialSummary.summary.total > 0 && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                AI will suggest ways to reduce cost (e.g. materials or scope).
-              </Typography>
-              <Button
-                size="small"
-                variant="outlined"
-                startIcon={<LightbulbIcon />}
-                onClick={handleGetValueSuggestions}
-                disabled={loadingValue}
-              >
-                {loadingValue ? "Loading…" : "Get suggestions to reduce cost"}
-              </Button>
-              {valueSuggestions.length > 0 && (
-                <>
-                  <Button
-                    size="small"
-                    sx={{ ml: 1 }}
-                    onClick={() => setValueOpen((o) => !o)}
-                    endIcon={valueOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                  >
-                    {valueOpen ? "Hide suggestions" : "Show suggestions"}
-                  </Button>
-                  <Collapse in={valueOpen}>
-                    <Box component="ul" sx={{ mt: 1, pl: 2 }}>
-                      {valueSuggestions.map((s, i) => (
-                        <li key={i}>
-                          <Typography variant="body2">{s.suggestion}</Typography>
-                          {s.estimatedSaving && (
-                            <Typography
-                              variant="caption"
-                              color="success.main"
-                              display="block"
-                            >
-                              {s.estimatedSaving}
-                            </Typography>
-                          )}
-                        </li>
-                      ))}
-                    </Box>
-                  </Collapse>
-                </>
-              )}
-            </Box>
-          )}
         </Paper>
       )}
 

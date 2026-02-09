@@ -15,8 +15,9 @@ import SaveIcon from "@mui/icons-material/Save";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { ProjectSettingsEmbedded } from "src/shared/types/project";
+import { DisciplineTrade, DISCIPLINE_OPTIONS } from "src/shared/types/bulkUpload";
 
-const PROJECT_TYPES = [
+export const PROJECT_TYPES = [
   { value: "", label: "—" },
   { value: "high-rise", label: "High-rise" },
   { value: "villa", label: "Villa" },
@@ -40,7 +41,7 @@ const SMM_OPTIONS = [
   { value: "custom", label: "Custom" },
 ];
 
-const CURRENCIES = [
+export const CURRENCIES = [
   { value: "", label: "—" },
   { value: "EGP", label: "EGP" },
   { value: "USD", label: "USD" },
@@ -48,9 +49,17 @@ const CURRENCIES = [
   { value: "GBP", label: "GBP" },
 ];
 
+interface TenderInfo {
+  referenceId?: string;
+  submissionDeadline?: string;
+  discipline?: DisciplineTrade;
+}
+
 interface ProjectSettingsFormProps {
   settings: ProjectSettingsEmbedded | undefined;
   onChange: (settings: ProjectSettingsEmbedded) => void;
+  tenderInfo?: TenderInfo;
+  onTenderInfoChange?: (tenderInfo: TenderInfo) => void;
   onSave: () => void;
   saving: boolean;
 }
@@ -58,12 +67,15 @@ interface ProjectSettingsFormProps {
 export default function ProjectSettingsForm({
   settings,
   onChange,
+  tenderInfo,
+  onTenderInfoChange,
   onSave,
   saving,
 }: ProjectSettingsFormProps) {
   const s = settings ?? {};
   const location = s.location ?? {};
   const urls = s.priceSourceUrls ?? [];
+  const tender = tenderInfo ?? {};
 
   const update = (patch: Partial<ProjectSettingsEmbedded>) => {
     onChange({ ...s, ...patch });
@@ -85,6 +97,10 @@ export default function ProjectSettingsForm({
 
   const removeUrl = (index: number) => {
     update({ priceSourceUrls: urls.filter((_, i) => i !== index) });
+  };
+
+  const updateTender = (patch: Partial<TenderInfo>) => {
+    onTenderInfoChange?.({ ...tender, ...patch });
   };
 
   return (
@@ -264,6 +280,58 @@ export default function ProjectSettingsForm({
             Add URL
           </Button>
         </Grid>
+
+        {/* Tender Information */}
+        {onTenderInfoChange && (
+          <>
+            <Grid size={{ xs: 12 }}>
+              <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 1 }} gutterBottom>
+                Tender information
+              </Typography>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <TextField
+                size="small"
+                fullWidth
+                label="Tender Reference ID"
+                value={tender.referenceId ?? ""}
+                onChange={(e) => updateTender({ referenceId: e.target.value || undefined })}
+                placeholder="e.g. TND-2024-001"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <TextField
+                size="small"
+                fullWidth
+                type="date"
+                label="Submission Deadline"
+                value={tender.submissionDeadline ?? ""}
+                onChange={(e) => updateTender({ submissionDeadline: e.target.value || undefined })}
+                InputLabelProps={{ shrink: true }}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <FormControl size="small" fullWidth>
+                <InputLabel>Discipline / Trade</InputLabel>
+                <Select
+                  value={tender.discipline ?? DisciplineTrade.ALL}
+                  label="Discipline / Trade"
+                  onChange={(e) =>
+                    updateTender({
+                      discipline: (e.target.value as DisciplineTrade) || undefined,
+                    })
+                  }
+                >
+                  {DISCIPLINE_OPTIONS.map((o) => (
+                    <MenuItem key={o.value} value={o.value}>
+                      {o.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+          </>
+        )}
 
         <Grid size={{ xs: 12 }}>
           <Button

@@ -33,7 +33,7 @@ import ProjectBoqView from "./features/ProjectBoqView";
 import ProjectSettingsForm from "./features/ProjectSettingsForm";
 import SaveIcon from "@mui/icons-material/Save";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import { ProjectSettingsEmbedded } from "src/shared/types/project";
+import { Project, ProjectSettingsEmbedded } from "src/shared/types/project";
 import { Resource } from "src/shared/types/resource";
 import ProjectResourcesForm from "./features/ProjectResourcesForm";
 import { primaryColor } from "src/application/shared/themes";
@@ -72,6 +72,9 @@ const DashboardProject = () => {
   const [localSettings, setLocalSettings] = useState<ProjectSettingsEmbedded | undefined>(
     undefined,
   );
+  const [localTenderInfo, setLocalTenderInfo] = useState<Project["tenderInfo"]>(
+    undefined,
+  );
   const [localResources, setLocalResources] = useState<Resource[]>([]);
   const [isSavingResources, setIsSavingResources] = useState(false);
   const [headerExpanded, setHeaderExpanded] = useState(false);
@@ -98,15 +101,13 @@ const DashboardProject = () => {
   // Smart default tab based on project state
   useEffect(() => {
     if (initialTabSet || !project?._id) return;
-    const hasSettings = !!(project.settings?.location?.currency);
     const hasBoqItems = !!(project.boq?.items?.length);
 
-    if (!hasSettings) {
-      setTabValue(TAB_SETTINGS);
-    } else if (!hasBoqItems) {
-      setTabValue(TAB_QTO);
-    } else {
+    if (hasBoqItems) {
       setTabValue(TAB_BOQ);
+    } else {
+      // New projects (with or without currency) start on QTO
+      setTabValue(TAB_QTO);
     }
     setInitialTabSet(true);
   }, [project?._id, initialTabSet]);
@@ -114,6 +115,10 @@ const DashboardProject = () => {
   useEffect(() => {
     setLocalSettings(project?.settings);
   }, [project?.settings]);
+
+  useEffect(() => {
+    setLocalTenderInfo(project?.tenderInfo);
+  }, [project?.tenderInfo]);
 
   useEffect(() => {
     setLocalResources(project?.resources ?? []);
@@ -135,7 +140,10 @@ const DashboardProject = () => {
     if (!projectId) return;
     setIsSavingSettings(true);
     try {
-      await handleUpdateProject(projectId, { settings: localSettings });
+      await handleUpdateProject(projectId, {
+        settings: localSettings,
+        tenderInfo: localTenderInfo,
+      });
     } finally {
       setIsSavingSettings(false);
     }
@@ -204,11 +212,10 @@ const DashboardProject = () => {
 
   // Derived state for tab badges
   const hasSettings = !!(project?.settings?.location?.currency);
-  const hasBudget = !!(project?.settings?.budget);
-  const settingsComplete = hasSettings && hasBudget;
+  const settingsComplete = hasSettings;
   const qtoComplete = !!(project?.boq?.sourceFiles?.length);
   const boqItemCount = project?.boq?.items?.length ?? 0;
-  const showOnboarding = project?._id && !hasSettings;
+  const showOnboarding = project?._id && boqItemCount === 0;
 
   return (
     <Container maxWidth="xl" sx={{ margin: 0 }}>
@@ -372,7 +379,7 @@ const DashboardProject = () => {
         )}
       </Paper>
 
-      {/* Onboarding Banner for unconfigured projects */}
+      {/* Onboarding Banner — shown until BOQ has items */}
       {showOnboarding && (
         <Paper
           sx={{
@@ -388,16 +395,13 @@ const DashboardProject = () => {
             Get started with your project
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Configure your project settings first to get the best results from automated quantity takeoff and AI-powered pricing.
+            Upload your drawings to extract quantities automatically, then review and price your BOQ.
           </Typography>
           <Stepper
-            activeStep={!hasSettings ? 0 : !qtoComplete ? 1 : boqItemCount === 0 ? 2 : 3}
+            activeStep={!qtoComplete ? 0 : boqItemCount === 0 ? 1 : 2}
             alternativeLabel
             sx={{ mb: 2 }}
           >
-            <Step>
-              <StepLabel>Configure Settings</StepLabel>
-            </Step>
             <Step>
               <StepLabel>Upload Drawings</StepLabel>
             </Step>
@@ -411,9 +415,9 @@ const DashboardProject = () => {
           <Button
             variant="contained"
             size="small"
-            onClick={() => setTabValue(TAB_SETTINGS)}
+            onClick={() => setTabValue(TAB_QTO)}
           >
-            Get started
+            Upload drawings
           </Button>
         </Paper>
       )}
@@ -489,6 +493,8 @@ const DashboardProject = () => {
         <ProjectSettingsForm
           settings={localSettings}
           onChange={setLocalSettings}
+          tenderInfo={localTenderInfo}
+          onTenderInfoChange={setLocalTenderInfo}
           onSave={handleSaveSettings}
           saving={isSavingSettings}
         />

@@ -49,4 +49,5 @@ export interface UpdateProjectBody {
   status?: ProjectStatus;
   settings?: ProjectSettingsEmbedded;
   resources?: Resource[];
+  tenderInfo?: TenderInfoEmbedded;
 }

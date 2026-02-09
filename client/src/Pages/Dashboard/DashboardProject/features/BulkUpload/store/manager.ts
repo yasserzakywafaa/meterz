@@ -435,7 +435,6 @@ export const useBulkUploadManager = (
       });
       return;
     }
-    const formData = store.state.formData;
     try {
       await axios.put(
         END_POINTS.DASHBOARD.PROJECTS.SAVE_PROJECT_BOQ(projectId),
@@ -455,11 +454,6 @@ export const useBulkUploadManager = (
             },
             processedAt: new Date().toISOString(),
             sourceFiles: result.fileResults.map((f) => f.fileName),
-          },
-          tenderInfo: {
-            referenceId: formData.tenderReferenceId || undefined,
-            submissionDeadline: formData.submissionDeadline || undefined,
-            discipline: formData.discipline || undefined,
           },
         },
       );

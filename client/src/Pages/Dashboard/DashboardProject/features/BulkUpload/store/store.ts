@@ -20,10 +20,6 @@ export interface BulkUploadStore {
   updateFileError: (fileId: string, error: string) => void;
   clearFiles: () => void;
   // Form management
-  updateFormField: <K extends keyof TenderFormData>(
-    field: K,
-    value: TenderFormData[K],
-  ) => void;
   setFormData: (formData: TenderFormData) => void;
   // Processing state
   setIsProcessing: (isProcessing: boolean) => void;
@@ -104,16 +100,6 @@ const useBulkUploadStore = (): BulkUploadStore => {
   };
 
   // Form management
-  const updateFormField = <K extends keyof TenderFormData>(
-    field: K,
-    value: TenderFormData[K],
-  ) => {
-    setState((prev) => ({
-      ...prev,
-      formData: { ...prev.formData, [field]: value },
-    }));
-  };
-
   const setFormData = (formData: TenderFormData) => {
     setState((prev) => ({
       ...prev,
@@ -173,7 +159,6 @@ const useBulkUploadStore = (): BulkUploadStore => {
     updateFileResult,
     updateFileError,
     clearFiles,
-    updateFormField,
     setFormData,
     setIsProcessing,
     setCurrentFileIndex,
