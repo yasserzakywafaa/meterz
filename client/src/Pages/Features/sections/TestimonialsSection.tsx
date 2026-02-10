@@ -10,8 +10,8 @@ const TestimonialsSection = () => {
   return (
     <SectionWrapper background="alternate">
       <SectionTitle
-        title="Trusted by Construction Professionals"
-        subtitle="See what quantity surveyors and engineers say about Metriz"
+        title="Trusted by Construction Teams"
+        subtitle="See how quantity surveyors and engineers use Metriz to streamline tendering"
       />
 
       <Grid container spacing={3}>

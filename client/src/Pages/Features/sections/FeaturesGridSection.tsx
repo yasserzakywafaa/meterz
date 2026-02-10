@@ -5,12 +5,14 @@ import {
 } from "src/components/shared/LandingSections";
 
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import CurrencyExchangeIcon from "@mui/icons-material/CurrencyExchange";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DynamicFeedIcon from "@mui/icons-material/DynamicFeed";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
-import FolderSpecialIcon from "@mui/icons-material/FolderSpecial";
+import GroupsIcon from "@mui/icons-material/Groups";
+import PriceCheckIcon from "@mui/icons-material/PriceCheck";
 import { ReactNode } from "react";
-import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
+import TableChartIcon from "@mui/icons-material/TableChart";
 
 interface FeatureRowProps {
   index: number;
@@ -121,47 +123,59 @@ const FeaturesGridSection = () => {
   const features = [
     {
       icon: <DescriptionIcon />,
-      title: "DWG/DXF Support",
+      title: "DWG & DXF Support",
       description:
-        "Upload AutoCAD DWG and DXF files directly. No conversion needed. Supports all modern AutoCAD versions.",
+        "Upload AutoCAD DWG and DXF files directly. Process single files or ZIP archives containing multiple drawings for bulk extraction.",
     },
     {
       icon: <AutoAwesomeIcon />,
-      title: "AI-Powered Extraction",
+      title: "AI-Generated Descriptions",
       description:
-        "Intelligent quantity detection using machine learning. Automatically identifies concrete, steel, and materials.",
+        "AI writes SMM-compliant descriptions for every BOQ line item using your project context — location, discipline, and measurement standard.",
+    },
+    {
+      icon: <PriceCheckIcon />,
+      title: "AI Rate Filling",
+      description:
+        "Automatically fill unit rates for your BOQ items using your configured price sources and resource library. Review and adjust before finalizing.",
     },
     {
       icon: <DynamicFeedIcon />,
       title: "Bulk Processing",
       description:
-        "Process multiple drawings simultaneously. Upload ZIP archives or individual files for batch processing.",
+        "Process hundreds of drawings at once. Upload a ZIP archive and Metriz aggregates quantities across all files into one comprehensive BOQ.",
+    },
+    {
+      icon: <GroupsIcon />,
+      title: "Team Workspaces",
+      description:
+        "Create a workspace for your company. Invite colleagues with a simple join code. Everyone sees and works on the same projects.",
+    },
+    {
+      icon: <TableChartIcon />,
+      title: "Editable BOQ Table",
+      description:
+        "Edit quantities, descriptions, and rates directly in the table. Add or remove rows. Track unsaved changes with real-time budget and variance indicators.",
+    },
+    {
+      icon: <CurrencyExchangeIcon />,
+      title: "Multi-Currency & Budget Tracking",
+      description:
+        "Set your project currency (EGP, USD, EUR, GBP). Define budgets and track variance with Pareto analysis of top cost items.",
     },
     {
       icon: <FileDownloadIcon />,
-      title: "BOQ Export",
+      title: "Professional Exports",
       description:
-        "Export your Bill of Quantities in professional formats. Ready for tender submission and cost estimation.",
-    },
-    {
-      icon: <FolderSpecialIcon />,
-      title: "Project Management",
-      description:
-        "Organize drawings by tender, project, or discipline. Track all your quantity takeoffs in one place.",
-    },
-    {
-      icon: <VerifiedUserIcon />,
-      title: "Accuracy Validation",
-      description:
-        "Cross-reference and validate quantities. Review detailed breakdowns before finalizing your BOQ.",
+        "Export as Excel spreadsheet, detailed Tender Pack, or PDF. Every format is ready for tender submission or client review.",
     },
   ];
 
   return (
     <SectionWrapper id="features">
       <SectionTitle
-        title="Everything You Need for Faster Takeoffs"
-        subtitle="Powerful features designed for construction professionals"
+        title="Everything You Need for Faster Tendering"
+        subtitle="Powerful features designed for quantity surveyors and construction teams"
       />
 
       <Box

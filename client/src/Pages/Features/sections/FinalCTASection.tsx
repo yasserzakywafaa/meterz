@@ -53,7 +53,7 @@ const FinalCTASection = () => {
               fontSize: { xs: "1.75rem", md: "2.5rem" },
             }}
           >
-            Ready to Transform Your Quantity Takeoff?
+            Ready to Streamline Your Tendering?
           </Typography>
 
           {/* Subheadline */}
@@ -66,8 +66,8 @@ const FinalCTASection = () => {
               lineHeight: 1.6,
             }}
           >
-            Join hundreds of construction professionals who save hours on every
-            project with Metriz's AI-powered BOQ generation.
+            Create a workspace, invite your team, and let AI handle the heavy
+            lifting — from quantity extraction to tender-ready BOQs.
           </Typography>
 
           {/* CTA Buttons */}
@@ -85,7 +85,7 @@ const FinalCTASection = () => {
               onClick={handleToggleLoginModal}
               sx={{ color: "white" }}
             >
-              Start For Free
+              Get Started Free
             </Button>
             <Button
               variant="outlined"
@@ -105,13 +105,13 @@ const FinalCTASection = () => {
             color="text.secondary"
             sx={{ mt: 1, mr: 1 }}
           >
-            No credit card required
+            No credit card required.
             <Typography
               variant="body2"
               component="span"
               sx={{ ml: 1, color: primaryColor }}
             >
-              4 free projects included
+              Free to start, invite your whole team
             </Typography>
           </Typography>
         </Box>

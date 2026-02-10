@@ -1,9 +1,9 @@
 import { Box, Typography } from "@mui/material";
 
-import BusinessIcon from "@mui/icons-material/Business";
-import FolderOpenIcon from "@mui/icons-material/FolderOpen";
+import GroupsIcon from "@mui/icons-material/Groups";
+import SpeedIcon from "@mui/icons-material/Speed";
 import { SectionWrapper } from "src/components/shared/LandingSections";
-import VerifiedIcon from "@mui/icons-material/Verified";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
 import { primaryColor } from "src/application/shared/themes";
 
 interface StatItemProps {
@@ -53,19 +53,19 @@ const StatItem = ({ icon, value, label }: StatItemProps) => (
 const TrustBadgesSection = () => {
   const stats = [
     {
-      icon: <FolderOpenIcon />,
-      value: "500+",
-      label: "Projects Generated",
+      icon: <UploadFileIcon />,
+      value: "DWG & DXF",
+      label: "Drawing Formats Supported",
     },
     {
-      icon: <BusinessIcon />,
-      value: "50+",
-      label: "Companies Trust Us",
+      icon: <GroupsIcon />,
+      value: "Teams",
+      label: "Shared Workspace Collaboration",
     },
     {
-      icon: <VerifiedIcon />,
-      value: "99%",
-      label: "Accuracy Rate",
+      icon: <SpeedIcon />,
+      value: "Minutes",
+      label: "From Upload to Tender-Ready BOQ",
     },
   ];
 
@@ -80,7 +80,7 @@ const TrustBadgesSection = () => {
           gap: { xs: 2, sm: 0 },
         }}
       >
-        {stats.map((stat, index) => (
+        {stats.map((stat) => (
           <Box
             key={stat.label}
             sx={{

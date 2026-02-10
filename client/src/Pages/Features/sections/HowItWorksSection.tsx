@@ -9,6 +9,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import DownloadIcon from "@mui/icons-material/Download";
+import RateReviewIcon from "@mui/icons-material/RateReview";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
 
 const HowItWorksSection = () => {
@@ -19,34 +20,40 @@ const HowItWorksSection = () => {
   const steps = [
     {
       icon: <CloudUploadIcon />,
-      title: "Upload",
+      title: "Upload Drawings",
       description:
-        "Upload your DWG or DXF drawings. Single files or bulk upload multiple drawings at once.",
+        "Upload your DWG or DXF files — individually or as a ZIP archive. Metriz processes them and extracts quantities automatically.",
     },
     {
       icon: <AutoFixHighIcon />,
-      title: "Process",
+      title: "AI Generates Your BOQ",
       description:
-        "Our AI analyzes your drawings and automatically extracts concrete and steel quantities.",
+        "AI writes SMM-compliant descriptions for each line item and fills unit rates using your configured price sources.",
+    },
+    {
+      icon: <RateReviewIcon />,
+      title: "Review & Refine",
+      description:
+        "Review the generated BOQ in an editable table. Accept, edit, or decline AI suggestions. Track budget and variance in real time.",
     },
     {
       icon: <DownloadIcon />,
-      title: "Export",
+      title: "Export & Submit",
       description:
-        "Download your complete Bill of Quantities ready for tender submission.",
+        "Export your final BOQ as Excel, Tender Pack, or PDF — ready for tender submission or cost estimation.",
     },
   ];
 
   return (
     <SectionWrapper id="how-it-works" background="alternate">
       <SectionTitle
-        title="Three Simple Steps to Your BOQ"
-        subtitle="From drawing upload to complete Bill of Quantities in minutes"
+        title="Four Steps to a Tender-Ready BOQ"
+        subtitle="From drawing upload to professional tender documents in minutes"
       />
 
       <Grid container spacing={4} sx={{ mb: 6 }}>
         {steps.map((step, index) => (
-          <Grid key={step.title} size={{ xs: 12, md: 4 }}>
+          <Grid key={step.title} size={{ xs: 12, sm: 6, md: 3 }}>
             <StepCard
               stepNumber={index + 1}
               icon={step.icon}

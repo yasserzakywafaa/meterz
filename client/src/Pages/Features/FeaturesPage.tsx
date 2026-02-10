@@ -60,38 +60,39 @@ const FeaturesPage = () => {
     [aggregateRating, testimonials]
   );
 
-  // FAQ data for schema - construction-focused questions
+  // FAQ data for schema
   const faqData: FAQItem[] = useMemo(
     () => [
       {
-        question: "What is Metriz?",
+        question: "What file formats does Metriz support?",
         answer:
-          "Metriz is an AI-powered quantity takeoff tool that automatically extracts BOQ (Bill of Quantities) from DWG and DXF construction drawings.",
+          "Metriz supports AutoCAD DWG and DXF files. You can upload individual files or ZIP archives containing multiple drawings. The system processes them and extracts quantities for concrete, steel, and other materials.",
       },
       {
-        question: "What file formats are supported?",
+        question: "What does the AI actually do?",
         answer:
-          "Metriz supports AutoCAD DWG and DXF files from all modern versions (2007-2024). You can upload individual files or ZIP archives for bulk processing.",
+          "Metriz uses AI for two key tasks: generating SMM-compliant descriptions for your BOQ line items, and filling unit rates based on your configured price sources and resource library. You review and accept each suggestion before it's applied.",
       },
       {
-        question: "How accurate is the AI extraction?",
+        question: "How does the team workspace work?",
         answer:
-          "Our AI achieves 95%+ accuracy for standard structural drawings, identifying concrete elements, reinforcement, and quantities based on industry-standard annotation patterns.",
+          "When you sign up, you create a workspace for your company or team. You get a join code you can share with colleagues — they enter the code to join your workspace. Everyone in the workspace sees the same projects and can collaborate on BOQs.",
       },
       {
         question: "Can I process multiple drawings at once?",
         answer:
-          "Yes! Our bulk upload feature lets you process hundreds of drawings simultaneously, aggregating quantities across all drawings into a single comprehensive BOQ.",
-      },
-      {
-        question: "Do I need a credit card to try Metriz?",
-        answer:
-          "No credit card required. Start with our Free plan which includes 4 projects. Upgrade anytime when you need more capacity.",
+          "Yes. Upload a ZIP archive or select multiple DWG/DXF files, and Metriz will process them all and aggregate quantities across every drawing into a single BOQ. You can track progress with real-time processing logs.",
       },
       {
         question: "What export formats are available?",
         answer:
-          "Metriz exports your Bill of Quantities in professional formats including Excel (XLSX) and PDF, ready for tender submission or cost estimation.",
+          "Metriz offers three export options: a standard Excel spreadsheet, a detailed Tender Pack with extended information, and a professional PDF. All formats include itemized quantities, descriptions, rates, and amounts — ready for tender submission.",
+      },
+      {
+        question:
+          "What currencies and measurement standards are supported?",
+        answer:
+          "You can set your project currency to EGP, USD, EUR, or GBP. For AI descriptions, you can choose between SMM standards like NRM2 or CESMM4. The system uses your project's country, region, and discipline to generate context-aware outputs.",
       },
     ],
     []
@@ -109,7 +110,7 @@ const FeaturesPage = () => {
 
   return (
     <Page
-      title="Metriz: AI-Powered BOQ from DWG Files"
+      title="Metriz: AI-Powered Tendering & BOQ Platform for Teams"
       className="features-page"
       isLoading={isFetching}
     >
@@ -122,7 +123,7 @@ const FeaturesPage = () => {
       {/* Pain points vs benefits */}
       <ProblemSolutionSection />
 
-      {/* 3-step process explanation */}
+      {/* 4-step process explanation */}
       <HowItWorksSection />
 
       {/* Key features grid */}

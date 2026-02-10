@@ -74,7 +74,7 @@ const HeroSection = () => {
               variant="caption"
               sx={{ fontWeight: 600, color: primaryColor }}
             >
-              AI-Powered Quantity Takeoff
+              AI-Powered Tendering Platform
             </Typography>
           </Box>
 
@@ -89,7 +89,7 @@ const HeroSection = () => {
               mb: 3,
             }}
           >
-            Generate Accurate BOQ from{" "}
+            From Drawings to{" "}
             <Box
               component="span"
               sx={{
@@ -106,9 +106,9 @@ const HeroSection = () => {
                 },
               }}
             >
-              DWG Files
+              Tender-Ready BOQ
             </Box>{" "}
-            in Minutes
+            with Your Team
           </Typography>
 
           {/* Subheadline */}
@@ -123,8 +123,9 @@ const HeroSection = () => {
               maxWidth: 700,
             }}
           >
-            AI-powered Quantity Takeoff for construction professionals. Upload
-            your drawings, get your Bill of Quantities instantly.
+            Upload DWG drawings, let AI extract quantities and generate
+            descriptions, then export professional BOQs. All in one workspace
+            your whole team can access.
           </Typography>
 
           {/* CTA Buttons */}
@@ -144,7 +145,7 @@ const HeroSection = () => {
               startIcon={<ArrowForwardIcon />}
               sx={{ color: "white" }}
             >
-              Try For Free
+              Get Started Free
             </Button>
 
             <Button
@@ -153,7 +154,6 @@ const HeroSection = () => {
               color="secondary"
               onClick={handleSeeHowItWorksClick}
               startIcon={<PlayArrowIcon />}
-              // sx={{ color: "black" }}
             >
               See How It Works
             </Button>
@@ -161,9 +161,9 @@ const HeroSection = () => {
 
           {/* Trust Indicator */}
           <Typography variant="body2" color="text.secondary">
-            No credit card required. Start with{" "}
+            No credit card required. Invite your team with a{" "}
             <Box component="span" sx={{ fontWeight: 600, color: primaryColor }}>
-              4 free projects
+              simple join code
             </Box>
             .
           </Typography>

@@ -9,34 +9,34 @@ import {
 const FAQSection = () => {
   const faqs: FAQItem[] = [
     {
-      question: "What file formats are supported?",
+      question: "What file formats does Metriz support?",
       answer:
-        "Metriz supports AutoCAD DWG and DXF files from all modern versions (2007-2024). You can upload individual files or ZIP archives containing multiple drawings for bulk processing.",
+        "Metriz supports AutoCAD DWG and DXF files. You can upload individual files or ZIP archives containing multiple drawings. The system processes them and extracts quantities for concrete, steel, and other materials.",
     },
     {
-      question: "How accurate is the AI extraction?",
+      question: "What does the AI actually do?",
       answer:
-        "Our AI achieves 95%+ accuracy for standard structural drawings. The system identifies concrete elements, reinforcement, and quantities based on industry-standard annotation patterns. We recommend reviewing extracted data for complex or non-standard drawings.",
+        "Metriz uses AI for two key tasks: generating SMM-compliant descriptions for your BOQ line items, and filling unit rates based on your configured price sources and resource library. You review and accept each suggestion before it's applied.",
+    },
+    {
+      question: "How does the team workspace work?",
+      answer:
+        "When you sign up, you create a workspace for your company or team. You get a join code you can share with colleagues — they enter the code to join your workspace. Everyone in the workspace sees the same projects and can collaborate on BOQs.",
     },
     {
       question: "Can I process multiple drawings at once?",
       answer:
-        "Yes! Our bulk upload feature lets you process hundreds of drawings simultaneously. Upload a ZIP archive or select multiple files, and Metriz will aggregate quantities across all drawings into a single comprehensive BOQ.",
-    },
-    {
-      question: "Do I need a credit card to try Metriz?",
-      answer:
-        "No credit card required. Start with our Free plan which includes 4 projects. You can upgrade anytime when you need more capacity or advanced features.",
-    },
-    {
-      question: "How long does processing take?",
-      answer:
-        "Most individual drawings are processed in under 2 minutes. Bulk uploads with multiple files typically complete in 10-15 minutes depending on file complexity and quantity. You'll see real-time progress updates during processing.",
+        "Yes. Upload a ZIP archive or select multiple DWG/DXF files, and Metriz will process them all and aggregate quantities across every drawing into a single BOQ. You can track progress with real-time processing logs.",
     },
     {
       question: "What export formats are available?",
       answer:
-        "Metriz exports your Bill of Quantities in professional formats including Excel (XLSX) and PDF. The exported BOQ includes itemized quantities, descriptions, and is ready for tender submission or cost estimation.",
+        "Metriz offers three export options: a standard Excel spreadsheet, a detailed Tender Pack with extended information, and a professional PDF. All formats include itemized quantities, descriptions, rates, and amounts — ready for tender submission.",
+    },
+    {
+      question: "What currencies and measurement standards are supported?",
+      answer:
+        "You can set your project currency to EGP, USD, EUR, or GBP. For AI descriptions, you can choose between SMM standards like NRM2 or CESMM4. The system uses your project's country, region, and discipline to generate context-aware outputs.",
     },
   ];
 

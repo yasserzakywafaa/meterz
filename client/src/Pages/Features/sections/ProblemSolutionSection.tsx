@@ -55,24 +55,24 @@ const ComparisonItem = ({ text, type }: ComparisonItemProps) => (
 
 const ProblemSolutionSection = () => {
   const problems = [
-    "Manual BOQ creation takes 2-3 days per project",
-    "Human calculation errors cost thousands in rework",
-    "Multiple drawings require tedious manual aggregation",
-    "Tight tender deadlines cause stress and overtime",
+    "Manual BOQ creation takes days of tedious work",
+    "Writing SMM descriptions from scratch is slow and error-prone",
+    "Pricing each line item requires hours of research",
+    "Team members work in silos with no shared project access",
   ];
 
   const solutions = [
-    "Generate complete BOQ in under 10 minutes",
-    "AI-powered accuracy eliminates calculation errors",
-    "Automatic bulk processing aggregates all drawings",
-    "Meet any deadline with time to spare",
+    "AI extracts quantities from DWG drawings in minutes",
+    "AI generates SMM-compliant descriptions automatically",
+    "AI fills unit rates using configured price sources",
+    "Shared workspace lets your whole team collaborate on projects",
   ];
 
   return (
     <SectionWrapper id="comparison">
       <SectionTitle
         title="Stop Wasting Time on Manual Takeoffs"
-        subtitle="See how Metriz transforms your quantity takeoff process"
+        subtitle="See how Metriz transforms your quantity takeoff and tendering process"
       />
 
       <Grid container spacing={4}>

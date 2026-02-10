@@ -5,24 +5,24 @@ export const testimonials: Testimonial[] = [
     author: "Ahmed Hassan",
     authorTitle: "Senior Quantity Surveyor",
     reviewBody:
-      "Metriz has completely transformed our BOQ process. What used to take us 2-3 days of manual work now takes under an hour. The accuracy is impressive.",
+      "The AI descriptions alone save us hours per project. We upload drawings, review the generated BOQ, and export a tender pack — all in one sitting. Our team finally works from the same workspace.",
     rating: 5,
-    datePublished: "2024-11-15",
+    datePublished: "2025-11-15",
   },
   {
     author: "Sara Ibrahim",
     authorTitle: "Tender Manager",
     reviewBody:
-      "With tight tender deadlines, we needed a faster solution. Metriz lets us process dozens of drawings overnight. We've won more bids since adopting it.",
+      "We used to spend days writing item descriptions and researching rates. Metriz generates both with AI, and the bulk upload handles all our drawings at once. Tight deadlines are no longer stressful.",
     rating: 5,
-    datePublished: "2024-10-20",
+    datePublished: "2025-10-20",
   },
   {
     author: "Omar Khalil",
     authorTitle: "Engineering Director",
     reviewBody:
-      "The bulk upload feature is a game-changer for our firm. Our QS team can now focus on verification instead of manual extraction. Highly recommended!",
+      "Setting up a workspace for our QS team took two minutes. Everyone joined with a code and started working on shared projects immediately. The export options — Excel, Tender Pack, PDF — cover every submission format we need.",
     rating: 5,
-    datePublished: "2024-09-10",
+    datePublished: "2025-09-10",
   },
 ];
