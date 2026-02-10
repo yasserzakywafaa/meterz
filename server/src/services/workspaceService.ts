@@ -6,6 +6,7 @@ import {
   updateDocument,
 } from "../models/mongoDb/crudOperations";
 import {
+  database,
   DBCollectionsEnum,
   getDocumentByQueryFromDb,
   getDocumentsByQueryFromDb,
@@ -84,6 +85,11 @@ const getWorkspaceMembers = async (workspaceId: string) => {
     picture: u.picture,
     workspaceJoinedAt: u.workspaceJoinedAt,
   }));
+};
+
+const getWorkspaceMembersCount = async (workspaceId: string): Promise<number> => {
+  const collection = database.collection(DBCollectionsEnum.users);
+  return collection.countDocuments({ workspaceId } as any);
 };
 
 const joinWorkspace = async (
@@ -195,6 +201,7 @@ const WorkspaceService = {
   createWorkspace,
   getWorkspaceById,
   getWorkspaceMembers,
+  getWorkspaceMembersCount,
   joinWorkspace,
   updateWorkspace,
   removeMember,

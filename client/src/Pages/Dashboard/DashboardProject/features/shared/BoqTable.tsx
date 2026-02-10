@@ -7,25 +7,21 @@ import {
   TableHead,
   TableRow,
 } from "@mui/material";
+
 import { BoqItem } from "src/shared/types/boq";
 import { primaryColorOpaqueThirty } from "src/application/shared/themes";
 
 interface BoqTableProps {
   items: BoqItem[];
   showRateAmount?: boolean;
-  headerBgColor?: string;
 }
 
-const BoqTable = ({
-  items,
-  showRateAmount = false,
-  headerBgColor = primaryColorOpaqueThirty,
-}: BoqTableProps) => {
+const BoqTable = ({ items, showRateAmount = false }: BoqTableProps) => {
   return (
     <TableContainer component={Paper} variant="outlined">
       <Table>
-        <TableHead sx={{ bgcolor: headerBgColor }}>
-          <TableRow sx={{ bgcolor: headerBgColor }}>
+        <TableHead sx={{ bgcolor: primaryColorOpaqueThirty }}>
+          <TableRow sx={{ bgcolor: primaryColorOpaqueThirty }}>
             <TableCell>
               <strong>Item No.</strong>
             </TableCell>

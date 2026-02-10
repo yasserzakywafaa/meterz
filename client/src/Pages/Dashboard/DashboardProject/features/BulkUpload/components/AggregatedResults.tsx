@@ -3,6 +3,7 @@ import {
   Box,
   Button,
   CircularProgress,
+  Grid,
   Paper,
   Table,
   TableBody,
@@ -12,12 +13,12 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
-import { useState } from "react";
 
 import { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import SaveIcon from "@mui/icons-material/Save";
+import { useState } from "react";
 
 interface AggregatedResultsProps {
   result: AggregatedBoqResult;
@@ -51,17 +52,6 @@ const AggregatedResults = ({
     }
   };
 
-  const handleDownload = () => {
-    const dataStr = JSON.stringify(result, null, 2);
-    const dataBlob = new Blob([dataStr], { type: "application/json" });
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `qto-bulk-results-${Date.now()}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   const successfulFiles = result.fileResults.filter((f) => f.qtoResult.success);
   const failedFiles = result.fileResults.filter((f) => !f.qtoResult.success);
 
@@ -70,8 +60,7 @@ const AggregatedResults = ({
       <Box
         sx={{
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
+          flexDirection: "column",
           mb: 3,
           p: 2.5,
           bgcolor: "background.paper",
@@ -82,117 +71,126 @@ const AggregatedResults = ({
           gap: 2,
         }}
       >
-        <Box>
-          <Typography
-            variant="h5"
-            component="h2"
-            fontWeight={600}
-            color="primary"
-            gutterBottom
-          >
-            Quantity takeoff results
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {result.metadata.filesProcessed} files processed
-            {result.metadata.tenderReferenceId &&
-              ` | Tender: ${result.metadata.tenderReferenceId}`}
-            {failedFiles.length > 0 && ` | ${failedFiles.length} failed`}
-          </Typography>
-        </Box>
-        <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-          {projectId && onSaveToProject && (
+        {/* Header + Action Buttons */}
+        <Box
+          display="flex"
+          justifyContent="space-between"
+          alignItems="center"
+          flexWrap="wrap"
+          gap={2}
+        >
+          <Box>
+            <Typography
+              variant="h5"
+              component="h2"
+              fontWeight={600}
+              color="primary"
+              gutterBottom
+            >
+              Quantity takeoff results
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {result.metadata.filesProcessed} files processed
+              {result.metadata.tenderReferenceId &&
+                ` | Tender: ${result.metadata.tenderReferenceId}`}
+              {failedFiles.length > 0 && ` | ${failedFiles.length} failed`}
+            </Typography>
+          </Box>
+          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+            {projectId && onSaveToProject && (
+              <Button
+                variant="contained"
+                color={saved ? "success" : "primary"}
+                onClick={handleSave}
+                disabled={saving || saved}
+                startIcon={
+                  saving ? (
+                    <CircularProgress size={18} color="inherit" />
+                  ) : saved ? (
+                    <CheckCircleIcon />
+                  ) : (
+                    <SaveIcon />
+                  )
+                }
+              >
+                {saving ? "Saving…" : saved ? "Saved" : "Save to project"}
+              </Button>
+            )}
+
             <Button
               variant="contained"
-              color={saved ? "success" : "primary"}
-              onClick={handleSave}
-              disabled={saving || saved}
-              startIcon={
-                saving ? (
-                  <CircularProgress size={18} color="inherit" />
-                ) : saved ? (
-                  <CheckCircleIcon />
-                ) : undefined
-              }
+              color="secondary"
+              startIcon={<RefreshIcon />}
+              onClick={onReset}
             >
-              {saving ? "Saving…" : saved ? "Saved" : "Save to project"}
+              New upload
             </Button>
-          )}
-          <Button
-            variant="outlined"
-            startIcon={<DownloadIcon />}
-            onClick={handleDownload}
-          >
-            Download JSON
-          </Button>
-          <Button
-            variant="contained"
-            color="secondary"
-            startIcon={<RefreshIcon />}
-            onClick={onReset}
-          >
-            New upload
-          </Button>
+          </Box>
         </Box>
-      </Box>
 
-      {/* Next Steps Guidance */}
-      {!saved && (
-        <Paper
-          sx={{
-            p: 2,
-            mb: 3,
-            borderRadius: 2,
-            bgcolor: "info.50",
-            border: "1px solid",
-            borderColor: "info.light",
-          }}
-        >
-          <Typography variant="subtitle2" fontWeight={600} gutterBottom>
-            Next steps
-          </Typography>
-          <Typography variant="body2" color="text.secondary" component="div">
-            <ol style={{ margin: 0, paddingLeft: 20 }}>
-              <li><strong>Save to project</strong> to populate your BOQ</li>
-              <li>Switch to the <strong>BOQ tab</strong> to generate descriptions and fill rates</li>
-              <li><strong>Export</strong> your tender-ready BOQ</li>
-            </ol>
-          </Typography>
-        </Paper>
-      )}
+        {/* Next Steps Guidance */}
+        {!saved && (
+          <Paper
+            sx={{
+              p: 2,
+              mb: 3,
+              borderRadius: 2,
+              bgcolor: "info.50",
+              border: "1px solid",
+              borderColor: "info.light",
+            }}
+          >
+            <Typography variant="subtitle2" fontWeight={600} gutterBottom>
+              Next steps
+            </Typography>
+            <Typography variant="body2" color="text.secondary" component="div">
+              <ol style={{ margin: 0, paddingLeft: 20 }}>
+                <li>
+                  <strong>Save to project</strong> to populate your BOQ
+                </li>
+                <li>
+                  Switch to the <strong>BOQ tab</strong> to generate
+                  descriptions and fill rates
+                </li>
+                <li>
+                  <strong>Export</strong> your tender-ready BOQ
+                </li>
+              </ol>
+            </Typography>
+          </Paper>
+        )}
 
-      {/* Summary Cards */}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          gap: 2,
-          mb: 4,
-        }}
-      >
-        <SummaryCard
-          title="Total Concrete Volume"
-          value={result.totalConcrete.volume_m3}
-          unit="m³"
-          size="compact"
-        />
-        <SummaryCard
-          title="Total Concrete Weight"
-          value={result.totalConcrete.weight_tonnes}
-          unit="tonnes"
-          size="compact"
-        />
-        <SummaryCard
-          title="Total Steel Weight"
-          value={result.totalSteel.weight_tonnes}
-          unit="tonnes"
-          size="compact"
-        />
-        <SummaryCard
-          title="Total Steel Length"
-          value={result.totalSteel.length_m}
-          unit="m"
-          size="compact"
-        />
+        {/* Summary Cards */}
+        <Grid container spacing={2} sx={{ mb: 4 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <SummaryCard
+              title="Total Concrete Volume"
+              value={result.totalConcrete.volume_m3}
+              unit="m³"
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <SummaryCard
+              title="Total Concrete Weight"
+              value={result.totalConcrete.weight_tonnes}
+              unit="tonnes"
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <SummaryCard
+              title="Total Steel Weight"
+              value={result.totalSteel.weight_tonnes}
+              unit="tonnes"
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <SummaryCard
+              title="Total Steel Length"
+              value={result.totalSteel.length_m}
+              unit="m"
+            />
+          </Grid>
+        </Grid>
       </Box>
 
       {/* Merged BOQ */}

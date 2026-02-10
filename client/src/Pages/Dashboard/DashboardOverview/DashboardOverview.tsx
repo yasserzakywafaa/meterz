@@ -1,6 +1,6 @@
 import { Box, Card, CardContent, Grid, Typography } from "@mui/material";
 
-import { Dashboard as DashboardIcon } from "@mui/icons-material";
+import { Dashboard as DashboardIcon, Group as GroupIcon } from "@mui/icons-material";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardOverviewContext } from "./store/Provider";
@@ -11,7 +11,7 @@ const DashboardOverview = () => {
   const navigate = useNavigate();
   const {
     store: {
-      state: { projectsCount },
+      state: { projectsCount, workspaceMembersCount },
     },
     manager: { setUp },
   } = useDashboardOverviewContext();
@@ -54,7 +54,26 @@ const DashboardOverview = () => {
                 {projectsCount !== null ? projectsCount : "--"}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Projects created
+                Projects in this workspace
+              </Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+          <Card
+            onClick={() => handleCardClick(routes.dashboard.workspace)}
+            sx={{ cursor: "pointer" }}
+          >
+            <CardContent>
+              <Box display="flex" alignItems="center" mb={2}>
+                <GroupIcon color="primary" sx={{ mr: 1 }} />
+                <Typography variant="h6">Workspace Members</Typography>
+              </Box>
+              <Typography variant="h4" color="primary">
+                {workspaceMembersCount !== null ? workspaceMembersCount : "--"}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Members in current workspace
               </Typography>
             </CardContent>
           </Card>

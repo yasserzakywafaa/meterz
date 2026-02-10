@@ -4,15 +4,9 @@ interface SummaryCardProps {
   title: string;
   value: number;
   unit: string;
-  size?: "default" | "compact";
 }
 
-const SummaryCard = ({
-  title,
-  value,
-  unit,
-  size = "default",
-}: SummaryCardProps) => (
+const SummaryCard = ({ title, value, unit }: SummaryCardProps) => (
   <Card
     sx={{
       height: "100%",
@@ -27,18 +21,10 @@ const SummaryCard = ({
     }}
   >
     <CardContent>
-      <Typography
-        variant={size === "compact" ? "body2" : "h6"}
-        gutterBottom
-        sx={{ opacity: 0.9, mb: size === "compact" ? 1 : undefined }}
-      >
+      <Typography variant="h6" component="div" sx={{ opacity: 0.9, mb: 0.5 }}>
         {title}
       </Typography>
-      <Typography
-        variant={size === "compact" ? "h4" : "h3"}
-        component="div"
-        fontWeight="bold"
-      >
+      <Typography variant="h3" component="div" fontWeight="bold">
         {typeof value === "number" && Number.isFinite(value)
           ? value.toLocaleString(undefined, {
               minimumFractionDigits: 2,
@@ -46,10 +32,7 @@ const SummaryCard = ({
             })
           : value}
       </Typography>
-      <Typography
-        variant={size === "compact" ? "subtitle2" : "subtitle1"}
-        sx={{ opacity: 0.8 }}
-      >
+      <Typography variant="subtitle1" sx={{ opacity: 0.8, mt: 0.25 }}>
         {unit}
       </Typography>
     </CardContent>

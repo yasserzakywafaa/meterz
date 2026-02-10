@@ -114,7 +114,6 @@ const BoqTableEditable = ({
         component={Paper}
         variant="outlined"
         sx={{
-          overflow: "hidden",
           borderColor: "divider",
           boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
         }}
@@ -131,12 +130,17 @@ const BoqTableEditable = ({
               <TableCell>Description</TableCell>
               <TableCell sx={{ width: 100 }}>Quantity</TableCell>
               <TableCell sx={{ width: 80 }}>Unit</TableCell>
-              <TableCell sx={{ width: 100 }}>Rate{currency && ` (${currency})`}</TableCell>
-              <TableCell sx={{ width: 100 }}>Amount{currency && ` (${currency})`}</TableCell>
+              <TableCell sx={{ width: 150 }}>
+                Rate{currency && ` (${currency})`}
+              </TableCell>
+              <TableCell sx={{ width: 150 }}>
+                Amount{currency && ` (${currency})`}
+              </TableCell>
               <TableCell>Notes</TableCell>
               {!disabled && <TableCell sx={{ width: 56 }} align="center" />}
             </TableRow>
           </TableHead>
+
           <TableBody>
             {items.map((item, index) => (
               <TableRow
@@ -159,7 +163,7 @@ const BoqTableEditable = ({
                     sx={inputSx}
                   />
                 </TableCell>
-                <TableCell align="right">
+                <TableCell>
                   <TextField
                     size="small"
                     type="number"
@@ -216,7 +220,7 @@ const BoqTableEditable = ({
                     </Select>
                   </FormControl>
                 </TableCell>
-                <TableCell align="right">
+                <TableCell>
                   <TextField
                     size="small"
                     type="number"

@@ -23,6 +23,7 @@ import {
   BulkUploadContextProvider,
   BulkUploadFeature,
 } from "./features/BulkUpload";
+import { Project, ProjectSettingsEmbedded } from "src/shared/types/project";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -30,12 +31,11 @@ import EditIcon from "@mui/icons-material/Edit";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import ProjectBoqView from "./features/ProjectBoqView";
+import ProjectResourcesForm from "./features/ProjectResourcesForm";
 import ProjectSettingsForm from "./features/ProjectSettingsForm";
+import { Resource } from "src/shared/types/resource";
 import SaveIcon from "@mui/icons-material/Save";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import { Project, ProjectSettingsEmbedded } from "src/shared/types/project";
-import { Resource } from "src/shared/types/resource";
-import ProjectResourcesForm from "./features/ProjectResourcesForm";
 import { primaryColor } from "src/application/shared/themes";
 import { useDashboardProjectContext } from "./store/Provider";
 import { useParams } from "react-router-dom";
@@ -69,12 +69,11 @@ const DashboardProject = () => {
   const [initialTabSet, setInitialTabSet] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
-  const [localSettings, setLocalSettings] = useState<ProjectSettingsEmbedded | undefined>(
-    undefined,
-  );
-  const [localTenderInfo, setLocalTenderInfo] = useState<Project["tenderInfo"]>(
-    undefined,
-  );
+  const [localSettings, setLocalSettings] = useState<
+    ProjectSettingsEmbedded | undefined
+  >(undefined);
+  const [localTenderInfo, setLocalTenderInfo] =
+    useState<Project["tenderInfo"]>(undefined);
   const [localResources, setLocalResources] = useState<Resource[]>([]);
   const [isSavingResources, setIsSavingResources] = useState(false);
   const [headerExpanded, setHeaderExpanded] = useState(false);
@@ -101,7 +100,7 @@ const DashboardProject = () => {
   // Smart default tab based on project state
   useEffect(() => {
     if (initialTabSet || !project?._id) return;
-    const hasBoqItems = !!(project.boq?.items?.length);
+    const hasBoqItems = !!project.boq?.items?.length;
 
     if (hasBoqItems) {
       setTabValue(TAB_BOQ);
@@ -211,9 +210,9 @@ const DashboardProject = () => {
   };
 
   // Derived state for tab badges
-  const hasSettings = !!(project?.settings?.location?.currency);
+  const hasSettings = !!project?.settings?.location?.currency;
   const settingsComplete = hasSettings;
-  const qtoComplete = !!(project?.boq?.sourceFiles?.length);
+  const qtoComplete = !!project?.boq?.sourceFiles?.length;
   const boqItemCount = project?.boq?.items?.length ?? 0;
   const showOnboarding = project?._id && boqItemCount === 0;
 
@@ -241,7 +240,14 @@ const DashboardProject = () => {
               gap: 2,
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1.5,
+                minWidth: 0,
+              }}
+            >
               <Typography variant="h6" fontWeight={600} color="primary" noWrap>
                 {project.name || "Untitled Project"}
               </Typography>
@@ -255,6 +261,7 @@ const DashboardProject = () => {
             </Box>
             <IconButton
               size="small"
+              color="primary"
               onClick={() => setHeaderExpanded(true)}
               aria-label="Edit project details"
             >
@@ -276,10 +283,15 @@ const DashboardProject = () => {
               </Typography>
               <IconButton
                 size="small"
+                color="primary"
                 onClick={() => setHeaderExpanded(false)}
                 aria-label="Collapse project details"
               >
-                <ExpandMoreIcon fontSize="small" sx={{ transform: "rotate(180deg)" }} />
+                <ExpandMoreIcon
+                  fontSize="small"
+                  color="primary"
+                  sx={{ transform: "rotate(180deg)" }}
+                />
               </IconButton>
             </Box>
             <Grid container spacing={2}>
@@ -395,7 +407,8 @@ const DashboardProject = () => {
             Get started with your project
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Upload your drawings to extract quantities automatically, then review and price your BOQ.
+            Upload your drawings to extract quantities automatically, then
+            review and price your BOQ.
           </Typography>
           <Stepper
             activeStep={!qtoComplete ? 0 : boqItemCount === 0 ? 1 : 2}
@@ -441,6 +454,7 @@ const DashboardProject = () => {
         <Tabs
           value={tabValue}
           onChange={handleTabChange}
+          variant="scrollable"
           aria-label="Project workflow tabs"
         >
           <Tab
@@ -448,9 +462,13 @@ const DashboardProject = () => {
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 Settings
                 {settingsComplete ? (
-                  <CheckCircleIcon sx={{ fontSize: 16, color: "success.main" }} />
+                  <CheckCircleIcon
+                    sx={{ fontSize: 16, color: "success.main" }}
+                  />
                 ) : project?._id ? (
-                  <WarningAmberIcon sx={{ fontSize: 16, color: "warning.main" }} />
+                  <WarningAmberIcon
+                    sx={{ fontSize: 16, color: "warning.main" }}
+                  />
                 ) : null}
               </Box>
             }
@@ -462,7 +480,9 @@ const DashboardProject = () => {
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 Quantity Takeoff
                 {qtoComplete && (
-                  <CheckCircleIcon sx={{ fontSize: 16, color: "success.main" }} />
+                  <CheckCircleIcon
+                    sx={{ fontSize: 16, color: "success.main" }}
+                  />
                 )}
               </Box>
             }
@@ -528,7 +548,8 @@ const DashboardProject = () => {
         <DialogTitle>Unsaved changes</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            You have unsaved changes in the BOQ table. Switching tabs will discard them.
+            You have unsaved changes in the BOQ table. Switching tabs will
+            discard them.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

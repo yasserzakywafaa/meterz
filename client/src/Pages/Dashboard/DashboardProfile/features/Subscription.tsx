@@ -92,22 +92,6 @@ const SubscriptionSection = () => {
                 </span>
               </Grid>
 
-              {/* <Grid item xs={12} sm={6} md={8}>
-                      <Alert
-                        severity="info"
-                        variant="outlined"
-                        sx={{ width: "fit-content" }}
-                        icon={<AutoAwesomeOutlined />}
-                      >
-                        You have{" "}
-                        <span className="bold">{projectsCounterLeft}</span>{" "}
-                        projects left out of{" "} 
-                        <span className="bold">
-                          {user.subscription.maxProjectsAllowed}
-                        </span>
-                      </Alert>
-                    </Grid> */}
-
               <Grid size={{ xs: 12, sm: 3, md: 4 }}>
                 <Button
                   fullWidth
@@ -154,10 +138,13 @@ const SubscriptionSection = () => {
                 sx={{ width: "fit-content" }}
                 icon={<AutoAwesomeOutlined />}
               >
-                You have <span className="bold">{projectsCounterLeft}</span>{" "}
+                You have{" "}
+                <span className="bold">
+                  {projectsCounterLeft ? projectsCounterLeft : 0}
+                </span>{" "}
                 projects left out of{" "}
                 <span className="bold">
-                  {user.subscription.maxProjectsAllowed}
+                  {user.subscription.maxProjectsAllowed ?? 0}
                 </span>
               </Alert>
             </Grid>

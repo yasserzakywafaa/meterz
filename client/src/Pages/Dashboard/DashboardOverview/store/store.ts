@@ -9,6 +9,7 @@ export interface DashboardOverviewStore {
   state: DashboardOverviewState;
   setIsFetching: (isFetching: boolean) => void;
   setProjectsCount: (projectsCount: number) => void;
+  setWorkspaceMembersCount: (workspaceMembersCount: number) => void;
 }
 
 const useDashboardOverviewStore = (): DashboardOverviewStore => {
@@ -29,10 +30,18 @@ const useDashboardOverviewStore = (): DashboardOverviewStore => {
     }));
   };
 
+  const setWorkspaceMembersCount = (workspaceMembersCount: number) => {
+    setState((prev) => ({
+      ...prev,
+      workspaceMembersCount,
+    }));
+  };
+
   return {
     state,
     setIsFetching,
     setProjectsCount,
+    setWorkspaceMembersCount,
   };
 };
 

@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { SaveProjectBoqBody, UpdateProjectBody } from "../models/types/project";
+import { AuthenticatedRequest } from "../middleware/authMiddleware";
 
 import BoqExportService from "../services/BoqExportService";
 import { suggestBoqDescriptions } from "../services/BoqDescriptionService";
@@ -12,6 +13,7 @@ import {
 import DashboardServices from "../services/dashboardService";
 import ProjectServices from "../services/projectService";
 import QtoService from "../services/QtoService";
+import WorkspaceService from "../services/workspaceService";
 
 const getUsersCount = async (
   request: Request,
@@ -128,14 +130,19 @@ const deleteUser = async (
   }
 };
 
-// Projects
+// Projects (workspace-scoped for overview: current user's workspace only)
 const getProjectsCount = async (
   request: Request,
   response: Response,
   next: NextFunction,
 ) => {
   try {
-    const projectsCount = await ProjectServices.getProjectsCount();
+    const req = request as AuthenticatedRequest;
+    const workspaceId = req.user?.workspaceId;
+    const projectsCount =
+      workspaceId != null
+        ? await ProjectServices.getWorkspaceProjectsCount(workspaceId)
+        : 0;
     response.status(200).json({ count: projectsCount });
   } catch (error) {
     next(error);
@@ -168,6 +175,24 @@ const getUserProjectsCount = async (
       workspaceId,
     );
     response.status(200).json({ count: projectsCount });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getWorkspaceMembersCount = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const req = request as AuthenticatedRequest;
+    const workspaceId = req.user?.workspaceId;
+    const count =
+      workspaceId != null
+        ? await WorkspaceService.getWorkspaceMembersCount(workspaceId)
+        : 0;
+    response.status(200).json({ count });
   } catch (error) {
     next(error);
   }
@@ -505,6 +530,7 @@ const DashboardController = {
   deleteUser,
   // Projects
   getProjectsCount,
+  getWorkspaceMembersCount,
   createProject,
   getUserProjectsCount,
   getUserProjects,

@@ -1,5 +1,6 @@
 import DashboardController from "../controllers/DashboardController";
 import END_POINTS from "../models/endpoints";
+import { authMiddleware } from "../middleware/authMiddleware";
 import { Router } from "express";
 import multer from "multer";
 
@@ -41,11 +42,19 @@ dashboardRoutes.delete(
   DashboardController.deleteUser,
 );
 
-// Project Routes
+// Overview (authenticated, workspace-scoped)
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.OVERVIEW.GET_PROJECTS_COUNT,
+  authMiddleware,
   DashboardController.getProjectsCount,
 );
+dashboardRoutes.get(
+  END_POINTS.DASHBOARD.OVERVIEW.GET_WORKSPACE_MEMBERS_COUNT,
+  authMiddleware,
+  DashboardController.getWorkspaceMembersCount,
+);
+
+// Project Routes
 
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.PROJECTS.CREATE_PROJECT,

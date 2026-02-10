@@ -57,6 +57,8 @@ const END_POINTS = {
     OVERVIEW: {
       GET_USERS_COUNT: "/api/v1/dashboard/overview/users-count",
       GET_PROJECTS_COUNT: "/api/v1/dashboard/overview/projects-count",
+      GET_WORKSPACE_MEMBERS_COUNT:
+        "/api/v1/dashboard/overview/workspace-members-count",
     },
     ADMIN: {
       USERS: {
