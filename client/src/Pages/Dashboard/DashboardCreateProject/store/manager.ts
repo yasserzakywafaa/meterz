@@ -33,6 +33,7 @@ export const useDashboardCreateProjectManager = (
     const payload = {
       ...projectData,
       userId: auth.user._id,
+      workspaceId: auth.user.workspaceId,
     };
 
     try {

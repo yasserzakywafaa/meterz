@@ -19,7 +19,7 @@ export const defaultBackDropFilterBlur = "blur(4px)";
 export const borderRadius = "4px";
 export const buttonStyle = {
   borderRadius,
-  border: `1px solid ${black}`,
+  border: `1px solid ${primaryColor}`,
   boxShadow: `0px 1px 0 ${charcoal}`,
   "&:hover": {
     color: white,

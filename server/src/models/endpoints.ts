@@ -42,6 +42,17 @@ const END_POINTS = {
         "https://n8n.yasserzaky.com/webhook/metriz-new-project-added",
     },
   },
+  WORKSPACE: {
+    CREATE: "/api/v1/workspace/create",
+    GET: "/api/v1/workspace",
+    UPDATE: "/api/v1/workspace",
+    JOIN: "/api/v1/workspace/join",
+    GET_MEMBERS: "/api/v1/workspace/members",
+    REMOVE_MEMBER: (memberId: string) =>
+      `/api/v1/workspace/members/${memberId}`,
+    REGENERATE_JOIN_CODE: "/api/v1/workspace/regenerate-join-code",
+    UPLOAD_LOGO: "/api/v1/workspace/logo",
+  },
   DASHBOARD: {
     OVERVIEW: {
       GET_USERS_COUNT: "/api/v1/dashboard/overview/users-count",

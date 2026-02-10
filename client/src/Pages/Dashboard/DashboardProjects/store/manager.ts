@@ -50,7 +50,7 @@ export const useDashboardProjectsManager = (
           params: {
             pageNumber,
             pageSize,
-            userId: auth.user?._id || "",
+            workspaceId: auth.user?.workspaceId || "",
           },
         });
 

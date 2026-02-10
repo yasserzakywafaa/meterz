@@ -1,6 +1,12 @@
 import "./App.scss";
 
-import { BrowserRouter, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom";
 import { darkTheme, lightTheme } from "./shared/themes";
 import { lazy, useEffect } from "react";
 
@@ -73,6 +79,14 @@ const DashboardCreateProjectPage = lazy(
     import("../Pages/Dashboard/DashboardCreateProject/DashboardCreateProject"),
 );
 
+const WorkspaceOnboardingPage = lazy(
+  () => import("../Pages/Onboarding/WorkspaceOnboarding"),
+);
+const DashboardWorkspacePage = lazy(
+  () =>
+    import("../Pages/Dashboard/DashboardWorkspace/DashboardWorkspace"),
+);
+
 // Dashboard Layout and Pages
 const DashboardAdminUsersPage = lazy(
   () =>
@@ -123,52 +137,82 @@ const AppContent = () => {
 
             {state.auth.isAuthenticated && !!state.auth.user ? (
               <>
-                {/* User Dashboard Routes */}
-                <Route
-                  path={routes.dashboard.base}
-                  element={<DashboardLayout />}
-                >
-                  <Route index element={<DashboardPage />} />
+                {!state.auth.user.workspaceId ? (
+                  <>
+                    {/* Workspace onboarding gate */}
+                    <Route
+                      path={routes.onboarding.workspace}
+                      element={<WorkspaceOnboardingPage />}
+                    />
+                    <Route
+                      path="*"
+                      element={
+                        <Navigate
+                          to={routes.onboarding.workspace}
+                          replace
+                        />
+                      }
+                    />
+                  </>
+                ) : (
+                  <>
+                    {/* User Dashboard Routes */}
+                    <Route
+                      path={routes.dashboard.base}
+                      element={<DashboardLayout />}
+                    >
+                      <Route index element={<DashboardPage />} />
 
-                  <Route
-                    path={routes.dashboard.projects.base}
-                    element={<DashboardProjectsPage />}
-                  />
-
-                  <Route
-                    path={routes.dashboard.projects.projectById(":projectId")}
-                    element={<DashboardProjectPage />}
-                  />
-
-                  <Route
-                    path={routes.dashboard.projects.create}
-                    element={<DashboardCreateProjectPage />}
-                  />
-
-                  <Route
-                    path={routes.dashboard.user.profile}
-                    element={<MyProfilePage />}
-                  />
-
-                  <Route
-                    path={routes.dashboard.billing.paymentStatus(":sessionId")}
-                    element={<PaymentStatusPage />}
-                  />
-
-                  {hasAdminRights(state.auth.user) && (
-                    <>
                       <Route
-                        path={routes.dashboard.admin.users.base}
-                        element={<DashboardAdminUsersPage />}
+                        path={routes.dashboard.projects.base}
+                        element={<DashboardProjectsPage />}
                       />
 
                       <Route
-                        path={routes.dashboard.user.userById(":userId")}
-                        element={<DashboardAdminUserPage />}
+                        path={routes.dashboard.projects.projectById(
+                          ":projectId",
+                        )}
+                        element={<DashboardProjectPage />}
                       />
-                    </>
-                  )}
-                </Route>
+
+                      <Route
+                        path={routes.dashboard.projects.create}
+                        element={<DashboardCreateProjectPage />}
+                      />
+
+                      <Route
+                        path={routes.dashboard.workspace}
+                        element={<DashboardWorkspacePage />}
+                      />
+
+                      <Route
+                        path={routes.dashboard.user.profile}
+                        element={<MyProfilePage />}
+                      />
+
+                      <Route
+                        path={routes.dashboard.billing.paymentStatus(
+                          ":sessionId",
+                        )}
+                        element={<PaymentStatusPage />}
+                      />
+
+                      {hasAdminRights(state.auth.user) && (
+                        <>
+                          <Route
+                            path={routes.dashboard.admin.users.base}
+                            element={<DashboardAdminUsersPage />}
+                          />
+
+                          <Route
+                            path={routes.dashboard.user.userById(":userId")}
+                            element={<DashboardAdminUserPage />}
+                          />
+                        </>
+                      )}
+                    </Route>
+                  </>
+                )}
               </>
             ) : (
               <Route path="*" element={<ResetAndRedirectHome />} />

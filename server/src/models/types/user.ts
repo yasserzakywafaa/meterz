@@ -28,6 +28,10 @@ export interface User {
   timezone?: string;
   integrations?: Integrations;
 
+  // Workspace
+  workspaceId?: string;
+  workspaceJoinedAt?: Date;
+
   // OAuth2 fields
   refreshToken?: string;
   provider?: AuthProviderEnum;

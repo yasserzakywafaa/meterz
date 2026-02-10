@@ -17,6 +17,7 @@ import paymentsRoutes from "./routes/paymentsRoutes";
 import rateLimit from "express-rate-limit";
 import scheduleRoutes from "./routes/scheduleRoutes";
 import testRoutes from "./routes/testRoutes";
+import workspaceRoutes from "./routes/workspaceRoutes";
 
 const expressApp = express();
 
@@ -92,6 +93,7 @@ expressApp.use(contactRoutes);
 expressApp.use(paymentsRoutes);
 expressApp.use(scheduleRoutes);
 expressApp.use(dashboardRoutes);
+expressApp.use(workspaceRoutes);
 
 // 404 Handler
 expressApp.use((req: Request, res: Response) => {

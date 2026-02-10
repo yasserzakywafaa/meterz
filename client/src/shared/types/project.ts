@@ -18,6 +18,8 @@ export interface Project {
   status: ProjectStatus;
   createdAt: string;
   updatedAt: string;
+  workspaceId?: string;
+  userId?: string;
   startDate?: string;
   endDate?: string;
   description?: string;

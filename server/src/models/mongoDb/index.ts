@@ -33,6 +33,7 @@ export enum DBNamesEnum {
 export enum DBCollectionsEnum {
   projects = "projects",
   users = "users",
+  workspaces = "workspaces",
 }
 
 const getMongoDbUri = (): string => {
@@ -114,6 +115,14 @@ const createIndexes = async () => {
     await users.createIndex({ status: 1 });
     await users.createIndex({ role: 1 });
     await users.createIndex({ isPaidUser: 1 });
+    await users.createIndex({ workspaceId: 1 });
+
+    await projects.createIndex({ workspaceId: 1 });
+
+    const workspaces = database.collection(DBCollectionsEnum.workspaces);
+    await workspaces.createIndex({ slug: 1 }, { unique: true });
+    await workspaces.createIndex({ joinCode: 1 }, { unique: true });
+    await workspaces.createIndex({ ownerId: 1 });
   } catch (error) {
     console.error("❌ Error creating index:", error);
   }

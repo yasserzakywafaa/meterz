@@ -51,6 +51,17 @@ const END_POINTS = {
     GET_SUBSCRIPTION_DETAILS: `${publicApiUrl}/api/v1/auth/get-subscription-details`,
     CANCEL_SUBSCRIPTION: `${publicApiUrl}/api/v1/payments/cancel-subscription`,
   },
+  WORKSPACE: {
+    CREATE: `${publicApiUrl}/api/v1/workspace/create`,
+    GET: `${publicApiUrl}/api/v1/workspace`,
+    UPDATE: `${publicApiUrl}/api/v1/workspace`,
+    JOIN: `${publicApiUrl}/api/v1/workspace/join`,
+    GET_MEMBERS: `${publicApiUrl}/api/v1/workspace/members`,
+    REMOVE_MEMBER: (memberId: string) =>
+      `${publicApiUrl}/api/v1/workspace/members/${memberId}`,
+    REGENERATE_JOIN_CODE: `${publicApiUrl}/api/v1/workspace/regenerate-join-code`,
+    UPLOAD_LOGO: `${publicApiUrl}/api/v1/workspace/logo`,
+  },
   DASHBOARD: {
     OVERVIEW: {
       GET_USERS_COUNT: `${publicApiUrl}/api/v1/dashboard/overview/users-count`,

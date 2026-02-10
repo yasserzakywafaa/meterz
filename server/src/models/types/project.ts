@@ -1,4 +1,5 @@
 import { BoqDocument, TenderInfoEmbedded } from "./boq";
+
 import { Resource } from "./resource";
 
 /** Project context for AI and pricing (location, budget, risk, price URLs, SMM). */
@@ -18,6 +19,8 @@ export interface Project {
   status: ProjectStatus;
   createdAt: string;
   updatedAt: string;
+  workspaceId?: string;
+  userId?: string;
   startDate?: string;
   endDate?: string;
   description?: string;

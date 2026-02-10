@@ -3,6 +3,7 @@ import "./DashboardLayout.scss";
 import {
   AdminPanelSettings,
   Article as ArticleIcon,
+  Business as BusinessIcon,
   Dashboard as DashboardIcon,
   ExpandLess,
   ExpandMore,
@@ -63,7 +64,7 @@ const DashboardLayout = () => {
     ];
 
     const isOnAdminSubPage = adminSubPaths.some((subPath) =>
-      location.pathname.includes(subPath)
+      location.pathname.includes(subPath),
     );
 
     return isOnAdminSubPage ? routes.dashboard.admin.base : null;
@@ -81,6 +82,11 @@ const DashboardLayout = () => {
       label: "Overview",
       path: routes.dashboard.base,
       icon: <DashboardIcon />,
+    },
+    {
+      label: "Workspace",
+      path: routes.dashboard.workspace,
+      icon: <BusinessIcon />,
     },
     {
       label: "Projects",
@@ -116,7 +122,7 @@ const DashboardLayout = () => {
     if (item.subItems) {
       // If the item has sub-items, toggle its open state
       setOpenMenuItem((prevOpenMenuItem) =>
-        prevOpenMenuItem === item.path ? null : item.path
+        prevOpenMenuItem === item.path ? null : item.path,
       );
     } else {
       // If the item does not have sub-items, navigate to its path
@@ -156,9 +162,10 @@ const DashboardLayout = () => {
           if (item.hide) {
             return null;
           }
-          const isActive = item.path === routes.dashboard.base
-            ? location.pathname === item.path
-            : location.pathname.startsWith(item.path);
+          const isActive =
+            item.path === routes.dashboard.base
+              ? location.pathname === item.path
+              : location.pathname.startsWith(item.path);
           const isAdminItem = item.requiresRole === UserRole.admin;
           return !isAdminItem || isAdmin ? (
             <Fragment key={item.path}>

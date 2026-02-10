@@ -29,17 +29,17 @@ const createProject = async (data: any) => {
   return await createDocument(data, DBCollectionsEnum.projects);
 };
 
-const getUserProjectsCount = async (userId: string) => {
+const getWorkspaceProjectsCount = async (workspaceId: string) => {
   const collection: Collection<Project> = database.collection<Project>(
     DBCollectionsEnum.projects,
   );
-  const documentsCount = await collection.countDocuments({ userId: userId });
+  const documentsCount = await collection.countDocuments({ workspaceId });
   return documentsCount;
 };
 
-const getUserProjects = async (userId: string, page: number, limit: number) => {
+const getWorkspaceProjects = async (workspaceId: string, page: number, limit: number) => {
   return await getPaginatedDocuments(
-    { userId: userId } as any, // Assuming project has userId field to link to user
+    { workspaceId } as any,
     DBCollectionsEnum.projects,
     { pageNumber: page, pageSize: limit },
   );
@@ -99,8 +99,8 @@ const updateProject = async (
 const ProjectServices = {
   getProjectsCount,
   createProject,
-  getUserProjectsCount,
-  getUserProjects,
+  getWorkspaceProjectsCount,
+  getWorkspaceProjects,
   getProjectById,
   deleteProject,
   updateProjectBoq,

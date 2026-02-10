@@ -163,8 +163,9 @@ const getUserProjectsCount = async (
   next: NextFunction,
 ) => {
   try {
-    const projectsCount = await ProjectServices.getUserProjectsCount(
-      request.params.userId,
+    const workspaceId = request.query.workspaceId as string;
+    const projectsCount = await ProjectServices.getWorkspaceProjectsCount(
+      workspaceId,
     );
     response.status(200).json({ count: projectsCount });
   } catch (error) {
@@ -178,9 +179,9 @@ const getUserProjects = async (
   next: NextFunction,
 ) => {
   try {
-    const { userId, pageNumber, pageSize } = request.query;
-    const projects = await ProjectServices.getUserProjects(
-      userId as string,
+    const { workspaceId, pageNumber, pageSize } = request.query;
+    const projects = await ProjectServices.getWorkspaceProjects(
+      workspaceId as string,
       Number(pageNumber) || 1,
       Number(pageSize) || 10,
     );

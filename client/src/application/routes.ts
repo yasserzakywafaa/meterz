@@ -24,9 +24,14 @@ export const routes = {
   documentation: {
     base: `${externalLinks.docs}`,
   },
-  // Dashboard (Admin)
+  // Onboarding
+  onboarding: {
+    workspace: "/onboarding/workspace",
+  },
+  // Dashboard
   dashboard: {
     base: "/dashboard",
+    workspace: "/dashboard/workspace",
     user: {
       base: "/dashboard/users",
       profile: "/dashboard/users/profile",

@@ -1,0 +1,293 @@
+import {
+  Avatar,
+  Box,
+  Button,
+  Chip,
+  Grid,
+  IconButton,
+  Paper,
+  TextField,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import { ContentCopy, Delete, PhotoCamera, Refresh } from "@mui/icons-material";
+import {
+  Notify,
+  ToastTypes,
+} from "src/components/shared/Notification/Notification";
+import { useEffect, useRef, useState } from "react";
+
+import { useApplicationContext } from "src/application/store/Provider";
+import { useDashboardWorkspaceContext } from "./store/Provider";
+
+const DashboardWorkspace = () => {
+  const {
+    store: { state },
+    manager,
+  } = useDashboardWorkspaceContext();
+  const {
+    store: {
+      state: { auth },
+    },
+  } = useApplicationContext();
+
+  const { workspace, members, isFetching } = state;
+  const isOwner = workspace?.ownerId === auth.user?._id;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [editName, setEditName] = useState("");
+
+  useEffect(() => {
+    manager.setUp();
+  }, []);
+
+  useEffect(() => {
+    if (workspace?.name) {
+      setEditName(workspace.name);
+    }
+  }, [workspace?.name]);
+
+  const handleSaveName = () => {
+    if (editName.trim() && editName !== workspace?.name) {
+      manager.handleUpdateWorkspace({ name: editName.trim() });
+    }
+  };
+
+  const handleCopyCode = () => {
+    if (workspace?.joinCode) {
+      navigator.clipboard.writeText(workspace.joinCode);
+      Notify({ content: "Join code copied", type: ToastTypes.Success });
+    }
+  };
+
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      manager.handleUploadLogo(file);
+    }
+  };
+
+  if (isFetching || !workspace) {
+    return (
+      <Box sx={{ p: 3 }}>
+        <Typography color="text.secondary">Loading workspace...</Typography>
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      sx={{ display: "flex", flexDirection: "column", gap: 3, maxWidth: 800 }}
+    >
+      {/* Workspace Info */}
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <Typography variant="h6" gutterBottom>
+          Workspace
+        </Typography>
+
+        <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
+          <Box sx={{ position: "relative" }}>
+            <Avatar
+              src={workspace.logo}
+              sx={{ width: 64, height: 64, fontSize: 28 }}
+            >
+              {workspace.name.charAt(0).toUpperCase()}
+            </Avatar>
+            {isOwner && (
+              <>
+                <IconButton
+                  size="small"
+                  color="primary"
+                  sx={{
+                    position: "absolute",
+                    bottom: -4,
+                    right: -4,
+                    bgcolor: "background.paper",
+                    border: 1,
+                    borderColor: "divider",
+                  }}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <PhotoCamera fontSize="small" />
+                </IconButton>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={handleLogoChange}
+                />
+              </>
+            )}
+          </Box>
+
+          <Box sx={{ flex: 1 }}>
+            <TextField
+              label="Name"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              size="small"
+              fullWidth
+              disabled={!isOwner}
+            />
+            <Box
+              display="flex"
+              alignItems="center"
+              flexWrap="wrap"
+              gap={1}
+              mt={1}
+            >
+              <Typography variant="caption" color="text.secondary">
+                Workspace Slug
+              </Typography>
+              <Typography
+                variant="caption"
+                fontWeight={600}
+                fontFamily="monospace"
+              >
+                {workspace.slug}
+              </Typography>
+            </Box>
+          </Box>
+        </Box>
+
+        {isOwner && (
+          <Button
+            variant="contained"
+            size="small"
+            sx={{ float: "right" }}
+            onClick={handleSaveName}
+            disabled={!editName.trim() || editName === workspace.name}
+          >
+            Save
+          </Button>
+        )}
+      </Paper>
+
+      {/* Join Code */}
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <Typography variant="h6" gutterBottom>
+          Join code
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Share this code with colleagues so they can join your workspace.
+        </Typography>
+
+        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Typography
+            variant="h5"
+            fontFamily="monospace"
+            fontWeight={600}
+            letterSpacing={3}
+          >
+            {workspace.joinCode}
+          </Typography>
+          <Tooltip title="Copy code">
+            <IconButton onClick={handleCopyCode} size="small">
+              <ContentCopy fontSize="small" color="primary" />
+            </IconButton>
+          </Tooltip>
+          {isOwner && (
+            <Tooltip title="Generate new code (invalidates old one)">
+              <IconButton
+                onClick={manager.handleRegenerateJoinCode}
+                size="small"
+                color="primary"
+              >
+                <Refresh fontSize="small" color="primary" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
+      </Paper>
+
+      {/* Members */}
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <Typography variant="h6" gutterBottom>
+          Members ({members.length})
+        </Typography>
+
+        <Grid container spacing={2}>
+          {members.map((member) => {
+            const memberIsOwner = member._id === workspace.ownerId;
+            const isSelf = member._id === auth.user?._id;
+            return (
+              <Grid size={{ xs: 12 }} key={member._id}>
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 2,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 1.5,
+                    height: "100%",
+                  }}
+                >
+                  {/* Header: avatar + name + role + remove */}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1.5,
+                    }}
+                  >
+                    <Avatar src={member.picture} sx={{ width: 40, height: 40 }}>
+                      {member.name?.givenName?.charAt(0)}
+                    </Avatar>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="body2" fontWeight={600} noWrap>
+                        {member.name?.givenName} {member.name?.familyName}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        noWrap
+                        component="div"
+                      >
+                        {member.email}
+                      </Typography>
+                    </Box>
+                    {isOwner && !memberIsOwner && !isSelf && (
+                      <Tooltip title="Remove member">
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() => manager.handleRemoveMember(member._id)}
+                        >
+                          <Delete fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                  </Box>
+
+                  {/* Footer: role chip + joined date */}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Chip
+                      label={memberIsOwner ? "Owner" : "Member"}
+                      size="small"
+                      color={memberIsOwner ? "primary" : "default"}
+                      variant="outlined"
+                    />
+                    <Typography variant="caption" color="text.secondary">
+                      {member.workspaceJoinedAt
+                        ? `Joined ${new Date(member.workspaceJoinedAt).toLocaleDateString()}`
+                        : "—"}
+                    </Typography>
+                  </Box>
+                </Paper>
+              </Grid>
+            );
+          })}
+        </Grid>
+      </Paper>
+    </Box>
+  );
+};
+
+export default DashboardWorkspace;

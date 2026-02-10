@@ -8,6 +8,7 @@ import { DashboardProjectContextProvider } from "src/Pages/Dashboard/DashboardPr
 import { DashboardProjectsContextProvider } from "src/Pages/Dashboard/DashboardProjects/store/Provider";
 import { DashboardUserContextProvider } from "src/Pages/Dashboard/Admin/DashboardAdminUser/store/Provider";
 import { DashboardUsersContextProvider } from "src/Pages/Dashboard/Admin/DashboardAdminUsers/store/Provider";
+import { DashboardWorkspaceContextProvider } from "src/Pages/Dashboard/DashboardWorkspace/store/Provider";
 import { LoginModalContextProvider } from "src/components/Modals/LoginModal/store/Provider";
 import { PaymentContextProvider } from "src/components/shared/Payment/store/Provider";
 import { PaymentStatusContextProvider } from "src/Pages/PaymentStatus/store/Provider";
@@ -35,6 +36,7 @@ const contextProviders = [
   DashboardCreateProjectContextProvider,
   DashboardUsersContextProvider,
   DashboardUserContextProvider,
+  DashboardWorkspaceContextProvider,
   DashboardProjectContextProvider,
 
   // Modals
