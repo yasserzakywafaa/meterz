@@ -48,9 +48,8 @@ JSON only:`;
  */
 export async function getPricesForResources(
   resources: Resource[],
-  projectPriceUrls: string[] = [],
 ): Promise<Map<string, number>> {
-  const urlSet = new Set<string>(projectPriceUrls.filter(Boolean));
+  const urlSet = new Set<string>();
   resources.forEach((r) => {
     if (r.defaultPriceUrl?.trim()) urlSet.add(r.defaultPriceUrl.trim());
   });

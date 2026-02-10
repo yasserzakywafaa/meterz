@@ -43,9 +43,10 @@ import { useParams } from "react-router-dom";
 
 interface ProjectBoqViewProps {
   onDirtyChange?: (dirty: boolean) => void;
+  onNavigateToSettings?: () => void;
 }
 
-const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
+const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewProps) => {
   const { projectId } = useParams<{ projectId: string }>();
   const {
     store: {
@@ -77,6 +78,7 @@ const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
   } | null>(null);
   const [actionsAnchor, setActionsAnchor] = useState<null | HTMLElement>(null);
   const [showApplyAllDialog, setShowApplyAllDialog] = useState(false);
+  const [showFillRatesWarning, setShowFillRatesWarning] = useState(false);
   const savedItemsRef = useRef<BoqItem[]>([]);
 
   // Currency from project settings
@@ -243,7 +245,7 @@ const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
     setSuggestions({});
   }, [suggestions]);
 
-  const handleFillRates = useCallback(async () => {
+  const executeFillRates = useCallback(async () => {
     if (!projectId) return;
     setPricing(true);
     try {
@@ -252,6 +254,16 @@ const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
       setPricing(false);
     }
   }, [projectId, handleRunBoqPricing]);
+
+  const handleFillRates = useCallback(async () => {
+    if (!projectId) return;
+    const hasResources = (project?.resources?.length ?? 0) > 0;
+    if (!hasResources) {
+      setShowFillRatesWarning(true);
+      return;
+    }
+    await executeFillRates();
+  }, [projectId, project?.resources, executeFillRates]);
 
   const hasSuggestions = Object.keys(suggestions).length > 0;
 
@@ -308,7 +320,7 @@ const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip title="Fill rates using configured price sources and resource library.">
+            <Tooltip title="Matches BOQ items to resources in your Resource Library (Settings tab), fetches prices from configured URLs, applies contingency, and fills rates. Configure resources in Settings for best results.">
               <span>
                 <Button
                   variant="outlined"
@@ -398,6 +410,12 @@ const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
               </span>
             </Tooltip>
           </Box>
+          {(project?.resources?.length ?? 0) === 0 && (
+            <Typography variant="caption" color="text.secondary">
+              Tip: Add resources and price URLs in Settings → Resource Library
+              for accurate rate filling.
+            </Typography>
+          )}
         </Box>
 
         <BoqTableEditable items={items} onItemsChange={setItems} currency={currency} />
@@ -644,6 +662,48 @@ const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
             }}
           >
             Apply all
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Warning dialog for Fill Rates without resources */}
+      <Dialog
+        open={showFillRatesWarning}
+        onClose={() => setShowFillRatesWarning(false)}
+      >
+        <DialogTitle>No resources configured</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Fill Rates works best when you have resources defined in Settings →
+            Resource Library. Without resources, the system cannot match BOQ
+            items to price sources.
+          </DialogContentText>
+          <DialogContentText sx={{ mt: 1 }}>
+            Add resources with price URLs or default rates in the Settings tab,
+            then try again.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowFillRatesWarning(false)}>Cancel</Button>
+          {onNavigateToSettings && (
+            <Button
+              variant="outlined"
+              onClick={() => {
+                setShowFillRatesWarning(false);
+                onNavigateToSettings();
+              }}
+            >
+              Go to Settings
+            </Button>
+          )}
+          <Button
+            variant="contained"
+            onClick={() => {
+              setShowFillRatesWarning(false);
+              executeFillRates();
+            }}
+          >
+            Fill rates anyway
           </Button>
         </DialogActions>
       </Dialog>

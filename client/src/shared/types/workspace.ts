@@ -1,3 +1,5 @@
+import { Resource } from "./resource";
+
 export enum WorkspaceRole {
   owner = "owner",
   member = "member",
@@ -10,6 +12,7 @@ export interface Workspace {
   logo?: string;
   joinCode: string;
   ownerId: string;
+  resources?: Resource[];
   createdAt: string;
   updatedAt: string;
 }

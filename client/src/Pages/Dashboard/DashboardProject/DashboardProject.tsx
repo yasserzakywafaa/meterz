@@ -540,7 +540,10 @@ const DashboardProject = () => {
 
       {/* Tab 2: BOQ */}
       <TabPanel value={tabValue} index={TAB_BOQ}>
-        <ProjectBoqView onDirtyChange={setBoqDirty} />
+        <ProjectBoqView
+          onDirtyChange={setBoqDirty}
+          onNavigateToSettings={() => setTabValue(TAB_SETTINGS)}
+        />
       </TabPanel>
 
       {/* Unsaved Changes Dialog */}

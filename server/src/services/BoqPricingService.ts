@@ -50,10 +50,7 @@ export async function runBoqPricing(projectId: string): Promise<Project | null> 
   const contingencyPercent = getContingencyPercent(project);
   const factor = 1 + contingencyPercent / 100;
 
-  const priceMap = await getPricesForResources(
-    resources,
-    project.settings?.priceSourceUrls,
-  );
+  const priceMap = await getPricesForResources(resources);
 
   const items: BoqItem[] = project.boq.items.map((item) => {
     const resource = findResourceForItem(item, resources);

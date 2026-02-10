@@ -128,6 +128,10 @@ const updateWorkspace = async (
     fieldsToUpdate.slug = generateSlug(body.name);
   }
 
+  if (body.resources !== undefined) {
+    fieldsToUpdate.resources = body.resources;
+  }
+
   const result = await updateDocument<Workspace>(
     workspaceId,
     fieldsToUpdate,

@@ -6,12 +6,14 @@ import axios from "axios";
 
 import { DashboardWorkspaceStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
+import { Resource } from "src/shared/types/resource";
 import { Workspace, WorkspaceMember } from "src/shared/types/workspace";
 import { useApplicationContext } from "src/application/store/Provider";
 
 export interface DashboardWorkspaceManager {
   setUp: () => Promise<void>;
   handleUpdateWorkspace: (body: { name?: string }) => Promise<void>;
+  handleUpdateWorkspaceResources: (resources: Resource[]) => Promise<void>;
   handleRemoveMember: (memberId: string) => Promise<void>;
   handleRegenerateJoinCode: () => Promise<void>;
   handleUploadLogo: (file: File) => Promise<void>;
@@ -92,6 +94,21 @@ export const useDashboardWorkspaceManager = (
     }
   };
 
+  const handleUpdateWorkspaceResources = async (resources: Resource[]) => {
+    try {
+      const res = await axios.put(
+        END_POINTS.WORKSPACE.UPDATE,
+        { resources },
+        { withCredentials: true },
+      );
+      store.setWorkspace(res.data.results as Workspace);
+      Notify({ content: "Resource library saved", type: ToastTypes.Success });
+    } catch (error) {
+      console.error("Failed to save resources:", error);
+      Notify({ content: "Failed to save resources", type: ToastTypes.Error });
+    }
+  };
+
   const handleUploadLogo = async (file: File) => {
     try {
       const formData = new FormData();
@@ -114,6 +131,7 @@ export const useDashboardWorkspaceManager = (
   return {
     setUp,
     handleUpdateWorkspace,
+    handleUpdateWorkspaceResources,
     handleRemoveMember,
     handleRegenerateJoinCode,
     handleUploadLogo,

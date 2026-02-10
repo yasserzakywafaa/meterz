@@ -3,6 +3,7 @@ import {
   Box,
   Button,
   Chip,
+  Container,
   Grid,
   IconButton,
   Paper,
@@ -17,6 +18,9 @@ import {
 } from "src/components/shared/Notification/Notification";
 import { useEffect, useRef, useState } from "react";
 
+import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
+import ProjectResourcesForm from "src/Pages/Dashboard/DashboardProject/features/ProjectResourcesForm";
+import { Resource } from "src/shared/types/resource";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardWorkspaceContext } from "./store/Provider";
 
@@ -36,6 +40,8 @@ const DashboardWorkspace = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [editName, setEditName] = useState("");
+  const [localResources, setLocalResources] = useState<Resource[]>([]);
+  const [savingResources, setSavingResources] = useState(false);
 
   useEffect(() => {
     manager.setUp();
@@ -47,9 +53,22 @@ const DashboardWorkspace = () => {
     }
   }, [workspace?.name]);
 
+  useEffect(() => {
+    setLocalResources(workspace?.resources ?? []);
+  }, [workspace?.resources]);
+
   const handleSaveName = () => {
     if (editName.trim() && editName !== workspace?.name) {
       manager.handleUpdateWorkspace({ name: editName.trim() });
+    }
+  };
+
+  const handleSaveResources = async () => {
+    setSavingResources(true);
+    try {
+      await manager.handleUpdateWorkspaceResources(localResources);
+    } finally {
+      setSavingResources(false);
     }
   };
 
@@ -68,16 +87,13 @@ const DashboardWorkspace = () => {
   };
 
   if (isFetching || !workspace) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <Typography color="text.secondary">Loading workspace...</Typography>
-      </Box>
-    );
+    return <LoaderSpinner />;
   }
 
   return (
-    <Box
-      sx={{ display: "flex", flexDirection: "column", gap: 3, maxWidth: 800 }}
+    <Container
+      maxWidth="xl"
+      sx={{ display: "flex", flexDirection: "column", gap: 3, mx: 0 }}
     >
       {/* Workspace Info */}
       <Paper variant="outlined" sx={{ p: 3 }}>
@@ -286,7 +302,28 @@ const DashboardWorkspace = () => {
           })}
         </Grid>
       </Paper>
-    </Box>
+
+      {/* Resource Library */}
+      {isOwner && (
+        <Box>
+          <Typography variant="h6" gutterBottom>
+            Resource library (template)
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Define shared resources for your workspace. When new projects are
+            created, these resources are automatically copied in as a starting
+            template. Project owners can then customize resources per project in
+            the project's Settings tab.
+          </Typography>
+          <ProjectResourcesForm
+            resources={localResources}
+            onChange={setLocalResources}
+            onSave={handleSaveResources}
+            saving={savingResources}
+          />
+        </Box>
+      )}
+    </Container>
   );
 };
 

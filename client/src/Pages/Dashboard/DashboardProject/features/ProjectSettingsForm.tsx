@@ -1,9 +1,7 @@
 import {
-  Box,
   Button,
   FormControl,
   Grid,
-  IconButton,
   InputLabel,
   MenuItem,
   Paper,
@@ -12,8 +10,6 @@ import {
   Typography,
 } from "@mui/material";
 import SaveIcon from "@mui/icons-material/Save";
-import AddIcon from "@mui/icons-material/Add";
-import DeleteIcon from "@mui/icons-material/Delete";
 import { ProjectSettingsEmbedded } from "src/shared/types/project";
 import { DisciplineTrade, DISCIPLINE_OPTIONS } from "src/shared/types/bulkUpload";
 
@@ -74,7 +70,6 @@ export default function ProjectSettingsForm({
 }: ProjectSettingsFormProps) {
   const s = settings ?? {};
   const location = s.location ?? {};
-  const urls = s.priceSourceUrls ?? [];
   const tender = tenderInfo ?? {};
 
   const update = (patch: Partial<ProjectSettingsEmbedded>) => {
@@ -83,20 +78,6 @@ export default function ProjectSettingsForm({
 
   const updateLocation = (patch: Partial<NonNullable<ProjectSettingsEmbedded["location"]>>) => {
     update({ location: { ...location, ...patch } });
-  };
-
-  const addUrl = () => {
-    update({ priceSourceUrls: [...urls, ""] });
-  };
-
-  const setUrl = (index: number, value: string) => {
-    const next = [...urls];
-    next[index] = value;
-    update({ priceSourceUrls: next });
-  };
-
-  const removeUrl = (index: number) => {
-    update({ priceSourceUrls: urls.filter((_, i) => i !== index) });
   };
 
   const updateTender = (patch: Partial<TenderInfo>) => {
@@ -122,7 +103,7 @@ export default function ProjectSettingsForm({
         Project settings
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Location, budget, risk profile, and price source URLs used for AI and pricing.
+        Location, budget, and risk profile used for AI and pricing.
       </Typography>
 
       <Grid container spacing={2}>
@@ -245,40 +226,6 @@ export default function ProjectSettingsForm({
               ))}
             </Select>
           </FormControl>
-        </Grid>
-
-        <Grid size={{ xs: 12 }}>
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            Price source URLs (for material/labor price fetch)
-          </Typography>
-          {urls.map((url, index) => (
-            <Box key={index} sx={{ display: "flex", gap: 1, mb: 1 }}>
-              <TextField
-                size="small"
-                fullWidth
-                placeholder="https://..."
-                value={url}
-                onChange={(e) => setUrl(index, e.target.value)}
-              />
-              <IconButton
-                size="small"
-                onClick={() => removeUrl(index)}
-                aria-label="Remove URL"
-                color="error"
-              >
-                <DeleteIcon />
-              </IconButton>
-            </Box>
-          ))}
-          <Button
-            type="button"
-            size="small"
-            startIcon={<AddIcon />}
-            onClick={addUrl}
-            sx={{ mt: 0.5 }}
-          >
-            Add URL
-          </Button>
         </Grid>
 
         {/* Tender Information */}

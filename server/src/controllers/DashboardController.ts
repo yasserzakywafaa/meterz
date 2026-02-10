@@ -3,6 +3,8 @@ import { SaveProjectBoqBody, UpdateProjectBody } from "../models/types/project";
 import { AuthenticatedRequest } from "../middleware/authMiddleware";
 
 import BoqExportService from "../services/BoqExportService";
+import { ObjectId } from "mongodb";
+import { Resource } from "../models/types/resource";
 import { suggestBoqDescriptions } from "../services/BoqDescriptionService";
 import { runBoqPricing } from "../services/BoqPricingService";
 import {
@@ -155,7 +157,24 @@ const createProject = async (
   next: NextFunction,
 ) => {
   try {
-    const projectId = await ProjectServices.createProject(request.body);
+    const body = request.body;
+
+    // Auto-copy workspace resources into new project as a template
+    if (body.workspaceId && (!body.resources || body.resources.length === 0)) {
+      const workspace = await WorkspaceService.getWorkspaceById(body.workspaceId);
+      if (workspace?.resources?.length) {
+        const now = new Date().toISOString();
+        body.resources = workspace.resources.map((r: Resource) => ({
+          ...r,
+          _id: new ObjectId().toString(),
+          sourceWorkspaceId: body.workspaceId,
+          createdAt: now,
+          updatedAt: now,
+        }));
+      }
+    }
+
+    const projectId = await ProjectServices.createProject(body);
     response.status(201).json({
       results: { projectId },
     });

@@ -1,6 +1,8 @@
 import {
+  Alert,
   Box,
   Button,
+  Chip,
   FormControl,
   IconButton,
   MenuItem,
@@ -13,14 +15,31 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { Resource } from "src/shared/types/resource";
 import SaveIcon from "@mui/icons-material/Save";
 import { primaryColor } from "src/application/shared/themes";
+
+const ColumnHeader = ({
+  label,
+  tooltip,
+}: {
+  label: string;
+  tooltip: string;
+}) => (
+  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+    {label}
+    <Tooltip title={tooltip} arrow>
+      <InfoOutlinedIcon sx={{ fontSize: 14, opacity: 0.7 }} />
+    </Tooltip>
+  </Box>
+);
 
 const RESOURCE_TYPES: { value: Resource["type"]; label: string }[] = [
   { value: "material", label: "Material" },
@@ -95,12 +114,23 @@ export default function ProjectResourcesForm({
       >
         Resource library
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Define materials, labor, and plant for rate buildup. Link optional price
-        URL or set a default rate.
-      </Typography>
 
-      <TableContainer sx={{ mb: 2 }}>
+      <Alert severity="info">
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          Resources define the materials, labor, and plant items used in your
+          project. When you click "Fill rates" on the BOQ tab, the system
+          matches each BOQ item to a resource here by name and unit.
+        </Typography>
+
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          For each matched resource, rates are fetched from the Price URL (AI
+          extracts the price from the linked webpage) or fall back to the
+          Default Rate. <br /> A contingency factor from the project risk
+          profile is then applied automatically.
+        </Typography>
+      </Alert>
+
+      <TableContainer sx={{ my: 2 }}>
         <Table size="small">
           <TableHead>
             <TableRow
@@ -109,11 +139,36 @@ export default function ProjectResourcesForm({
                 "& th": { color: "white", fontWeight: 600 },
               }}
             >
-              <TableCell>Name</TableCell>
-              <TableCell>Type</TableCell>
-              <TableCell>Unit</TableCell>
-              <TableCell>Price URL</TableCell>
-              <TableCell align="right">Default rate</TableCell>
+              <TableCell>
+                <ColumnHeader
+                  label="Name"
+                  tooltip="Used to match against BOQ item descriptions (fuzzy match)"
+                />
+              </TableCell>
+              <TableCell>
+                <ColumnHeader
+                  label="Type"
+                  tooltip="Categorizes the resource: Material, Labor, or Plant"
+                />
+              </TableCell>
+              <TableCell>
+                <ColumnHeader
+                  label="Unit"
+                  tooltip="Must match the BOQ item unit for automatic matching (e.g. 'tonnes', 'm2')"
+                />
+              </TableCell>
+              <TableCell>
+                <ColumnHeader
+                  label="Price URL"
+                  tooltip="URL of a webpage containing pricing. AI extracts the current price during Fill Rates"
+                />
+              </TableCell>
+              <TableCell align="right">
+                <ColumnHeader
+                  label="Default rate"
+                  tooltip="Fallback rate per unit when no Price URL is set or extraction fails"
+                />
+              </TableCell>
               <TableCell width={56} />
             </TableRow>
           </TableHead>
@@ -121,14 +176,28 @@ export default function ProjectResourcesForm({
             {resources.map((r) => (
               <TableRow key={r._id} hover>
                 <TableCell>
-                  <TextField
-                    size="small"
-                    fullWidth
-                    value={r.name}
-                    onChange={(e) => updateOne(r._id, { name: e.target.value })}
-                    placeholder="e.g. Reinforcement steel"
-                    sx={{ minWidth: 160 }}
-                  />
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      value={r.name}
+                      onChange={(e) =>
+                        updateOne(r._id, { name: e.target.value })
+                      }
+                      placeholder="e.g. Reinforcement steel"
+                      sx={{ minWidth: 160 }}
+                    />
+                    {r.sourceWorkspaceId && (
+                      <Tooltip title="Copied from workspace template">
+                        <Chip
+                          label="Workspace"
+                          size="small"
+                          variant="outlined"
+                          sx={{ fontSize: "0.7rem", height: 20 }}
+                        />
+                      </Tooltip>
+                    )}
+                  </Box>
                 </TableCell>
                 <TableCell>
                   <FormControl size="small" sx={{ minWidth: 110 }}>

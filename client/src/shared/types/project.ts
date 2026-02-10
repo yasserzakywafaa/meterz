@@ -8,7 +8,6 @@ export interface ProjectSettingsEmbedded {
   budget?: number;
   riskProfile?: "low" | "medium" | "high";
   contingencyPercent?: number;
-  priceSourceUrls?: string[];
   smm?: string;
 }
 

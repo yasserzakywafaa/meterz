@@ -5,6 +5,7 @@ export interface Resource {
   unit: string;
   defaultPriceUrl?: string;
   defaultRate?: number;
+  sourceWorkspaceId?: string;
   createdAt: string;
   updatedAt: string;
 }

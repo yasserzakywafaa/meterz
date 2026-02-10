@@ -2,14 +2,13 @@ import { BoqDocument, TenderInfoEmbedded } from "./boq";
 
 import { Resource } from "./resource";
 
-/** Project context for AI and pricing (location, budget, risk, price URLs, SMM). */
+/** Project context for AI and pricing (location, budget, risk, SMM). */
 export interface ProjectSettingsEmbedded {
   location?: { country?: string; region?: string; currency?: string };
   projectType?: string;
   budget?: number;
   riskProfile?: "low" | "medium" | "high";
   contingencyPercent?: number;
-  priceSourceUrls?: string[];
   smm?: string;
 }
 
