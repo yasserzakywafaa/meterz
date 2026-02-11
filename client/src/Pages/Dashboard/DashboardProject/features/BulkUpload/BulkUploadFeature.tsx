@@ -2,7 +2,6 @@ import {
   AggregatedResults,
   FileDropZone,
   FileStagingArea,
-  ProcessingLogs,
 } from "./components";
 import { Box, Typography } from "@mui/material";
 
@@ -23,7 +22,7 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
     store: { state: { project } },
   } = useDashboardProjectContext();
 
-  // Sync project tender info into BulkUpload state for SSE metadata
+  // Sync project tender info into BulkUpload state for API metadata
   useEffect(() => {
     const ti = project?.tenderInfo;
     store.setFormData({
@@ -36,16 +35,13 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
   // If we have aggregated results, show the results view
   if (state.aggregatedResult) {
     return (
-      <Box>
-        <AggregatedResults
-          result={state.aggregatedResult}
-          onReset={store.reset}
-          projectId={projectId}
-          onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
-          onBoqSaved={onBoqSaved}
-        />
-        <ProcessingLogs logs={state.logs} isProcessing={state.isProcessing} />
-      </Box>
+      <AggregatedResults
+        result={state.aggregatedResult}
+        onReset={store.reset}
+        projectId={projectId}
+        onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
+        onBoqSaved={onBoqSaved}
+      />
     );
   }
 
@@ -96,8 +92,6 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
         formatFileSize={manager.formatFileSize}
       />
 
-      {/* Processing Logs */}
-      <ProcessingLogs logs={state.logs} isProcessing={state.isProcessing} />
     </Box>
   );
 };

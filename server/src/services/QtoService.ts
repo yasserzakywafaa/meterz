@@ -1,4 +1,3 @@
-import { Response } from "express";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -69,14 +68,10 @@ interface TenderMetadata {
 }
 
 /**
- * Process a single DWG/DXF file and return the result (internal use by bulk/ZIP)
+ * Process a single DWG/DXF file and return the result
  */
 const processSingleFile = (
   filePath: string,
-  fileName: string,
-  fileIndex: number,
-  totalFiles: number,
-  res: Response,
 ): Promise<QtoResult> => {
   return new Promise((resolve, reject) => {
     const pythonScriptPath = path.resolve(
@@ -113,10 +108,6 @@ const processSingleFile = (
 
         if (collecting) {
           jsonPayload += line + "\n";
-        } else {
-          res.write(
-            `data: ${JSON.stringify({ event: "log", fileIndex, message: trimmedLine })}\n\n`,
-          );
         }
       }
     });
@@ -124,14 +115,7 @@ const processSingleFile = (
     py.stderr.on("data", (d: Buffer) => {
       const errorText = d.toString().trim();
       if (errorText) {
-        const lines = errorText.split("\n");
-        for (const line of lines) {
-          if (line.trim()) {
-            res.write(
-              `data: ${JSON.stringify({ event: "log", fileIndex, message: line.trim() })}\n\n`,
-            );
-          }
-        }
+        console.warn(`[DWG Parser stderr] ${errorText}`);
       }
     });
 
@@ -273,28 +257,17 @@ const aggregateResults = (
 };
 
 /**
- * Process multiple DWG/DXF files sequentially with SSE streaming
+ * Process multiple DWG/DXF files sequentially and return aggregated result
  */
-export const processMultipleFilesStream = async (
+export const processMultipleFiles = async (
   files: Express.Multer.File[],
-  res: Response,
   metadata: TenderMetadata,
-): Promise<void> => {
+): Promise<AggregatedBoqResult> => {
   console.log(`📦 Bulk Upload: Processing ${files.length} files...`);
 
   if (!files || files.length === 0) {
-    throw new Error("❌ No files uploaded");
+    throw new Error("No files uploaded");
   }
-
-  // Setup SSE
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
-  res.setHeader("Connection", "keep-alive");
-  res.flushHeaders();
-
-  res.write(
-    `data: ${JSON.stringify({ event: "log", message: `Starting bulk processing of ${files.length} files` })}\n\n`,
-  );
 
   const tempDir = os.tmpdir();
   const fileResults: FileResult[] = [];
@@ -310,37 +283,13 @@ export const processMultipleFilesStream = async (
       await fs.promises.writeFile(tempFilePath, file.buffer);
       tempFiles.push(tempFilePath);
 
-      // Notify file start
-      res.write(
-        `data: ${JSON.stringify({
-          event: "file_start",
-          fileIndex: i,
-          fileName: file.originalname,
-          totalFiles: files.length,
-        })}\n\n`,
-      );
-
       try {
-        const result = await processSingleFile(
-          tempFilePath,
-          file.originalname,
-          i,
-          files.length,
-          res,
-        );
+        const result = await processSingleFile(tempFilePath);
 
         fileResults.push({
           fileName: file.originalname,
           qtoResult: result,
         });
-
-        res.write(
-          `data: ${JSON.stringify({
-            event: "file_complete",
-            fileIndex: i,
-            payload: result,
-          })}\n\n`,
-        );
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : "Unknown error";
 
@@ -358,25 +307,10 @@ export const processMultipleFilesStream = async (
             error: errorMessage,
           },
         });
-
-        res.write(
-          `data: ${JSON.stringify({
-            event: "file_error",
-            fileIndex: i,
-            error: errorMessage,
-          })}\n\n`,
-        );
       }
     }
 
-    // Aggregate and send final result
-    const aggregatedResult = aggregateResults(fileResults, metadata);
-    res.write(
-      `data: ${JSON.stringify({
-        event: "batch_complete",
-        aggregatedResult,
-      })}\n\n`,
-    );
+    return aggregateResults(fileResults, metadata);
   } finally {
     // Cleanup temp files
     for (const tempFile of tempFiles) {
@@ -386,7 +320,6 @@ export const processMultipleFilesStream = async (
         // Ignore cleanup errors
       }
     }
-    res.end();
   }
 };
 
@@ -395,24 +328,13 @@ export const processMultipleFilesStream = async (
  */
 export const processZipFile = async (
   zipFile: Express.Multer.File,
-  res: Response,
   metadata: TenderMetadata,
-): Promise<void> => {
+): Promise<AggregatedBoqResult> => {
   console.log(`📦 Processing ZIP archive: ${zipFile.originalname}`);
 
   if (!zipFile) {
-    throw new Error("❌ No ZIP file uploaded");
+    throw new Error("No ZIP file uploaded");
   }
-
-  // Setup SSE
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
-  res.setHeader("Connection", "keep-alive");
-  res.flushHeaders();
-
-  res.write(
-    `data: ${JSON.stringify({ event: "log", message: `Extracting ZIP archive: ${zipFile.originalname}` })}\n\n`,
-  );
 
   const tempDir = path.join(os.tmpdir(), `qto_zip_${Date.now()}`);
   const fileResults: FileResult[] = [];
@@ -432,22 +354,8 @@ export const processZipFile = async (
     );
 
     if (dwgEntries.length === 0) {
-      res.write(
-        `data: ${JSON.stringify({
-          event: "error",
-          message: "No DWG/DXF files found in ZIP archive",
-        })}\n\n`,
-      );
-      res.end();
-      return;
+      throw new Error("No DWG/DXF files found in ZIP archive");
     }
-
-    res.write(
-      `data: ${JSON.stringify({
-        event: "log",
-        message: `Found ${dwgEntries.length} DWG/DXF files in archive`,
-      })}\n\n`,
-    );
 
     // Create temp directory and extract files
     await fs.promises.mkdir(tempDir, { recursive: true });
@@ -459,37 +367,13 @@ export const processZipFile = async (
       const fileName = path.basename(entry.entryName);
       const filePath = path.join(tempDir, entry.entryName);
 
-      // Notify file start
-      res.write(
-        `data: ${JSON.stringify({
-          event: "file_start",
-          fileIndex: i,
-          fileName,
-          totalFiles: dwgEntries.length,
-        })}\n\n`,
-      );
-
       try {
-        const result = await processSingleFile(
-          filePath,
-          fileName,
-          i,
-          dwgEntries.length,
-          res,
-        );
+        const result = await processSingleFile(filePath);
 
         fileResults.push({
           fileName,
           qtoResult: result,
         });
-
-        res.write(
-          `data: ${JSON.stringify({
-            event: "file_complete",
-            fileIndex: i,
-            payload: result,
-          })}\n\n`,
-        );
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : "Unknown error";
 
@@ -507,25 +391,10 @@ export const processZipFile = async (
             error: errorMessage,
           },
         });
-
-        res.write(
-          `data: ${JSON.stringify({
-            event: "file_error",
-            fileIndex: i,
-            error: errorMessage,
-          })}\n\n`,
-        );
       }
     }
 
-    // Aggregate and send final result
-    const aggregatedResult = aggregateResults(fileResults, metadata);
-    res.write(
-      `data: ${JSON.stringify({
-        event: "batch_complete",
-        aggregatedResult,
-      })}\n\n`,
-    );
+    return aggregateResults(fileResults, metadata);
   } finally {
     // Cleanup temp directory
     try {
@@ -533,12 +402,11 @@ export const processZipFile = async (
     } catch {
       // Ignore cleanup errors
     }
-    res.end();
   }
 };
 
 const QtoService = {
-  processMultipleFilesStream,
+  processMultipleFiles,
   processZipFile,
 };
 

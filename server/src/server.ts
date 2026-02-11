@@ -59,19 +59,7 @@ expressApp.disable("x-powered-by");
 // Middleware
 expressApp.use(express.json({ limit: "5mb" }));
 expressApp.use(cookieParser());
-// Configure compression to skip SSE streams
-expressApp.use(
-  compression({
-    filter: (req: Request, res: Response) => {
-      // Don't compress SSE streams - check the request path
-      if (req.path.includes("/project-stream")) {
-        return false;
-      }
-      // Use default compression filter for other responses
-      return compression.filter(req, res);
-    },
-  }),
-);
+expressApp.use(compression());
 expressApp.use(express.urlencoded({ extended: true, limit: "5mb" }));
 // Trusts the first proxy in the X-Forwarded-For header
 expressApp.set("trust proxy", 1);

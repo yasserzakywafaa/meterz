@@ -5,13 +5,11 @@ import {
   ToastTypes,
 } from "src/components/shared/Notification/Notification";
 import {
+  AggregatedBoqResult,
   FileUploadStatus,
-  LogEntry,
-  LogLevel,
   MAX_FILE_SIZE_BYTES,
   MAX_FILES_COUNT,
   StagedFile,
-  SSEEvent,
 } from "src/shared/types/bulkUpload";
 import { BulkUploadStore } from "./store";
 
@@ -31,16 +29,6 @@ export interface BulkUploadManager {
 // Generate unique ID
 const generateId = (): string => {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-};
-
-// Parse log level from message
-const parseLogLevel = (message: string): LogLevel => {
-  const trimmed = message.trim().toLowerCase();
-  if (trimmed.includes("====")) return "header";
-  if (trimmed.includes("error") || trimmed.includes("failed")) return "error";
-  if (trimmed.includes("success") || trimmed.includes("complete")) return "success";
-  if (trimmed.startsWith("debug")) return "debug";
-  return "info";
 };
 
 export const useBulkUploadManager = (
@@ -170,75 +158,25 @@ export const useBulkUploadManager = (
     }
   };
 
-  // Add a log entry
-  const addLogEntry = (message: string, fileIndex?: number) => {
-    const log: LogEntry = {
-      message,
-      level: parseLogLevel(message),
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      }),
-      fileIndex,
-    };
-    store.addLog(log);
-  };
-
-  // Process SSE events
-  const processSSEEvent = (event: SSEEvent) => {
+  // Process the aggregated result from the API response
+  const processResult = (result: AggregatedBoqResult) => {
     const files = store.state.stagedFiles;
 
-    switch (event.event) {
-      case "file_start":
-        store.setCurrentFileIndex(event.fileIndex);
-        if (files[event.fileIndex]) {
-          store.updateFileStatus(
-            files[event.fileIndex].id,
-            FileUploadStatus.PARSING,
+    // Update each file's status based on the result
+    result.fileResults.forEach((fileResult, index) => {
+      if (files[index]) {
+        if (fileResult.qtoResult.success) {
+          store.updateFileResult(files[index].id, fileResult.qtoResult);
+        } else {
+          store.updateFileError(
+            files[index].id,
+            fileResult.qtoResult.error || "Processing failed",
           );
         }
-        addLogEntry(
-          `Processing file ${event.fileIndex + 1}/${event.totalFiles}: ${event.fileName}`,
-        );
-        break;
+      }
+    });
 
-      case "log":
-        addLogEntry(event.message, event.fileIndex);
-        break;
-
-      case "file_progress":
-        if (files[event.fileIndex]) {
-          store.updateFileProgress(files[event.fileIndex].id, event.progress);
-        }
-        break;
-
-      case "file_complete":
-        if (files[event.fileIndex]) {
-          store.updateFileResult(files[event.fileIndex].id, event.payload);
-        }
-        addLogEntry(
-          `Completed: ${files[event.fileIndex]?.name || `File ${event.fileIndex + 1}`}`,
-        );
-        break;
-
-      case "file_error":
-        if (files[event.fileIndex]) {
-          store.updateFileError(files[event.fileIndex].id, event.error);
-        }
-        addLogEntry(
-          `Error processing ${files[event.fileIndex]?.name || `File ${event.fileIndex + 1}`}: ${event.error}`,
-        );
-        break;
-
-      case "batch_complete":
-        store.setAggregatedResult(event.aggregatedResult);
-        addLogEntry(
-          `Batch complete: ${event.aggregatedResult.metadata.filesProcessed} files processed`,
-        );
-        break;
-    }
+    store.setAggregatedResult(result);
   };
 
   // Start bulk processing (multiple files)
@@ -260,7 +198,6 @@ export const useBulkUploadManager = (
     }
 
     store.setIsProcessing(true);
-    store.clearLogs();
     store.setAggregatedResult(null);
 
     // Mark all files as uploading
@@ -285,58 +222,26 @@ export const useBulkUploadManager = (
     }
 
     try {
-      const response = await fetch(END_POINTS.DASHBOARD.QTO.BULK_UPLOAD, {
-        method: "POST",
-        body: formDataBody,
-        headers: {
-          Authorization:
-            (axios.defaults.headers.common["Authorization"] as string) || "",
+      const response = await axios.post<AggregatedBoqResult>(
+        END_POINTS.DASHBOARD.QTO.BULK_UPLOAD,
+        formDataBody,
+        {
+          headers: { "Content-Type": "multipart/form-data" },
         },
-      });
+      );
 
-      if (!response.ok) {
-        throw new Error(`Upload failed with status ${response.status}`);
-      }
-
-      if (!response.body) {
-        throw new Error("ReadableStream not supported");
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder("utf-8");
-      let buffer = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n\n");
-        buffer = lines.pop() || "";
-
-        for (const line of lines) {
-          const trimmedLine = line.trim();
-          if (!trimmedLine.startsWith("data: ")) continue;
-
-          const jsonStr = trimmedLine.substring(6);
-          try {
-            const eventData = JSON.parse(jsonStr) as SSEEvent;
-            processSSEEvent(eventData);
-          } catch (e) {
-            console.warn("Failed to parse SSE message:", trimmedLine);
-          }
-        }
-      }
+      processResult(response.data);
     } catch (error) {
       console.error("Bulk upload error:", error);
       Notify({
         content:
-          error instanceof Error ? error.message : "Failed to process files",
+          axios.isAxiosError(error) && error.response?.data?.message
+            ? error.response.data.message
+            : error instanceof Error
+              ? error.message
+              : "Failed to process files",
         type: ToastTypes.Error,
       });
-      addLogEntry(
-        `Error: ${error instanceof Error ? error.message : "Unknown error"}`,
-      );
     } finally {
       store.setIsProcessing(false);
       store.setCurrentFileIndex(null);
@@ -348,7 +253,6 @@ export const useBulkUploadManager = (
     const { formData } = store.state;
 
     store.setIsProcessing(true);
-    store.clearLogs();
     store.setAggregatedResult(null);
 
     const formDataBody = new FormData();
@@ -366,60 +270,26 @@ export const useBulkUploadManager = (
     }
 
     try {
-      const response = await fetch(END_POINTS.DASHBOARD.QTO.PROCESS_ZIP, {
-        method: "POST",
-        body: formDataBody,
-        headers: {
-          Authorization:
-            (axios.defaults.headers.common["Authorization"] as string) || "",
+      const response = await axios.post<AggregatedBoqResult>(
+        END_POINTS.DASHBOARD.QTO.PROCESS_ZIP,
+        formDataBody,
+        {
+          headers: { "Content-Type": "multipart/form-data" },
         },
-      });
+      );
 
-      if (!response.ok) {
-        throw new Error(`Upload failed with status ${response.status}`);
-      }
-
-      if (!response.body) {
-        throw new Error("ReadableStream not supported");
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder("utf-8");
-      let buffer = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n\n");
-        buffer = lines.pop() || "";
-
-        for (const line of lines) {
-          const trimmedLine = line.trim();
-          if (!trimmedLine.startsWith("data: ")) continue;
-
-          const jsonStr = trimmedLine.substring(6);
-          try {
-            const eventData = JSON.parse(jsonStr) as SSEEvent;
-            processSSEEvent(eventData);
-          } catch (e) {
-            console.warn("Failed to parse SSE message:", trimmedLine);
-          }
-        }
-      }
+      processResult(response.data);
     } catch (error) {
       console.error("ZIP upload error:", error);
       Notify({
         content:
-          error instanceof Error
-            ? error.message
-            : "Failed to process ZIP archive",
+          axios.isAxiosError(error) && error.response?.data?.message
+            ? error.response.data.message
+            : error instanceof Error
+              ? error.message
+              : "Failed to process ZIP archive",
         type: ToastTypes.Error,
       });
-      addLogEntry(
-        `Error: ${error instanceof Error ? error.message : "Unknown error"}`,
-      );
     } finally {
       store.setIsProcessing(false);
       store.setCurrentFileIndex(null);
