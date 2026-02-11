@@ -498,8 +498,8 @@ const bulkUploadQto = async (
       discipline: request.body.discipline,
     };
 
-    // Stream the response
-    await QtoService.processMultipleFilesStream(files, response, metadata);
+    const result = await QtoService.processMultipleFiles(files, metadata);
+    response.status(200).json(result);
   } catch (error) {
     console.error("❌ Failed to bulk upload QTO:", error);
     next(error);
@@ -531,8 +531,8 @@ const processZipQto = async (
       discipline: request.body.discipline,
     };
 
-    // Stream the response
-    await QtoService.processZipFile(request.file, response, metadata);
+    const result = await QtoService.processZipFile(request.file, metadata);
+    response.status(200).json(result);
   } catch (error) {
     console.error("❌ Failed to process ZIP for QTO:", error);
     next(error);

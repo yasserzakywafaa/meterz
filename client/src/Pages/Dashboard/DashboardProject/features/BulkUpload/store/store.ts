@@ -3,7 +3,6 @@ import { BulkUploadState, getBulkUploadInitialState } from "./state";
 import {
   AggregatedBoqResult,
   FileUploadStatus,
-  LogEntry,
   QtoResult,
   StagedFile,
   TenderFormData,
@@ -26,9 +25,6 @@ export interface BulkUploadStore {
   setCurrentFileIndex: (index: number | null) => void;
   // Results
   setAggregatedResult: (result: AggregatedBoqResult | null) => void;
-  // Logs
-  addLog: (log: LogEntry) => void;
-  clearLogs: () => void;
   // Reset
   reset: () => void;
 }
@@ -130,21 +126,6 @@ const useBulkUploadStore = (): BulkUploadStore => {
     }));
   };
 
-  // Logs
-  const addLog = (log: LogEntry) => {
-    setState((prev) => ({
-      ...prev,
-      logs: [...prev.logs, log],
-    }));
-  };
-
-  const clearLogs = () => {
-    setState((prev) => ({
-      ...prev,
-      logs: [],
-    }));
-  };
-
   // Reset
   const reset = () => {
     setState(getBulkUploadInitialState());
@@ -163,8 +144,6 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setIsProcessing,
     setCurrentFileIndex,
     setAggregatedResult,
-    addLog,
-    clearLogs,
     reset,
   };
 };
