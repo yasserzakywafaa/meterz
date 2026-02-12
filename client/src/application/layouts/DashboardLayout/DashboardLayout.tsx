@@ -7,6 +7,7 @@ import {
   Dashboard as DashboardIcon,
   ExpandLess,
   ExpandMore,
+  HelpOutline as HelpOutlineIcon,
   Menu as MenuIcon,
   People as PeopleIcon,
 } from "@mui/icons-material";
@@ -92,6 +93,11 @@ const DashboardLayout = () => {
       label: "Projects",
       path: routes.dashboard.projects.base,
       icon: <ArticleIcon />,
+    },
+    {
+      label: "How It Works",
+      path: routes.dashboard.howItWorks,
+      icon: <HelpOutlineIcon />,
     },
     {
       label: "Admin",

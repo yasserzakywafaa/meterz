@@ -79,6 +79,11 @@ const DashboardCreateProjectPage = lazy(
     import("../Pages/Dashboard/DashboardCreateProject/DashboardCreateProject"),
 );
 
+const DashboardHowItWorksPage = lazy(
+  () =>
+    import("../Pages/Dashboard/DashboardHowItWorks/DashboardHowItWorks"),
+);
+
 const WorkspaceOnboardingPage = lazy(
   () => import("../Pages/Onboarding/WorkspaceOnboarding"),
 );
@@ -178,6 +183,11 @@ const AppContent = () => {
                       <Route
                         path={routes.dashboard.projects.create}
                         element={<DashboardCreateProjectPage />}
+                      />
+
+                      <Route
+                        path={routes.dashboard.howItWorks}
+                        element={<DashboardHowItWorksPage />}
                       />
 
                       <Route

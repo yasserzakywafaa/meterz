@@ -31,6 +31,7 @@ export const routes = {
   // Dashboard
   dashboard: {
     base: "/dashboard",
+    howItWorks: "/dashboard/how-it-works",
     workspace: "/dashboard/workspace",
     user: {
       base: "/dashboard/users",
