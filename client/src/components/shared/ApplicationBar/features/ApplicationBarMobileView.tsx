@@ -2,6 +2,7 @@ import {
   AlternateEmailOutlined,
   AutoFixHighOutlined,
   EarbudsOutlined,
+  HelpOutlineOutlined,
   LockOpenOutlined,
   MenuOutlined,
   VpnKeyOutlined,
@@ -149,6 +150,25 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                     sx={{ mr: 1 }}
                   />
                   <Typography variant="body1">Create Project</Typography>
+                </MenuItem>
+
+                <MenuItem
+                  className={`menu-item`}
+                  onClick={handleOnMenuItemClick("how-it-works")}
+                >
+                  <HelpOutlineOutlined
+                    fontSize="small"
+                    color="primary"
+                    sx={{ mr: 1 }}
+                  />
+                  <Typography
+                    variant="body1"
+                    color={
+                      pagesMatch.isHowItWorksPage ? primaryColor : "text.primary"
+                    }
+                  >
+                    How It Works
+                  </Typography>
                 </MenuItem>
 
                 {/* <Divider

@@ -32,6 +32,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import DashboardBreadcrumbs from "./features/DashboardBreadcrumbs/DashboardBreadcrumbs";
 import { InstallAppModal } from "src/components/Modals/InstallAppModal/InstallAppModal";
 import { Notification } from "src/components/shared/Notification/Notification";
+import ScrollToTopButton from "src/components/shared/ScrollToTopButton";
 import SettingsMenuButton from "src/components/shared/SettingsMenuButton";
 import UserAccountMenuButton from "src/components/shared/UserAccountButton";
 import { UserRole } from "src/shared/types/user";
@@ -361,6 +362,7 @@ const DashboardLayout = () => {
           }}
         >
           <Notification />
+          <ScrollToTopButton />
           <Outlet />
         </Box>
 

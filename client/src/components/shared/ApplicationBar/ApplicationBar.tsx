@@ -22,6 +22,7 @@ export interface PagesMatch {
   isProjectsPage: boolean;
   isPricingPage: boolean;
   isContactPage: boolean;
+  isHowItWorksPage: boolean;
   isPrivacyPolicy: boolean;
   isTermsOfService: boolean;
   isDashboardPage: boolean;
@@ -56,6 +57,7 @@ const ApplicationBar = () => {
     isFeaturesPage: !!useMatch(routes.features),
     isPricingPage: !!useMatch(routes.pricing),
     isContactPage: !!useMatch(routes.contact),
+    isHowItWorksPage: !!useMatch(routes.howItWorks),
     isPrivacyPolicy: !!useMatch(routes.privacyPolicy),
     isTermsOfService: !!useMatch(routes.termsAndConditions),
     isProjectsPage: !!useMatch(routes.dashboard.projects.base),
@@ -83,6 +85,9 @@ const ApplicationBar = () => {
         break;
       case "contact":
         navigate(routes.contact);
+        break;
+      case "how-it-works":
+        navigate(routes.howItWorks);
         break;
       case "install":
         setIsInstallAppDialogOpen(true);
