@@ -79,9 +79,12 @@ const DashboardCreateProjectPage = lazy(
     import("../Pages/Dashboard/DashboardCreateProject/DashboardCreateProject"),
 );
 
-const DashboardHowItWorksPage = lazy(
-  () =>
-    import("../Pages/Dashboard/DashboardHowItWorks/DashboardHowItWorks"),
+const HowItWorksPage = lazy(
+  () => import("../Pages/HowItWorks/HowItWorks"),
+);
+
+const HowItWorksContent = lazy(
+  () => import("../components/shared/HowItWorks/HowItWorksContent"),
 );
 
 const WorkspaceOnboardingPage = lazy(
@@ -131,6 +134,7 @@ const AppContent = () => {
             <Route index path={routes.features} element={<FeaturesPage />} />
             <Route path={routes.pricing} element={<PricingPage />} />
             <Route path={routes.contact} element={<ContactPage />} />
+            <Route path={routes.howItWorks} element={<HowItWorksPage />} />
             <Route
               path={routes.privacyPolicy}
               element={<PrivacyPolicyPage />}
@@ -187,7 +191,7 @@ const AppContent = () => {
 
                       <Route
                         path={routes.dashboard.howItWorks}
-                        element={<DashboardHowItWorksPage />}
+                        element={<HowItWorksContent />}
                       />
 
                       <Route
