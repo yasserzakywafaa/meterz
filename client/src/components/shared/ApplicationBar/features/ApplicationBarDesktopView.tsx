@@ -1,5 +1,6 @@
 import {
   AutoFixHighOutlined,
+  HelpOutlineOutlined,
   LockOpenOutlined,
   VpnKeyOutlined,
 } from "@mui/icons-material";
@@ -106,6 +107,23 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                   sx={{ mr: 0.5 }}
                 />
                 <Typography variant="body2">Create Project</Typography>
+              </MenuItem>
+
+              <MenuItem
+                className={`menu-item`}
+                sx={{
+                  py: "6px",
+                  px: "6px",
+                  ...buttonHoverStylePrimary,
+                }}
+                onClick={handleOnMenuItemClick("how-it-works")}
+              >
+                <HelpOutlineOutlined
+                  fontSize="small"
+                  color="primary"
+                  sx={{ mr: 0.5 }}
+                />
+                <Typography variant="body2">How It Works</Typography>
               </MenuItem>
 
               {/* <MenuItem

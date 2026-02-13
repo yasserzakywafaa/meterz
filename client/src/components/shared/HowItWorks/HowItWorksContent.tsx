@@ -20,7 +20,11 @@ const sections = [
   { label: "Tips & FAQ", id: "tips-faq" },
 ];
 
-const HowItWorksContent = () => {
+interface HowItWorksContentProps {
+  stickyTop?: number | string;
+}
+
+const HowItWorksContent = ({ stickyTop = 0 }: HowItWorksContentProps) => {
   const [activeTab, setActiveTab] = useState(0);
   const isClickScrolling = useRef(false);
   const clickTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
@@ -78,7 +82,7 @@ const HowItWorksContent = () => {
       <Box
         sx={{
           position: "sticky",
-          top: 0,
+          top: stickyTop,
           zIndex: 10,
           bgcolor: "background.default",
           borderBottom: 1,
