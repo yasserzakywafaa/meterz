@@ -20,7 +20,7 @@ const sections = [
   { label: "Tips & FAQ", id: "tips-faq" },
 ];
 
-const DashboardHowItWorks = () => {
+const HowItWorksContent = () => {
   const [activeTab, setActiveTab] = useState(0);
   const isClickScrolling = useRef(false);
   const clickTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
@@ -122,4 +122,4 @@ const DashboardHowItWorks = () => {
   );
 };
 
-export default DashboardHowItWorks;
+export default HowItWorksContent;

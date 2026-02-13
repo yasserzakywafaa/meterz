@@ -30,7 +30,6 @@ const AnalysisExportSection = () => {
         {[
           "Financial Summary — Total cost, budget target, variance (amount and percentage), and a clear Within Budget / Over Budget indicator.",
           "Pareto Analysis — A ranked table of your top cost-driving items with cumulative percentages, showing which 20% of items make up 80% of cost.",
-          'Value Engineering — Click "Get Suggestions" and AI recommends alternatives: substitute materials, scope reductions, and optimizations with estimated savings.',
         ].map((item, i) => (
           <Box component="li" key={i} sx={{ mb: 1.5 }}>
             <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
@@ -43,17 +42,9 @@ const AnalysisExportSection = () => {
 
       <ConceptExplainer title="What is Pareto Analysis (80/20 Rule)?">
         Pareto analysis identifies the vital few items that account for the majority
-        of cost. Typically, 20% of BOQ items represent 80% of the total cost. By
-        focusing value engineering efforts on these top items, you get the biggest
-        impact on reducing overall project cost.
-      </ConceptExplainer>
-
-      <ConceptExplainer title="What is Value Engineering?">
-        Value engineering is the systematic process of improving value by examining
-        functions and reducing costs without sacrificing quality. In Metriz, AI
-        suggests alternatives — such as substituting Grade C30 concrete for Grade C40
-        where structurally acceptable, or adjusting rebar spacing — with estimated
-        savings for each suggestion.
+        of cost. Typically, 20% of BOQ items represent 80% of the total cost.
+        Understanding this distribution helps you focus review efforts on the items
+        that matter most to your budget.
       </ConceptExplainer>
 
       {/* Export Formats Sub-section */}

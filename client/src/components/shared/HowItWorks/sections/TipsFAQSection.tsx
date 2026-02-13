@@ -11,7 +11,7 @@ const proTips = [
   "Complete your project settings before uploading drawings. The AI uses location, currency, project type, and SMM standard to generate better descriptions and pricing.",
   "Use consistent CAD layer naming conventions (e.g., CONC-SLAB-150, REBAR-T16). The extraction engine relies on layer names to classify materials and calculate quantities.",
   "Add price source URLs that are publicly accessible and contain tabular price data. Government rate schedules and major supplier catalogs work best.",
-  "Run the Financial Advisor after pricing to identify your top cost drivers. Focus value engineering on the top 5 items — that's where the biggest savings are.",
+  "Run the Financial Advisor after pricing to identify your top cost drivers. Focus your review on the top 5 items — that's where the biggest impact on your budget is.",
   "Use the Tender Pack export format for formal submissions. For internal estimates, the standard Excel export is faster to work with.",
   "Invite your team using the workspace join code. Everyone sees the same projects, so there is no need for file sharing or version confusion.",
 ];
