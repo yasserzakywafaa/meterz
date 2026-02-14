@@ -1,6 +1,6 @@
 # Railway Deployment Guide
 
-## 🚂 Deploying DWG QTO System on Railway
+## 🚂 Deploying Metriz Server on Railway
 
 Railway supports **Docker deployments** which means you can run both Python and Node.js in the same container without needing a full VPS.
 
@@ -20,7 +20,7 @@ Railway supports **Docker deployments** which means you can run both Python and 
 
 ```bash
 # Initialize git repository (if not already)
-cd dwg-qto-poc
+cd metriz
 git init
 
 # Create .gitignore (already included)
@@ -30,11 +30,11 @@ git init
 git add .
 
 # Commit
-git commit -m "Initial commit - DWG QTO System"
+git commit -m "Initial commit - Metriz"
 
 # Create repository on GitHub (via web interface)
 # Then push:
-git remote add origin https://github.com/YOUR_USERNAME/dwg-qto-poc.git
+git remote add origin https://github.com/YOUR_USERNAME/metriz.git
 git branch -M main
 git push -u origin main
 ```
@@ -46,7 +46,7 @@ git push -u origin main
 1. Go to https://railway.app
 2. Click **"New Project"**
 3. Select **"Deploy from GitHub repo"**
-4. Choose your `dwg-qto-poc` repository
+4. Choose your `metriz` repository
 5. Railway will automatically:
    - Detect the `Dockerfile`
    - Build Docker image with Python + Node.js + LibreDWG
@@ -93,8 +93,8 @@ https://[SERVER_NAME[.up.railway.app
 
 The project’s `Dockerfile` uses a **multi-stage build**:
 
-1. **Stage 1 (libredwg-builder):** Builds LibreDWG (including `dwg2dxf`) from source on Debian Bookworm. Debian does not ship LibreDWG in its repos, so we compile it.
-2. **Stage 2 (runtime):** `node:20-slim` with Python 3, Node app, and `dwg2dxf` + `libredwg.so` copied from the builder.
+1. **Stage 1 (libredwg-builder):** Builds LibreDWG 0.12.5 (including `dwg2dxf`) from source on Debian Bookworm. Debian does not ship LibreDWG in its repos, so we compile it.
+2. **Stage 2 (runtime):** `node:20-slim` with Python 3, pip, venv, Node app, `dwg2dxf` + `libredwg.so` copied from the builder, Python dependencies installed from `python/requirements.txt`, TypeScript compiled, and the server started via `npm run start:prod`.
 
 **What this means:**
 
@@ -148,10 +148,10 @@ curl -X POST https://api-metriz.yasserzaky.com/api/v1/qto/bulk-upload \
 
 ### Python script not found
 
-**Solution:** Check paths in `server.js`:
+**Solution:** Check the Python script path in `server/src/services/QtoService.ts`:
 
-```javascript
-const pythonScript = path.join(__dirname, "../python-parser/dwg_parser.py");
+```typescript
+const pythonScriptPath = path.resolve(__dirname, "../../python/dwg_parser/dwg_parser.py");
 ```
 
 ### LibreDWG not working
@@ -257,7 +257,7 @@ AWS Lambda (Python parser)
 **Project Issues:**
 
 - Check Railway logs
-- Test locally with Docker first: `docker build -t dwg-qto .`
+- Test locally with Docker first: `docker build -t metriz-server .` (from the `server/` directory)
 - Verify environment variables
 
 ---

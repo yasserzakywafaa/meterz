@@ -21,11 +21,10 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 - Set **project type** (e.g. high-rise, villa, hospital).
 - Set **budget** (target cost in project currency).
 - Set **risk profile** (low / medium / high) or override **contingency %**.
-- Add **price source URLs** (e.g. material/labor price pages) for live pricing.
 - Choose **SMM** (e.g. NRM2, CESMM4, custom) for description style.
 - **Save** → settings are stored on the project.
 
-**Technical:** `Project.settings` (`ProjectSettingsEmbedded`); PATCH/update project API persists `settings`.
+**Technical:** `Project.settings` (`ProjectSettingsEmbedded`): `location`, `projectType`, `budget`, `riskProfile`, `contingencyPercent`, `smm`. PATCH/update project API persists `settings`.
 
 ---
 
@@ -36,11 +35,12 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 **User journey:**
 
 - In the same project → **Settings** tab → **Resources** section (or sub-tab).
-- Add resources: **name**, **type** (material / labor / plant), **unit**, optional **price URL**, optional **default rate**.
+- Add resources: **name**, **type** (material / labor / plant), **unit**, optional **price URL** (`defaultPriceUrl`), optional **default rate** (`defaultRate`).
 - Edit or delete existing resources.
+- Resources may originate from the workspace library and are copied to the project on creation.
 - **Save** → resources are stored with the project.
 
-**Technical:** `Project.resources` (array of `Resource`). Pricing engine maps BOQ items to resources by `resourceId` or description/unit and uses URL or default rate for rate buildup.
+**Technical:** `Project.resources` (array of `Resource`). Each `Resource` has `_id`, `name`, `type`, `unit`, optional `defaultPriceUrl` (for live pricing), optional `defaultRate` (fallback), and optional `sourceWorkspaceId`. The pricing engine maps BOQ items to resources by `resourceId` or description/unit matching and uses the resource URL or default rate for rate buildup.
 
 ---
 
@@ -99,10 +99,11 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 **User journey:**
 
 - In **BOQ** tab, click **Fill rates from prices**.
-- Server fetches content from `settings.priceSourceUrls` (and resource URLs), uses AI to extract prices where needed, maps BOQ items to resources, computes rates with contingency, and saves the updated BOQ.
+- Server fetches content from each resource's `defaultPriceUrl`, uses AI to extract a numeric unit price from the fetched page text, maps BOQ items to resources (by `resourceId` or description/unit match), computes rate with contingency (`rate = unitPrice * (1 + contingency%)`), calculates `amount = quantity * rate`, and persists the updated BOQ.
+- If a resource has no URL or price extraction fails, the resource's `defaultRate` is used as fallback.
 - Table refreshes with rates and amounts filled where a mapping/price was found.
 
-**Technical:** `PriceFetchService` (URL fetch + AI extraction), `BoqPricingService` (mapping, formula, `updateProjectBoq`); `POST .../boq/price`.
+**Technical:** `PriceFetchService.getPricesForResources` (fetch resource URLs + `extractPriceFromText` via AI), `BoqPricingService.runBoqPricing` (resource matching via `findResourceForItem`, contingency from `getContingencyPercent`, persists via `updateProjectBoq`); `POST .../boq/price`.
 
 ---
 
@@ -137,8 +138,8 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 ## End-to-end user journey (summary)
 
 1. Create project → open it.
-2. **Settings:** location, type, budget, risk, price URLs, SMM → Save.
-3. **Resources:** add materials/labor/plant with units and optional URLs/rates → Save.
+2. **Settings:** location, type, budget, risk, contingency %, SMM → Save.
+3. **Resources:** add materials/labor/plant with units and optional price URLs/default rates → Save.
 4. **Quantity Takeoff:** upload DWG/DXF (or ZIP) → optional tender form → **Start processing** → view aggregated BOQ and summary (concrete/steel totals) → **Save to project** → BOQ populated with quantities.
 5. **BOQ:** **Generate descriptions** → review → **Apply all**.
 6. **BOQ:** **Fill rates from prices** → rates/amounts updated.
@@ -151,8 +152,26 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 
 | Area        | Files |
 |------------|--------|
-| Types      | `server/src/models/types/project.ts` (settings), `resource.ts`, `boq.ts` (BoqItem: suggestedDescription, resourceId) |
+| Types      | `server/src/models/types/project.ts` (`Project`, `ProjectSettingsEmbedded`), `resource.ts` (`Resource`), `boq.ts` (`BoqItem`, `BoqDocument`, `QtoSummaryEmbedded`, `TenderInfoEmbedded`) |
 | Services   | `QtoService` (DWG processing, `mergeBoqItems`, `aggregateResults`), `BoqDescriptionService`, `PriceFetchService`, `BoqPricingService`, `FinancialAdvisorService`, `BoqExportService` (tender pack), `projectService` |
-| Routes     | `POST .../qto/bulk-upload` (DWG/DXF), `POST .../qto/process-zip` (ZIP); Project PATCH (settings), Resources via project update, `POST boq/suggest-descriptions`, `POST boq/price`, `GET boq/financial-summary`, `POST boq/value-engineering`, `GET boq/export/xlsx?template=...` |
 | Client     | **Quantity Takeoff** tab + `BulkUploadFeature` (file drop, staging, tender form, aggregated results, Save to project); Settings tab + `ProjectSettingsForm`, `ProjectResourcesForm`; BOQ tab + `ProjectBoqView` (descriptions, pricing, financial summary, Pareto, value engineering, export buttons) |
 | Python QTO | `server/python/dwg_parser` (ezdxf, LibreDWG); `server/python/docs/README.md` |
+
+## API endpoints (BOQ workflow)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/api/v1/qto/bulk-upload` | Upload DWG/DXF files (multipart, `dwgFiles`, up to 30) |
+| POST | `/api/v1/qto/process-zip` | Upload ZIP archive of CAD files (multipart, `zipFile`) |
+| POST | `/api/v1/dashboard/projects/create` | Create project |
+| GET | `/api/v1/dashboard/projects/get-user-projects` | List user projects |
+| GET | `/api/v1/dashboard/projects/get-project-by-id` | Get project by ID |
+| PUT | `/api/v1/dashboard/projects/update/:projectId` | Update project (settings, resources, etc.) |
+| DELETE | `/api/v1/dashboard/projects/delete/:projectId` | Delete project |
+| PUT | `/api/v1/dashboard/projects/:projectId/boq` | Save BOQ to project |
+| POST | `/api/v1/dashboard/projects/:projectId/boq/suggest-descriptions` | AI description suggestions |
+| POST | `/api/v1/dashboard/projects/:projectId/boq/price` | Run pricing engine |
+| GET | `/api/v1/dashboard/projects/:projectId/boq/financial-summary` | Budget analysis + Pareto |
+| POST | `/api/v1/dashboard/projects/:projectId/boq/value-engineering` | AI value engineering suggestions |
+| GET | `/api/v1/dashboard/projects/:projectId/boq/export/xlsx` | Export XLSX (query `?template=detailed` for tender pack) |
+| GET | `/api/v1/dashboard/projects/:projectId/boq/export/pdf` | Export PDF |

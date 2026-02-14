@@ -137,13 +137,13 @@ If automatic conversion isn't available:
 Test if DWG conversion is working:
 
 ```bash
-cd python-parser
+cd server/python/dwg_parser
 
-# Test conversion directly
-python3 dwg_converter.py /path/to/test.dwg
+# Test full parser
+python3 main.py /path/to/test.dwg
 
-# Or test full parser
-python3 dwg_parser.py /path/to/test.dwg
+# With verbose output
+python3 main.py /path/to/test.dwg -v
 ```
 
 If LibreDWG is installed, you should see:

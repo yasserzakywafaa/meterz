@@ -25,7 +25,7 @@ JSON Output → BOQ Generation
 
 ### 1. Adding New Material Types
 
-**Location:** `python-parser/dwg_parser.py`
+**Location:** `server/python/dwg_parser/dwg_parser.py`
 
 ```python
 # Add new material categories
@@ -45,7 +45,7 @@ def detect_material_from_layer(self, layer_name: str) -> str:
 
 ### 2. Custom Calculation Rules
 
-**Location:** `python-parser/dwg_parser.py`
+**Location:** `server/python/dwg_parser/dwg_parser.py`
 
 ```python
 def calculate_custom_element(self, entity, material):
@@ -72,7 +72,7 @@ def calculate_custom_element(self, entity, material):
 
 ### 3. Machine Learning Integration
 
-**New File:** `python-parser/ml_detector.py`
+**New File:** `server/python/dwg_parser/ml_detector.py`
 
 ```python
 import pickle
@@ -114,7 +114,7 @@ class MLMaterialDetector:
 
 ### 4. Advanced Geometry Processing
 
-**Enhancement:** `python-parser/dwg_parser.py`
+**Enhancement:** `server/python/dwg_parser/dwg_parser.py`
 
 ```python
 def process_3d_solid(self, entity):
@@ -146,7 +146,7 @@ def calculate_mesh_volume(self, mesh):
 
 ### 5. Custom Layer Standards
 
-**New File:** `python-parser/layer_standards.py`
+**New File:** `server/python/dwg_parser/layer_standards.py`
 
 ```python
 class LayerStandard:
@@ -190,7 +190,7 @@ class LayerStandard:
 
 ### 6. Add Database Storage
 
-**New File:** `nodejs-api/database.js`
+**New File:** `server/src/services/database.ts`
 
 ```javascript
 const sqlite3 = require('sqlite3').verbose();
@@ -257,7 +257,7 @@ module.exports = QTODatabase;
 
 ### 7. Add Email Notifications
 
-**Enhancement:** `nodejs-api/server.js`
+**Enhancement:** `server/src/server.ts`
 
 ```javascript
 const nodemailer = require('nodemailer');
@@ -300,7 +300,7 @@ async function sendQTOReport(email, data) {
 
 ### 8. Add Excel Export
 
-**New File:** `nodejs-api/excel-export.js`
+**New File:** `server/src/services/BoqExportService.ts`
 
 ```javascript
 const ExcelJS = require('exceljs');
@@ -359,7 +359,7 @@ module.exports = { generateExcelBOQ };
 
 ### Unit Tests
 
-**New File:** `python-parser/test_parser.py`
+**New File:** `server/python/dwg_parser/test_parser.py`
 
 ```python
 import unittest
