@@ -19,10 +19,14 @@ This module provides automated extraction of Steel and Concrete quantities from 
 
 The module is integrated into the Metriz Server structure:
 
-- **Python Parser**: `server/python/dwg-parser/`
+- **Python Parser**: `server/python/dwg_parser/`
   - `main.py`: CLI entry point.
   - `dwg_parser.py`: Core logic using `ezdxf`.
-  - `requirements.txt`: Python dependencies.
+  - `dwg_utils.py`: Helper utilities.
+  - `config.py`: Configuration defaults and layer keywords.
+  - `utils/logger.py`: Logging utilities.
+  - `utils/validators.py`: Input validation.
+- **Python Dependencies**: `server/python/requirements.txt`
 - **Node.js Integration**: `server/src/services/QtoService.ts`
   - Handles file uploads.
   - Spawns the Python process.
@@ -47,7 +51,7 @@ In the `server` directory:
 yarn install
 
 # Install Python dependencies
-pip3 install -r python/dwg-parser/requirements.txt
+pip3 install -r python/requirements.txt
 ```
 
 ### 3. Install LibreDWG (Required for .dwg files)
@@ -88,7 +92,7 @@ The QTO functionality is exposed via the Metriz API.
 You can run the parser directly for testing or batch processing:
 
 ```bash
-cd server/python/dwg-parser
+cd server/python/dwg_parser
 
 # Process a DWG file
 python main.py drawing.dwg

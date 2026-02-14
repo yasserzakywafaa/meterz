@@ -1,85 +1,179 @@
 # Project Folder Structure
 
     metriz
-    │── client
-    │   ├── build/
-    │   ├── node_modules/
+    │── client                              # React PWA frontend
     │   ├── public/
-    │   │   ├── icons/
-    │   │   ├── sitemaps/
-    │   │   ├── app.webmanifest.json
-    │   │   ├── generate-nonce.js
-    │   │   ├── index.html
+    │   │   ├── icons/                      # Favicon and PWA app icons (multiple sizes)
+    │   │   ├── sitemaps/                   # XML sitemaps for SEO
+    │   │   ├── scripts/                    # SW version updater, nonce generator
+    │   │   ├── app.webmanifest.json        # PWA manifest
+    │   │   ├── index.html                  # Entry HTML
     │   │   ├── robots.txt
-    │   │   ├── serviceworker.js
-    │   │   └── sw-register.js
+    │   │   ├── serviceworker.js            # Service worker for offline/PWA
+    │   │   └── sw-register.js              # Service worker registration
     │   ├── src/
     │   │   ├── application/
-    │   │   │   ├── layouts/
-    │   │   │   ├── shared/          # endpoints, axios, app_constants, themes
-    │   │   │   ├── store/
-    │   │   │   ├── App.scss
-    │   │   │   ├── App.tsx
-    │   │   │   ├── AppContent.tsx
-    │   │   │   ├── AppContextProviders.ts
-    │   │   │   ├── routes.ts
+    │   │   │   ├── layouts/                # DashboardLayout (sidebar, breadcrumbs)
+    │   │   │   ├── shared/                 # endpoints, axiosConfig, app_constants, themes
+    │   │   │   ├── store/                  # Global state (React Context: state, manager, store, Provider)
+    │   │   │   ├── App.tsx                 # Root component
+    │   │   │   ├── AppContent.tsx          # Router & main layout
+    │   │   │   ├── AppContextProviders.ts  # Context provider composition
+    │   │   │   └── routes.ts              # Route path definitions
     │   │   ├── Pages/
     │   │   │   ├── Dashboard/
     │   │   │   │   ├── DashboardProject/
-    │   │   │   │   │   ├── DashboardProject.tsx   # tabs: Quantity Takeoff, BOQ, Settings
+    │   │   │   │   │   ├── DashboardProject.tsx   # Tabs: Settings (0), Quantity Takeoff (1), BOQ (2)
     │   │   │   │   │   ├── features/
-    │   │   │   │   │   │   ├── ProjectSettingsForm.tsx    # location, budget, risk, SMM, price URLs
+    │   │   │   │   │   │   ├── ProjectSettingsForm.tsx    # location, budget, risk, SMM, contingency
     │   │   │   │   │   │   ├── ProjectResourcesForm.tsx   # resource library (material/labor/plant)
     │   │   │   │   │   │   ├── ProjectBoqView.tsx          # BOQ table, generate descriptions, pricing, financial summary, export
-    │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload
+    │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload (file drop, staging, tender form)
+    │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx
+    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileStagingArea, etc.
+    │   │   │   │   │   │   │   └── store/
     │   │   │   │   │   │   └── shared/                     # BoqTableEditable, BoqTable
-    │   │   │   │   │   └── store/
-    │   │   │   │   ├── DashboardProjects/
-    │   │   │   │   ├── DashboardOverview/
-    │   │   │   │   └── ...
-    │   │   │   └── ...
+    │   │   │   │   │   └── store/                          # Project page context
+    │   │   │   │   ├── DashboardProjects/                  # Project list page
+    │   │   │   │   ├── DashboardOverview/                  # Dashboard overview/stats
+    │   │   │   │   ├── DashboardProfile/                   # User profile page
+    │   │   │   │   ├── DashboardWorkspace/                 # Workspace management
+    │   │   │   │   ├── DashboardCreateProject/             # New project creation
+    │   │   │   │   └── Admin/
+    │   │   │   │       ├── DashboardAdminUsers/            # Admin user list
+    │   │   │   │       └── DashboardAdminUser/             # Single admin user editor
+    │   │   │   ├── Features/                               # Marketing features page
+    │   │   │   ├── Pricing/                                # Pricing page with modal
+    │   │   │   ├── Contact/                                # Contact/support form
+    │   │   │   ├── HowItWorks/                             # How it works page
+    │   │   │   ├── Login.tsx, Register.tsx                  # Auth pages
+    │   │   │   ├── PaymentStatus/                          # Post-payment status
+    │   │   │   ├── Onboarding/                             # User onboarding
+    │   │   │   ├── PrivacyPolicy/, TermsAndConditions/     # Legal pages
+    │   │   │   └── NotFound/                               # 404 page
     │   │   ├── components/
+    │   │   │   ├── Modals/                 # LoginModal, RegisterModal, PricingModal, InstallAppModal, CancelSubscriptionModal
+    │   │   │   └── shared/                 # ApplicationBar, Footer, Badge variants, Payment widget, Pricing table
     │   │   ├── shared/
-    │   │   │   ├── types/           # project, resource, boq (mirror server)
-    │   │   │   ├── hooks/
-    │   │   │   ├── utils/
+    │   │   │   ├── types/                  # project, resource, boq, user, workspace, payment (mirror server types)
+    │   │   │   ├── hooks/                  # useAutoScroll, useDetectScroll, useDeviceSize, useDetectBrowserType
+    │   │   │   ├── utils/                  # getCurrencyCode, dateTimeUtils, schemaOrg (JSON-LD generators)
+    │   │   │   ├── mockedData/             # Mock data for development
+    │   │   │   ├── languages.ts, countries.ts
     │   │   │   └── ...
     │   │   ├── assets/
-    │   │   └── index.tsx
-    │   ├── .env
+    │   │   │   ├── fonts/                  # LexendDeca custom fonts
+    │   │   │   ├── images/                 # Logo, confetti GIF
+    │   │   │   └── scss/                   # Global styles, grid, fonts
+    │   │   └── index.tsx                   # React entry point
+    │   ├── .env.example
     │   ├── package.json
     │   ├── tsconfig.json
     │   └── yarn.lock
-    │── server
-    │   ├── node_modules/
+    │── server                              # Express backend + Python QTO
     │   ├── src/
-    │   │   ├── controllers/        # DashboardController (BOQ suggest-descriptions, price, financial-summary, value-engineering, export/xlsx?template=)
-    │   │   ├── middleware/
-    │   │   ├── models/
-    │   │   │   ├── types/          # project (settings), resource, boq
-    │   │   │   └── endpoints.ts
+    │   │   ├── controllers/
+    │   │   │   ├── DashboardController.ts  # Projects CRUD, BOQ suggest-descriptions, price, financial-summary, value-engineering, export
+    │   │   │   ├── AuthController.ts       # User auth, Google/LinkedIn OAuth callbacks
+    │   │   │   ├── PaymentsController.ts   # Stripe checkout, subscriptions, webhooks
+    │   │   │   ├── WorkspaceController.ts  # Workspace CRUD, members, join codes
+    │   │   │   ├── ContactController.ts    # Contact form submissions
+    │   │   │   ├── OpenAIController.ts     # AI API test routes
+    │   │   │   ├── ScheduleController.ts   # Scheduled tasks
+    │   │   │   └── TestController.ts       # Health checks
     │   │   ├── routes/
-    │   │   ├── services/
-    │   │   │   ├── projectService.ts
-    │   │   │   ├── BoqDescriptionService.ts   # AI SMM descriptions
-    │   │   │   ├── PriceFetchService.ts       # URL fetch + AI price extraction
-    │   │   │   ├── BoqPricingService.ts       # rate buildup, update BOQ
-    │   │   │   ├── FinancialAdvisorService.ts # budget vs total, Pareto, value-engineering AI
-    │   │   │   ├── BoqExportService.ts        # XLSX (default + detailed tender pack), PDF
-    │   │   │   ├── QtoService.ts
+    │   │   │   ├── index.ts                # Route aggregation
+    │   │   │   ├── dashboardRoutes.ts      # Project, BOQ, QTO, admin endpoints
+    │   │   │   ├── authRoutes.ts           # Auth, OAuth, token endpoints
+    │   │   │   ├── paymentsRoutes.ts       # Stripe payment endpoints
+    │   │   │   ├── paymentsWebhooksRoutes.ts # Stripe webhook (before express.json())
+    │   │   │   ├── workspaceRoutes.ts      # Workspace management endpoints
+    │   │   │   ├── contactRoutes.ts        # Contact form endpoint
+    │   │   │   ├── scheduleRoutes.ts       # Scheduled tasks endpoints
     │   │   │   └── ...
+    │   │   ├── services/
+    │   │   │   ├── QtoService.ts                 # DWG/DXF processing: spawns Python parser, mergeBoqItems, aggregateResults
+    │   │   │   ├── BoqDescriptionService.ts      # AI SMM-compliant description suggestions
+    │   │   │   ├── PriceFetchService.ts           # URL fetch + AI price extraction per resource
+    │   │   │   ├── BoqPricingService.ts           # Rate buildup (resource matching, contingency), update BOQ
+    │   │   │   ├── FinancialAdvisorService.ts     # Budget vs total, Pareto (cost drivers), value-engineering AI
+    │   │   │   ├── BoqExportService.ts            # XLSX (default + detailed tender pack), PDF export
+    │   │   │   ├── projectService.ts              # Project CRUD, BOQ update
+    │   │   │   ├── workspaceService.ts            # Workspace CRUD, members, join codes
+    │   │   │   ├── dashboardService.ts            # Dashboard stats
+    │   │   │   ├── tokenService.ts                # JWT creation/verification
+    │   │   │   ├── passportService.ts             # Passport.js setup
+    │   │   │   ├── googleService.ts               # Google OAuth & Analytics
+    │   │   │   ├── email/
+    │   │   │   │   ├── emailTemplateService.ts    # Handlebars template rendering
+    │   │   │   │   ├── registrationEmailService.ts # Welcome email on signup
+    │   │   │   │   ├── templates/                 # Handlebars email templates
+    │   │   │   │   └── utils/                     # Plain text generator
+    │   │   │   ├── contact/                       # Contact form service
+    │   │   │   ├── amazonS3/                      # S3 upload service (workspace logos)
+    │   │   │   ├── agenda/                        # Job scheduling (Agenda)
+    │   │   │   │   ├── agendaService.ts
+    │   │   │   │   └── jobs/
+    │   │   │   └── webhooks/                      # N8N webhook integrations
+    │   │   ├── middleware/
+    │   │   │   ├── authMiddleware.ts               # JWT authentication
+    │   │   │   └── apiAuthMiddleware.ts            # API key authentication
+    │   │   ├── strategies/
+    │   │   │   ├── googleStrategy.ts               # Passport Google OAuth 2.0
+    │   │   │   └── linkedinStrategy.ts             # Passport LinkedIn OAuth 2.0
+    │   │   ├── models/
+    │   │   │   ├── types/
+    │   │   │   │   ├── project.ts                  # Project, ProjectSettingsEmbedded
+    │   │   │   │   ├── boq.ts                      # BoqItem, BoqDocument, QtoSummaryEmbedded, TenderInfoEmbedded
+    │   │   │   │   ├── resource.ts                 # Resource (material/labor/plant)
+    │   │   │   │   ├── user.ts                     # User, UserSubscription, subscription tiers
+    │   │   │   │   ├── workspace.ts                # Workspace, WorkspaceMember
+    │   │   │   │   ├── payment.ts                  # Payment types
+    │   │   │   │   ├── integrations.ts             # External service types
+    │   │   │   │   ├── database.ts                 # Database connection types
+    │   │   │   │   └── express.d.ts                # Express augmentation (AuthenticatedRequest)
+    │   │   │   ├── mongoDb/
+    │   │   │   │   ├── index.ts                    # Database init & connection
+    │   │   │   │   └── crudOperations.ts           # MongoDB CRUD helpers
+    │   │   │   └── endpoints.ts                    # API endpoint path constants
     │   │   ├── utils/
-    │   │   │   ├── openRouterClient.ts
-    │   │   │   └── webUrlFetcher.ts
-    │   │   ├── config.ts
-    │   │   ├── cors-config.ts
-    │   │   └── server.ts
-    │   ├── .env
+    │   │   │   ├── openRouterClient.ts             # OpenRouter AI API wrapper
+    │   │   │   ├── webUrlFetcher.ts                # HTTP content fetcher with timeout
+    │   │   │   ├── cryptoUtils.ts                  # Encryption utilities
+    │   │   │   ├── generateApiKey.ts               # API key generation
+    │   │   │   ├── fileSystem.ts                   # File system helpers
+    │   │   │   ├── getUserType.ts                  # User type/tier resolution
+    │   │   │   ├── languages.ts                    # Language utilities
+    │   │   │   └── stringUtils.ts                  # String helpers
+    │   │   ├── config.ts                           # Environment config, subscription tiers, project limits
+    │   │   ├── cors-config.ts                      # CORS configuration
+    │   │   └── server.ts                           # Express app entry point (port 16002 default)
+    │   ├── python/                                 # Python DWG/DXF parser
+    │   │   ├── dwg_parser/
+    │   │   │   ├── __init__.py
+    │   │   │   ├── main.py                         # CLI entry point
+    │   │   │   ├── dwg_parser.py                   # Core extraction logic (ezdxf)
+    │   │   │   ├── dwg_utils.py                    # Helper utilities
+    │   │   │   ├── config.py                       # Configuration, layer keywords, thresholds
+    │   │   │   └── utils/
+    │   │   │       ├── logger.py                   # Logging
+    │   │   │       └── validators.py               # Input validation
+    │   │   ├── requirements.txt                    # Python dependencies (ezdxf, etc.)
+    │   │   └── docs/
+    │   │       ├── README.md                       # QTO module features & setup
+    │   │       ├── DEVELOPMENT.md                  # Extension & customization guide
+    │   │       ├── DWG_CONVERSION_SETUP.md         # LibreDWG installation
+    │   │       └── RAILWAY_DEPLOYMENT.md           # Railway deployment guide
+    │   ├── .env.example                            # Server env template
     │   ├── package.json
     │   ├── tsconfig.json
+    │   ├── Dockerfile                              # Multi-stage: LibreDWG builder + Node+Python runtime
+    │   ├── docker-compose.yml
+    │   ├── .dockerignore
     │   └── yarn.lock
     ├── .gitignore
-    ├── README.md
-    ├── STRUCTURE.md
-    ├── BOQ_WORKFLOW.md             # Automated BOQ logic and user journey
+    ├── README.md                                   # Quick start & features overview
+    ├── STRUCTURE.md                                # This file
+    ├── BOQ_WORKFLOW.md                             # Automated BOQ logic and user journey
+    ├── CLAUDE.md                                   # Claude Code project knowledge
     └── yarn.lock
