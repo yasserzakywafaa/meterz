@@ -1,4 +1,4 @@
-import { Avatar, Box, Button, Typography } from "@mui/material";
+import { Avatar, Box, Button, Divider, Typography } from "@mui/material";
 import { Close, LockOpenOutlined } from "@mui/icons-material";
 
 import Dialog from "@mui/material/Dialog";
@@ -6,6 +6,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import { LoaderVariantEnum } from "src/shared/types/types";
+import PhoneOtpAuthForm from "src/components/shared/Auth/PhoneOtpAuthForm";
 import SocialLogin from "./features/SocialLogin/SocialLogin";
 import { useLoginModalContext } from "./store/Provider";
 
@@ -76,13 +77,22 @@ export const LoginModal = () => {
           >
             <Box
               display="flex"
-              alignItems="center"
+              flexDirection="column"
+              alignItems="stretch"
               justifyContent="center"
+              gap={2}
               sx={{
                 marginTop: 4,
+                width: "100%",
+                maxWidth: "420px",
               }}
               className="social-login-wrapper"
             >
+              <PhoneOtpAuthForm
+                authType="login"
+                onAuthSuccess={handleCloseModal}
+              />
+              <Divider>or continue with</Divider>
               <SocialLogin authType="login" />
             </Box>
           </Box>

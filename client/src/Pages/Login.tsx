@@ -1,10 +1,11 @@
-import { Avatar, Box, Container, Typography } from "@mui/material";
+import { Avatar, Box, Container, Divider, Typography } from "@mui/material";
 
 import APP_CONSTANTS from "src/application/shared/app_constants";
 import GoogleAuth from "src/components/shared/SocialLogins/GoogleAuth";
 import LinkedInAuth from "src/components/shared/SocialLogins/LinkedInAuth";
 import { LockOpenOutlined } from "@mui/icons-material";
 import Page from "src/components/shared/Page/Page";
+import PhoneOtpAuthForm from "src/components/shared/Auth/PhoneOtpAuthForm";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useEffect } from "react";
@@ -87,7 +88,14 @@ const LoginPage = () => {
           </Typography>
         </Box>
 
-        <Box display="flex" flexDirection="column" gap={2}>
+        <Box
+          display="flex"
+          flexDirection="column"
+          gap={2}
+          sx={{ width: "100%", maxWidth: "420px" }}
+        >
+          <PhoneOtpAuthForm authType="login" />
+          <Divider>or continue with</Divider>
           <GoogleAuth authType="login" />
           <LinkedInAuth authType="login" />
         </Box>

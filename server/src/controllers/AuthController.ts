@@ -10,7 +10,9 @@ import {
 import CONFIG from "../config";
 import { DBCollectionsEnum } from "../models/mongoDb";
 import { ObjectId } from "mongodb";
+import { PhoneOtpService } from "../services/PhoneOtpService";
 import { TokenService } from "../services/tokenService";
+import { randomUUID } from "crypto";
 import passport from "passport";
 import { sendRegistrationWelcomeEmail } from "../services/email/registrationEmailService";
 
@@ -42,6 +44,47 @@ const sendRedirectWithCookiesSet = (res: Response, redirectUrl: string) => {
     </html>`,
   );
 };
+
+interface PhoneOtpRequestBody {
+  phoneNumber?: string;
+}
+
+interface PhoneRegisterVerifyRequestBody extends PhoneOtpRequestBody {
+  otpCode?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+interface PhoneLoginVerifyRequestBody extends PhoneOtpRequestBody {
+  otpCode?: string;
+}
+
+const OTP_CODE_REGEX = /^\d{4,8}$/;
+
+const sanitizeUserForResponse = (user: User): Omit<User, "refreshToken"> => {
+  const { refreshToken, ...safeUser } = user;
+  return safeUser;
+};
+
+const normalizeAndValidatePhoneNumber = (
+  rawPhoneNumber: unknown,
+): string | null => {
+  if (typeof rawPhoneNumber !== "string") {
+    return null;
+  }
+
+  const normalizedPhoneNumber =
+    PhoneOtpService.normalizePhoneNumber(rawPhoneNumber);
+
+  if (!PhoneOtpService.isValidPhoneNumber(normalizedPhoneNumber)) {
+    return null;
+  }
+
+  return normalizedPhoneNumber;
+};
+
+const isPhoneAuthConfiguredError = (message: string): boolean =>
+  message.toLowerCase().includes("not configured");
 
 const oauth2Google = (req: Request, res: Response, next: NextFunction) => {
   console.log("🚀 oauth2Google route handler called");
@@ -192,6 +235,274 @@ const oauth2LinkedInCallback = async (
       }
     },
   )(req, res, next);
+};
+
+const sendPhoneRegisterOtp = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { phoneNumber } = req.body as PhoneOtpRequestBody;
+    const normalizedPhoneNumber = normalizeAndValidatePhoneNumber(phoneNumber);
+
+    if (!normalizedPhoneNumber) {
+      return res.status(400).json({
+        message: "Please provide a valid phone number in E.164 format.",
+      });
+    }
+
+    const existingUser = (await getDocumentByFieldFromDb(
+      "phoneNumber",
+      normalizedPhoneNumber,
+      DBCollectionsEnum.users,
+    )) as User | null;
+
+    if (existingUser) {
+      return res.status(409).json({
+        message:
+          "This phone number is already registered. Please login instead.",
+      });
+    }
+
+    await PhoneOtpService.sendOtp(normalizedPhoneNumber, "register");
+    return res.status(200).json({
+      message: "OTP sent successfully.",
+    });
+  } catch (error) {
+    console.error("❌ Failed to send phone register OTP:", error);
+    const errorMessage =
+      error instanceof Error ? error.message : "Failed to send OTP.";
+    const statusCode = isPhoneAuthConfiguredError(errorMessage) ? 503 : 500;
+    return res.status(statusCode).json({ message: errorMessage });
+  }
+};
+
+const verifyPhoneRegisterOtp = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { phoneNumber, otpCode, firstName, lastName } =
+      req.body as PhoneRegisterVerifyRequestBody;
+    const normalizedPhoneNumber = normalizeAndValidatePhoneNumber(phoneNumber);
+
+    if (!normalizedPhoneNumber) {
+      return res.status(400).json({
+        message: "Please provide a valid phone number in E.164 format.",
+      });
+    }
+
+    if (!otpCode || !OTP_CODE_REGEX.test(otpCode.trim())) {
+      return res.status(400).json({
+        message: "Please provide a valid OTP code.",
+      });
+    }
+
+    if (!firstName?.trim()) {
+      return res.status(400).json({
+        message: "First name is required to create an account.",
+      });
+    }
+
+    const existingUser = (await getDocumentByFieldFromDb(
+      "phoneNumber",
+      normalizedPhoneNumber,
+      DBCollectionsEnum.users,
+    )) as User | null;
+
+    if (existingUser) {
+      return res.status(409).json({
+        message:
+          "This phone number is already registered. Please login instead.",
+      });
+    }
+
+    const isOtpVerified = await PhoneOtpService.verifyOtp(
+      normalizedPhoneNumber,
+      otpCode,
+      "register",
+    );
+
+    if (!isOtpVerified) {
+      return res.status(400).json({
+        message: "Invalid or expired OTP code.",
+      });
+    }
+
+    const newUser: User = {
+      ...getInitialUserData(),
+      userId: `phone-${randomUUID()}`,
+      email: "",
+      phoneNumber: normalizedPhoneNumber,
+      phoneVerified: true,
+      name: {
+        givenName: firstName.trim(),
+        familyName: lastName?.trim() || "",
+      },
+      picture: "",
+      provider: AuthProviderEnum.phone,
+      verified: true,
+      lastLogin: new Date(),
+    };
+
+    const newUserId = await saveUserDataToDb(newUser);
+    if (!newUserId) {
+      throw new Error("Failed to create a new user.");
+    }
+
+    const savedUser: User = {
+      ...newUser,
+      _id: newUserId,
+    };
+
+    const tokenPair = TokenService.generateTokenPair({
+      userId: newUserId.toString(),
+      email: savedUser.email || "",
+    });
+    TokenService.setTokenCookies(res, tokenPair);
+
+    return res.status(201).json({
+      message: "Phone number verified. Account created successfully.",
+      user: sanitizeUserForResponse(savedUser),
+    });
+  } catch (error) {
+    console.error("❌ Failed to verify phone register OTP:", error);
+    const errorMessage =
+      error instanceof Error ? error.message : "Failed to verify OTP.";
+    const statusCode = isPhoneAuthConfiguredError(errorMessage) ? 503 : 500;
+    return res.status(statusCode).json({ message: errorMessage });
+  }
+};
+
+const sendPhoneLoginOtp = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { phoneNumber } = req.body as PhoneOtpRequestBody;
+    const normalizedPhoneNumber = normalizeAndValidatePhoneNumber(phoneNumber);
+
+    if (!normalizedPhoneNumber) {
+      return res.status(400).json({
+        message: "Please provide a valid phone number in E.164 format.",
+      });
+    }
+
+    const existingUser = (await getDocumentByFieldFromDb(
+      "phoneNumber",
+      normalizedPhoneNumber,
+      DBCollectionsEnum.users,
+    )) as User | null;
+
+    if (!existingUser) {
+      return res.status(404).json({
+        message: "No account found with this phone number. Please register.",
+      });
+    }
+
+    if (!existingUser.phoneVerified && !existingUser.verified) {
+      return res.status(403).json({
+        message: "This phone number is not verified yet.",
+      });
+    }
+
+    await PhoneOtpService.sendOtp(normalizedPhoneNumber, "login");
+    return res.status(200).json({
+      message: "OTP sent successfully.",
+    });
+  } catch (error) {
+    console.error("❌ Failed to send phone login OTP:", error);
+    const errorMessage =
+      error instanceof Error ? error.message : "Failed to send OTP.";
+    const statusCode = isPhoneAuthConfiguredError(errorMessage) ? 503 : 500;
+    return res.status(statusCode).json({ message: errorMessage });
+  }
+};
+
+const verifyPhoneLoginOtp = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { phoneNumber, otpCode } = req.body as PhoneLoginVerifyRequestBody;
+    const normalizedPhoneNumber = normalizeAndValidatePhoneNumber(phoneNumber);
+
+    if (!normalizedPhoneNumber) {
+      return res.status(400).json({
+        message: "Please provide a valid phone number in E.164 format.",
+      });
+    }
+
+    if (!otpCode || !OTP_CODE_REGEX.test(otpCode.trim())) {
+      return res.status(400).json({
+        message: "Please provide a valid OTP code.",
+      });
+    }
+
+    const existingUser = (await getDocumentByFieldFromDb(
+      "phoneNumber",
+      normalizedPhoneNumber,
+      DBCollectionsEnum.users,
+    )) as User | null;
+
+    if (!existingUser) {
+      return res.status(404).json({
+        message: "No account found with this phone number. Please register.",
+      });
+    }
+
+    if (!existingUser.phoneVerified && !existingUser.verified) {
+      return res.status(403).json({
+        message: "This phone number is not verified yet.",
+      });
+    }
+
+    const isOtpVerified = await PhoneOtpService.verifyOtp(
+      normalizedPhoneNumber,
+      otpCode,
+      "login",
+    );
+
+    if (!isOtpVerified) {
+      return res.status(400).json({
+        message: "Invalid or expired OTP code.",
+      });
+    }
+
+    if (!existingUser._id) {
+      throw new Error("User document is missing _id.");
+    }
+
+    const updatedUser = (await updateUserInDb(existingUser._id.toString(), {
+      lastLogin: new Date(),
+      phoneVerified: true,
+      verified: true,
+      provider: existingUser.provider || AuthProviderEnum.phone,
+    })) as User;
+
+    const authenticatedUser = updatedUser || existingUser;
+
+    const tokenPair = TokenService.generateTokenPair({
+      userId: authenticatedUser._id?.toString() || existingUser._id.toString(),
+      email: authenticatedUser.email || "",
+    });
+    TokenService.setTokenCookies(res, tokenPair);
+
+    return res.status(200).json({
+      message: "Login successful.",
+      user: sanitizeUserForResponse(authenticatedUser),
+    });
+  } catch (error) {
+    console.error("❌ Failed to verify phone login OTP:", error);
+    const errorMessage =
+      error instanceof Error ? error.message : "Failed to verify OTP.";
+    const statusCode = isPhoneAuthConfiguredError(errorMessage) ? 503 : 500;
+    return res.status(statusCode).json({ message: errorMessage });
+  }
 };
 
 const refreshToken = async (
@@ -379,6 +690,10 @@ const OAuthController = {
   oauth2GoogleCallback,
   oauth2LinkedIn,
   oauth2LinkedInCallback,
+  sendPhoneRegisterOtp,
+  verifyPhoneRegisterOtp,
+  sendPhoneLoginOtp,
+  verifyPhoneLoginOtp,
   refreshToken,
   logout,
   getAuthUserInfo,

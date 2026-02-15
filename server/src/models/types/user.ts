@@ -6,12 +6,15 @@ import Stripe from "stripe";
 export enum AuthProviderEnum {
   google = "google",
   linkedin = "linkedin",
+  phone = "phone",
 }
 
 export interface User {
   _id?: ObjectId;
   userId: string;
   email: string;
+  phoneNumber?: string;
+  phoneVerified?: boolean;
   name: UserName;
   picture: string;
   createdAt: Date;
