@@ -127,6 +127,21 @@ const CONFIG = {
   AI_MAX_TOKENS: {
     URL_FETCH: 2000, // URL data fetching
     DEFAULT: 4000, // Default for general content
+    KB_EXTRACTION: 4000, // Knowledge base document extraction
+  },
+
+  // Knowledge Base
+  KNOWLEDGE_BASE: {
+    MAX_FILE_SIZE_MB: Number(process.env.KB_MAX_FILE_SIZE_MB) || 20,
+    MAX_DOCUMENTS_PER_WORKSPACE: Number(process.env.KB_MAX_DOCUMENTS_PER_WORKSPACE) || 100,
+    AI_EXTRACTION_MAX_CHARS: Number(process.env.KB_AI_EXTRACTION_MAX_CHARS) || 50000,
+    ALLOWED_MIME_TYPES: [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.ms-excel",
+      "text/csv",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ] as string[],
   },
   // App Main URL
   APP_URL:

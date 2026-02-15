@@ -524,6 +524,7 @@ const DashboardProject = () => {
             onChange={setLocalResources}
             onSave={handleSaveResources}
             saving={isSavingResources}
+            projectId={projectId}
           />
         </Box>
       </TabPanel>

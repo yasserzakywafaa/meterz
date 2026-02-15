@@ -33,6 +33,7 @@ import { BoqItem } from "src/shared/types/boq";
 import { BoqTableEditable } from "./shared";
 import END_POINTS from "src/application/shared/endpoints";
 import GetAppIcon from "@mui/icons-material/GetApp";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import SaveIcon from "@mui/icons-material/Save";
@@ -79,6 +80,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
   const [actionsAnchor, setActionsAnchor] = useState<null | HTMLElement>(null);
   const [showApplyAllDialog, setShowApplyAllDialog] = useState(false);
   const [showFillRatesWarning, setShowFillRatesWarning] = useState(false);
+  const [learningFromProject, setLearningFromProject] = useState(false);
   const savedItemsRef = useRef<BoqItem[]>([]);
 
   // Currency from project settings
@@ -265,6 +267,33 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
     await executeFillRates();
   }, [projectId, project?.resources, executeFillRates]);
 
+  const handleLearnFromProject = useCallback(async () => {
+    if (!projectId) return;
+    setLearningFromProject(true);
+    try {
+      const { data } = await axios.post(
+        END_POINTS.WORKSPACE.KNOWLEDGE_BASE.LEARN_FROM_PROJECT(projectId),
+        {},
+        { withCredentials: true },
+      );
+      Notify({
+        content: `Learned ${data.results?.entriesCreated ?? 0} entries from this project`,
+        type: ToastTypes.Success,
+      });
+    } catch (e) {
+      console.error("Learn from project failed:", e);
+      Notify({
+        content:
+          axios.isAxiosError(e) && e.response?.data?.message
+            ? String(e.response.data.message)
+            : "Failed to learn from project",
+        type: ToastTypes.Error,
+      });
+    } finally {
+      setLearningFromProject(false);
+    }
+  }, [projectId]);
+
   const hasSuggestions = Object.keys(suggestions).length > 0;
 
   return (
@@ -391,6 +420,25 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   <PictureAsPdfIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText primary="Export PDF" />
+              </MenuItem>
+              <MenuItem
+                disabled={items.length === 0 || learningFromProject}
+                onClick={() => {
+                  setActionsAnchor(null);
+                  handleLearnFromProject();
+                }}
+              >
+                <ListItemIcon sx={{ color: "primary.main" }}>
+                  <MenuBookIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText
+                  primary={
+                    learningFromProject
+                      ? "Learning..."
+                      : "Learn from this project"
+                  }
+                  secondary="Save knowledge to workspace KB"
+                />
               </MenuItem>
             </Menu>
 
