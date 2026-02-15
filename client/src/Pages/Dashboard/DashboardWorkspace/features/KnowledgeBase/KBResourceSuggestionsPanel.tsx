@@ -28,7 +28,6 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { KBResourceSuggestion } from "src/shared/types/knowledgeBase";
 import { Resource } from "src/shared/types/resource";
 import axios from "src/application/shared/axiosConfig";
-import { primaryColor } from "src/application/shared/themes";
 
 interface KBResourceSuggestionsPanelProps {
   projectId: string;
