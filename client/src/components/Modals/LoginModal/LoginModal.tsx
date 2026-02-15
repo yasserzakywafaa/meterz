@@ -88,12 +88,12 @@ export const LoginModal = () => {
               }}
               className="social-login-wrapper"
             >
+              <SocialLogin authType="login" />
+              <Divider>or continue with phone</Divider>
               <PhoneOtpAuthForm
                 authType="login"
                 onAuthSuccess={handleCloseModal}
               />
-              <Divider>or continue with</Divider>
-              <SocialLogin authType="login" />
             </Box>
           </Box>
         </DialogContent>

@@ -94,10 +94,10 @@ const LoginPage = () => {
           gap={2}
           sx={{ width: "100%", maxWidth: "420px" }}
         >
-          <PhoneOtpAuthForm authType="login" />
-          <Divider>or continue with</Divider>
           <GoogleAuth authType="login" />
           <LinkedInAuth authType="login" />
+          <Divider>or continue with phone</Divider>
+          <PhoneOtpAuthForm authType="login" />
         </Box>
       </Container>
     </Page>

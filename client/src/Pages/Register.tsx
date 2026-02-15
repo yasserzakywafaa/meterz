@@ -69,10 +69,10 @@ const RegisterPage = () => {
           gap={2}
           sx={{ width: "100%", maxWidth: "420px" }}
         >
-          <PhoneOtpAuthForm authType="register" />
-          <Divider>or continue with</Divider>
           <GoogleAuth authType="register" />
           <LinkedInAuth authType="register" />
+          <Divider>or continue with phone</Divider>
+          <PhoneOtpAuthForm authType="register" />
         </Box>
       </Container>
     </Page>

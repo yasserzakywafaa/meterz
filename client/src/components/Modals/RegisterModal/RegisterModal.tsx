@@ -86,12 +86,12 @@ export const RegisterModal = () => {
               }}
               className="social-login-wrapper"
             >
+              <SocialRegister authType="register" />
+              <Divider>or continue with phone</Divider>
               <PhoneOtpAuthForm
                 authType="register"
                 onAuthSuccess={handleCloseModal}
               />
-              <Divider>or continue with</Divider>
-              <SocialRegister authType="register" />
             </Box>
           </Box>
         </DialogContent>
