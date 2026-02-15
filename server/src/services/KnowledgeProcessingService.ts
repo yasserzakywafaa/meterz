@@ -10,9 +10,9 @@ import {
   ProjectConfigEntry,
   GeneralEntry,
 } from "../models/types/knowledgeBase";
-import { handleFetchUrlData } from "../utils/webUrlFetcher";
 
 // ── Content Extraction ─────────────────────────────────────────────
+type ExcelJsLoadBuffer = Parameters<ExcelJS.Workbook["xlsx"]["load"]>[0];
 
 /**
  * Extract text content from an S3-hosted file based on its type.
@@ -38,13 +38,13 @@ async function fetchFileBuffer(url: string): Promise<Buffer> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Failed to fetch file: ${response.status}`);
   const arrayBuffer = await response.arrayBuffer();
-  return Buffer.from(arrayBuffer);
+  return Buffer.from(new Uint8Array(arrayBuffer));
 }
 
 async function extractTextFromXlsx(url: string): Promise<string> {
   const buffer = await fetchFileBuffer(url);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
+  await workbook.xlsx.load(buffer as unknown as ExcelJsLoadBuffer);
 
   const lines: string[] = [];
   workbook.eachSheet((sheet) => {
@@ -110,7 +110,7 @@ async function parseXlsxAsBoq(
 ): Promise<ParsedBoqRow[] | null> {
   const buffer = await fetchFileBuffer(url);
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
+  await workbook.xlsx.load(buffer as unknown as ExcelJsLoadBuffer);
 
   // Find a sheet with BOQ-like headers
   for (const sheet of workbook.worksheets) {

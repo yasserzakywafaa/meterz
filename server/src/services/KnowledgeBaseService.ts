@@ -68,7 +68,6 @@ async function uploadDocument(
   }
 
   const docId = new ObjectId();
-  const ext = file.originalname.split(".").pop() || "bin";
   const s3Key = `workspaces/${workspaceId}/knowledge-base/${docId.toString()}/${file.originalname}`;
 
   // Upload to S3
