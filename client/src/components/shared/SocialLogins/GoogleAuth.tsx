@@ -35,8 +35,6 @@ const GoogleAuth: React.FC<OAuth2GoogleAuthProps> = ({
       onClick={handleGoogleLogin}
       disabled={disabled}
       sx={{
-        display: "flex",
-        justifyContent: "flex-start",
         textTransform: "none",
       }}
     >
