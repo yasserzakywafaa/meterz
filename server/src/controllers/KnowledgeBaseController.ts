@@ -7,7 +7,6 @@ import KnowledgeSuggestionService from "../services/KnowledgeSuggestionService";
 import ProjectServices from "../services/projectService";
 import { Project } from "../models/types/project";
 import { KnowledgeEntry } from "../models/types/knowledgeBase";
-import { ObjectId } from "mongodb";
 
 function getWorkspaceId(req: Request): string {
   const user = (req as AuthenticatedRequest).user as User;
@@ -53,7 +52,7 @@ const uploadDocument = async (
 
     return res.status(201).json({ results: doc });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -67,7 +66,7 @@ const listDocuments = async (
     const docs = await KnowledgeBaseService.listDocuments(workspaceId);
     return res.json({ results: docs });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -90,7 +89,7 @@ const getDocument = async (
 
     return res.json({ results: { ...doc, entries } });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -112,7 +111,7 @@ const updateDocument = async (
     );
     return res.json({ results: updated });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -131,7 +130,7 @@ const deleteDocument = async (
     await KnowledgeBaseService.deleteDocumentAndEntries(req.params.docId);
     return res.json({ message: "Document deleted" });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -157,7 +156,7 @@ const processDocument = async (
       entriesCount,
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -177,7 +176,7 @@ const listEntries = async (
     );
     return res.json({ results: entries });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -197,7 +196,7 @@ const suggestResources = async (
     );
     return res.json({ results: suggestions });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -215,7 +214,7 @@ const suggestRates = async (
     );
     return res.json({ results: suggestions });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -230,7 +229,7 @@ const suggestSettings = async (
       await KnowledgeSuggestionService.suggestProjectSettings(workspaceId);
     return res.json({ results: suggestion });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -334,7 +333,7 @@ const learnFromProject = async (
       entriesCount: savedCount,
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 

@@ -3,7 +3,6 @@ import ProjectServices from "./projectService";
 import { Project } from "../models/types/project";
 import { BoqItem } from "../models/types/boq";
 import {
-  KnowledgeEntry,
   ResourcePriceEntry,
   BoqPatternEntry,
   ProjectConfigEntry,
