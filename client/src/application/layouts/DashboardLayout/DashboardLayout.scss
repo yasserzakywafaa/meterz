@@ -11,8 +11,6 @@
 .dashboard-main {
   flex-grow: 1;
   padding: 24px;
-  overflow-y: auto;
-  width: calc(100% - 240px);
 }
 
 @media (max-width: 960px) {

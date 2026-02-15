@@ -1,14 +1,14 @@
-import { Box, Tab, Tabs } from "@mui/material";
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AnalysisExportSection,
   OverviewSection,
+  PricingSection,
   ProjectSetupSection,
   QuantityTakeoffSection,
   SmartMapperSection,
-  PricingSection,
-  AnalysisExportSection,
   TipsFAQSection,
 } from "./sections";
+import { Box, Tab, Tabs } from "@mui/material";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const sections = [
   { label: "Overview", id: "overview" },
@@ -20,30 +20,29 @@ const sections = [
   { label: "Tips & FAQ", id: "tips-faq" },
 ];
 
-interface HowItWorksContentProps {
-  stickyTop?: number | string;
-}
-
-const HowItWorksContent = ({ stickyTop = 0 }: HowItWorksContentProps) => {
+const HowItWorksContent = () => {
   const [activeTab, setActiveTab] = useState(0);
   const isClickScrolling = useRef(false);
   const clickTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
-  const handleTabClick = useCallback((_: React.SyntheticEvent, newValue: number) => {
-    setActiveTab(newValue);
-    isClickScrolling.current = true;
+  const handleTabClick = useCallback(
+    (_: React.SyntheticEvent, newValue: number) => {
+      setActiveTab(newValue);
+      isClickScrolling.current = true;
 
-    const el = document.getElementById(sections[newValue].id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+      const el = document.getElementById(sections[newValue].id);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
 
-    // Disable scroll-spy briefly during programmatic scroll
-    clearTimeout(clickTimeoutRef.current);
-    clickTimeoutRef.current = setTimeout(() => {
-      isClickScrolling.current = false;
-    }, 1000);
-  }, []);
+      // Disable scroll-spy briefly during programmatic scroll
+      clearTimeout(clickTimeoutRef.current);
+      clickTimeoutRef.current = setTimeout(() => {
+        isClickScrolling.current = false;
+      }, 1000);
+    },
+    [],
+  );
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -82,7 +81,7 @@ const HowItWorksContent = ({ stickyTop = 0 }: HowItWorksContentProps) => {
       <Box
         sx={{
           position: "sticky",
-          top: stickyTop,
+          top: { xs: "4rem", md: "5rem" },
           zIndex: 10,
           bgcolor: "background.default",
           borderBottom: 1,

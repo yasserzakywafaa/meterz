@@ -272,18 +272,6 @@ const DashboardLayout = () => {
 
   return (
     <>
-      <Box
-        sx={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: "background.default",
-          zIndex: -2,
-        }}
-      />
-
       <Box sx={{ display: "flex", minHeight: "100vh", position: "relative" }}>
         {/* AppBar for mobile */}
         <AppBar

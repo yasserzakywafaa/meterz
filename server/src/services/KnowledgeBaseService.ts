@@ -1,25 +1,26 @@
-import { ObjectId } from "mongodb";
-import {
-  createDocument,
-  readDocument,
-  updateDocument,
-  deleteDocument,
-  createBulkDocuments,
-} from "../models/mongoDb/crudOperations";
 import {
   DBCollectionsEnum,
-  getDocumentsByQueryFromDb,
   deleteDocumentByQuery,
+  getDocumentsByQueryFromDb,
 } from "../models/mongoDb";
-import { uploadFileToS3 } from "./amazonS3";
-import CONFIG from "../config";
 import {
+  KBDocumentType,
   KnowledgeDocument,
   KnowledgeEntry,
-  KBDocumentType,
-  UploadKBDocumentBody,
   UpdateKBDocumentBody,
+  UploadKBDocumentBody,
 } from "../models/types/knowledgeBase";
+import {
+  createBulkDocuments,
+  createDocument,
+  deleteDocument,
+  readDocument,
+  updateDocument,
+} from "../models/mongoDb/crudOperations";
+import { deleteObject, getBucket, uploadFileToS3 } from "./amazonS3";
+
+import CONFIG from "../config";
+import { ObjectId } from "mongodb";
 
 // ── Helpers ────────────────────────────────────────────────────────
 
@@ -68,7 +69,7 @@ async function uploadDocument(
   }
 
   const docId = new ObjectId();
-  const s3Key = `workspaces/${workspaceId}/knowledge-base/${docId.toString()}/${file.originalname}`;
+  const s3Key = `workspaces/${workspaceId}/knowledgeBase/${docId.toString()}/${file.originalname}`;
 
   // Upload to S3
   const s3Url = await uploadFileToS3(s3Key, file.buffer, file.mimetype);
@@ -104,14 +105,11 @@ async function listDocuments(
   );
   // Sort newest first
   return docs.sort(
-    (a, b) =>
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
 }
 
-async function getDocument(
-  docId: string,
-): Promise<KnowledgeDocument | null> {
+async function getDocument(docId: string): Promise<KnowledgeDocument | null> {
   const doc = await readDocument(
     new ObjectId(docId),
     DBCollectionsEnum.knowledgeDocuments,
@@ -137,6 +135,20 @@ async function updateDocumentMetadata(
 }
 
 async function deleteDocumentAndEntries(docId: string): Promise<boolean> {
+  const doc = (await readDocument(
+    new ObjectId(docId),
+    DBCollectionsEnum.knowledgeDocuments,
+  )) as KnowledgeDocument | null;
+
+  if (doc?.s3Key) {
+    const bucket = getBucket();
+    try {
+      await deleteObject(bucket, doc.s3Key);
+    } catch {
+      // Ignore 404 / NoSuchKey; object may already be deleted
+    }
+  }
+
   // Delete all associated knowledge entries
   await deleteDocumentByQuery(
     { sourceDocumentId: docId },

@@ -34,6 +34,7 @@ export const AvatarSquareStyle = {
   mr: 1,
   width: 20,
   height: 20,
+  borderRadius,
   boxShadow: `-1px -1px 0px ${secondaryColor}, 1px 1px 0px ${primaryColor}`,
 };
 const languagesFonts = Languages.filter((language) => language.fontFamily).map(
@@ -222,6 +223,13 @@ export const theme = createTheme({
               color: primaryColorOpaqueThirty,
             },
           },
+        },
+      },
+    },
+    MuiAvatar: {
+      styleOverrides: {
+        root: {
+          ...AvatarSquareStyle,
         },
       },
     },

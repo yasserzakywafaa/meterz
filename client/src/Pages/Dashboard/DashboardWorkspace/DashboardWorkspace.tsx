@@ -18,7 +18,7 @@ import {
 } from "src/components/shared/Notification/Notification";
 import { useEffect, useRef, useState } from "react";
 
-import { KnowledgeBaseFeature } from "./features/KnowledgeBase";
+import KnowledgeBaseContent from "./features/KnowledgeBase/KnowledgeBaseContent";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import ProjectResourcesForm from "src/Pages/Dashboard/DashboardProject/features/ProjectResourcesForm";
 import { Resource } from "src/shared/types/resource";
@@ -106,7 +106,14 @@ const DashboardWorkspace = () => {
           <Box sx={{ position: "relative" }}>
             <Avatar
               src={workspace.logo}
-              sx={{ width: 64, height: 64, fontSize: 28 }}
+              sx={{
+                width: 64,
+                height: 64,
+                fontSize: 28,
+                border: "1px solid",
+                borderRadius: 1,
+                borderColor: "divider",
+              }}
             >
               {workspace.name.charAt(0).toUpperCase()}
             </Avatar>
@@ -305,28 +312,26 @@ const DashboardWorkspace = () => {
       </Paper>
 
       {/* Resource Library */}
-      {isOwner && (
-        <Box>
-          <Typography variant="h6" gutterBottom>
-            Resource library (template)
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Define shared resources for your workspace. When new projects are
-            created, these resources are automatically copied in as a starting
-            template. Project owners can then customize resources per project in
-            the project's Settings tab.
-          </Typography>
-          <ProjectResourcesForm
-            resources={localResources}
-            onChange={setLocalResources}
-            onSave={handleSaveResources}
-            saving={savingResources}
-          />
-        </Box>
-      )}
+      <Box>
+        <Typography variant="h6" gutterBottom>
+          Resource library (template)
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          Define shared resources for your workspace. When new projects are
+          created, these resources are automatically copied in as a starting
+          template. Project owners can then customize resources per project in
+          the project's Settings tab.
+        </Typography>
+        <ProjectResourcesForm
+          resources={localResources}
+          onChange={setLocalResources}
+          onSave={handleSaveResources}
+          saving={savingResources}
+        />
+      </Box>
 
       {/* Knowledge Base */}
-      {isOwner && <KnowledgeBaseFeature />}
+      <KnowledgeBaseContent />
     </Container>
   );
 };

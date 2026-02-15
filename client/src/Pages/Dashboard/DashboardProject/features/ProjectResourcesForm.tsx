@@ -13,11 +13,13 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
+import { useEffect, useState } from "react";
 
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -68,6 +70,8 @@ function newResource(): Resource {
   };
 }
 
+const ROWS_PER_PAGE_OPTIONS = [10, 20];
+
 export default function ProjectResourcesForm({
   resources,
   onChange,
@@ -75,6 +79,20 @@ export default function ProjectResourcesForm({
   saving,
   projectId,
 }: ProjectResourcesFormProps) {
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(ROWS_PER_PAGE_OPTIONS[0]);
+
+  const totalPages = Math.ceil(resources.length / rowsPerPage) || 1;
+  const effectivePage = Math.min(page, Math.max(0, totalPages - 1));
+  const paginatedResources = resources.slice(
+    effectivePage * rowsPerPage,
+    effectivePage * rowsPerPage + rowsPerPage,
+  );
+
+  useEffect(() => {
+    if (page > effectivePage) setPage(effectivePage);
+  }, [resources.length, rowsPerPage, page, effectivePage]);
+
   const updateOne = (id: string, patch: Partial<Resource>) => {
     const now = new Date().toISOString();
     onChange(
@@ -184,7 +202,7 @@ export default function ProjectResourcesForm({
             </TableRow>
           </TableHead>
           <TableBody>
-            {resources.map((r) => (
+            {paginatedResources.map((r) => (
               <TableRow key={r._id} hover>
                 <TableCell>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -282,6 +300,22 @@ export default function ProjectResourcesForm({
             ))}
           </TableBody>
         </Table>
+        <TablePagination
+          component="div"
+          count={resources.length}
+          page={effectivePage}
+          onPageChange={(_, newPage) => setPage(newPage)}
+          rowsPerPage={rowsPerPage}
+          onRowsPerPageChange={(e) => {
+            setRowsPerPage(parseInt(e.target.value, 10));
+            setPage(0);
+          }}
+          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+          labelRowsPerPage="Rows per page:"
+          labelDisplayedRows={({ from, to, count }) =>
+            `${from}–${to} of ${count !== -1 ? count : `more than ${to}`}`
+          }
+        />
       </TableContainer>
 
       <Box sx={{ display: "flex", gap: 1 }}>

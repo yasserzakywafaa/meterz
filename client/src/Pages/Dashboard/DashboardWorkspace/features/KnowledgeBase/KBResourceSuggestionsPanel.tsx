@@ -1,16 +1,19 @@
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Alert,
   Box,
   Button,
   Chip,
   CircularProgress,
-  Collapse,
   Paper,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   Tooltip,
   Typography,
@@ -19,7 +22,7 @@ import {
   Notify,
   ToastTypes,
 } from "src/components/shared/Notification/Notification";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import CheckIcon from "@mui/icons-material/Check";
@@ -28,6 +31,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { KBResourceSuggestion } from "src/shared/types/knowledgeBase";
 import { Resource } from "src/shared/types/resource";
 import axios from "src/application/shared/axiosConfig";
+import { primaryColor } from "src/application/shared/themes";
 
 interface KBResourceSuggestionsPanelProps {
   projectId: string;
@@ -35,24 +39,34 @@ interface KBResourceSuggestionsPanelProps {
   onImportResources: (resources: Resource[]) => void;
 }
 
-export default function KBResourceSuggestionsPanel({
+const ROWS_PER_PAGE_OPTIONS = [10, 20];
+
+const KBResourceSuggestionsPanel = ({
   projectId,
   existingResources,
   onImportResources,
-}: KBResourceSuggestionsPanelProps) {
+}: KBResourceSuggestionsPanelProps) => {
   const [suggestions, setSuggestions] = useState<KBResourceSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [fetched, setFetched] = useState(false);
   const [imported, setImported] = useState<Set<string>>(new Set());
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(ROWS_PER_PAGE_OPTIONS[0]);
 
-  const fetchSuggestions = useCallback(async () => {
-    if (fetched) {
-      setExpanded((v) => !v);
-      return;
-    }
+  const totalPages = Math.ceil(suggestions.length / rowsPerPage) || 1;
+  const effectivePage = Math.min(page, Math.max(0, totalPages - 1));
+  const paginatedSuggestions = suggestions.slice(
+    effectivePage * rowsPerPage,
+    effectivePage * rowsPerPage + rowsPerPage,
+  );
+
+  useEffect(() => {
+    if (page > effectivePage) setPage(effectivePage);
+  }, [suggestions.length, rowsPerPage, page, effectivePage]);
+
+  const fetchSuggestionsRequest = useCallback(async () => {
     setLoading(true);
-    setExpanded(true);
     try {
       const res = await axios.get(
         END_POINTS.WORKSPACE.KNOWLEDGE_BASE.SUGGEST_RESOURCES(projectId),
@@ -66,7 +80,17 @@ export default function KBResourceSuggestionsPanel({
     } finally {
       setLoading(false);
     }
-  }, [projectId, fetched]);
+  }, [projectId]);
+
+  const handleAccordionChange = useCallback(
+    (_: React.SyntheticEvent, isExpanded: boolean) => {
+      setExpanded(isExpanded);
+      if (isExpanded && !fetched && !loading) {
+        fetchSuggestionsRequest();
+      }
+    },
+    [fetched, loading, fetchSuggestionsRequest],
+  );
 
   const handleImport = (suggestion: KBResourceSuggestion) => {
     const now = new Date().toISOString();
@@ -110,7 +134,10 @@ export default function KBResourceSuggestionsPanel({
       }));
 
     if (newResources.length === 0) {
-      Notify({ content: "All suggestions already imported", type: ToastTypes.Info });
+      Notify({
+        content: "All suggestions already imported",
+        type: ToastTypes.Info,
+      });
       return;
     }
 
@@ -124,52 +151,79 @@ export default function KBResourceSuggestionsPanel({
   };
 
   return (
-    <Box sx={{ mt: 1, mb: 1 }}>
-      <Button
-        size="small"
-        variant="outlined"
-        startIcon={
+    <Accordion
+      expanded={expanded}
+      onChange={handleAccordionChange}
+      disableGutters
+      elevation={0}
+      sx={{
+        my: 3,
+        border: "1px solid",
+        borderColor: "divider",
+        borderRadius: 1.5,
+        "&:before": { display: "none" },
+        "&.Mui-expanded": {
+          borderColor: primaryColor,
+        },
+      }}
+    >
+      <AccordionSummary
+        expandIcon={
           loading ? (
-            <CircularProgress size={16} />
+            <CircularProgress size={20} />
           ) : (
-            <AutoAwesomeIcon fontSize="small" />
+            <ExpandMoreIcon
+              sx={{
+                color: expanded ? primaryColor : "text.secondary",
+              }}
+            />
           )
         }
-        endIcon={
-          <ExpandMoreIcon
-            sx={{
-              transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
-              transition: "transform 0.2s",
-            }}
-          />
-        }
-        onClick={fetchSuggestions}
-        disabled={loading}
-        sx={{ borderRadius: 1.5, textTransform: "none" }}
+        sx={{
+          "& .MuiAccordionSummary-content": { my: 1 },
+        }}
       >
-        KB Suggestions
-      </Button>
-
-      <Collapse in={expanded && !loading}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <AutoAwesomeIcon fontSize="small" sx={{ color: primaryColor }} />
+          <Typography
+            variant="subtitle2"
+            sx={{
+              fontWeight: 600,
+              color: expanded ? primaryColor : "text.primary",
+              textTransform: "none",
+            }}
+          >
+            Knowledge Base Suggestions
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            ({suggestions.length})
+          </Typography>
+        </Box>
+      </AccordionSummary>
+      <AccordionDetails sx={{ pt: 0 }}>
         {suggestions.length === 0 && fetched ? (
-          <Alert severity="info" sx={{ mt: 1 }}>
-            No resource suggestions available yet. Upload previous project files to the
-            workspace Knowledge Base to get AI-powered suggestions.
+          <Alert severity="info">
+            No resource suggestions available yet. Upload previous project files
+            to the workspace Knowledge Base to get AI-powered suggestions.
           </Alert>
         ) : suggestions.length > 0 ? (
-          <Paper variant="outlined" sx={{ mt: 1, p: 1.5 }}>
-            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
-              <Typography variant="subtitle2" color="text.secondary">
-                Suggested from knowledge base ({suggestions.length})
-              </Typography>
-              <Button size="small" onClick={handleImportAll} sx={{ textTransform: "none" }}>
+          <Paper variant="outlined" sx={{ p: 1.5 }}>
+            <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
+              <Button
+                size="small"
+                variant="contained"
+                onClick={handleImportAll}
+                sx={{ textTransform: "none" }}
+              >
                 Import all new
               </Button>
             </Box>
             <TableContainer>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ "& th": { fontWeight: 600, fontSize: "0.8rem" } }}>
+                  <TableRow
+                    sx={{ "& th": { fontWeight: 600, fontSize: "0.8rem" } }}
+                  >
                     <TableCell>Resource</TableCell>
                     <TableCell>Type</TableCell>
                     <TableCell>Unit</TableCell>
@@ -179,7 +233,7 @@ export default function KBResourceSuggestionsPanel({
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {suggestions.map((s) => {
+                  {paginatedSuggestions.map((s) => {
                     const alreadyExists = existingResources.some(
                       (r) =>
                         r.name.toLowerCase() === s.resourceName.toLowerCase() &&
@@ -191,7 +245,9 @@ export default function KBResourceSuggestionsPanel({
                     return (
                       <TableRow key={`${s.resourceName}-${s.unit}`} hover>
                         <TableCell>
-                          <Typography variant="body2">{s.resourceName}</Typography>
+                          <Typography variant="body2">
+                            {s.resourceName}
+                          </Typography>
                         </TableCell>
                         <TableCell>
                           <Chip
@@ -213,11 +269,17 @@ export default function KBResourceSuggestionsPanel({
                           </Typography>
                         </TableCell>
                         <TableCell align="center">
-                          <Tooltip title={`Found in ${s.occurrences} knowledge base entries`}>
+                          <Tooltip
+                            title={`Found in ${s.occurrences} knowledge base entries`}
+                          >
                             <Chip
                               label={`${s.occurrences}x`}
                               size="small"
-                              sx={{ fontSize: "0.7rem", height: 20, minWidth: 32 }}
+                              sx={{
+                                fontSize: "0.7rem",
+                                height: 20,
+                                minWidth: 32,
+                              }}
                             />
                           </Tooltip>
                         </TableCell>
@@ -227,7 +289,7 @@ export default function KBResourceSuggestionsPanel({
                           ) : (
                             <Button
                               size="small"
-                              variant="text"
+                              variant="contained"
                               onClick={() => handleImport(s)}
                               sx={{ textTransform: "none", minWidth: 60 }}
                             >
@@ -240,10 +302,28 @@ export default function KBResourceSuggestionsPanel({
                   })}
                 </TableBody>
               </Table>
+              <TablePagination
+                component="div"
+                count={suggestions.length}
+                page={effectivePage}
+                onPageChange={(_, newPage) => setPage(newPage)}
+                rowsPerPage={rowsPerPage}
+                onRowsPerPageChange={(e) => {
+                  setRowsPerPage(parseInt(e.target.value, 10));
+                  setPage(0);
+                }}
+                rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+                labelRowsPerPage="Rows per page:"
+                labelDisplayedRows={({ from, to, count }) =>
+                  `${from}–${to} of ${count !== -1 ? count : `more than ${to}`}`
+                }
+              />
             </TableContainer>
           </Paper>
         ) : null}
-      </Collapse>
-    </Box>
+      </AccordionDetails>
+    </Accordion>
   );
-}
+};
+
+export default KBResourceSuggestionsPanel;

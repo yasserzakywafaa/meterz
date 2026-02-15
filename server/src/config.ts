@@ -127,14 +127,16 @@ const CONFIG = {
   AI_MAX_TOKENS: {
     URL_FETCH: 2000, // URL data fetching
     DEFAULT: 4000, // Default for general content
-    KB_EXTRACTION: 4000, // Knowledge base document extraction
+    KB_EXTRACTION: 16384, // Knowledge base document extraction (large JSON output; avoid truncation)
   },
 
   // Knowledge Base
   KNOWLEDGE_BASE: {
     MAX_FILE_SIZE_MB: Number(process.env.KB_MAX_FILE_SIZE_MB) || 20,
-    MAX_DOCUMENTS_PER_WORKSPACE: Number(process.env.KB_MAX_DOCUMENTS_PER_WORKSPACE) || 100,
-    AI_EXTRACTION_MAX_CHARS: Number(process.env.KB_AI_EXTRACTION_MAX_CHARS) || 50000,
+    MAX_DOCUMENTS_PER_WORKSPACE:
+      Number(process.env.KB_MAX_DOCUMENTS_PER_WORKSPACE) || 100,
+    AI_EXTRACTION_MAX_CHARS:
+      Number(process.env.KB_AI_EXTRACTION_MAX_CHARS) || 50000,
     ALLOWED_MIME_TYPES: [
       "application/pdf",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -160,21 +162,6 @@ const CONFIG = {
     process.env.NODE_ENV === "development"
       ? "https://docs-dev.metriz.yasserzaky.com"
       : "https://docs.metriz.yasserzaky.com",
-
-  INTEGRATION: {
-    TEST_WORDPRESS_URL: (websiteUrl: string) => `${websiteUrl}/wp-json/wp/v2/`,
-    PUBLISH_WORDPRESS_URL: (websiteUrl: string) =>
-      `${websiteUrl}/wp-json/wp/v2/posts/`,
-    PUBLISH_WORDPRESS_MEDIA_URL: (websiteUrl: string) =>
-      `${websiteUrl}/wp-json/wp/v2/media/`,
-    PUBLISH_WORDPRESS_CATEGORIES_URL: (websiteUrl: string) =>
-      `${websiteUrl}/wp-json/wp/v2/categories/`,
-    PUBLISH_WORDPRESS_TAGS_URL: (websiteUrl: string) =>
-      `${websiteUrl}/wp-json/wp/v2/tags/`,
-    TEST_GHOST_URL: (websiteUrl: string) => `${websiteUrl}/ghost/`,
-    PUBLISH_GHOST_URL: (websiteUrl: string) =>
-      `${websiteUrl}/ghost/api/admin/posts/?source=html`,
-  },
 };
 
 export default CONFIG;

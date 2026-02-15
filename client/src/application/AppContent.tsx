@@ -44,7 +44,7 @@ const PricingPage = lazy(() => import("../Pages/Pricing/Pricing"));
 const LoginPage = lazy(() => import("../Pages/Login"));
 const RegisterPage = lazy(() => import("../Pages/Register"));
 
-const MyProfilePage = lazy(
+const DashboardProfilePage = lazy(
   () => import("../Pages/Dashboard/DashboardProfile/DashboardProfile"),
 );
 
@@ -64,7 +64,7 @@ const TermsAndConditionsPage = lazy(
 const DashboardLayout = lazy(
   () => import("./layouts/DashboardLayout/DashboardLayout"),
 );
-const DashboardPage = lazy(
+const DashboardOverviewPage = lazy(
   () => import("../Pages/Dashboard/DashboardOverview/DashboardOverview"),
 );
 const DashboardProjectsPage = lazy(
@@ -79,9 +79,7 @@ const DashboardCreateProjectPage = lazy(
     import("../Pages/Dashboard/DashboardCreateProject/DashboardCreateProject"),
 );
 
-const HowItWorksPage = lazy(
-  () => import("../Pages/HowItWorks/HowItWorks"),
-);
+const HowItWorksPage = lazy(() => import("../Pages/HowItWorks/HowItWorks"));
 
 const HowItWorksContent = lazy(
   () => import("../components/shared/HowItWorks/HowItWorksContent"),
@@ -91,8 +89,7 @@ const WorkspaceOnboardingPage = lazy(
   () => import("../Pages/Onboarding/WorkspaceOnboarding"),
 );
 const DashboardWorkspacePage = lazy(
-  () =>
-    import("../Pages/Dashboard/DashboardWorkspace/DashboardWorkspace"),
+  () => import("../Pages/Dashboard/DashboardWorkspace/DashboardWorkspace"),
 );
 
 // Dashboard Layout and Pages
@@ -156,10 +153,7 @@ const AppContent = () => {
                     <Route
                       path="*"
                       element={
-                        <Navigate
-                          to={routes.onboarding.workspace}
-                          replace
-                        />
+                        <Navigate to={routes.onboarding.workspace} replace />
                       }
                     />
                   </>
@@ -170,7 +164,7 @@ const AppContent = () => {
                       path={routes.dashboard.base}
                       element={<DashboardLayout />}
                     >
-                      <Route index element={<DashboardPage />} />
+                      <Route index element={<DashboardOverviewPage />} />
 
                       <Route
                         path={routes.dashboard.projects.base}
@@ -201,7 +195,7 @@ const AppContent = () => {
 
                       <Route
                         path={routes.dashboard.user.profile}
-                        element={<MyProfilePage />}
+                        element={<DashboardProfilePage />}
                       />
 
                       <Route

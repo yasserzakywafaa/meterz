@@ -1,23 +1,26 @@
-import crypto from "crypto";
-import { ObjectId } from "mongodb";
+import {
+  DBCollectionsEnum,
+  database,
+  getDocumentByQueryFromDb,
+  getDocumentsByQueryFromDb,
+  updateUserInDb,
+} from "../models/mongoDb";
+import { UpdateWorkspaceBody, Workspace } from "../models/types/workspace";
 import {
   createDocument,
   readDocument,
   updateDocument,
 } from "../models/mongoDb/crudOperations";
 import {
-  database,
-  DBCollectionsEnum,
-  getDocumentByQueryFromDb,
-  getDocumentsByQueryFromDb,
-  updateUserInDb,
-} from "../models/mongoDb";
-import {
-  Workspace,
-  UpdateWorkspaceBody,
-} from "../models/types/workspace";
+  deleteObject,
+  getBucket,
+  listObjectKeys,
+  uploadFileToS3,
+} from "./amazonS3";
+
+import { ObjectId } from "mongodb";
 import { User } from "../models/types/user";
-import { uploadFileToS3 } from "./amazonS3";
+import crypto from "crypto";
 
 const generateJoinCode = (): string => {
   return crypto.randomBytes(4).toString("hex").toUpperCase();
@@ -87,7 +90,9 @@ const getWorkspaceMembers = async (workspaceId: string) => {
   }));
 };
 
-const getWorkspaceMembersCount = async (workspaceId: string): Promise<number> => {
+const getWorkspaceMembersCount = async (
+  workspaceId: string,
+): Promise<number> => {
   const collection = database.collection(DBCollectionsEnum.users);
   return collection.countDocuments({ workspaceId } as any);
 };
@@ -188,9 +193,18 @@ const uploadLogo = async (
   buffer: Buffer,
   mimeType: string,
 ): Promise<string> => {
+  const bucket = getBucket();
+  const logoPrefix = `workspaces/${workspaceId}/`;
+
+  const existingKeys = await listObjectKeys(bucket, logoPrefix);
+  for (const key of existingKeys) {
+    await deleteObject(bucket, key);
+  }
+
   const ext = mimeType.split("/")[1] || "png";
-  const fileName = `workspaces/${workspaceId}/logo-${Date.now()}.${ext}`;
-  const url = await uploadFileToS3(fileName, buffer, mimeType);
+  const fileName = `logo-${Date.now()}.${ext}`;
+  const key = `${logoPrefix}${fileName}`;
+  const url = await uploadFileToS3(key, buffer, mimeType);
 
   await updateDocument<Workspace>(
     workspaceId,

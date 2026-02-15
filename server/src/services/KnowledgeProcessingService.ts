@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { jsonrepair } from "jsonrepair";
 import { handleOpenRouterAIRequest } from "../utils/openRouterClient";
 import CONFIG from "../config";
 import KnowledgeBaseService from "./KnowledgeBaseService";
@@ -246,7 +247,20 @@ JSON only:`;
     const content = response?.choices?.[0]?.message?.content;
     if (!content) return emptyResult();
 
-    const parsed = JSON.parse(content) as Partial<AIExtractionResult>;
+    let parsed: Partial<AIExtractionResult>;
+    try {
+      parsed = JSON.parse(content) as Partial<AIExtractionResult>;
+    } catch (parseErr) {
+      // Model output may be truncated by max_tokens, producing invalid JSON (e.g. unterminated string).
+      // Try to repair and parse so we still save whatever was extracted.
+      try {
+        const repaired = jsonrepair(content);
+        parsed = JSON.parse(repaired) as Partial<AIExtractionResult>;
+      } catch (repairErr) {
+        console.error("❌ AI extraction failed (parse + repair):", parseErr);
+        return emptyResult();
+      }
+    }
     return {
       resource_prices: Array.isArray(parsed.resource_prices) ? parsed.resource_prices : [],
       boq_patterns: Array.isArray(parsed.boq_patterns) ? parsed.boq_patterns : [],

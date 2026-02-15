@@ -11,6 +11,7 @@ import dashboardRoutes from "./routes/dashboardRoutes";
 import handleCorsConfig from "./cors-config";
 import helmet from "helmet";
 import { initializePassport } from "./services/passportService";
+import knowledgeBaseRoutes from "./routes/knowledgeBaseRoutes";
 import openaiRoutes from "./routes/openaiRoutes";
 import paymentWebhooksRouter from "./routes/paymentsWebhooksRoutes";
 import paymentsRoutes from "./routes/paymentsRoutes";
@@ -82,6 +83,7 @@ expressApp.use(paymentsRoutes);
 expressApp.use(scheduleRoutes);
 expressApp.use(dashboardRoutes);
 expressApp.use(workspaceRoutes);
+expressApp.use(knowledgeBaseRoutes);
 
 // 404 Handler
 expressApp.use((req: Request, res: Response) => {

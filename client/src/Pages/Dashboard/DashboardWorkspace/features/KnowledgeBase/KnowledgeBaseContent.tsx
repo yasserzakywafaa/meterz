@@ -17,15 +17,17 @@ import {
   Typography,
 } from "@mui/material";
 import {
+  AutoFixHigh as AutoFixHighIcon,
+  CloudUpload as CloudUploadIcon,
+  Delete as DeleteIcon,
+  Description as DescriptionIcon,
+} from "@mui/icons-material";
+import {
   Notify,
   ToastTypes,
 } from "src/components/shared/Notification/Notification";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-import DeleteIcon from "@mui/icons-material/Delete";
-import DescriptionIcon from "@mui/icons-material/Description";
 import END_POINTS from "src/application/shared/endpoints";
 import { KnowledgeDocument } from "src/shared/types/knowledgeBase";
 import axios from "src/application/shared/axiosConfig";
@@ -41,20 +43,23 @@ const FILE_TYPE_LABELS: Record<string, string> = {
   docx: "Word",
 };
 
-const STATUS_COLORS: Record<string, "default" | "warning" | "success" | "error"> = {
+const STATUS_COLORS: Record<
+  string,
+  "default" | "warning" | "success" | "error"
+> = {
   uploaded: "default",
   processing: "warning",
   processed: "success",
   error: "error",
 };
 
-function formatFileSize(bytes: number): string {
+const formatFileSize = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+};
 
-export default function KnowledgeBaseFeature() {
+const KnowledgeBaseContent = () => {
   const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -63,9 +68,12 @@ export default function KnowledgeBaseFeature() {
 
   const fetchDocuments = useCallback(async () => {
     try {
-      const res = await axios.get(END_POINTS.WORKSPACE.KNOWLEDGE_BASE.LIST_DOCUMENTS, {
-        withCredentials: true,
-      });
+      const res = await axios.get(
+        END_POINTS.WORKSPACE.KNOWLEDGE_BASE.LIST_DOCUMENTS,
+        {
+          withCredentials: true,
+        },
+      );
       setDocuments(res.data.results ?? []);
     } catch (error) {
       console.error("Failed to fetch KB documents:", error);
@@ -92,7 +100,10 @@ export default function KnowledgeBaseFeature() {
         headers: { "Content-Type": "multipart/form-data" },
       });
 
-      Notify({ content: "Document uploaded successfully", type: ToastTypes.Success });
+      Notify({
+        content: "Document uploaded successfully",
+        type: ToastTypes.Success,
+      });
       await fetchDocuments();
     } catch (error: any) {
       const msg = error.response?.data?.message || "Failed to upload document";
@@ -111,7 +122,10 @@ export default function KnowledgeBaseFeature() {
         {},
         { withCredentials: true },
       );
-      Notify({ content: "Document processed successfully", type: ToastTypes.Success });
+      Notify({
+        content: "Document processed successfully",
+        type: ToastTypes.Success,
+      });
       await fetchDocuments();
     } catch (error: any) {
       const msg = error.response?.data?.message || "Failed to process document";
@@ -127,9 +141,12 @@ export default function KnowledgeBaseFeature() {
 
   const handleDelete = async (docId: string) => {
     try {
-      await axios.delete(END_POINTS.WORKSPACE.KNOWLEDGE_BASE.DELETE_DOCUMENT(docId), {
-        withCredentials: true,
-      });
+      await axios.delete(
+        END_POINTS.WORKSPACE.KNOWLEDGE_BASE.DELETE_DOCUMENT(docId),
+        {
+          withCredentials: true,
+        },
+      );
       Notify({ content: "Document deleted", type: ToastTypes.Success });
       setDocuments((prev) => prev.filter((d) => d._id !== docId));
     } catch (error: any) {
@@ -149,23 +166,44 @@ export default function KnowledgeBaseFeature() {
         boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
       }}
     >
-      <Typography variant="h6" fontWeight={600} color="primary" gutterBottom sx={{ mb: 1 }}>
+      <Typography
+        variant="h6"
+        fontWeight={600}
+        color="primary"
+        gutterBottom
+        sx={{ mb: 1 }}
+      >
         Knowledge Base
       </Typography>
 
       <Alert severity="info" sx={{ mb: 2 }}>
         <Typography variant="body2" color="text.secondary">
-          Upload previous project files (BOQ spreadsheets, PDFs, reports) to build your
-          workspace's knowledge base. AI will extract resource prices, BOQ patterns, and
-          project configurations to provide smart suggestions for new projects.
+          Upload previous project files (BOQ spreadsheets, PDFs, reports) to
+          build your workspace's knowledge base. AI will extract resource
+          prices, BOQ patterns, and project configurations to provide smart
+          suggestions for new projects.
         </Typography>
       </Alert>
 
       {/* Upload area */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 2,
+          mb: 2,
+          flexWrap: "wrap",
+        }}
+      >
         <Button
           variant="contained"
-          startIcon={uploading ? <CircularProgress size={18} color="inherit" /> : <CloudUploadIcon />}
+          startIcon={
+            uploading ? (
+              <CircularProgress size={18} color="inherit" />
+            ) : (
+              <CloudUploadIcon />
+            )
+          }
           disabled={uploading}
           onClick={() => fileInputRef.current?.click()}
           sx={{ borderRadius: 1.5 }}
@@ -197,9 +235,12 @@ export default function KnowledgeBaseFeature() {
             borderRadius: 2,
           }}
         >
-          <DescriptionIcon sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
+          <DescriptionIcon
+            sx={{ fontSize: 48, color: "text.disabled", mb: 1 }}
+          />
           <Typography variant="body2" color="text.secondary">
-            No documents yet. Upload your first file to start building the knowledge base.
+            No documents yet. Upload your first file to start building the
+            knowledge base.
           </Typography>
         </Box>
       ) : (
@@ -230,10 +271,16 @@ export default function KnowledgeBaseFeature() {
                 return (
                   <TableRow key={doc._id} hover>
                     <TableCell>
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <DescriptionIcon fontSize="small" color="action" />
+                      <Box
+                        sx={{ display: "flex", alignItems: "center", gap: 1 }}
+                      >
+                        <DescriptionIcon fontSize="small" color="primary" />
                         <Tooltip title={doc.fileName}>
-                          <Typography variant="body2" noWrap sx={{ maxWidth: 200 }}>
+                          <Typography
+                            variant="body2"
+                            noWrap
+                            sx={{ maxWidth: 200 }}
+                          >
                             {doc.fileName}
                           </Typography>
                         </Tooltip>
@@ -257,11 +304,19 @@ export default function KnowledgeBaseFeature() {
                         label={doc.status}
                         size="small"
                         color={STATUS_COLORS[doc.status] || "default"}
-                        sx={{ fontSize: "0.7rem", height: 22, textTransform: "capitalize" }}
+                        sx={{
+                          fontSize: "0.7rem",
+                          height: 22,
+                          textTransform: "capitalize",
+                        }}
                       />
                       {doc.processingError && (
                         <Tooltip title={doc.processingError}>
-                          <Typography variant="caption" color="error" sx={{ ml: 0.5 }}>
+                          <Typography
+                            variant="caption"
+                            color="error"
+                            sx={{ ml: 0.5 }}
+                          >
                             (hover for details)
                           </Typography>
                         </Tooltip>
@@ -278,7 +333,13 @@ export default function KnowledgeBaseFeature() {
                       </Typography>
                     </TableCell>
                     <TableCell align="center">
-                      <Box sx={{ display: "flex", justifyContent: "center", gap: 0.5 }}>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          justifyContent: "flex-end",
+                          gap: 0.5,
+                        }}
+                      >
                         {doc.status === "uploaded" || doc.status === "error" ? (
                           <Tooltip title="Process with AI">
                             <span>
@@ -296,7 +357,10 @@ export default function KnowledgeBaseFeature() {
                               </IconButton>
                             </span>
                           </Tooltip>
-                        ) : null}
+                        ) : (
+                          isProcessing && <CircularProgress size={18} />
+                        )}
+
                         <Tooltip title="Delete">
                           <IconButton
                             size="small"
@@ -317,4 +381,6 @@ export default function KnowledgeBaseFeature() {
       )}
     </Paper>
   );
-}
+};
+
+export default KnowledgeBaseContent;
