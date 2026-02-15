@@ -3,6 +3,7 @@ import { Project } from "../models/types/project";
 import { Resource } from "../models/types/resource";
 import { getPricesForResources } from "./PriceFetchService";
 import ProjectServices from "./projectService";
+import KnowledgeSuggestionService from "./KnowledgeSuggestionService";
 
 const DEFAULT_CONTINGENCY: Record<string, number> = {
   low: 5,
@@ -39,6 +40,7 @@ function findResourceForItem(
 
 /**
  * Run rate buildup and persist updated BOQ. Fetches live prices when resources have URLs.
+ * Falls back to Knowledge Base historical prices when no URL or default rate is available.
  */
 export async function runBoqPricing(projectId: string): Promise<Project | null> {
   const project = (await ProjectServices.getProjectById(projectId)) as Project | null;
@@ -49,30 +51,50 @@ export async function runBoqPricing(projectId: string): Promise<Project | null> 
   const resources: Resource[] = project.resources ?? [];
   const contingencyPercent = getContingencyPercent(project);
   const factor = 1 + contingencyPercent / 100;
+  const workspaceId = project.workspaceId;
 
   const priceMap = await getPricesForResources(resources);
 
-  const items: BoqItem[] = project.boq.items.map((item) => {
-    const resource = findResourceForItem(item, resources);
-    if (!resource) {
-      return item;
-    }
-    const unitPrice = priceMap.get(resource._id) ?? resource.defaultRate;
-    if (unitPrice == null || !Number.isFinite(unitPrice)) {
-      return item;
-    }
-    const rate = Math.round(unitPrice * factor * 100) / 100;
-    const quantity = item.quantity ?? 0;
-    const amount =
-      Number.isFinite(quantity) && Number.isFinite(rate)
-        ? Math.round(quantity * rate * 100) / 100
-        : undefined;
-    return {
-      ...item,
-      rate,
-      amount,
-    };
-  });
+  const items: BoqItem[] = await Promise.all(
+    project.boq.items.map(async (item) => {
+      const resource = findResourceForItem(item, resources);
+      if (!resource) {
+        return item;
+      }
+      let unitPrice = priceMap.get(resource._id) ?? resource.defaultRate;
+
+      // KB fallback: query knowledge base for historical price when no other source found
+      if ((unitPrice == null || !Number.isFinite(unitPrice)) && workspaceId) {
+        try {
+          const kbPrice = await KnowledgeSuggestionService.getKBPriceForResource(
+            workspaceId,
+            resource.name,
+            resource.unit,
+          );
+          if (kbPrice?.averagePrice != null) {
+            unitPrice = kbPrice.averagePrice;
+          }
+        } catch {
+          // KB is optional; don't block pricing if it fails
+        }
+      }
+
+      if (unitPrice == null || !Number.isFinite(unitPrice)) {
+        return item;
+      }
+      const rate = Math.round(unitPrice * factor * 100) / 100;
+      const quantity = item.quantity ?? 0;
+      const amount =
+        Number.isFinite(quantity) && Number.isFinite(rate)
+          ? Math.round(quantity * rate * 100) / 100
+          : undefined;
+      return {
+        ...item,
+        rate,
+        amount,
+      };
+    }),
+  );
 
   const updated = await ProjectServices.updateProjectBoq(projectId, {
     boq: {

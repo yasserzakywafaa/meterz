@@ -37,6 +37,7 @@ cd server && docker build -t metriz-server .
 | `client/src/application/` | App root, routing, context providers, shared config |
 | `client/src/Pages/Dashboard/DashboardProject/` | Main project editor (3 tabs: Settings, QTO, BOQ) |
 | `client/src/Pages/Dashboard/DashboardProject/features/` | ProjectSettingsForm, ProjectResourcesForm, ProjectBoqView, BulkUpload/ |
+| `client/src/Pages/Dashboard/DashboardWorkspace/features/KnowledgeBase/` | KB document management UI, resource suggestions panel |
 | `server/src/controllers/DashboardController.ts` | Projects CRUD, BOQ operations, QTO upload, export |
 | `server/src/controllers/AuthController.ts` | Auth, OAuth callbacks |
 | `server/src/controllers/PaymentsController.ts` | Stripe checkout, subscriptions |
@@ -47,7 +48,13 @@ cd server && docker build -t metriz-server .
 | `server/src/services/BoqPricingService.ts` | Rate buildup (resource match + contingency), persists BOQ |
 | `server/src/services/FinancialAdvisorService.ts` | Budget vs total, Pareto, AI value engineering |
 | `server/src/services/BoqExportService.ts` | XLSX (default + tender pack), PDF |
-| `server/src/models/types/` | TypeScript interfaces: project, boq, resource, user, workspace, payment |
+| `server/src/services/KnowledgeBaseService.ts` | KB document CRUD, S3 upload, entry management |
+| `server/src/services/KnowledgeProcessingService.ts` | AI extraction pipeline (XLSX/PDF/CSV/DOCX parsing + OpenRouter) |
+| `server/src/services/KnowledgeSuggestionService.ts` | Resource/rate/settings suggestions from KB entries |
+| `server/src/controllers/KnowledgeBaseController.ts` | KB HTTP handlers (upload, process, suggest, learn) |
+| `server/src/routes/knowledgeBaseRoutes.ts` | KB Express routes (auto-loaded) |
+| `server/src/models/types/knowledgeBase.ts` | KB TypeScript interfaces (KnowledgeDocument, KnowledgeEntry, suggestion types) |
+| `server/src/models/types/` | TypeScript interfaces: project, boq, resource, user, workspace, payment, knowledgeBase |
 | `server/src/models/endpoints.ts` | API endpoint path constants |
 | `server/src/config.ts` | Environment config, subscription tiers, project limits |
 | `server/python/dwg_parser/` | Python DWG/DXF parser (ezdxf + LibreDWG) |
@@ -60,6 +67,8 @@ cd server && docker build -t metriz-server .
 - **Resource**: `name`, `type` (material/labor/plant), `unit`, `defaultPriceUrl?`, `defaultRate?`, `sourceWorkspaceId?`
 - **BoqItem**: `item_no`, `description`, `quantity`, `unit`, `notes`, `rate?`, `amount?`, `suggestedDescription?`, `resourceId?`
 - **BoqDocument**: `items` (BoqItem[]), `qtoSummary?`, `processedAt?`, `sourceFiles?`, `currency?`, `sections?`
+- **KnowledgeDocument**: `workspaceId`, `fileName`, `fileType`, `fileSize`, `s3Key`, `s3Url`, `status` (uploaded/processing/processed/error), `entriesCount`
+- **KnowledgeEntry**: `workspaceId`, `sourceDocumentId`, `entryType` (resource_price/boq_pattern/project_config/general), `data`, `confidence`
 
 ## Core workflow (BOQ pipeline)
 
@@ -70,6 +79,24 @@ cd server && docker build -t metriz-server .
 5. **Pricing** -- `runBoqPricing` fetches live prices from resource URLs (AI extracts prices from page text), matches BOQ items to resources, applies contingency, calculates rate & amount
 6. **Financial Advisor** -- Budget vs total, Pareto analysis, AI value engineering suggestions
 7. **Export** -- XLSX (single sheet or 3-sheet tender pack), PDF
+
+## Workspace Knowledge Base
+
+The Knowledge Base (KB) feature allows workspace members to upload previous project files (BOQ spreadsheets, PDFs, reports). AI extracts structured knowledge entries (resource prices, BOQ patterns, project configs) that power smart suggestions across the platform.
+
+**KB Pipeline:**
+1. **Upload** -- File uploaded to S3 (`workspaces/{workspaceId}/knowledge-base/{docId}/{fileName}`)
+2. **Process** -- AI extraction: deterministic XLSX BOQ parsing (0.9 confidence) + OpenRouter AI extraction for unstructured content (0.7 confidence)
+3. **Suggest** -- Entries queried to suggest resources, rates, and settings for new projects
+4. **Learn** -- Extract knowledge directly from completed project BOQ/resources/settings without file upload
+
+**KB Integration Points:**
+- `BoqDescriptionService` -- KB BOQ patterns injected into AI prompt for richer descriptions
+- `BoqPricingService` -- KB price fallback when no URL or default rate is available
+- `ProjectResourcesForm` -- "KB Suggestions" button to import resources from knowledge base
+- `ProjectBoqView` -- "Learn from this project" menu item to capture knowledge
+
+**MongoDB Collections:** `knowledgeDocuments`, `knowledgeEntries` (indexed by workspaceId)
 
 ## Key API endpoints
 
@@ -84,6 +111,13 @@ cd server && docker build -t metriz-server .
 | POST | `/api/v1/dashboard/projects/:projectId/boq/value-engineering` | FinancialAdvisorService |
 | GET | `/api/v1/dashboard/projects/:projectId/boq/export/xlsx` | BoqExportService (?template=detailed for tender pack) |
 | GET | `/api/v1/dashboard/projects/:projectId/boq/export/pdf` | BoqExportService |
+| POST | `/api/v1/workspace/knowledge-base/upload` | KnowledgeBaseService.uploadDocument |
+| GET | `/api/v1/workspace/knowledge-base/documents` | KnowledgeBaseService.listDocuments |
+| POST | `/api/v1/workspace/knowledge-base/documents/:docId/process` | KnowledgeProcessingService |
+| GET | `/api/v1/workspace/knowledge-base/suggest/resources/:projectId` | KnowledgeSuggestionService |
+| GET | `/api/v1/workspace/knowledge-base/suggest/rates/:projectId` | KnowledgeSuggestionService |
+| GET | `/api/v1/workspace/knowledge-base/suggest/settings` | KnowledgeSuggestionService |
+| POST | `/api/v1/workspace/knowledge-base/learn/:projectId` | KnowledgeBaseController.learnFromProject |
 
 ## State management (client)
 
@@ -101,7 +135,9 @@ Free, Lite, Basic, Essential, Premium -- each has a project limit defined in `se
 - Server services encapsulate business logic; controllers delegate to services
 - Python parser is invoked as a child process by QtoService (spawns `python3` with JSON output delimited by `QTO_JSON_START`/`QTO_JSON_END` markers)
 - All AI calls go through `openRouterClient.ts` wrapper
-- Resources define price URLs per-resource (not project-level); pricing fetches from `Resource.defaultPriceUrl` and falls back to `Resource.defaultRate`
+- Resources define price URLs per-resource (not project-level); pricing fetches from `Resource.defaultPriceUrl` and falls back to `Resource.defaultRate`, then to KB historical prices
+- KB services are workspace-scoped; all KB entries belong to a workspace (not a user or project)
+- KB document processing uses `pdf-parse`, `mammoth`, `csv-parser` for text extraction + OpenRouter for AI extraction
 
 ## Documentation map
 

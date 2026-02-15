@@ -18,6 +18,7 @@ import {
 } from "src/components/shared/Notification/Notification";
 import { useEffect, useRef, useState } from "react";
 
+import { KnowledgeBaseFeature } from "./features/KnowledgeBase";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import ProjectResourcesForm from "src/Pages/Dashboard/DashboardProject/features/ProjectResourcesForm";
 import { Resource } from "src/shared/types/resource";
@@ -323,6 +324,9 @@ const DashboardWorkspace = () => {
           />
         </Box>
       )}
+
+      {/* Knowledge Base */}
+      {isOwner && <KnowledgeBaseFeature />}
     </Container>
   );
 };

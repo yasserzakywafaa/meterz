@@ -52,6 +52,26 @@ const END_POINTS = {
       `/api/v1/workspace/members/${memberId}`,
     REGENERATE_JOIN_CODE: "/api/v1/workspace/regenerate-join-code",
     UPLOAD_LOGO: "/api/v1/workspace/logo",
+    KNOWLEDGE_BASE: {
+      UPLOAD: "/api/v1/workspace/knowledge-base/upload",
+      LIST_DOCUMENTS: "/api/v1/workspace/knowledge-base/documents",
+      GET_DOCUMENT: (docId: string) =>
+        `/api/v1/workspace/knowledge-base/documents/${docId}`,
+      DELETE_DOCUMENT: (docId: string) =>
+        `/api/v1/workspace/knowledge-base/documents/${docId}`,
+      UPDATE_DOCUMENT: (docId: string) =>
+        `/api/v1/workspace/knowledge-base/documents/${docId}`,
+      PROCESS_DOCUMENT: (docId: string) =>
+        `/api/v1/workspace/knowledge-base/documents/${docId}/process`,
+      LIST_ENTRIES: "/api/v1/workspace/knowledge-base/entries",
+      SUGGEST_RESOURCES: (projectId: string) =>
+        `/api/v1/workspace/knowledge-base/suggest/resources/${projectId}`,
+      SUGGEST_RATES: (projectId: string) =>
+        `/api/v1/workspace/knowledge-base/suggest/rates/${projectId}`,
+      SUGGEST_SETTINGS: "/api/v1/workspace/knowledge-base/suggest/settings",
+      LEARN_FROM_PROJECT: (projectId: string) =>
+        `/api/v1/workspace/knowledge-base/learn/${projectId}`,
+    },
   },
   DASHBOARD: {
     OVERVIEW: {

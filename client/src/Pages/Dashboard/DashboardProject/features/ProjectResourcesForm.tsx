@@ -22,6 +22,7 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import KBResourceSuggestionsPanel from "src/Pages/Dashboard/DashboardWorkspace/features/KnowledgeBase/KBResourceSuggestionsPanel";
 import { Resource } from "src/shared/types/resource";
 import SaveIcon from "@mui/icons-material/Save";
 import { primaryColor } from "src/application/shared/themes";
@@ -52,6 +53,7 @@ interface ProjectResourcesFormProps {
   onChange: (resources: Resource[]) => void;
   onSave: () => void;
   saving: boolean;
+  projectId?: string;
 }
 
 function newResource(): Resource {
@@ -71,6 +73,7 @@ export default function ProjectResourcesForm({
   onChange,
   onSave,
   saving,
+  projectId,
 }: ProjectResourcesFormProps) {
   const updateOne = (id: string, patch: Partial<Resource>) => {
     const now = new Date().toISOString();
@@ -129,6 +132,14 @@ export default function ProjectResourcesForm({
           profile is then applied automatically.
         </Typography>
       </Alert>
+
+      {projectId && (
+        <KBResourceSuggestionsPanel
+          projectId={projectId}
+          existingResources={resources}
+          onImportResources={onChange}
+        />
+      )}
 
       <TableContainer sx={{ my: 2 }}>
         <Table size="small">

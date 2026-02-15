@@ -1,12 +1,14 @@
 import { BoqItem } from "../models/types/boq";
 import { handleOpenRouterAIRequest } from "../utils/openRouterClient";
 import CONFIG from "../config";
+import KnowledgeSuggestionService from "./KnowledgeSuggestionService";
 
 export interface SuggestDescriptionsInput {
   items: Array<Pick<BoqItem, "item_no" | "description" | "quantity" | "unit" | "notes">>;
   smm?: string;
   projectType?: string;
   location?: { country?: string; region?: string };
+  workspaceId?: string;
 }
 
 export interface SuggestionItem {
@@ -22,9 +24,22 @@ export interface SuggestionItem {
 export async function suggestBoqDescriptions(
   input: SuggestDescriptionsInput,
 ): Promise<SuggestionItem[]> {
-  const { items, smm = "custom", projectType, location } = input;
+  const { items, smm = "custom", projectType, location, workspaceId } = input;
   if (!items.length) {
     return [];
+  }
+
+  // Fetch KB context for richer AI suggestions
+  let kbContext = "";
+  if (workspaceId) {
+    try {
+      kbContext = await KnowledgeSuggestionService.getBoqPatternsForContext(
+        workspaceId,
+        items,
+      );
+    } catch {
+      // KB context is optional; don't block descriptions if it fails
+    }
   }
 
   const smmGuidance =
@@ -42,7 +57,7 @@ export async function suggestBoqDescriptions(
 
   const userContent = `Convert the following raw quantity takeoff items into professional, SMM-compliant BOQ descriptions.
 
-${smmGuidance}${locationContext}${projectContext}
+${smmGuidance}${locationContext}${projectContext}${kbContext}
 
 Items (JSON array):
 ${JSON.stringify(

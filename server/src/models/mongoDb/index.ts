@@ -34,6 +34,8 @@ export enum DBCollectionsEnum {
   projects = "projects",
   users = "users",
   workspaces = "workspaces",
+  knowledgeDocuments = "knowledgeDocuments",
+  knowledgeEntries = "knowledgeEntries",
 }
 
 const getMongoDbUri = (): string => {
@@ -123,6 +125,14 @@ const createIndexes = async () => {
     await workspaces.createIndex({ slug: 1 }, { unique: true });
     await workspaces.createIndex({ joinCode: 1 }, { unique: true });
     await workspaces.createIndex({ ownerId: 1 });
+
+    const knowledgeDocs = database.collection(DBCollectionsEnum.knowledgeDocuments);
+    await knowledgeDocs.createIndex({ workspaceId: 1, createdAt: -1 });
+    await knowledgeDocs.createIndex({ workspaceId: 1, status: 1 });
+
+    const knowledgeEntries = database.collection(DBCollectionsEnum.knowledgeEntries);
+    await knowledgeEntries.createIndex({ workspaceId: 1, entryType: 1 });
+    await knowledgeEntries.createIndex({ sourceDocumentId: 1 });
   } catch (error) {
     console.error("❌ Error creating index:", error);
   }
