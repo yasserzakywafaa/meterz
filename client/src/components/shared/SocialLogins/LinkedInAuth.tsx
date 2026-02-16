@@ -35,6 +35,8 @@ const LinkedInAuth: React.FC<LinkedInAuthProps> = ({
       onClick={handleLinkedInLogin}
       disabled={disabled}
       sx={{
+        display: "flex",
+        justifyContent: "flex-start",
         textTransform: "none",
       }}
     >

@@ -1,14 +1,26 @@
-import { Box, Button, TextField, Typography } from "@mui/material";
-import { Notify, ToastTypes } from "src/components/shared/Notification/Notification";
+import {
+  Box,
+  Button,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
+  TextField,
+  Typography,
+} from "@mui/material";
+import {
+  Notify,
+  ToastTypes,
+} from "src/components/shared/Notification/Notification";
 import { useMemo, useState } from "react";
 
 import END_POINTS from "src/application/shared/endpoints";
+import { User } from "src/shared/types/user";
 import axios from "axios";
 import { getAxiosError } from "src/shared/utils/getAxiosError";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useNavigate } from "react-router-dom";
-import { User } from "src/shared/types/user";
 
 type PhoneAuthType = "register" | "login";
 
@@ -20,9 +32,10 @@ interface PhoneAuthSuccessResponse {
 interface PhoneOtpAuthFormProps {
   authType: PhoneAuthType;
   onAuthSuccess?: () => void;
+  onWaitingForOtp?: (waiting: boolean) => void;
 }
 
-const PHONE_NUMBER_REGEX = /^\+[1-9]\d{7,14}$/;
+// const PHONE_NUMBER_REGEX = /^\+[1-9]\d{7,14}$/;
 const OTP_CODE_REGEX = /^\d{4,8}$/;
 
 const normalizePhoneNumber = (rawPhoneNumber: string): string => {
@@ -36,6 +49,7 @@ const normalizePhoneNumber = (rawPhoneNumber: string): string => {
 const PhoneOtpAuthForm = ({
   authType,
   onAuthSuccess,
+  onWaitingForOtp,
 }: PhoneOtpAuthFormProps): JSX.Element => {
   const isRegister = authType === "register";
   const navigate = useNavigate();
@@ -45,6 +59,8 @@ const PhoneOtpAuthForm = ({
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [gender, setGender] = useState("");
+  const [language, setLanguage] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [submittedPhoneNumber, setSubmittedPhoneNumber] = useState("");
   const [otpCode, setOtpCode] = useState("");
@@ -69,13 +85,14 @@ const PhoneOtpAuthForm = ({
 
   const validatePhoneNumber = (rawPhoneNumber: string): string | null => {
     const normalizedPhoneNumber = normalizePhoneNumber(rawPhoneNumber);
-    if (!PHONE_NUMBER_REGEX.test(normalizedPhoneNumber)) {
-      Notify({
-        content: "Please enter a valid phone number in E.164 format (e.g. +15551234567).",
-        type: ToastTypes.Error,
-      });
-      return null;
-    }
+    // if (!PHONE_NUMBER_REGEX.test(normalizedPhoneNumber)) {
+    //   Notify({
+    //     content:
+    //       "Please enter a valid phone number in E.164 format (e.g. +15551234567).",
+    //     type: ToastTypes.Error,
+    //   });
+    //   return null;
+    // }
 
     return normalizedPhoneNumber;
   };
@@ -89,6 +106,14 @@ const PhoneOtpAuthForm = ({
     if (isRegister && !firstName.trim()) {
       Notify({
         content: "First name is required for registration.",
+        type: ToastTypes.Error,
+      });
+      return;
+    }
+
+    if (isRegister && !gender.trim()) {
+      Notify({
+        content: "Gender is required for registration.",
         type: ToastTypes.Error,
       });
       return;
@@ -110,6 +135,7 @@ const PhoneOtpAuthForm = ({
       setSubmittedPhoneNumber(normalizedPhoneNumber);
       setIsOtpSent(true);
       setOtpCode("");
+      onWaitingForOtp?.(true);
 
       Notify({
         content: response.data.message || "OTP sent successfully.",
@@ -143,6 +169,8 @@ const PhoneOtpAuthForm = ({
             otpCode: otpCode.trim(),
             firstName: firstName.trim(),
             lastName: lastName.trim(),
+            gender: gender.trim(),
+            language: language.trim() || undefined,
           }
         : {
             phoneNumber: submittedPhoneNumber,
@@ -171,6 +199,7 @@ const PhoneOtpAuthForm = ({
         type: ToastTypes.Success,
       });
 
+      onWaitingForOtp?.(false);
       onAuthSuccess?.();
       navigate(routes.dashboard.base, { replace: true });
     } catch (error) {
@@ -184,12 +213,28 @@ const PhoneOtpAuthForm = ({
     setIsOtpSent(false);
     setOtpCode("");
     setSubmittedPhoneNumber("");
+    onWaitingForOtp?.(false);
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!isOtpSent) {
+      handleSendOtp();
+    } else {
+      handleVerifyOtp();
+    }
   };
 
   return (
-    <Box display="flex" flexDirection="column" width="100%" gap={2}>
+    <Box
+      component="form"
+      display="flex"
+      flexDirection="column"
+      gap={2}
+      onSubmit={handleSubmit}
+    >
       {isRegister && (
-        <Box display="flex" gap={2} width="100%">
+        <Box display="flex" flexDirection="column" gap={2}>
           <TextField
             required
             fullWidth
@@ -207,6 +252,35 @@ const PhoneOtpAuthForm = ({
             disabled={isOtpSent}
             autoComplete="family-name"
           />
+          <FormControl fullWidth required disabled={isOtpSent}>
+            <InputLabel id="phone-auth-gender-label">Gender</InputLabel>
+            <Select
+              labelId="phone-auth-gender-label"
+              id="phone-auth-gender"
+              value={gender}
+              label="Gender"
+              onChange={(e) => setGender(e.target.value)}
+            >
+              <MenuItem value="male">Male</MenuItem>
+              <MenuItem value="female">Female</MenuItem>
+              <MenuItem value="other">Other</MenuItem>
+              <MenuItem value="prefer_not_to_say">Prefer not to say</MenuItem>
+            </Select>
+          </FormControl>
+          <FormControl fullWidth disabled={isOtpSent}>
+            <InputLabel id="phone-auth-language-label">Language</InputLabel>
+            <Select
+              labelId="phone-auth-language-label"
+              id="phone-auth-language"
+              value={language}
+              label="Language"
+              onChange={(e) => setLanguage(e.target.value)}
+            >
+              <MenuItem value="en">English</MenuItem>
+              <MenuItem value="fr">French</MenuItem>
+              <MenuItem value="ar">Arabic</MenuItem>
+            </Select>
+          </FormControl>
         </Box>
       )}
 
@@ -240,9 +314,9 @@ const PhoneOtpAuthForm = ({
 
       {!isOtpSent ? (
         <Button
+          type="submit"
           fullWidth
           variant="contained"
-          onClick={handleSendOtp}
           disabled={isSubmitting}
         >
           {isSubmitting ? "Sending OTP..." : "Send OTP"}
@@ -250,6 +324,7 @@ const PhoneOtpAuthForm = ({
       ) : (
         <Box display="flex" gap={1.5}>
           <Button
+            type="button"
             fullWidth
             variant="outlined"
             onClick={handleChangePhoneNumber}
@@ -258,9 +333,9 @@ const PhoneOtpAuthForm = ({
             Change Number
           </Button>
           <Button
+            type="submit"
             fullWidth
             variant="contained"
-            onClick={handleVerifyOtp}
             disabled={isSubmitting}
           >
             {isSubmitting

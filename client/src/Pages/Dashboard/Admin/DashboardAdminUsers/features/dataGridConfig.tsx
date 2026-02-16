@@ -1,5 +1,10 @@
 import { Box, Chip, Typography } from "@mui/material";
-import { User, UserRole, UserStatus } from "src/shared/types/user";
+import {
+  AuthProviderEnum,
+  User,
+  UserRole,
+  UserStatus,
+} from "src/shared/types/user";
 
 import DataGridRowActionsMenu from "./dataGridRowActionsMenu";
 import { GridColDef } from "@mui/x-data-grid";
@@ -10,6 +15,7 @@ export interface DashboardUsersGridFields {
   user: User;
   email: string;
   type: UserRole;
+  source?: AuthProviderEnum;
   projects: number;
   joinDate: string;
   status: UserStatus;
@@ -60,6 +66,19 @@ export const getUserStatusColor = (status: UserStatus) => {
   }
 };
 
+export const getAuthSourceLabel = (provider?: AuthProviderEnum): string => {
+  switch (provider) {
+    case AuthProviderEnum.google:
+      return "Google";
+    case AuthProviderEnum.linkedin:
+      return "LinkedIn";
+    case AuthProviderEnum.phone:
+      return "Phone";
+    default:
+      return "—";
+  }
+};
+
 export const getDashboardUsersDataGridConfig = (
   users: User[],
 ): DashboardUsersGridResult => {
@@ -71,6 +90,7 @@ export const getDashboardUsersDataGridConfig = (
       user: user,
       email: user.email || "",
       type: user.role || UserRole.user,
+      source: user.provider,
       projects: user.projectsCount || 0,
       joinDate: new Date(user.createdAt || new Date()).toLocaleDateString(
         "en-GB",
@@ -160,6 +180,24 @@ export const getDashboardUsersDataGridConfig = (
           label={getUserTypeLabel(params.row.type)}
           color={getUserTypeColor(params.row.type) as any}
           size="small"
+        />
+      ),
+    },
+    {
+      field: "source",
+      headerName: "SOURCE",
+      editable: false,
+      sortable: true,
+      minWidth: 110,
+      flex: 1,
+      display: "flex",
+      description: "Authentication source",
+      renderCell: (params) => (
+        <Chip
+          label={getAuthSourceLabel(params.row.source)}
+          color={params.row.source ? "primary" : "default"}
+          size="small"
+          variant={params.row.source ? "filled" : "outlined"}
         />
       ),
     },
