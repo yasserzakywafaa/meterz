@@ -323,7 +323,7 @@ const PhoneOtpAuthForm = ({
           {isSubmitting ? "Sending OTP..." : "Send OTP"}
         </Button>
       ) : (
-        <Box display="flex" gap={1.5}>
+        <Box display="flex" flexWrap="wrap" gap={1.5}>
           <Button
             type="button"
             fullWidth

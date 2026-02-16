@@ -1,10 +1,9 @@
 import { Box, Container, Typography } from "@mui/material";
 
-import GoogleAuth from "src/components/shared/SocialLogins/GoogleAuth";
-import LinkedInAuth from "src/components/shared/SocialLogins/LinkedInAuth";
 import { LockOutlined } from "@mui/icons-material";
 import Page from "src/components/shared/Page/Page";
 import PhoneAuth from "src/components/shared/SocialLogins/PhoneAuth";
+import SocialRegister from "src/components/Modals/RegisterModal/features/SocialRegister/SocialRegister";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useEffect } from "react";
@@ -37,7 +36,7 @@ const RegisterPage = () => {
           justifyContent: "center",
           alignItems: "center",
           minHeight: "50vh",
-          gap: { xs: 4, sm: 8 },
+          gap: { xs: 4, sm: 6 },
         }}
       >
         <Box
@@ -55,8 +54,7 @@ const RegisterPage = () => {
         </Box>
 
         <Box display="flex" flexDirection="column" gap={2}>
-          <GoogleAuth authType="register" />
-          <LinkedInAuth authType="register" />
+          <SocialRegister authType="register" />
           <PhoneAuth authType="register" />
         </Box>
       </Container>

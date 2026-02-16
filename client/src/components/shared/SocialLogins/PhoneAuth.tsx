@@ -45,15 +45,16 @@ const PhoneAuth: React.FC<PhoneAuthProps> = ({
       <Button
         fullWidth
         variant="contained"
-        startIcon={<Phone />}
         onClick={handlePhoneAuthClick}
         disabled={disabled}
         sx={{
           display: "flex",
           justifyContent: "flex-start",
           textTransform: "none",
+          gap: 2,
         }}
       >
+        <Phone />
         {label}
       </Button>
 
