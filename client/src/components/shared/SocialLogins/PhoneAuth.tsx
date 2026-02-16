@@ -2,7 +2,7 @@ import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
-  Typography,
+  Button,
 } from "@mui/material";
 import React, { useState } from "react";
 
@@ -36,54 +36,57 @@ const PhoneAuth: React.FC<PhoneAuthProps> = ({
     setExpanded(isExpanded);
   };
 
+  const handlePhoneAuthClick = () => {
+    setExpanded(!expanded);
+  };
+
   return (
-    <Accordion
-      expanded={expanded}
-      onChange={handleAccordionChange}
-      disabled={disabled}
-      disableGutters
-      elevation={0}
-      sx={{
-        border: "1px solid",
-        borderColor: "divider",
-        "&:before": { display: "none" },
-        "&.Mui-expanded": {
-          borderColor: primaryColor,
-        },
-      }}
-    >
-      <AccordionSummary
+    <>
+      <Button
+        fullWidth
+        variant="contained"
+        startIcon={<Phone />}
+        onClick={handlePhoneAuthClick}
+        disabled={disabled}
         sx={{
-          p: 1.5,
-          backgroundColor: "primary.main",
-          color: "primary.contrastText",
-          "& .MuiAccordionSummary-content": {
-            m: 0,
-            alignItems: "center",
-            gap: 1,
+          display: "flex",
+          justifyContent: "flex-start",
+          textTransform: "none",
+        }}
+      >
+        {label}
+      </Button>
+
+      <Accordion
+        expanded={expanded}
+        onChange={handleAccordionChange}
+        disabled={disabled}
+        disableGutters
+        elevation={0}
+        sx={{
+          "&.MuiPaper-root": {
+            marginTop: "-1.1rem",
+            borderTopLeftRadius: 0,
+            borderTopRightRadius: 0,
+          },
+          border: expanded ? "1px solid" : "none",
+          borderColor: expanded ? "divider" : "transparent",
+          "&:before": { display: "none" },
+          "&.Mui-expanded": {
+            borderColor: expanded ? primaryColor : "transparent",
           },
         }}
       >
-        <Phone sx={{ fontSize: 20 }} />
-        <Typography
-          variant="body1"
-          sx={{
-            textTransform: "none",
-            color: "inherit",
-            fontSize: "0.875rem",
-          }}
-        >
-          {label}
-        </Typography>
-      </AccordionSummary>
-      <AccordionDetails sx={{ p: 2 }}>
-        <PhoneOtpAuthForm
-          authType={authType}
-          onAuthSuccess={onAuthSuccess}
-          onWaitingForOtp={setIsWaitingForOtp}
-        />
-      </AccordionDetails>
-    </Accordion>
+        <AccordionSummary sx={{ display: "none", border: "none" }} />
+        <AccordionDetails sx={{ p: 2 }}>
+          <PhoneOtpAuthForm
+            authType={authType}
+            onAuthSuccess={onAuthSuccess}
+            onWaitingForOtp={setIsWaitingForOtp}
+          />
+        </AccordionDetails>
+      </Accordion>
+    </>
   );
 };
 

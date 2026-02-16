@@ -15,9 +15,11 @@ import {
 import { useMemo, useState } from "react";
 
 import END_POINTS from "src/application/shared/endpoints";
+import { MuiTelInput } from "mui-tel-input";
 import { User } from "src/shared/types/user";
 import axios from "axios";
 import { getAxiosError } from "src/shared/utils/getAxiosError";
+import { parsePhoneNumber } from "libphonenumber-js";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useNavigate } from "react-router-dom";
@@ -35,15 +37,18 @@ interface PhoneOtpAuthFormProps {
   onWaitingForOtp?: (waiting: boolean) => void;
 }
 
-// const PHONE_NUMBER_REGEX = /^\+[1-9]\d{7,14}$/;
 const OTP_CODE_REGEX = /^\d{4,8}$/;
 
-const normalizePhoneNumber = (rawPhoneNumber: string): string => {
-  const compactPhoneNumber = rawPhoneNumber.trim().replace(/[\s()-]/g, "");
-  if (compactPhoneNumber.startsWith("00")) {
-    return `+${compactPhoneNumber.slice(2)}`;
+const validatePhoneNumber = (value: string): string | null => {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = parsePhoneNumber(trimmed);
+    if (!parsed?.isValid()) return null;
+    return parsed.format("E.164");
+  } catch {
+    return null;
   }
-  return compactPhoneNumber;
 };
 
 const PhoneOtpAuthForm = ({
@@ -83,23 +88,13 @@ const PhoneOtpAuthForm = ({
     [isRegister],
   );
 
-  const validatePhoneNumber = (rawPhoneNumber: string): string | null => {
-    const normalizedPhoneNumber = normalizePhoneNumber(rawPhoneNumber);
-    // if (!PHONE_NUMBER_REGEX.test(normalizedPhoneNumber)) {
-    //   Notify({
-    //     content:
-    //       "Please enter a valid phone number in E.164 format (e.g. +15551234567).",
-    //     type: ToastTypes.Error,
-    //   });
-    //   return null;
-    // }
-
-    return normalizedPhoneNumber;
-  };
-
   const handleSendOtp = async () => {
     const normalizedPhoneNumber = validatePhoneNumber(phoneNumber);
     if (!normalizedPhoneNumber) {
+      Notify({
+        content: "Please enter a valid phone number with country code.",
+        type: ToastTypes.Error,
+      });
       return;
     }
 
@@ -284,15 +279,21 @@ const PhoneOtpAuthForm = ({
         </Box>
       )}
 
-      <TextField
-        required
-        fullWidth
-        label="Phone Number"
-        placeholder="+15551234567"
+      <MuiTelInput
         value={phoneNumber}
-        onChange={(event) => setPhoneNumber(event.target.value)}
+        onChange={(value) => setPhoneNumber(value)}
+        label="Phone Number"
+        required
         disabled={isOtpSent}
-        autoComplete="tel"
+        defaultCountry="PT"
+        preferredCountries={["DE", "FR", "EG", "PT"]}
+        // forceCallingCode
+        FlagIconButtonProps={{
+          sx: {
+            width: 20,
+            height: 20,
+          },
+        }}
       />
 
       {isOtpSent && (
