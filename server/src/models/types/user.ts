@@ -20,7 +20,6 @@ export interface User {
   createdAt: Date;
   lastLogin: Date;
   projectCount: number;
-  campaignCount: number;
   status: UserStatus;
   role: UserRole;
   isPaidUser: boolean;
@@ -119,7 +118,6 @@ export const getInitialUserData = (): Omit<User, "_id"> => {
     createdAt: new Date(),
     lastLogin: new Date(),
     projectCount: 0,
-    campaignCount: 0,
     status: UserStatus.active,
     role: UserRole.user,
     isPaidUser: false,
