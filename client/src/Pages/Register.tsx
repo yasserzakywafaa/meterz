@@ -1,10 +1,9 @@
-import { Avatar, Box, Container, Typography } from "@mui/material";
+import { Box, Container, Typography } from "@mui/material";
 
-import GoogleAuth from "src/components/shared/SocialLogins/GoogleAuth";
-import LinkedInAuth from "src/components/shared/SocialLogins/LinkedInAuth";
-import { LockOpenOutlined } from "@mui/icons-material";
-// import MyProfilePage from "./MyProfile/MyProfile";
+import { LockOutlined } from "@mui/icons-material";
 import Page from "src/components/shared/Page/Page";
+import PhoneAuth from "src/components/shared/SocialLogins/PhoneAuth";
+import SocialRegister from "src/components/Modals/RegisterModal/features/SocialRegister/SocialRegister";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useEffect } from "react";
@@ -37,7 +36,7 @@ const RegisterPage = () => {
           justifyContent: "center",
           alignItems: "center",
           minHeight: "50vh",
-          gap: { xs: 4, sm: 8 },
+          gap: { xs: 4, sm: 6 },
         }}
       >
         <Box
@@ -47,24 +46,16 @@ const RegisterPage = () => {
             alignItems: "center",
           }}
         >
-          <Avatar
-            sx={{
-              m: 1,
-              bgcolor: "transparent",
-              border: " 1px solid #000",
-              borderColor: "primary.main",
-            }}
-          >
-            <LockOpenOutlined color="primary" />
-          </Avatar>
+          <LockOutlined color="primary" sx={{ m: 1 }} />
+
           <Typography component="h1" variant="h5">
             Create a new account
           </Typography>
         </Box>
 
         <Box display="flex" flexDirection="column" gap={2}>
-          <GoogleAuth authType="register" />
-          <LinkedInAuth authType="register" />
+          <SocialRegister authType="register" />
+          <PhoneAuth authType="register" />
         </Box>
       </Container>
     </Page>

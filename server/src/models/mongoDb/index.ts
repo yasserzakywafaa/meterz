@@ -118,6 +118,7 @@ const createIndexes = async () => {
     await users.createIndex({ role: 1 });
     await users.createIndex({ isPaidUser: 1 });
     await users.createIndex({ workspaceId: 1 });
+    await users.createIndex({ phoneNumber: 1 }, { unique: true, sparse: true });
 
     await projects.createIndex({ workspaceId: 1 });
 

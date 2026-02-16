@@ -31,15 +31,16 @@ const LinkedInAuth: React.FC<LinkedInAuthProps> = ({
     <Button
       fullWidth
       variant="contained"
-      startIcon={<LinkedInIcon />}
       onClick={handleLinkedInLogin}
       disabled={disabled}
       sx={{
         display: "flex",
         justifyContent: "flex-start",
         textTransform: "none",
+        gap: 2,
       }}
     >
+      <LinkedInIcon />
       {isRegister ? "Register with LinkedIn" : "Login with LinkedIn"}
     </Button>
   );

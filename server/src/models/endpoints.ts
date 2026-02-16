@@ -25,6 +25,10 @@ const END_POINTS = {
     LINKEDIN: `/api/v1/auth/linkedin`,
     LINKEDIN_CALLBACK: `/api/v1/auth/linkedin/callback`,
     REFRESH_TOKEN: `/api/v1/auth/refresh-token`,
+    PHONE_REGISTER_SEND_OTP: `/api/v1/auth/phone/register/send-otp`,
+    PHONE_REGISTER_VERIFY_OTP: `/api/v1/auth/phone/register/verify-otp`,
+    PHONE_LOGIN_SEND_OTP: `/api/v1/auth/phone/login/send-otp`,
+    PHONE_LOGIN_VERIFY_OTP: `/api/v1/auth/phone/login/verify-otp`,
   },
   PAYMENTS: {
     CONFIG: `/api/v1/payments/config`,

@@ -1,10 +1,10 @@
-import { Avatar, Box, Container, Typography } from "@mui/material";
+import { Box, Container, Typography } from "@mui/material";
 
 import APP_CONSTANTS from "src/application/shared/app_constants";
-import GoogleAuth from "src/components/shared/SocialLogins/GoogleAuth";
-import LinkedInAuth from "src/components/shared/SocialLogins/LinkedInAuth";
 import { LockOpenOutlined } from "@mui/icons-material";
 import Page from "src/components/shared/Page/Page";
+import PhoneAuth from "src/components/shared/SocialLogins/PhoneAuth";
+import SocialLogin from "src/components/Modals/LoginModal/features/SocialLogin/SocialLogin";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useEffect } from "react";
@@ -62,7 +62,7 @@ const LoginPage = () => {
           justifyContent: "center",
           alignItems: "center",
           minHeight: "50vh",
-          gap: { xs: 4, sm: 8 },
+          gap: { xs: 4, sm: 6 },
         }}
       >
         <Box
@@ -72,24 +72,16 @@ const LoginPage = () => {
             alignItems: "center",
           }}
         >
-          <Avatar
-            sx={{
-              m: 1,
-              bgcolor: "transparent",
-              border: " 1px solid #000",
-              borderColor: "primary.main",
-            }}
-          >
-            <LockOpenOutlined color="primary" />
-          </Avatar>
+          <LockOpenOutlined color="primary" sx={{ m: 1 }} />
+
           <Typography component="h1" variant="h5">
             Login to your account
           </Typography>
         </Box>
 
         <Box display="flex" flexDirection="column" gap={2}>
-          <GoogleAuth authType="login" />
-          <LinkedInAuth authType="login" />
+          <SocialLogin authType="login" />
+          <PhoneAuth authType="login" />
         </Box>
       </Container>
     </Page>

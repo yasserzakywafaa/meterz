@@ -115,6 +115,12 @@ const CONFIG = {
   OAUTH_CALLBACK_URL: (baseURL: string, userId: string, provider: string) =>
     `${baseURL}?authStatus=success&provider=${provider}&userId=${userId}`,
   JWT_SECRET: process.env.JWT_SECRET,
+  TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
+  TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
+  TWILIO_VERIFY_SERVICE_SID: process.env.TWILIO_VERIFY_SERVICE_SID,
+  PHONE_OTP_EXPIRY_SECONDS:
+    Number(process.env.PHONE_OTP_EXPIRY_SECONDS) || 300,
+  PHONE_OTP_MAX_ATTEMPTS: Number(process.env.PHONE_OTP_MAX_ATTEMPTS) || 5,
 
   // App Constants
   MAX_PROJECTS_LIMIT_FREE: 4,

@@ -31,15 +31,16 @@ const GoogleAuth: React.FC<OAuth2GoogleAuthProps> = ({
     <Button
       fullWidth
       variant="contained"
-      startIcon={<GoogleIcon />}
       onClick={handleGoogleLogin}
       disabled={disabled}
       sx={{
         display: "flex",
         justifyContent: "flex-start",
         textTransform: "none",
+        gap: 2,
       }}
     >
+      <GoogleIcon />
       {isRegister ? "Register with Google" : "Login with Google"}
     </Button>
   );

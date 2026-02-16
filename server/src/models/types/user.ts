@@ -6,18 +6,20 @@ import Stripe from "stripe";
 export enum AuthProviderEnum {
   google = "google",
   linkedin = "linkedin",
+  phone = "phone",
 }
 
 export interface User {
   _id?: ObjectId;
   userId: string;
   email: string;
+  phoneNumber?: string;
+  phoneVerified?: boolean;
   name: UserName;
   picture: string;
   createdAt: Date;
   lastLogin: Date;
   projectCount: number;
-  campaignCount: number;
   status: UserStatus;
   role: UserRole;
   isPaidUser: boolean;
@@ -116,7 +118,6 @@ export const getInitialUserData = (): Omit<User, "_id"> => {
     createdAt: new Date(),
     lastLogin: new Date(),
     projectCount: 0,
-    campaignCount: 0,
     status: UserStatus.active,
     role: UserRole.user,
     isPaidUser: false,

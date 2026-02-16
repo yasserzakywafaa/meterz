@@ -115,10 +115,7 @@ export const theme = createTheme({
         root: {
           backgroundColor: "transparent",
           "&.MuiPaper-root": {
-            borderTopLeftRadius: 0,
-            borderTopRightRadius: 0,
-            borderBottomLeftRadius: 0,
-            borderBottomRightRadius: 0,
+            borderRadius,
           },
         },
       },

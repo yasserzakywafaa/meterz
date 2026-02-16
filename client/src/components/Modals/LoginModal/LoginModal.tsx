@@ -1,4 +1,4 @@
-import { Avatar, Box, Button, Typography } from "@mui/material";
+import { Box, Button, Typography } from "@mui/material";
 import { Close, LockOpenOutlined } from "@mui/icons-material";
 
 import Dialog from "@mui/material/Dialog";
@@ -6,6 +6,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import { LoaderVariantEnum } from "src/shared/types/types";
+import PhoneAuth from "src/components/shared/SocialLogins/PhoneAuth";
 import SocialLogin from "./features/SocialLogin/SocialLogin";
 import { useLoginModalContext } from "./store/Provider";
 
@@ -16,7 +17,7 @@ export const LoginModal = () => {
 
   const onCloseModal = (
     event: {},
-    reason: "backdropClick" | "escapeKeyDown"
+    reason: "backdropClick" | "escapeKeyDown",
   ) => {
     if (reason && reason === "backdropClick") return;
 
@@ -49,16 +50,8 @@ export const LoginModal = () => {
               alignItems: "center",
             }}
           >
-            <Avatar
-              sx={{
-                m: 1,
-                bgcolor: "transparent",
-                border: " 1px solid #000",
-                borderColor: "primary.main",
-              }}
-            >
-              <LockOpenOutlined color="primary" />
-            </Avatar>
+            <LockOpenOutlined color="primary" sx={{ m: 1 }} />
+
             <Typography component="h1" variant="h5">
               Login to your account
             </Typography>
@@ -76,14 +69,15 @@ export const LoginModal = () => {
           >
             <Box
               display="flex"
-              alignItems="center"
+              flexDirection="column"
+              alignItems="stretch"
               justifyContent="center"
-              sx={{
-                marginTop: 4,
-              }}
+              gap={2}
+              sx={{ mt: 4 }}
               className="social-login-wrapper"
             >
               <SocialLogin authType="login" />
+              <PhoneAuth authType="login" onAuthSuccess={handleCloseModal} />
             </Box>
           </Box>
         </DialogContent>
