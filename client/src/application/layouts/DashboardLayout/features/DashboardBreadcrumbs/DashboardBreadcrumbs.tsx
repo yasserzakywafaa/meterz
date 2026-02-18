@@ -1,16 +1,27 @@
 import { Breadcrumbs, Link, Typography } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import { primaryColor } from "src/application/shared/themes";
+import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardProjectContext } from "src/Pages/Dashboard/DashboardProject/store/Provider";
 import { useDashboardUserContext } from "src/Pages/Dashboard/Admin/DashboardAdminUser/store/Provider";
 
 const DashboardBreadcrumbs = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const {
+    store: {
+      state: {
+        auth: { user },
+      },
+    },
+  } = useApplicationContext();
 
   // Try to get user context (will be undefined if not in user page)
   let userContext;
+  const isAdmin = hasAdminRights(user);
+
   try {
     userContext = useDashboardUserContext();
   } catch {
@@ -54,6 +65,10 @@ const DashboardBreadcrumbs = () => {
       return `${user.name.givenName} ${user.name.familyName}`;
     }
 
+    if (!isAdmin && segment === "users") {
+      return "";
+    }
+
     // Check if this segment is a project ID and we have project context
     if (
       isObjectId(segment) &&
@@ -79,7 +94,7 @@ const DashboardBreadcrumbs = () => {
     let currentPath = "";
 
     return pathSegments.map((segment, index) => {
-      if (segment === "admin") {
+      if (segment === "admin" || (!isAdmin && segment === "users")) {
         return undefined;
       }
 
