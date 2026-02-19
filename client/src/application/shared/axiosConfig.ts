@@ -3,6 +3,10 @@ import END_POINTS from "src/application/shared/endpoints";
 import axios from "axios";
 import { routes } from "../routes";
 
+// Send cookies (HTTP-only JWT) with every request globally.
+// All backend routes are on the same origin, so this is safe and required.
+axios.defaults.withCredentials = true;
+
 let isRefreshing = false;
 let refreshQueue: Array<() => void> = [];
 let isLoggingOut = false;

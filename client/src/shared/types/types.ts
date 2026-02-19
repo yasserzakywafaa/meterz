@@ -40,3 +40,9 @@ export enum LoaderVariantEnum {
   CircularProgress = "circular-progress",
   SplittingRectangle = "splitting-rectangle",
 }
+
+export enum LoaderSizeEnum {
+  Small = "small",
+  Medium = "medium",
+  Large = "large",
+}

@@ -64,8 +64,7 @@ const CONFIG = {
     process.env.NODE_ENV === "development"
       ? process.env.OPENROUTER_API_KEY_DEV
       : process.env.OPENROUTER_API_KEY_PROD,
-  OPENROUTER_MODEL_NAME: "mistralai/devstral-2512:free",
-  // OPENROUTER_MODEL_NAME: "xiaomi/mimo-v2-flash:free",
+  OPENROUTER_MODEL_NAME: "openai/gpt-5-mini",
   OPENROUTER_DEFAULT_MODEL_NAME: "openai/gpt-5-mini",
   OPENROUTER_WEB_BROWSE_MODEL:
     process.env.OPENROUTER_WEB_BROWSE_MODEL || "openai/gpt-5-mini:online",
@@ -118,8 +117,7 @@ const CONFIG = {
   TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
   TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
   TWILIO_VERIFY_SERVICE_SID: process.env.TWILIO_VERIFY_SERVICE_SID,
-  PHONE_OTP_EXPIRY_SECONDS:
-    Number(process.env.PHONE_OTP_EXPIRY_SECONDS) || 300,
+  PHONE_OTP_EXPIRY_SECONDS: Number(process.env.PHONE_OTP_EXPIRY_SECONDS) || 300,
   PHONE_OTP_MAX_ATTEMPTS: Number(process.env.PHONE_OTP_MAX_ATTEMPTS) || 5,
 
   // App Constants
