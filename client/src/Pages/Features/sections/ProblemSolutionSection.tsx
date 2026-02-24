@@ -72,7 +72,7 @@ const ProblemSolutionSection = () => {
     <SectionWrapper id="comparison">
       <SectionTitle
         title="Stop Wasting Time on Manual Takeoffs"
-        subtitle="See how Metriz transforms your quantity takeoff and tendering process"
+        subtitle="See how Meterz transforms your quantity takeoff and tendering process"
       />
 
       <Grid container spacing={4}>
@@ -132,7 +132,7 @@ const ProblemSolutionSection = () => {
                 gap: 1,
               }}
             >
-              <CheckIcon /> The Metriz Way
+              <CheckIcon /> The Meterz Way
             </Typography>
             <List disablePadding>
               {solutions.map((solution) => (

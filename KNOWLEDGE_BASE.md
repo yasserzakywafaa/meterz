@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Workspace Knowledge Base (KB) turns every Metriz workspace into a **learning organization**. Members upload files from past projects -- BOQ spreadsheets, tender PDFs, pricing schedules, specification documents -- and the system extracts structured knowledge: resource prices, BOQ patterns, and project configurations. This knowledge is then used to **pre-fill, suggest, and validate** data across all future projects in the workspace.
+The Workspace Knowledge Base (KB) turns every Meterz workspace into a **learning organization**. Members upload files from past projects -- BOQ spreadsheets, tender PDFs, pricing schedules, specification documents -- and the system extracts structured knowledge: resource prices, BOQ patterns, and project configurations. This knowledge is then used to **pre-fill, suggest, and validate** data across all future projects in the workspace.
 
 The KB acts as the workspace's institutional memory, making each new project benefit from the collective experience of all previous ones.
 

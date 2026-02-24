@@ -46,7 +46,7 @@ const faqItems: FAQItem[] = [
       "The AI generates SMM-compliant descriptions based on your project context. Accuracy depends on the quality of your project settings (location, discipline, SMM standard). Always review suggestions before applying.",
   },
   {
-    question: "Can I use Metriz for civil engineering projects?",
+    question: "Can I use Meterz for civil engineering projects?",
     answer:
       "Yes. Set your SMM standard to CESMM4 for civil engineering projects. The AI will generate descriptions following civil engineering measurement conventions.",
   },
@@ -58,7 +58,7 @@ const faqItems: FAQItem[] = [
   {
     question: "What if I do not have price source URLs?",
     answer:
-      "You can still use Metriz. Skip the automated pricing and fill rates manually in the BOQ table. Or add URLs later and re-run Fill Rates at any time.",
+      "You can still use Meterz. Skip the automated pricing and fill rates manually in the BOQ table. Or add URLs later and re-run Fill Rates at any time.",
   },
   {
     question: "Is my data secure?",
@@ -72,7 +72,7 @@ const TipsFAQSection = () => {
     <SectionWrapper id="tips-faq" spacing="compact">
       <SectionTitle
         title="Tips, Tricks & FAQ"
-        subtitle="Get the most out of Metriz with these expert recommendations"
+        subtitle="Get the most out of Meterz with these expert recommendations"
         titleVariant="h3"
       />
 

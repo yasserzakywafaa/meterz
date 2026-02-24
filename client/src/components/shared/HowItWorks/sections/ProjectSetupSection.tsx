@@ -45,7 +45,7 @@ const ProjectSetupSection = () => {
 
       <ConceptExplainer title="What is an SMM Standard?">
         SMM (Standard Method of Measurement) defines how construction work items
-        should be described and measured in a BOQ. Metriz supports <strong>NRM2</strong>{" "}
+        should be described and measured in a BOQ. Meterz supports <strong>NRM2</strong>{" "}
         (New Rules of Measurement 2, used in the UK) and <strong>CESMM4</strong>{" "}
         (Civil Engineering Standard Method of Measurement 4). Your choice determines
         the style and structure of AI-generated descriptions.
@@ -53,7 +53,7 @@ const ProjectSetupSection = () => {
 
       <ConceptExplainer title="What are Price Source URLs?">
         These are web pages containing current material or labor prices (e.g., a
-        supplier price list page, a government rate schedule). Metriz fetches these
+        supplier price list page, a government rate schedule). Meterz fetches these
         pages and uses AI to extract relevant prices when filling your BOQ rates
         automatically.
       </ConceptExplainer>

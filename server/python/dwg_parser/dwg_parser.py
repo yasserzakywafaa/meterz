@@ -87,13 +87,13 @@ class DWGQuantityExtractor:
             },
         }
         # Debug flag to optionally print per-element breakdowns to stdout
-        self.debug_qto = os.environ.get("METRIZ_QTO_DEBUG", "") != ""
+        self.debug_qto = os.environ.get("METERZ_QTO_DEBUG", "") != ""
         # Lightweight file-based logs for external observation when run via the web pipeline
         self._log_path = None
         try:
             import os as _os
 
-            log_dir = "/tmp/metriz_qto_logs"
+            log_dir = "/tmp/meterz_qto_logs"
             os.makedirs(log_dir, exist_ok=True)
             self._log_path = (
                 f"{log_dir}/qto_{_os.getpid()}_{Path(self.file_path).stem}.log"

@@ -17,7 +17,7 @@ const getAllowedOrigins = (): string[] => {
     return PUBLIC_URLS_CLIENT_PROD.split(", ");
   }
 
-  return ["https://metriz.yasserzaky.com", "https://api-metriz.yasserzaky.com"];
+  return ["https://meterz.yasserzaky.com", "https://api-meterz.yasserzaky.com"];
 };
 
 const corsOptions = {

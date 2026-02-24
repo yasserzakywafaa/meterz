@@ -1,6 +1,6 @@
-# Metriz DWG QTO Module
+# Meterz DWG QTO Module
 
-This module provides automated extraction of Steel and Concrete quantities from DWG/DXF files for the Metriz application. It operates as a standalone Python application invoked by the Node.js server.
+This module provides automated extraction of Steel and Concrete quantities from DWG/DXF files for the Meterz application. It operates as a standalone Python application invoked by the Node.js server.
 
 ## 🌟 Features
 
@@ -17,7 +17,7 @@ This module provides automated extraction of Steel and Concrete quantities from 
 
 ## 📂 Structure
 
-The module is integrated into the Metriz Server structure:
+The module is integrated into the Meterz Server structure:
 
 - **Python Parser**: `server/python/dwg_parser/`
   - `main.py`: CLI entry point.
@@ -34,7 +34,7 @@ The module is integrated into the Metriz Server structure:
 
 ## 🚀 Setup & Installation
 
-The Python environment is managed as part of the Metriz Server setup.
+The Python environment is managed as part of the Meterz Server setup.
 
 ### 1. Prerequisites
 
@@ -64,11 +64,11 @@ pip3 install -r python/requirements.txt
 
 ## 🐳 Docker Support
 
-The `server/Dockerfile` is configured to build the Metriz Server with full Python support.
+The `server/Dockerfile` is configured to build the Meterz Server with full Python support.
 
 ```bash
 # Build the image from server directory
-docker build -t metriz-server .
+docker build -t meterz-server .
 ```
 
 It uses a multi-stage build to ensure both Node.js and Python environments are correctly set up.
@@ -77,7 +77,7 @@ It uses a multi-stage build to ensure both Node.js and Python environments are c
 
 ### API Usage (Integrated)
 
-The QTO functionality is exposed via the Metriz API.
+The QTO functionality is exposed via the Meterz API.
 
 1.  **Start the Server**:
     ```bash

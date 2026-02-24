@@ -11,9 +11,9 @@
 }
 
 :root {
-  --metriz-primary: #d69806;
-  --metriz-secondary: #ffffff;
-  --metriz-border-radius: 4px;
+  --meterz-primary: #d69806;
+  --meterz-secondary: #ffffff;
+  --meterz-border-radius: 4px;
 }
 
 #root {
@@ -33,7 +33,7 @@
 }
 
 .MuiBox-root {
-  border-radius: var(--metriz-border-radius);
+  border-radius: var(--meterz-border-radius);
 }
 
 html {
@@ -55,30 +55,30 @@ hr {
 }
 
 .text-underline {
-  text-decoration: underline solid var(--metriz-primary);
+  text-decoration: underline solid var(--meterz-primary);
 }
 .text-underline-secondary {
-  text-decoration: underline solid var(--metriz-secondary);
+  text-decoration: underline solid var(--meterz-secondary);
 }
 
 .dark {
   a:not(.MuiButtonBase-root) {
-    color: var(--metriz-primary);
+    color: var(--meterz-primary);
     font-weight: 400;
-    text-decoration: underline solid var(--metriz-secondary) !important;
+    text-decoration: underline solid var(--meterz-secondary) !important;
     &:visited {
-      color: var(--metriz-primary);
+      color: var(--meterz-primary);
     }
   }
 }
 
 .light {
   a:not(.MuiButtonBase-root) {
-    color: var(--metriz-primary);
+    color: var(--meterz-primary);
     font-weight: 400;
-    text-decoration: underline solid var(--metriz-secondary) !important;
+    text-decoration: underline solid var(--meterz-secondary) !important;
     &:visited {
-      color: var(--metriz-primary);
+      color: var(--meterz-primary);
     }
   }
 }

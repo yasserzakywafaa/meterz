@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import LogoImage from "src/assets/images/metriz_logo.webp";
+import LogoImage from "src/assets/images/meterz_logo.webp";
 import { routes } from "src/application/routes";
 import { useNavigate } from "react-router-dom";
 
@@ -50,12 +50,12 @@ const Logo = (props: LogoProps) => {
     return (
       <img
         src={LogoImage}
-        alt="Metriz Logo"
+        alt="Meterz Logo"
         style={defaultStyle}
         width={style?.width}
         height={style?.height}
         onClick={handleClick}
-        aria-label="metriz.yasserzaky.com logo image"
+        aria-label="meterz.yasserzaky.com logo image"
       />
     );
   };

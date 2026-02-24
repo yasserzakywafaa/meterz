@@ -54,7 +54,7 @@ const LoginPage = () => {
   }
 
   return (
-    <Page title="Login | Metriz">
+    <Page title="Login | Meterz">
       <Container
         sx={{
           display: "flex",

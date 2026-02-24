@@ -23,8 +23,8 @@ export const createOpenRouterClient = (externalApiKey?: string): OpenAI => {
     apiKey: openRouterApiKey,
     baseURL: "https://openrouter.ai/api/v1",
     defaultHeaders: {
-      "HTTP-Referer": CONFIG.APP_URL || "https://metriz.yasserzaky.com",
-      "X-Title": "Metriz",
+      "HTTP-Referer": CONFIG.APP_URL || "https://meterz.yasserzaky.com",
+      "X-Title": "Meterz",
     },
   });
 };
@@ -128,8 +128,8 @@ export const handleOpenRouterHttpRequest = async (
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${openRouterApiKey}`,
-        "HTTP-Referer": CONFIG.APP_URL || "https://metriz.yasserzaky.com",
-        "X-Title": "Metriz",
+        "HTTP-Referer": CONFIG.APP_URL || "https://meterz.yasserzaky.com",
+        "X-Title": "Meterz",
       },
       body: JSON.stringify(requestBody),
     },

@@ -78,7 +78,7 @@ const PricingPage = () => {
 
   return (
     <Page
-      title="Pricing for Agencies | Metriz"
+      title="Pricing for Agencies | Meterz"
       className="pricing-page"
       isLoading={isFetching}
     >

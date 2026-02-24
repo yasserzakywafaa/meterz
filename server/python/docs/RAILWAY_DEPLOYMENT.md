@@ -1,6 +1,6 @@
 # Railway Deployment Guide
 
-## 🚂 Deploying Metriz Server on Railway
+## 🚂 Deploying Meterz Server on Railway
 
 Railway supports **Docker deployments** which means you can run both Python and Node.js in the same container without needing a full VPS.
 
@@ -20,7 +20,7 @@ Railway supports **Docker deployments** which means you can run both Python and 
 
 ```bash
 # Initialize git repository (if not already)
-cd metriz
+cd meterz
 git init
 
 # Create .gitignore (already included)
@@ -30,11 +30,11 @@ git init
 git add .
 
 # Commit
-git commit -m "Initial commit - Metriz"
+git commit -m "Initial commit - Meterz"
 
 # Create repository on GitHub (via web interface)
 # Then push:
-git remote add origin https://github.com/YOUR_USERNAME/metriz.git
+git remote add origin https://github.com/YOUR_USERNAME/meterz.git
 git branch -M main
 git push -u origin main
 ```
@@ -46,7 +46,7 @@ git push -u origin main
 1. Go to https://railway.app
 2. Click **"New Project"**
 3. Select **"Deploy from GitHub repo"**
-4. Choose your `metriz` repository
+4. Choose your `meterz` repository
 5. Railway will automatically:
    - Detect the `Dockerfile`
    - Build Docker image with Python + Node.js + LibreDWG
@@ -111,10 +111,10 @@ Once deployed:
 
 ```bash
 # Test API health
-curl https://api-metriz.yasserzaky.com/api/health
+curl https://api-meterz.yasserzaky.com/api/health
 
 # Upload file(s) (QTO bulk upload)
-curl -X POST https://api-metriz.yasserzaky.com/api/v1/qto/bulk-upload \
+curl -X POST https://api-meterz.yasserzaky.com/api/v1/qto/bulk-upload \
   -F "dwgFiles=@test.dwg"
 ```
 
@@ -257,7 +257,7 @@ AWS Lambda (Python parser)
 **Project Issues:**
 
 - Check Railway logs
-- Test locally with Docker first: `docker build -t metriz-server .` (from the `server/` directory)
+- Test locally with Docker first: `docker build -t meterz-server .` (from the `server/` directory)
 - Verify environment variables
 
 ---
