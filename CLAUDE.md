@@ -1,8 +1,8 @@
 # CLAUDE.md -- Project knowledge for Claude Code
 
-## What is Metriz?
+## What is Meterz?
 
-Metriz is a full-stack **Quantity Surveying (QS) and Bill of Quantities (BOQ) automation platform** for construction professionals. Users upload CAD drawings (DWG/DXF), the system extracts quantities, and then walks them through an AI-assisted pipeline to produce a priced, tender-ready BOQ.
+Meterz is a full-stack **Quantity Surveying (QS) and Bill of Quantities (BOQ) automation platform** for construction professionals. Users upload CAD drawings (DWG/DXF), the system extracts quantities, and then walks them through an AI-assisted pipeline to produce a priced, tender-ready BOQ.
 
 ## Tech stack
 
@@ -27,7 +27,7 @@ cd server && yarn install && yarn start:watch
 pip3 install -r server/python/requirements.txt
 
 # Docker (production)
-cd server && docker build -t metriz-server .
+cd server && docker build -t meterz-server .
 ```
 
 ## Project structure (key paths)

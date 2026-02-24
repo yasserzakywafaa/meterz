@@ -153,19 +153,19 @@ const CONFIG = {
   APP_URL:
     process.env.LOCAL_CLIENT_URL ||
     (process.env.NODE_ENV === "development"
-      ? "https://dev.metriz.yasserzaky.com"
-      : "https://metriz.yasserzaky.com"),
+      ? "https://dev.meterz.yasserzaky.com"
+      : "https://meterz.yasserzaky.com"),
 
   SERVER_URL:
     process.env.LOCAL_SERVER_URL ||
     (process.env.NODE_ENV === "development"
-      ? "https://api-dev.metriz.yasserzaky.com"
-      : "https://api-metriz.yasserzaky.com"),
+      ? "https://api-dev.meterz.yasserzaky.com"
+      : "https://api-meterz.yasserzaky.com"),
 
   APP_DOCS_LINK:
     process.env.NODE_ENV === "development"
-      ? "https://docs-dev.metriz.yasserzaky.com"
-      : "https://docs.metriz.yasserzaky.com",
+      ? "https://docs-dev.meterz.yasserzaky.com"
+      : "https://docs.meterz.yasserzaky.com",
 };
 
 export default CONFIG;

@@ -10,7 +10,7 @@ const OverviewSection = () => {
   return (
     <SectionWrapper id="overview" spacing="compact">
       <SectionTitle
-        title="How Metriz Works"
+        title="How Meterz Works"
         subtitle="From drawings to tender-ready BOQ in 8 steps"
         titleVariant="h3"
       />
@@ -20,7 +20,7 @@ const OverviewSection = () => {
         color="text.secondary"
         sx={{ textAlign: "center", maxWidth: 800, mx: "auto", mb: 5 }}
       >
-        Metriz automates the Bill of Quantities workflow. Upload your CAD drawings,
+        Meterz automates the Bill of Quantities workflow. Upload your CAD drawings,
         and AI handles descriptions, pricing, and analysis — giving you a tender-ready
         BOQ in minutes instead of days.
       </Typography>
@@ -30,7 +30,7 @@ const OverviewSection = () => {
       <Box sx={{ mt: 4 }}>
         <InfoCallout variant="pro-tip">
           Traditional BOQ creation takes 3–5 days of manual measurement and data entry.
-          With Metriz, a typical project goes from DWG files to a priced, exportable
+          With Meterz, a typical project goes from DWG files to a priced, exportable
           tender pack in under 30 minutes.
         </InfoCallout>
       </Box>

@@ -74,7 +74,7 @@ const WorkspaceOnboarding = () => {
   };
 
   return (
-    <Page title="Set up workspace | Metriz">
+    <Page title="Set up workspace | Meterz">
       <Container
         maxWidth="sm"
         sx={{
@@ -87,7 +87,7 @@ const WorkspaceOnboarding = () => {
         }}
       >
         <Typography variant="h4" fontWeight={600}>
-          Welcome to Metriz
+          Welcome to Meterz
         </Typography>
         <Typography variant="body1" color="text.secondary" textAlign="center">
           Create a workspace for your team, or join an existing one with a code.

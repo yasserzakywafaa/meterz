@@ -64,14 +64,14 @@ const FeaturesPage = () => {
   const faqData: FAQItem[] = useMemo(
     () => [
       {
-        question: "What file formats does Metriz support?",
+        question: "What file formats does Meterz support?",
         answer:
-          "Metriz supports AutoCAD DWG and DXF files. You can upload individual files or ZIP archives containing multiple drawings. The system processes them and extracts quantities for concrete, steel, and other materials.",
+          "Meterz supports AutoCAD DWG and DXF files. You can upload individual files or ZIP archives containing multiple drawings. The system processes them and extracts quantities for concrete, steel, and other materials.",
       },
       {
         question: "What does the AI actually do?",
         answer:
-          "Metriz uses AI for two key tasks: generating SMM-compliant descriptions for your BOQ line items, and filling unit rates based on your configured price sources and resource library. You review and accept each suggestion before it's applied.",
+          "Meterz uses AI for two key tasks: generating SMM-compliant descriptions for your BOQ line items, and filling unit rates based on your configured price sources and resource library. You review and accept each suggestion before it's applied.",
       },
       {
         question: "How does the team workspace work?",
@@ -81,12 +81,12 @@ const FeaturesPage = () => {
       {
         question: "Can I process multiple drawings at once?",
         answer:
-          "Yes. Upload a ZIP archive or select multiple DWG/DXF files, and Metriz will process them all and aggregate quantities across every drawing into a single BOQ. You can track progress with real-time processing logs.",
+          "Yes. Upload a ZIP archive or select multiple DWG/DXF files, and Meterz will process them all and aggregate quantities across every drawing into a single BOQ. You can track progress with real-time processing logs.",
       },
       {
         question: "What export formats are available?",
         answer:
-          "Metriz offers three export options: a standard Excel spreadsheet, a detailed Tender Pack with extended information, and a professional PDF. All formats include itemized quantities, descriptions, rates, and amounts — ready for tender submission.",
+          "Meterz offers three export options: a standard Excel spreadsheet, a detailed Tender Pack with extended information, and a professional PDF. All formats include itemized quantities, descriptions, rates, and amounts — ready for tender submission.",
       },
       {
         question:
@@ -110,7 +110,7 @@ const FeaturesPage = () => {
 
   return (
     <Page
-      title="Metriz: AI-Powered Tendering & BOQ Platform for Teams"
+      title="Meterz: AI-Powered Tendering & BOQ Platform for Teams"
       className="features-page"
       isLoading={isFetching}
     >

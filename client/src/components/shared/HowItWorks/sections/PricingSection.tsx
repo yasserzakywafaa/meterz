@@ -7,7 +7,7 @@ import { primaryColor } from "src/application/shared/themes";
 const pricingSteps = [
   "Go to the BOQ tab in your project",
   'Click "Fill Rates from Prices"',
-  "Metriz fetches content from your configured price source URLs",
+  "Meterz fetches content from your configured price source URLs",
   "AI extracts relevant prices from the fetched pages",
   "BOQ items are mapped to your resources by description and unit",
   "Rates are calculated with contingency applied based on your risk profile",
@@ -76,14 +76,14 @@ const PricingSection = () => {
       <ConceptExplainer title="What is a Rate Buildup?">
         A rate buildup (or rate build-up) is the construction industry method of
         calculating a unit rate for a BOQ item by summing the costs of all inputs:
-        materials, labor, and plant/equipment. In Metriz, the pricing engine does this
+        materials, labor, and plant/equipment. In Meterz, the pricing engine does this
         automatically by mapping BOQ items to your resource library and applying
         contingency from your risk profile.
       </ConceptExplainer>
 
       <ConceptExplainer title="How does live pricing work?">
         You provide URLs to web pages containing current prices (e.g., a supplier
-        catalog, a government schedule of rates). When you click Fill Rates, Metriz
+        catalog, a government schedule of rates). When you click Fill Rates, Meterz
         fetches those pages, uses AI to extract price data, and maps it to your BOQ
         items. This ensures your rates reflect current market conditions rather than
         outdated historical data.

@@ -46,7 +46,7 @@ const QuantityTakeoffSection = () => {
     <SectionWrapper id="quantity-takeoff" spacing="compact">
       <SectionTitle
         title="Quantity Takeoff: From Drawings to Data"
-        subtitle="Upload DWG/DXF files and let Metriz extract quantities automatically"
+        subtitle="Upload DWG/DXF files and let Meterz extract quantities automatically"
         titleVariant="h3"
       />
 
@@ -55,14 +55,14 @@ const QuantityTakeoffSection = () => {
           <FeatureCard
             icon={<InsertDriveFile />}
             title="DWG & DXF Files"
-            description="Upload individual AutoCAD drawing files. Metriz processes each file and extracts quantities from layers, blocks, and text entities."
+            description="Upload individual AutoCAD drawing files. Meterz processes each file and extracts quantities from layers, blocks, and text entities."
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
           <FeatureCard
             icon={<FolderZip />}
             title="ZIP Archives"
-            description="Upload a ZIP containing multiple DWG/DXF files. Metriz extracts and processes every drawing, then aggregates results into a single BOQ."
+            description="Upload a ZIP containing multiple DWG/DXF files. Meterz extracts and processes every drawing, then aggregates results into a single BOQ."
           />
         </Grid>
       </Grid>
@@ -123,13 +123,13 @@ const QuantityTakeoffSection = () => {
       </TableContainer>
 
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.7 }}>
-        When you upload multiple files, Metriz merges identical line items (same
+        When you upload multiple files, Meterz merges identical line items (same
         description + unit) across all drawings, summing quantities into a single BOQ.
         Item numbers are renumbered automatically.
       </Typography>
 
       <ConceptExplainer title="How does layer detection work?">
-        Metriz reads AutoCAD layer names to identify material types. Layers matching
+        Meterz reads AutoCAD layer names to identify material types. Layers matching
         keywords like CONC-SLAB, FOUNDATION, REBAR are automatically classified.
         Thickness is read from layer names (e.g., SLAB-150 = 150mm). Annotations,
         dimensions, grid lines, and formwork layers are excluded to keep the BOQ clean.
@@ -142,7 +142,7 @@ const QuantityTakeoffSection = () => {
       </InfoCallout>
 
       <InfoCallout variant="warning">
-        Uploading files with non-standard units can cause issues. Metriz auto-detects
+        Uploading files with non-standard units can cause issues. Meterz auto-detects
         units from the DWG header (mm, cm, m, inches, feet) and normalizes to meters.
         If your drawings use custom unit scales, check the extracted quantities carefully.
       </InfoCallout>

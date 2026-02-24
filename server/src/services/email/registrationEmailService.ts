@@ -58,9 +58,9 @@ export const sendRegistrationWelcomeEmail = async (
     });
 
     await transporter.sendMail({
-      from: `"Metriz.ai" <${CONFIG.EMAIL}>`,
+      from: `"Meterz.ai" <${CONFIG.EMAIL}>`,
       to: user.email,
-      subject: "Welcome to Metriz.ai! 🎉",
+      subject: "Welcome to Meterz.ai! 🎉",
       text: textContent,
       html: htmlContent,
     });

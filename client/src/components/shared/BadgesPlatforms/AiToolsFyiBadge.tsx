@@ -3,7 +3,7 @@ import { Link } from "@mui/material";
 const AiToolsFyiBadge = () => {
   return (
     <Link
-      href="https://aitools.fyi/metriz?utm_source=metriz_embed"
+      href="https://aitools.fyi/meterz?utm_source=meterz_embed"
       target="_blank"
       sx={{
         display: "flex",

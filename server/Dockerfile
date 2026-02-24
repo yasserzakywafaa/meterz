@@ -1,4 +1,4 @@
-# Metriz Server: Node.js + Python (DWG/DXF QTO)
+# Meterz Server: Node.js + Python (DWG/DXF QTO)
 # Single image for Railway: Node main process + Python child process (dwg_parser)
 # Railway auto-detects Dockerfile when present in the service root.
 

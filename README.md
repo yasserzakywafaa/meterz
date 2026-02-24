@@ -1,4 +1,4 @@
-# Metriz
+# Meterz
 
 React PWA + Node.js + Python application for quantity surveying and automated Bill of Quantities (BOQ) workflows.
 
@@ -21,7 +21,7 @@ React PWA + Node.js + Python application for quantity surveying and automated Bi
 
 ```bash
 cd server
-docker build -t metriz-server .
+docker build -t meterz-server .
 ```
 
 The Dockerfile uses a multi-stage build: stage 1 compiles LibreDWG 0.12.5 from source, stage 2 runs `node:20-slim` with Python 3 and the compiled `dwg2dxf` binary. See `server/python/docs/RAILWAY_DEPLOYMENT.md` for deployment details.

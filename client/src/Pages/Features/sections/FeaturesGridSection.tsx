@@ -143,7 +143,7 @@ const FeaturesGridSection = () => {
       icon: <DynamicFeedIcon />,
       title: "Bulk Processing",
       description:
-        "Process hundreds of drawings at once. Upload a ZIP archive and Metriz aggregates quantities across all files into one comprehensive BOQ.",
+        "Process hundreds of drawings at once. Upload a ZIP archive and Meterz aggregates quantities across all files into one comprehensive BOQ.",
     },
     {
       icon: <GroupsIcon />,

@@ -1,5 +1,5 @@
 {
-  "name": "@yasserzakywafaa/metriz",
+  "name": "@yasserzakywafaa/meterz",
   "version": "1.0.0",
   "description": "A PWA, powered by AI",
   "private": true,
@@ -8,7 +8,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://gitlab.com/yasserzakywafaa/metriz.git"
+    "url": "https://gitlab.com/yasserzakywafaa/meterz.git"
   },
   "scripts": {
     "start": "react-scripts start",

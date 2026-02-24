@@ -13,7 +13,7 @@ export const testimonials: Testimonial[] = [
     author: "Sara Ibrahim",
     authorTitle: "Tender Manager",
     reviewBody:
-      "We used to spend days writing item descriptions and researching rates. Metriz generates both with AI, and the bulk upload handles all our drawings at once. Tight deadlines are no longer stressful.",
+      "We used to spend days writing item descriptions and researching rates. Meterz generates both with AI, and the bulk upload handles all our drawings at once. Tight deadlines are no longer stressful.",
     rating: 5,
     datePublished: "2025-10-20",
   },

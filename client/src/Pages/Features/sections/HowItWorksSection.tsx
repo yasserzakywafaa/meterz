@@ -22,7 +22,7 @@ const HowItWorksSection = () => {
       icon: <CloudUploadIcon />,
       title: "Upload Drawings",
       description:
-        "Upload your DWG or DXF files — individually or as a ZIP archive. Metriz processes them and extracts quantities automatically.",
+        "Upload your DWG or DXF files — individually or as a ZIP archive. Meterz processes them and extracts quantities automatically.",
     },
     {
       icon: <AutoFixHighIcon />,
