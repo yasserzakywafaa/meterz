@@ -13,7 +13,6 @@ import {
 } from "../models/mongoDb/crudOperations";
 import {
   deleteObject,
-  getBucket,
   listObjectKeys,
   uploadFileToS3,
 } from "./amazonS3";
@@ -193,12 +192,11 @@ const uploadLogo = async (
   buffer: Buffer,
   mimeType: string,
 ): Promise<string> => {
-  const bucket = getBucket();
   const logoPrefix = `workspaces/${workspaceId}/`;
 
-  const existingKeys = await listObjectKeys(bucket, logoPrefix);
+  const existingKeys = await listObjectKeys(logoPrefix);
   for (const key of existingKeys) {
-    await deleteObject(bucket, key);
+    await deleteObject(key);
   }
 
   const ext = mimeType.split("/")[1] || "png";

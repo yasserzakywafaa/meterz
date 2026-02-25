@@ -17,7 +17,7 @@ import {
   readDocument,
   updateDocument,
 } from "../models/mongoDb/crudOperations";
-import { deleteObject, getBucket, uploadFileToS3 } from "./amazonS3";
+import { deleteObject, uploadFileToS3 } from "./amazonS3";
 
 import CONFIG from "../config";
 import { ObjectId } from "mongodb";
@@ -141,9 +141,8 @@ async function deleteDocumentAndEntries(docId: string): Promise<boolean> {
   )) as KnowledgeDocument | null;
 
   if (doc?.s3Key) {
-    const bucket = getBucket();
     try {
-      await deleteObject(bucket, doc.s3Key);
+      await deleteObject(doc.s3Key);
     } catch {
       // Ignore 404 / NoSuchKey; object may already be deleted
     }
