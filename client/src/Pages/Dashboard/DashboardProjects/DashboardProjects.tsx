@@ -1,10 +1,7 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { DataGrid, GridPaginationModel } from "@mui/x-data-grid";
-import {
-  primaryColorOpaqueTen,
-  primaryColorOpaqueThirty,
-} from "src/application/shared/themes";
 
+import { dataGridStyle } from "src/application/shared/themes";
 import { getDashboardProjectsDataGridConfig } from "./features/dataGridConfig";
 import { routes } from "src/application/routes";
 import { useDashboardProjectsContext } from "./store/Provider";
@@ -64,6 +61,7 @@ const DashboardProjects = () => {
 
       <Box sx={{ overflowX: "auto", position: "relative", width: "100%" }}>
         <DataGrid
+          showToolbar
           rows={config.rows}
           columns={config.columns}
           paginationMode="server"
@@ -78,14 +76,7 @@ const DashboardProjects = () => {
           disableAutosize
           disableColumnResize
           loading={isFetching}
-          sx={{
-            "& .MuiDataGrid-row:nth-of-type(odd)": {
-              backgroundColor: primaryColorOpaqueTen,
-            },
-            "& .MuiDataGrid-row:hover": {
-              backgroundColor: primaryColorOpaqueThirty,
-            },
-          }}
+          sx={(theme) => dataGridStyle(theme)}
         />
       </Box>
     </Box>

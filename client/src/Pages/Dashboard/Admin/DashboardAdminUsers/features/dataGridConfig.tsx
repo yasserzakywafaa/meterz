@@ -1,10 +1,10 @@
-import { Box, Chip, Typography } from "@mui/material";
 import {
   AuthProviderEnum,
   User,
   UserRole,
   UserStatus,
 } from "src/shared/types/user";
+import { Box, Chip, Typography } from "@mui/material";
 
 import DataGridRowActionsMenu from "./dataGridRowActionsMenu";
 import { GridColDef } from "@mui/x-data-grid";
@@ -113,6 +113,10 @@ export const getDashboardUsersDataGridConfig = (
       minWidth: 200,
       flex: 1,
       description: "User information",
+      valueGetter: (value, row) => {
+        const { givenName = "", familyName = "" } = row.user.name;
+        return `${givenName} ${familyName}`.trim();
+      },
       renderCell: (params) => {
         const user = params.row.user;
         const userId = user.userId || user._id || "";

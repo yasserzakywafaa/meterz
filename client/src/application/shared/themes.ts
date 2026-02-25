@@ -1,5 +1,6 @@
+import { Theme, createTheme } from "@mui/material/styles";
+
 import { Languages } from "src/shared/languages";
-import { createTheme } from "@mui/material/styles";
 
 export const white = "#FFFFFF";
 export const black = "#000000";
@@ -37,6 +38,20 @@ export const AvatarSquareStyle = {
   borderRadius,
   boxShadow: `-1px -1px 0px ${secondaryColor}, 1px 1px 0px ${primaryColor}`,
 };
+export const dataGridStyle = (theme: Theme): object => ({
+  "& .MuiDataGrid-row:nth-of-type(odd)": {
+    backgroundColor: primaryColorOpaqueTen,
+  },
+  "& .MuiDataGrid-row:hover": {
+    backgroundColor: primaryColorOpaqueThirty,
+  },
+  "& .MuiDataGrid-toolbar": {
+    color: theme.palette.mode === "dark" ? secondaryColor : primaryColor,
+    "& .MuiIconButton-root": {
+      color: theme.palette.mode === "dark" ? secondaryColor : primaryColor,
+    },
+  },
+});
 const languagesFonts = Languages.filter((language) => language.fontFamily).map(
   (lang) => lang.fontFamily ?? null,
 );

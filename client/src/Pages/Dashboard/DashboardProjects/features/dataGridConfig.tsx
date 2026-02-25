@@ -46,10 +46,10 @@ export const getDashboardProjectsDataGridConfig = (
       minWidth: 250,
       flex: 1,
       description: "Project information",
+      valueGetter: (value, row) => row.name,
       renderCell: (params) => {
         const project = params.row;
         const projectId = project.id || "";
-        // Format project ID for display (e.g., PRJ-001)
         const displayId =
           projectId.length > 8
             ? `#${projectId.slice(-6).toUpperCase()}`

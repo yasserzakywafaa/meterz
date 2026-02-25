@@ -1,10 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import { DataGrid, GridPaginationModel } from "@mui/x-data-grid";
-import {
-  primaryColorOpaqueTen,
-  primaryColorOpaqueThirty,
-} from "src/application/shared/themes";
 
+import { dataGridStyle } from "src/application/shared/themes";
 import { getDashboardUsersDataGridConfig } from "./features/dataGridConfig";
 import { useDashboardUsersContext } from "./store/Provider";
 import { useEffect } from "react";
@@ -42,6 +39,7 @@ const DashboardUsers = () => {
 
       <Box sx={{ overflowX: "auto", position: "relative", width: "100%" }}>
         <DataGrid
+          showToolbar
           rows={config.rows}
           columns={config.columns}
           paginationMode="server"
@@ -56,14 +54,7 @@ const DashboardUsers = () => {
           disableAutosize
           disableColumnResize
           loading={isFetching}
-          sx={{
-            "& .MuiDataGrid-row:nth-of-type(odd)": {
-              backgroundColor: primaryColorOpaqueTen,
-            },
-            "& .MuiDataGrid-row:hover": {
-              backgroundColor: primaryColorOpaqueThirty,
-            },
-          }}
+          sx={(theme) => dataGridStyle(theme)}
         />
       </Box>
     </Box>
