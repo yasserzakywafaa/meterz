@@ -1,7 +1,6 @@
 import {
   Alert,
   Box,
-  Button,
   Chip,
   FormControl,
   FormControlLabel,
@@ -18,7 +17,6 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useEffect, useState } from "react";
 import {
   ElementType,
   LayerInfo,
@@ -35,7 +33,11 @@ interface LayerMappingTableProps {
   onTextMiningChange: (enabled: boolean) => void;
 }
 
-const MATERIAL_OPTIONS: { value: LayerMaterial; label: string; color: string }[] = [
+const MATERIAL_OPTIONS: {
+  value: LayerMaterial;
+  label: string;
+  color: string;
+}[] = [
   { value: "concrete", label: "Concrete", color: "#8d6e63" },
   { value: "steel", label: "Steel", color: "#1565c0" },
   { value: "deduction", label: "Deduction (void)", color: "#c62828" },
@@ -64,14 +66,19 @@ const LayerMappingTable = ({
   enableTextMining,
   onTextMiningChange,
 }: LayerMappingTableProps) => {
-  const updateEntry = (layerName: string, patch: Partial<LayerMappingEntry>) => {
+  const updateEntry = (
+    layerName: string,
+    patch: Partial<LayerMappingEntry>,
+  ) => {
     onMappingChange({
       ...mapping,
       [layerName]: { ...mapping[layerName], ...patch },
     });
   };
 
-  const unknownCount = Object.values(mapping).filter((e) => e.material === "unknown").length;
+  const unknownCount = Object.values(mapping).filter(
+    (e) => e.material === "unknown",
+  ).length;
   const missingThickness = layers.filter((l) => {
     const e = mapping[l.name];
     return e?.material === "concrete" && !e.thicknessMm && !l.thicknessHint;
@@ -85,14 +92,16 @@ const LayerMappingTable = ({
     <Box>
       {unknownCount > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          {unknownCount} layer{unknownCount > 1 ? "s" : ""} still unassigned — assign a material
-          before running QTO.
+          {unknownCount} layer{unknownCount > 1 ? "s" : ""} still unassigned —
+          assign a material before running QTO.
         </Alert>
       )}
       {(missingThickness > 0 || missingDiameter > 0) && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          {missingThickness > 0 && `${missingThickness} concrete layer(s) need thickness. `}
-          {missingDiameter > 0 && `${missingDiameter} steel layer(s) need rebar diameter. `}
+          {missingThickness > 0 &&
+            `${missingThickness} concrete layer(s) need thickness. `}
+          {missingDiameter > 0 &&
+            `${missingDiameter} steel layer(s) need rebar diameter. `}
           Defaults will apply where left blank.
         </Alert>
       )}
@@ -110,28 +119,46 @@ const LayerMappingTable = ({
           <Typography variant="body2">
             Include rebar schedule annotations (text mining){" "}
             <Tooltip title="Scans TEXT/MTEXT entities for rebar patterns like '20-T16'. Results are shown for review before being added to totals.">
-              <Chip label="opt-in" size="small" sx={{ ml: 0.5, fontSize: 10 }} />
+              <Chip
+                label="opt-in"
+                size="small"
+                sx={{ ml: 0.5, fontSize: 10 }}
+              />
             </Tooltip>
           </Typography>
         }
       />
 
-      <TableContainer sx={{ border: "1px solid", borderColor: "divider", borderRadius: 1 }}>
+      <TableContainer
+        sx={{ border: "1px solid", borderColor: "divider", borderRadius: 1 }}
+      >
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ fontWeight: 600, minWidth: 160 }}>Layer Name</TableCell>
+              <TableCell sx={{ fontWeight: 600, minWidth: 160 }}>
+                Layer Name
+              </TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Entities</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Auto-detected</TableCell>
-              <TableCell sx={{ fontWeight: 600, minWidth: 180 }}>Assign as</TableCell>
-              <TableCell sx={{ fontWeight: 600, minWidth: 110 }}>Thickness (mm)</TableCell>
-              <TableCell sx={{ fontWeight: 600, minWidth: 110 }}>Diameter (mm)</TableCell>
-              <TableCell sx={{ fontWeight: 600, minWidth: 130 }}>Element type</TableCell>
+              <TableCell sx={{ fontWeight: 600, minWidth: 180 }}>
+                Assign as
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600, minWidth: 110 }}>
+                Thickness (mm)
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600, minWidth: 110 }}>
+                Diameter (mm)
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600, minWidth: 130 }}>
+                Element type
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {layers.map((layer) => {
-              const entry = mapping[layer.name] ?? { material: "unknown" as LayerMaterial };
+              const entry = mapping[layer.name] ?? {
+                material: "unknown" as LayerMaterial,
+              };
               const isConcrete = entry.material === "concrete";
               const isSteel = entry.material === "steel";
               const isUnknown = entry.material === "unknown";
@@ -143,7 +170,11 @@ const LayerMappingTable = ({
                 >
                   {/* Layer name */}
                   <TableCell>
-                    <Typography variant="body2" fontFamily="monospace" fontWeight={500}>
+                    <Typography
+                      variant="body2"
+                      fontFamily="monospace"
+                      fontWeight={500}
+                    >
                       {layer.name}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
@@ -177,12 +208,18 @@ const LayerMappingTable = ({
                       <Select
                         value={entry.material}
                         onChange={(e) =>
-                          updateEntry(layer.name, { material: e.target.value as LayerMaterial })
+                          updateEntry(layer.name, {
+                            material: e.target.value as LayerMaterial,
+                          })
                         }
                         sx={{ fontSize: 13 }}
                       >
                         {MATERIAL_OPTIONS.map((opt) => (
-                          <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: 13 }}>
+                          <MenuItem
+                            key={opt.value}
+                            value={opt.value}
+                            sx={{ fontSize: 13 }}
+                          >
                             <Box
                               component="span"
                               sx={{
@@ -207,11 +244,17 @@ const LayerMappingTable = ({
                       <TextField
                         size="small"
                         type="number"
-                        placeholder={layer.thicknessHint ? `${layer.thicknessHint}` : "e.g. 200"}
+                        placeholder={
+                          layer.thicknessHint
+                            ? `${layer.thicknessHint}`
+                            : "e.g. 200"
+                        }
                         value={entry.thicknessMm ?? ""}
                         onChange={(e) =>
                           updateEntry(layer.name, {
-                            thicknessMm: e.target.value ? Number(e.target.value) : undefined,
+                            thicknessMm: e.target.value
+                              ? Number(e.target.value)
+                              : undefined,
                           })
                         }
                         inputProps={{ min: 50, max: 2000 }}
@@ -230,11 +273,17 @@ const LayerMappingTable = ({
                       <TextField
                         size="small"
                         type="number"
-                        placeholder={layer.diameterHint ? `${layer.diameterHint}` : "e.g. 16"}
+                        placeholder={
+                          layer.diameterHint
+                            ? `${layer.diameterHint}`
+                            : "e.g. 16"
+                        }
                         value={entry.diameterMm ?? ""}
                         onChange={(e) =>
                           updateEntry(layer.name, {
-                            diameterMm: e.target.value ? Number(e.target.value) : undefined,
+                            diameterMm: e.target.value
+                              ? Number(e.target.value)
+                              : undefined,
                           })
                         }
                         inputProps={{ min: 5, max: 60 }}
@@ -256,7 +305,9 @@ const LayerMappingTable = ({
                           value={entry.elementType ?? ""}
                           onChange={(e) =>
                             updateEntry(layer.name, {
-                              elementType: (e.target.value || undefined) as ElementType | undefined,
+                              elementType: (e.target.value || undefined) as
+                                | ElementType
+                                | undefined,
                             })
                           }
                           sx={{ fontSize: 13 }}
@@ -265,7 +316,11 @@ const LayerMappingTable = ({
                             <em>Auto</em>
                           </MenuItem>
                           {ELEMENT_TYPE_OPTIONS.map((opt) => (
-                            <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: 13 }}>
+                            <MenuItem
+                              key={opt.value}
+                              value={opt.value}
+                              sx={{ fontSize: 13 }}
+                            >
                               {opt.label}
                             </MenuItem>
                           ))}

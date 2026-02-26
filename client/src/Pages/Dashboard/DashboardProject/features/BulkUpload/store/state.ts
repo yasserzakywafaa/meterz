@@ -1,12 +1,12 @@
 import {
   AggregatedBoqResult,
   DisciplineTrade,
-  LayerInfo,
   LayerMapping,
   PrescanResponse,
   StagedFile,
   TenderFormData,
 } from "src/shared/types/bulkUpload";
+
 import { SteelUpliftFactors } from "src/shared/types/project";
 
 export type BulkUploadStep = "stage" | "map-layers" | "results";
