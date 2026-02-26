@@ -2,6 +2,15 @@ import { BoqDocument } from "./boq";
 import { DisciplineTrade } from "./bulkUpload";
 import { Resource } from "./resource";
 
+export interface SteelUpliftFactors {
+  slab?: number;
+  wall?: number;
+  beam?: number;
+  column?: number;
+  foundation?: number;
+  default?: number;
+}
+
 export interface ProjectSettingsEmbedded {
   location?: { country?: string; region?: string; currency?: string };
   projectType?: string;
@@ -9,6 +18,7 @@ export interface ProjectSettingsEmbedded {
   riskProfile?: "low" | "medium" | "high";
   contingencyPercent?: number;
   smm?: string;
+  steelUpliftFactors?: SteelUpliftFactors;
 }
 
 export interface Project {

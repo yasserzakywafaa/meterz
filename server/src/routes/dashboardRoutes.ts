@@ -121,6 +121,13 @@ dashboardRoutes.get(
   DashboardController.exportBoqPdf,
 );
 
+// QTO - Pre-scan (fast layer-only scan, no quantity extraction)
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.QTO.PRE_SCAN,
+  multer({ storage: multer.memoryStorage() }).array("dwgFiles", 30),
+  DashboardController.preScanQto,
+);
+
 // QTO - Bulk upload (multiple files or single file)
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.BULK_UPLOAD,

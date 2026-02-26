@@ -36,7 +36,8 @@ cd server && docker build -t meterz-server .
 |------|---------|
 | `client/src/application/` | App root, routing, context providers, shared config |
 | `client/src/Pages/Dashboard/DashboardProject/` | Main project editor (3 tabs: Settings, QTO, BOQ) |
-| `client/src/Pages/Dashboard/DashboardProject/features/` | ProjectSettingsForm, ProjectResourcesForm, ProjectBoqView, BulkUpload/ |
+| `client/src/Pages/Dashboard/DashboardProject/features/` | ProjectSettingsForm (incl. steel uplift factors), ProjectResourcesForm, ProjectBoqView, BulkUpload/ |
+| `client/src/Pages/Dashboard/DashboardProject/features/BulkUpload/LayerMappingStep/` | Layer Mapping UI (LayerMappingStep.tsx, LayerMappingTable.tsx) |
 | `client/src/Pages/Dashboard/DashboardWorkspace/features/KnowledgeBase/` | KB document management UI, resource suggestions panel |
 | `server/src/controllers/DashboardController.ts` | Projects CRUD, BOQ operations, QTO upload, export |
 | `server/src/controllers/AuthController.ts` | Auth, OAuth callbacks |
@@ -54,7 +55,7 @@ cd server && docker build -t meterz-server .
 | `server/src/controllers/KnowledgeBaseController.ts` | KB HTTP handlers (upload, process, suggest, learn) |
 | `server/src/routes/knowledgeBaseRoutes.ts` | KB Express routes (auto-loaded) |
 | `server/src/models/types/knowledgeBase.ts` | KB TypeScript interfaces (KnowledgeDocument, KnowledgeEntry, suggestion types) |
-| `server/src/models/types/` | TypeScript interfaces: project, boq, resource, user, workspace, payment, knowledgeBase |
+| `server/src/models/types/` | TypeScript interfaces: project (incl. SteelUpliftFactors), boq, resource, user, workspace, payment, knowledgeBase, qto (LayerInfo, LayerMapping, QtoOverrides, QtoConfidenceMetadata) |
 | `server/src/models/endpoints.ts` | API endpoint path constants |
 | `server/src/config.ts` | Environment config, subscription tiers, project limits |
 | `server/python/dwg_parser/` | Python DWG/DXF parser (ezdxf + LibreDWG) |
@@ -72,9 +73,12 @@ cd server && docker build -t meterz-server .
 
 ## Core workflow (BOQ pipeline)
 
-1. **Settings** -- User configures project: location, type, budget, risk, SMM
+1. **Settings** -- User configures project: location, type, budget, risk, SMM, optional steel uplift factors per element type
 2. **Resources** -- User adds materials/labor/plant with optional price URLs and default rates
-3. **QTO** -- User uploads DWG/DXF files -> Python parser extracts concrete/steel quantities -> merged into BOQ items
+3. **QTO** -- 3-step flow:
+   a. **Stage Files** -- User uploads DWG/DXF files (or ZIP)
+   b. **Map Layers** -- Pre-scan returns layer inventory; user confirms each layer's material, thickness, diameter, element type in the Layer Mapping UI
+   c. **Run QTO** -- Python parser runs with user-confirmed overrides; extracts concrete/steel quantities; results shown with Confidence Report
 4. **AI Descriptions** -- `suggestBoqDescriptions` calls OpenRouter to convert raw QTO descriptions to SMM-compliant wording
 5. **Pricing** -- `runBoqPricing` fetches live prices from resource URLs (AI extracts prices from page text), matches BOQ items to resources, applies contingency, calculates rate & amount
 6. **Financial Advisor** -- Budget vs total, Pareto analysis, AI value engineering suggestions
@@ -102,8 +106,9 @@ The Knowledge Base (KB) feature allows workspace members to upload previous proj
 
 | Method | Path | Service |
 |--------|------|---------|
-| POST | `/api/v1/qto/bulk-upload` | QtoService.processMultipleFiles |
-| POST | `/api/v1/qto/process-zip` | QtoService.processZipFile |
+| POST | `/api/v1/qto/pre-scan` | QtoService.prescanMultipleFiles (layer-only fast scan) |
+| POST | `/api/v1/qto/bulk-upload` | QtoService.processMultipleFiles (accepts `overrides` JSON field) |
+| POST | `/api/v1/qto/process-zip` | QtoService.processZipFile (accepts `overrides` JSON field) |
 | PUT | `/api/v1/dashboard/projects/:projectId/boq` | projectService.updateProjectBoq |
 | POST | `/api/v1/dashboard/projects/:projectId/boq/suggest-descriptions` | BoqDescriptionService |
 | POST | `/api/v1/dashboard/projects/:projectId/boq/price` | BoqPricingService.runBoqPricing |

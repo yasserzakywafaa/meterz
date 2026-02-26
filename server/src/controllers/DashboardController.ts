@@ -15,6 +15,7 @@ import {
 import DashboardServices from "../services/dashboardService";
 import ProjectServices from "../services/projectService";
 import QtoService from "../services/QtoService";
+import type { QtoOverrides } from "../models/types/qto";
 import WorkspaceService from "../services/workspaceService";
 
 const getUsersCount = async (
@@ -473,6 +474,45 @@ interface MulterRequest extends Request {
 }
 
 /**
+ * Parse QtoOverrides from a multipart/JSON request body field "overrides".
+ */
+function parseOverrides(body: Record<string, unknown>): QtoOverrides | undefined {
+  try {
+    const raw = body.overrides;
+    if (!raw) return undefined;
+    return typeof raw === "string" ? JSON.parse(raw) : (raw as QtoOverrides);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Pre-scan uploaded DWG/DXF files (fast, no quantity extraction).
+ * Returns layer info for the client-side layer mapping step.
+ */
+const preScanQto = async (
+  request: MulterRequest,
+  response: Response,
+  next: NextFunction,
+) => {
+  console.log("⌛︎ Pre-scan QTO layers...", { filesCount: request.files?.length || 0 });
+
+  try {
+    const files = request.files as Express.Multer.File[];
+    if (!files || files.length === 0) {
+      response.status(400).json({ message: "❌ No files uploaded for pre-scan" });
+      return;
+    }
+
+    const result = await QtoService.prescanMultipleFiles(files);
+    response.status(200).json(result);
+  } catch (error) {
+    console.error("❌ Failed to pre-scan QTO:", error);
+    next(error);
+  }
+};
+
+/**
  * Bulk upload multiple DWG/DXF files (or a single file)
  */
 const bulkUploadQto = async (
@@ -491,14 +531,14 @@ const bulkUploadQto = async (
       return;
     }
 
-    // Extract metadata from request body
     const metadata = {
       tenderReferenceId: request.body.tenderReferenceId,
       submissionDeadline: request.body.submissionDeadline,
       discipline: request.body.discipline,
     };
+    const overrides = parseOverrides(request.body);
 
-    const result = await QtoService.processMultipleFiles(files, metadata);
+    const result = await QtoService.processMultipleFiles(files, metadata, overrides);
     response.status(200).json(result);
   } catch (error) {
     console.error("❌ Failed to bulk upload QTO:", error);
@@ -524,14 +564,14 @@ const processZipQto = async (
       return;
     }
 
-    // Extract metadata from request body
     const metadata = {
       tenderReferenceId: request.body.tenderReferenceId,
       submissionDeadline: request.body.submissionDeadline,
       discipline: request.body.discipline,
     };
+    const overrides = parseOverrides(request.body);
 
-    const result = await QtoService.processZipFile(request.file, metadata);
+    const result = await QtoService.processZipFile(request.file, metadata, overrides);
     response.status(200).json(result);
   } catch (error) {
     console.error("❌ Failed to process ZIP for QTO:", error);
@@ -565,6 +605,7 @@ const DashboardController = {
   exportBoqPdf,
 
   // QTO
+  preScanQto,
   bulkUploadQto,
   processZipQto,
 };

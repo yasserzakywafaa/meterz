@@ -1,7 +1,10 @@
 import {
+  Box,
   Button,
+  Collapse,
   FormControl,
   Grid,
+  InputAdornment,
   InputLabel,
   MenuItem,
   Paper,
@@ -10,7 +13,10 @@ import {
   Typography,
 } from "@mui/material";
 import SaveIcon from "@mui/icons-material/Save";
-import { ProjectSettingsEmbedded } from "src/shared/types/project";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import { useState } from "react";
+import { ProjectSettingsEmbedded, SteelUpliftFactors } from "src/shared/types/project";
 import { DisciplineTrade, DISCIPLINE_OPTIONS } from "src/shared/types/bulkUpload";
 
 export const PROJECT_TYPES = [
@@ -60,6 +66,24 @@ interface ProjectSettingsFormProps {
   saving: boolean;
 }
 
+const DEFAULT_UPLIFT_FACTORS: Required<SteelUpliftFactors> = {
+  slab: 19.5,
+  wall: 22,
+  beam: 27,
+  column: 30,
+  foundation: 22,
+  default: 25,
+};
+
+const UPLIFT_FIELDS: { key: keyof SteelUpliftFactors; label: string }[] = [
+  { key: "slab", label: "Slab" },
+  { key: "beam", label: "Beam" },
+  { key: "column", label: "Column" },
+  { key: "wall", label: "Wall" },
+  { key: "foundation", label: "Foundation" },
+  { key: "default", label: "Default (fallback)" },
+];
+
 export default function ProjectSettingsForm({
   settings,
   onChange,
@@ -71,6 +95,7 @@ export default function ProjectSettingsForm({
   const s = settings ?? {};
   const location = s.location ?? {};
   const tender = tenderInfo ?? {};
+  const [upliftExpanded, setUpliftExpanded] = useState(false);
 
   const update = (patch: Partial<ProjectSettingsEmbedded>) => {
     onChange({ ...s, ...patch });
@@ -82,6 +107,11 @@ export default function ProjectSettingsForm({
 
   const updateTender = (patch: Partial<TenderInfo>) => {
     onTenderInfoChange?.({ ...tender, ...patch });
+  };
+
+  const updateUplift = (key: keyof SteelUpliftFactors, value: number | undefined) => {
+    const current = s.steelUpliftFactors ?? {};
+    update({ steelUpliftFactors: { ...current, [key]: value } });
   };
 
   return (
@@ -279,6 +309,58 @@ export default function ProjectSettingsForm({
             </Grid>
           </>
         )}
+
+        {/* Steel Uplift Factors */}
+        <Grid size={{ xs: 12 }}>
+          <Box
+            onClick={() => setUpliftExpanded((v) => !v)}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+              cursor: "pointer",
+              userSelect: "none",
+              mt: 1,
+            }}
+          >
+            <Typography variant="subtitle2" color="text.secondary">
+              Steel uplift factors
+            </Typography>
+            {upliftExpanded ? (
+              <ExpandLessIcon fontSize="small" color="action" />
+            ) : (
+              <ExpandMoreIcon fontSize="small" color="action" />
+            )}
+          </Box>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
+            Per-element rebar uplift applied during QTO. Industry defaults pre-filled.
+          </Typography>
+          <Collapse in={upliftExpanded}>
+            <Grid container spacing={2} sx={{ mt: 0.5 }}>
+              {UPLIFT_FIELDS.map(({ key, label }) => (
+                <Grid key={key} size={{ xs: 12, sm: 4 }}>
+                  <TextField
+                    size="small"
+                    fullWidth
+                    type="number"
+                    label={label}
+                    value={s.steelUpliftFactors?.[key] ?? DEFAULT_UPLIFT_FACTORS[key]}
+                    onChange={(e) =>
+                      updateUplift(
+                        key,
+                        e.target.value === "" ? undefined : Number(e.target.value),
+                      )
+                    }
+                    inputProps={{ min: 0, max: 100, step: 0.5 }}
+                    InputProps={{
+                      endAdornment: <InputAdornment position="end">%</InputAdornment>,
+                    }}
+                  />
+                </Grid>
+              ))}
+            </Grid>
+          </Collapse>
+        </Grid>
 
         <Grid size={{ xs: 12 }}>
           <Button

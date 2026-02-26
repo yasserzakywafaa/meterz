@@ -28,9 +28,12 @@
     │   │   │   │   │   │   ├── ProjectSettingsForm.tsx    # location, budget, risk, SMM, contingency
     │   │   │   │   │   │   ├── ProjectResourcesForm.tsx   # resource library (material/labor/plant)
     │   │   │   │   │   │   ├── ProjectBoqView.tsx          # BOQ table, generate descriptions, pricing, financial summary, export
-    │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload (file drop, staging, tender form)
-    │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx
-    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileStagingArea, etc.
+    │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload (file drop, staging, layer mapping, results)
+    │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx   # 3-step Stepper: Stage → Map Layers → Results
+    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileStagingArea, AggregatedResults (confidence report)
+    │   │   │   │   │   │   │   ├── LayerMappingStep/       # NEW: Layer mapping UI (pre-scan → user assignment → Run QTO)
+    │   │   │   │   │   │   │   │   ├── LayerMappingStep.tsx    # Container: stats, back/run buttons
+    │   │   │   │   │   │   │   │   └── LayerMappingTable.tsx   # MUI table: per-layer material/thickness/diameter/element-type
     │   │   │   │   │   │   │   └── store/
     │   │   │   │   │   │   └── shared/                     # BoqTableEditable, BoqTable
     │   │   │   │   │   └── store/                          # Project page context
@@ -123,7 +126,8 @@
     │   │   │   └── linkedinStrategy.ts             # Passport LinkedIn OAuth 2.0
     │   │   ├── models/
     │   │   │   ├── types/
-    │   │   │   │   ├── project.ts                  # Project, ProjectSettingsEmbedded
+    │   │   │   │   ├── project.ts                  # Project, ProjectSettingsEmbedded, SteelUpliftFactors
+    │   │   │   │   ├── qto.ts                      # NEW: LayerInfo, LayerMapping, UpliftMapping, PrescanResponse, QtoOverrides, QtoConfidenceMetadata
     │   │   │   │   ├── boq.ts                      # BoqItem, BoqDocument, QtoSummaryEmbedded, TenderInfoEmbedded
     │   │   │   │   ├── resource.ts                 # Resource (material/labor/plant)
     │   │   │   │   ├── user.ts                     # User, UserSubscription, subscription tiers

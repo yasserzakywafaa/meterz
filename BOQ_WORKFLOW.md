@@ -44,36 +44,69 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 
 ---
 
-## 3. Quantity takeoff: DWG upload, extraction, and calculation
+## 3. Quantity takeoff: DWG upload, layer mapping, extraction, and calculation
 
 **Purpose:** Extract geometric and textual data from DWG/DXF drawings, compute quantities (concrete, steel), and merge results into a single BOQ ready for pricing and export.
 
-**User journey:**
+**User journey — 3-step flow:**
+
+### Step 1: Stage Files
 
 1. **Open the project** → **Quantity Takeoff** tab.
 2. **(Optional)** Fill **tender form** fields: tender reference ID, submission deadline, discipline.
 3. **Upload files:**
-   - **DWG or DXF:** drag-and-drop or select one or more drawing files (up to the configured limit, e.g. 30).
-   - **ZIP:** upload a single ZIP archive containing multiple DWG/DXF files; the server extracts and processes each file.
-4. **Review staged files** in the list; remove any or clear all, then click **Start processing** (or equivalent).
-5. **Processing runs** (with live logs): the server sends each file to the Python DWG parser; quantities are extracted and calculated per file, then aggregated.
-6. **View results:**
-   - **Aggregated BOQ** table: merged line items (description, quantity, unit) from all successful files.
-   - **Summary cards:** total concrete (volume m³, weight tonnes, area m²) and total steel (length m, weight tonnes).
-   - Per-file success/failure and optional per-file breakdown.
-7. **Save to project:** click **Save to project** (or **Save BOQ to project**) so the merged BOQ is written to the current project.
-8. **BOQ tab:** switch to the **BOQ** tab to see the populated items (description, quantity, unit); rate/amount stay empty until you run **Fill rates from prices** (see §5).
+   - **DWG or DXF:** drag-and-drop or select one or more drawing files (up to 30).
+   - **ZIP:** upload a single ZIP archive; the server extracts and processes each file inside (ZIP skips the Layer Mapping step).
+4. **Review staged files** in the list; remove any or clear all, then click **Start processing**.
+
+### Step 2: Map Layers
+
+5. **Pre-scan runs:** the server performs a fast layer-only scan of all uploaded files and returns a layer inventory (name, entity count, entity types, auto-detected material, thickness/diameter hints) — no quantity math yet.
+6. **Layer Mapping table** is shown with one row per unique layer found across all files:
+
+   | Layer Name | Entity Count | Entity Types | Auto-Detected | Assign As | Thickness (mm) | Diameter (mm) | Element Type |
+   |---|---|---|---|---|---|---|---|
+
+7. **Review each layer:**
+   - **Assign As** dropdown: Concrete / Steel / Deduction / Annotation / Ignore. All layers must be assigned — the Run QTO button stays disabled while any layer is "Unknown".
+   - **Thickness**: shown for concrete/deduction layers. Pre-filled from layer name hints; required for concrete layers without a hint in the name.
+   - **Diameter**: shown for steel layers. Pre-filled from layer name hints; must be confirmed if no hint was found.
+   - **Element Type**: optional hint (slab / wall / beam / column / foundation / etc.) that drives per-element uplift factor selection.
+8. **(Optional)** Toggle **Include rebar schedule annotations (text mining)** — OFF by default. When ON, the parser scans text entities for patterns like "20-T16" and returns them for review before adding to steel totals.
+9. Click **Run QTO** to submit the full QTO with all confirmed layer assignments.
+
+### Step 3: View Results
+
+10. **Confidence Report** (collapsible panel at top of results) summarises all assumptions made:
+    - Unit Detection confidence (high/medium/low from DWG header)
+    - Layer Classification: how many layers were user-mapped vs auto-detected
+    - Concrete Thickness: counts per source (layer name / user override / default)
+    - Steel Diameter: counts per source (layer name / user override / 16mm default)
+    - Auto-Reclassified entities (lines reclassified as steel by length)
+    - Overlap Warnings (potential double-counting between layers)
+    - Void Deductions applied
+    - Text Mining status
+11. **Aggregated BOQ** table: merged line items (description, quantity, unit) from all successful files.
+12. **Summary cards:** total concrete (volume m³, weight tonnes, area m²) and total steel (length m, weight tonnes).
+13. **Save to project:** click **Save to project** so the merged BOQ is written to the current project.
+14. **BOQ tab:** switch to the **BOQ** tab to see the populated items; rate/amount stay empty until you run **Fill rates from prices** (see §5).
 
 **What gets extracted and calculated:**
 
 - **From the drawings:**
   - **Units:** detected from the DWG header or heuristics (mm, cm, m, inches, feet) and normalized (e.g. to meters).
-  - **Concrete:** layers matching configurable keywords (e.g. CONC-SLAB, CONC-WALL, FOUNDATION) → volumes (m³), area (m²), weight (tonnes). Thickness is taken from layer names (e.g. SLAB-150) or element defaults.
-  - **Steel/rebar:** layers matching steel keywords (e.g. REBAR, STEEL) → length (m), weight (tonnes). Rebar counts can be taken from text (e.g. "20-T16", "T12@200"); imperial rebar sizes (#3–#18) are converted to metric.
-  - **Filtering:** annotations, dimensions, formwork, grid lines, etc. are excluded so only measurable elements are counted.
-- **Aggregation:** Items from all processed files are merged by **description + unit**: same line (e.g. "Concrete Works (Walls, Slabs, Foundations)", "m³") has quantities summed; item numbers are renumbered into a single BOQ.
+  - **Concrete:** user-assigned layers → polyline areas → volumes (m³), area (m²), weight (tonnes). Thickness priority: user override → layer name hint → element default. Deduction-type layers subtract void areas from enclosing concrete elements.
+  - **Steel/rebar:** user-assigned layers → line lengths → weight (tonnes). Diameter priority: user override → layer name hint → explicit 16mm default (tracked). Per-element-type uplift factors applied (configurable in Project Settings). Text annotations optionally reviewed.
+  - **Filtering:** annotation, ignore, and grid layers are excluded.
+- **Aggregation:** Items from all processed files are merged by **description + unit**: same line has quantities summed; item numbers are renumbered into a single BOQ.
 
-**Technical:** Client: **Quantity Takeoff** tab → `BulkUploadFeature` (file drop, staging, tender form); processing via SSE to `POST .../qto/bulk-upload` (multiple DWG/DXF) or `POST .../qto/process-zip` (ZIP). Server: `QtoService` receives files, spawns Python DWG parser (`server/python/dwg_parser`), reads JSON output, then `mergeBoqItems` + `aggregateResults`; streams aggregated result back. **Save to project** calls project BOQ update so the merged BOQ is stored on the project. Python: `ezdxf` + LibreDWG; see `server/python/docs/README.md` for parser options, layer conventions, and unit detection.
+**Technical:** Client: **Quantity Takeoff** tab → `BulkUploadFeature` (Stepper: Stage → Map Layers → Results); pre-scan via `POST .../qto/pre-scan`; full QTO via `POST .../qto/bulk-upload` (with `overrides` JSON field) or `POST .../qto/process-zip`. Server: `QtoService.prescanMultipleFiles()` for layer inventory; `QtoService.processMultipleFiles(overrides)` passes `--layer-map`, `--thickness-map`, `--diameter-map`, `--uplift-map`, `--text-mining` args to Python subprocess. Python: `ezdxf` + LibreDWG; see `server/python/docs/README.md` for parser CLI flags, layer conventions, and confidence metadata.
+
+**Void/Opening Deductions:**
+Assign any layer as `Deduction` in the Layer Mapping table. Closed polylines on deduction layers are subtracted from enclosing concrete element areas via centroid point-in-polygon test. The number of deductions applied is reported in the Confidence Report.
+
+**Steel Uplift Factors:**
+Configure per-element steel uplift percentages in **Project Settings → Steel uplift factors** (Slab, Beam, Column, Wall, Foundation, Default). These replace the old flat 27.5% uplift and are automatically included in QTO requests as `upliftMap`.
 
 ---
 
@@ -138,9 +171,12 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 ## End-to-end user journey (summary)
 
 1. Create project → open it.
-2. **Settings:** location, type, budget, risk, contingency %, SMM → Save.
+2. **Settings:** location, type, budget, risk, contingency %, SMM, optional steel uplift factors → Save.
 3. **Resources:** add materials/labor/plant with units and optional price URLs/default rates → Save.
-4. **Quantity Takeoff:** upload DWG/DXF (or ZIP) → optional tender form → **Start processing** → view aggregated BOQ and summary (concrete/steel totals) → **Save to project** → BOQ populated with quantities.
+4. **Quantity Takeoff:**
+   a. Upload DWG/DXF (or ZIP) → optional tender form → **Start processing**.
+   b. *(DWG/DXF only)* **Map Layers**: confirm each layer's material, thickness/diameter, and element type → **Run QTO**.
+   c. Review **Confidence Report** + aggregated BOQ and summary → **Save to project**.
 5. **BOQ:** **Generate descriptions** → review → **Apply all**.
 6. **BOQ:** **Fill rates from prices** → rates/amounts updated.
 7. **BOQ:** Review **Financial summary** and **Pareto**; optionally **Get suggestions** (value engineering).
@@ -161,8 +197,9 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| POST | `/api/v1/qto/bulk-upload` | Upload DWG/DXF files (multipart, `dwgFiles`, up to 30) |
-| POST | `/api/v1/qto/process-zip` | Upload ZIP archive of CAD files (multipart, `zipFile`) |
+| POST | `/api/v1/qto/pre-scan` | Fast layer inventory (multipart, `dwgFiles`) — returns layer names, entity counts, auto-detected materials, hints |
+| POST | `/api/v1/qto/bulk-upload` | Upload DWG/DXF files (multipart, `dwgFiles` + optional `overrides` JSON field) |
+| POST | `/api/v1/qto/process-zip` | Upload ZIP archive of CAD files (multipart, `zipFile` + optional `overrides` JSON field) |
 | POST | `/api/v1/dashboard/projects/create` | Create project |
 | GET | `/api/v1/dashboard/projects/get-user-projects` | List user projects |
 | GET | `/api/v1/dashboard/projects/get-project-by-id` | Get project by ID |

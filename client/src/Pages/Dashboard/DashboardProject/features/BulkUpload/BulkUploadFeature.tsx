@@ -3,17 +3,21 @@ import {
   FileDropZone,
   FileStagingArea,
 } from "./components";
-import { Box, Typography } from "@mui/material";
+import { Box, Step, StepLabel, Stepper, Typography } from "@mui/material";
 
 import { DisciplineTrade } from "src/shared/types/bulkUpload";
 import { useBulkUploadContext } from "./store/Provider";
 import { useDashboardProjectContext } from "../../store/Provider";
 import { useEffect } from "react";
+import LayerMappingStep from "./LayerMappingStep/LayerMappingStep";
 
 interface BulkUploadFeatureProps {
   projectId?: string;
   onBoqSaved?: () => Promise<void>;
 }
+
+const STEPS = ["Stage Files", "Map Layers", "Results"];
+const STEP_INDEX: Record<string, number> = { stage: 0, "map-layers": 1, results: 2 };
 
 const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) => {
   const { store, manager } = useBulkUploadContext();
@@ -32,21 +36,60 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
     });
   }, [project?.tenderInfo]);
 
-  // If we have aggregated results, show the results view
-  if (state.aggregatedResult) {
+  // Sync project steel uplift factors for QTO overrides
+  useEffect(() => {
+    store.setSteelUpliftFactors(project?.settings?.steelUpliftFactors);
+  }, [project?.settings?.steelUpliftFactors]);
+
+  // Results step
+  if (state.currentStep === "results" && state.aggregatedResult) {
     return (
-      <AggregatedResults
-        result={state.aggregatedResult}
-        onReset={store.reset}
-        projectId={projectId}
-        onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
-        onBoqSaved={onBoqSaved}
-      />
+      <>
+        <Stepper activeStep={2} sx={{ mb: 3 }}>
+          {STEPS.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
+          ))}
+        </Stepper>
+        <AggregatedResults
+          result={state.aggregatedResult}
+          onReset={store.reset}
+          projectId={projectId}
+          onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
+          onBoqSaved={onBoqSaved}
+        />
+      </>
     );
   }
 
+  // Layer mapping step
+  if (state.currentStep === "map-layers") {
+    return (
+      <>
+        <Stepper activeStep={1} sx={{ mb: 3 }}>
+          {STEPS.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
+          ))}
+        </Stepper>
+        <LayerMappingStep />
+      </>
+    );
+  }
+
+  // Stage files step (default)
   return (
     <Box>
+      <Stepper activeStep={0} sx={{ mb: 3 }}>
+        {STEPS.map((label) => (
+          <Step key={label}>
+            <StepLabel>{label}</StepLabel>
+          </Step>
+        ))}
+      </Stepper>
+
       <Box
         sx={{
           mb: 3,
@@ -71,18 +114,16 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
           color="text.secondary"
           sx={{ maxWidth: 560, mb: 3 }}
         >
-          Upload one or more DWG/DXF files, or a ZIP archive, to extract
-          quantities and build your Bill of Quantities.
+          Upload one or more DWG/DXF files, or a ZIP archive. You&apos;ll
+          confirm layer assignments before quantities are calculated.
         </Typography>
 
-        {/* File Drop Zone */}
         <FileDropZone
           onFilesSelected={manager.handleFilesSelected}
           disabled={state.isProcessing}
         />
       </Box>
 
-      {/* Staged Files List (directly after drop zone for uninterrupted flow) */}
       <FileStagingArea
         files={state.stagedFiles}
         isProcessing={state.isProcessing}
@@ -91,7 +132,6 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
         onStartProcessing={manager.startBulkProcessing}
         formatFileSize={manager.formatFileSize}
       />
-
     </Box>
   );
 };

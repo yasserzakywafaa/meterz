@@ -2,6 +2,16 @@ import { BoqDocument, TenderInfoEmbedded } from "./boq";
 
 import { Resource } from "./resource";
 
+/** Per-element-type steel uplift factors for QTO accuracy calibration */
+export interface SteelUpliftFactors {
+  slab?: number;        // default 0.195 (19.5%)
+  wall?: number;        // default 0.22
+  beam?: number;        // default 0.27
+  column?: number;      // default 0.30
+  foundation?: number;  // default 0.22
+  default?: number;     // default 0.25 for unmatched element types
+}
+
 /** Project context for AI and pricing (location, budget, risk, SMM). */
 export interface ProjectSettingsEmbedded {
   location?: { country?: string; region?: string; currency?: string };
@@ -10,6 +20,8 @@ export interface ProjectSettingsEmbedded {
   riskProfile?: "low" | "medium" | "high";
   contingencyPercent?: number;
   smm?: string;
+  /** Per-element-type uplift factors for QTO steel weight calibration */
+  steelUpliftFactors?: SteelUpliftFactors;
 }
 
 export interface Project {

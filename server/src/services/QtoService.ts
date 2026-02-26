@@ -3,6 +3,7 @@ import os from "os";
 import path from "path";
 import { spawn } from "child_process";
 import AdmZip from "adm-zip";
+import type { LayerInfo, LayerMapping, UpliftMapping } from "../models/types/qto";
 
 // Types for bulk processing
 interface QtoSummary {
@@ -67,11 +68,46 @@ interface TenderMetadata {
   discipline?: string;
 }
 
+interface QtoOverrides {
+  layerMap?: LayerMapping;
+  thicknessMap?: Record<string, number>;
+  diameterMap?: Record<string, number>;
+  upliftMap?: UpliftMapping;
+  enableTextMining?: boolean;
+}
+
 /**
- * Process a single DWG/DXF file and return the result
+ * Build CLI args for override maps.
+ */
+function buildOverrideArgs(overrides?: QtoOverrides): string[] {
+  const args: string[] = [];
+  if (!overrides) return args;
+
+  if (overrides.layerMap && Object.keys(overrides.layerMap).length > 0) {
+    args.push("--layer-map", JSON.stringify(overrides.layerMap));
+  }
+  if (overrides.thicknessMap && Object.keys(overrides.thicknessMap).length > 0) {
+    args.push("--thickness-map", JSON.stringify(overrides.thicknessMap));
+  }
+  if (overrides.diameterMap && Object.keys(overrides.diameterMap).length > 0) {
+    args.push("--diameter-map", JSON.stringify(overrides.diameterMap));
+  }
+  if (overrides.upliftMap && Object.keys(overrides.upliftMap).length > 0) {
+    args.push("--uplift-map", JSON.stringify(overrides.upliftMap));
+  }
+  if (overrides.enableTextMining) {
+    args.push("--text-mining");
+  }
+  return args;
+}
+
+/**
+ * Process a single DWG/DXF file and return the result.
+ * Optionally accepts user-confirmed layer/thickness/diameter/uplift overrides.
  */
 const processSingleFile = (
   filePath: string,
+  overrides?: QtoOverrides,
 ): Promise<QtoResult> => {
   return new Promise((resolve, reject) => {
     const pythonScriptPath = path.resolve(
@@ -79,7 +115,8 @@ const processSingleFile = (
       "../../python/dwg_parser/dwg_parser.py",
     );
 
-    const py = spawn("python3", [pythonScriptPath, filePath], {
+    const extraArgs = buildOverrideArgs(overrides);
+    const py = spawn("python3", [pythonScriptPath, filePath, ...extraArgs], {
       stdio: ["ignore", "pipe", "pipe"],
     });
 
@@ -257,11 +294,111 @@ const aggregateResults = (
 };
 
 /**
+ * Pre-scan a single file: spawn Python with --layers-only and return layer info.
+ */
+const prescanFile = (filePath: string): Promise<LayerInfo[]> => {
+  return new Promise((resolve, reject) => {
+    const pythonScriptPath = path.resolve(
+      __dirname,
+      "../../python/dwg_parser/dwg_parser.py",
+    );
+
+    const py = spawn("python3", [pythonScriptPath, filePath, "--layers-only"], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    let collecting = false;
+    let jsonPayload = "";
+    let stdoutBuffer = "";
+
+    py.stdout.on("data", (data: Buffer) => {
+      stdoutBuffer += data.toString();
+      const lines = stdoutBuffer.split("\n");
+      stdoutBuffer = lines.pop() || "";
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        if (trimmed.includes("QTO_JSON_START")) { collecting = true; continue; }
+        if (trimmed.includes("QTO_JSON_END")) { collecting = false; continue; }
+        if (collecting) jsonPayload += line + "\n";
+      }
+    });
+
+    py.stderr.on("data", (d: Buffer) => {
+      const t = d.toString().trim();
+      if (t) console.warn(`[DWG Pre-scan stderr] ${t}`);
+    });
+
+    py.on("close", (code: number) => {
+      if (code !== 0) {
+        reject(new Error(`Python pre-scan exited with code ${code}`));
+        return;
+      }
+      try {
+        const parsed = JSON.parse(jsonPayload);
+        resolve((parsed?.layers as LayerInfo[]) || []);
+      } catch {
+        reject(new Error("Failed to parse pre-scan JSON"));
+      }
+    });
+
+    py.on("error", (err) => reject(err));
+  });
+};
+
+/**
+ * Pre-scan multiple files, merge unique layers (union by name).
+ * If a layer appears in multiple files the most informative version is kept.
+ */
+export const prescanMultipleFiles = async (
+  files: Express.Multer.File[],
+): Promise<{ layers: LayerInfo[]; filesScanned: number }> => {
+  if (!files || files.length === 0) {
+    return { layers: [], filesScanned: 0 };
+  }
+
+  const tempDir = os.tmpdir();
+  const tempFiles: string[] = [];
+  const layerMap = new Map<string, LayerInfo>();
+
+  try {
+    for (const file of files) {
+      const tempFilePath = path.join(
+        tempDir,
+        `qto_prescan_${Date.now()}_${file.originalname}`,
+      );
+      await fs.promises.writeFile(tempFilePath, file.buffer);
+      tempFiles.push(tempFilePath);
+
+      try {
+        const layers = await prescanFile(tempFilePath);
+        for (const layer of layers) {
+          const existing = layerMap.get(layer.name);
+          if (!existing || layer.entityCount > existing.entityCount) {
+            layerMap.set(layer.name, layer);
+          }
+        }
+      } catch (err) {
+        console.warn(`[Pre-scan] Failed for ${file.originalname}:`, err);
+      }
+    }
+  } finally {
+    for (const t of tempFiles) {
+      try { await fs.promises.unlink(t); } catch { /* ignore */ }
+    }
+  }
+
+  return { layers: Array.from(layerMap.values()), filesScanned: files.length };
+};
+
+/**
  * Process multiple DWG/DXF files sequentially and return aggregated result
  */
 export const processMultipleFiles = async (
   files: Express.Multer.File[],
   metadata: TenderMetadata,
+  overrides?: QtoOverrides,
 ): Promise<AggregatedBoqResult> => {
   console.log(`📦 Bulk Upload: Processing ${files.length} files...`);
 
@@ -284,7 +421,7 @@ export const processMultipleFiles = async (
       tempFiles.push(tempFilePath);
 
       try {
-        const result = await processSingleFile(tempFilePath);
+        const result = await processSingleFile(tempFilePath, overrides);
 
         fileResults.push({
           fileName: file.originalname,
@@ -329,6 +466,7 @@ export const processMultipleFiles = async (
 export const processZipFile = async (
   zipFile: Express.Multer.File,
   metadata: TenderMetadata,
+  overrides?: QtoOverrides,
 ): Promise<AggregatedBoqResult> => {
   console.log(`📦 Processing ZIP archive: ${zipFile.originalname}`);
 
@@ -368,7 +506,7 @@ export const processZipFile = async (
       const filePath = path.join(tempDir, entry.entryName);
 
       try {
-        const result = await processSingleFile(filePath);
+        const result = await processSingleFile(filePath, overrides);
 
         fileResults.push({
           fileName,
@@ -408,6 +546,7 @@ export const processZipFile = async (
 const QtoService = {
   processMultipleFiles,
   processZipFile,
+  prescanMultipleFiles,
 };
 
 export default QtoService;

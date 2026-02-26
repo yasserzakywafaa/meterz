@@ -31,7 +31,7 @@ The Dockerfile uses a multi-stage build: stage 1 compiles LibreDWG 0.12.5 from s
 ## Features
 
 - **Projects** -- Create and manage construction/tender projects with settings, resources, and BOQ.
-- **Quantity Takeoff (QTO)** -- Bulk upload DWG/DXF drawings (or ZIP archives); Python pipeline extracts concrete and steel quantities that populate the BOQ.
+- **Quantity Takeoff (QTO)** -- Bulk upload DWG/DXF drawings (or ZIP archives); a 3-step flow (Stage → Map Layers → Results) lets users confirm layer assignments, thickness/diameter, and void deductions before the Python pipeline extracts concrete and steel quantities. A Confidence Report surfaces all assumptions made. Per-element steel uplift factors are configurable in Project Settings.
 - **Automated BOQ** -- End-to-end QS workflow: project context -> AI description mapping -> live pricing -> budget analysis -> tender-ready export. See [BOQ_WORKFLOW.md](./BOQ_WORKFLOW.md) for logic and user journey.
 - **Exports** -- Single-sheet BOQ (Excel/PDF) or multi-sheet **Tender Pack** (Cover, Summary, BOQ).
 - **Workspaces** -- Multi-user collaboration with shared resource libraries, join codes, and member management.
@@ -48,7 +48,7 @@ The Dockerfile uses a multi-stage build: stage 1 compiles LibreDWG 0.12.5 from s
 1. **Create a project** from the dashboard.
 2. **Configure project** (Dashboard -> Project -> **Settings**): location/currency, project type, budget, risk profile, contingency %, SMM (e.g. NRM2, CESMM4).
 3. **Add resources** (Settings -> **Resources**): materials, labor, plant with units and optional price URLs or default rates for pricing.
-4. **Quantity takeoff**: upload files in the **Quantity Takeoff** tab; processed quantities populate the BOQ.
+4. **Quantity takeoff**: upload files in the **Quantity Takeoff** tab; confirm layer assignments in the Layer Mapping step; view the Confidence Report in results; save processed quantities to the BOQ.
 5. **BOQ tab**:
    - **Generate descriptions** -- AI suggests SMM-compliant descriptions; review and apply.
    - **Fill rates from prices** -- Fetches live prices from resource URLs, maps items to resources, applies rate buildup and contingency; updates BOQ rates/amounts.

@@ -92,6 +92,63 @@ export const DISCIPLINE_OPTIONS = [
   { value: DisciplineTrade.CIVIL, label: "Civil" },
 ];
 
+// ── Layer Mapping Types (pre-scan pipeline) ──────────────────────────────
+
+export type LayerMaterial = "concrete" | "steel" | "annotation" | "deduction" | "ignore" | "unknown";
+
+export type ElementType =
+  | "slab" | "wall" | "beam" | "column"
+  | "foundation" | "footing" | "raft" | "pile";
+
+export interface LayerInfo {
+  name: string;
+  autoDetected: LayerMaterial;
+  entityTypes: Record<string, number>;
+  entityCount: number;
+  diameterHint: number | null;
+  thicknessHint: number | null;
+}
+
+export interface LayerMappingEntry {
+  material: LayerMaterial;
+  thicknessMm?: number;
+  diameterMm?: number;
+  elementType?: ElementType;
+}
+
+export type LayerMapping = Record<string, LayerMappingEntry>;
+
+export interface PrescanResponse {
+  layers: LayerInfo[];
+  filesScanned: number;
+}
+
+export interface QtoOverrides {
+  layerMap?: LayerMapping;
+  thicknessMap?: Record<string, number>;
+  diameterMap?: Record<string, number>;
+  upliftMap?: Record<string, number>;
+  enableTextMining?: boolean;
+}
+
+// ── Confidence metadata returned with QTO results ────────────────────────
+export interface QtoConfidenceMeta {
+  unit_confidence?: "high" | "medium" | "low";
+  thickness_from_layer_name?: number;
+  thickness_from_user_override?: number;
+  thickness_from_default?: number;
+  diameter_from_layer_name?: number;
+  diameter_from_user_override?: number;
+  diameter_from_default_16mm?: number;
+  reclassified_count?: number;
+  reclassified_elements?: Array<{ layer: string; type: string; length_m: number; reason: string }>;
+  deductions_applied?: number;
+  overlap_warnings?: string[];
+  text_steel_pending_review?: { weight_kg: number; annotation_count: number } | null;
+  user_mapped_layers?: number;
+  auto_detected_layers?: number;
+}
+
 // File validation constants
 export const MAX_FILE_SIZE_MB = 100;
 export const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;

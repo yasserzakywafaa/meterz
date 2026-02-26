@@ -141,6 +141,7 @@ const END_POINTS = {
     QTO: {
       BULK_UPLOAD: `${publicApiUrl}/api/v1/qto/bulk-upload`,
       PROCESS_ZIP: `${publicApiUrl}/api/v1/qto/process-zip`,
+      PRE_SCAN: `${publicApiUrl}/api/v1/qto/pre-scan`,
     },
   },
 };

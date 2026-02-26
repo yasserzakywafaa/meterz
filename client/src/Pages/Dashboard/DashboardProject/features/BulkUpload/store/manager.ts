@@ -7,8 +7,11 @@ import {
 import {
   AggregatedBoqResult,
   FileUploadStatus,
+  LayerMapping,
   MAX_FILE_SIZE_BYTES,
   MAX_FILES_COUNT,
+  PrescanResponse,
+  QtoOverrides,
   StagedFile,
 } from "src/shared/types/bulkUpload";
 import { BulkUploadStore } from "./store";
@@ -17,8 +20,11 @@ export interface BulkUploadManager {
   // File handling
   handleFilesSelected: (files: FileList | File[]) => void;
   validateFile: (file: File) => { valid: boolean; error?: string };
-  // Processing
+  // Pre-scan (layer mapping step)
+  handlePrescan: () => Promise<void>;
+  // Processing (with optional layer mapping overrides)
   startBulkProcessing: () => Promise<void>;
+  startBulkProcessingWithMapping: (mapping: LayerMapping, enableTextMining: boolean) => Promise<void>;
   startZipProcessing: (zipFile: File) => Promise<void>;
   // Save to project
   handleSaveToProject: (projectId: string) => Promise<void>;
@@ -179,28 +185,72 @@ export const useBulkUploadManager = (
     store.setAggregatedResult(result);
   };
 
-  // Start bulk processing (multiple files)
-  const startBulkProcessing = async (): Promise<void> => {
-    const { stagedFiles, formData } = store.state;
+  // Pre-scan staged files to extract layer info for the mapping step
+  const handlePrescan = async (): Promise<void> => {
+    const { stagedFiles } = store.state;
 
     if (stagedFiles.length === 0) {
-      Notify({ content: "No files to process", type: ToastTypes.Error });
+      Notify({ content: "No files to scan", type: ToastTypes.Error });
       return;
     }
 
-    // Check if it's a single ZIP file
-    if (
-      stagedFiles.length === 1 &&
-      stagedFiles[0].name.toLowerCase().endsWith(".zip")
-    ) {
+    // ZIP files skip the layer mapping step (can't pre-scan easily)
+    if (stagedFiles.length === 1 && stagedFiles[0].name.toLowerCase().endsWith(".zip")) {
       await startZipProcessing(stagedFiles[0].file);
       return;
     }
 
     store.setIsProcessing(true);
+
+    const formDataBody = new FormData();
+    stagedFiles.forEach((sf) => {
+      formDataBody.append("dwgFiles", sf.file);
+    });
+
+    try {
+      const response = await axios.post<PrescanResponse>(
+        END_POINTS.DASHBOARD.QTO.PRE_SCAN,
+        formDataBody,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+
+      // Build default mapping pre-filled with auto-detected values
+      const defaultMapping: LayerMapping = {};
+      for (const layer of response.data.layers) {
+        defaultMapping[layer.name] = {
+          material: layer.autoDetected === "unknown" ? "ignore" : layer.autoDetected,
+          thicknessMm: layer.thicknessHint ?? undefined,
+          diameterMm: layer.diameterHint ?? undefined,
+        };
+      }
+
+      store.setPrescanResult(response.data);
+      store.setLayerMapping(defaultMapping);
+      store.setCurrentStep("map-layers");
+    } catch (error) {
+      console.error("Pre-scan error:", error);
+      Notify({
+        content:
+          axios.isAxiosError(error) && error.response?.data?.message
+            ? error.response.data.message
+            : "Pre-scan failed — check file format",
+        type: ToastTypes.Error,
+      });
+    } finally {
+      store.setIsProcessing(false);
+    }
+  };
+
+  // Run full QTO with user-confirmed layer mapping
+  const startBulkProcessingWithMapping = async (
+    mapping: LayerMapping,
+    enableTextMining: boolean,
+  ): Promise<void> => {
+    const { stagedFiles, formData } = store.state;
+
+    store.setIsProcessing(true);
     store.setAggregatedResult(null);
 
-    // Mark all files as uploading
     stagedFiles.forEach((f) => {
       store.updateFileStatus(f.id, FileUploadStatus.UPLOADING);
     });
@@ -210,27 +260,49 @@ export const useBulkUploadManager = (
       formDataBody.append("dwgFiles", sf.file);
     });
 
-    // Add metadata
-    if (formData.tenderReferenceId) {
+    if (formData.tenderReferenceId)
       formDataBody.append("tenderReferenceId", formData.tenderReferenceId);
-    }
-    if (formData.submissionDeadline) {
+    if (formData.submissionDeadline)
       formDataBody.append("submissionDeadline", formData.submissionDeadline);
-    }
-    if (formData.discipline) {
+    if (formData.discipline)
       formDataBody.append("discipline", formData.discipline);
+
+    // Build override maps from the layer mapping
+    const thicknessMap: Record<string, number> = {};
+    const diameterMap: Record<string, number> = {};
+    for (const [layerName, entry] of Object.entries(mapping)) {
+      if (entry.thicknessMm != null) thicknessMap[layerName] = entry.thicknessMm;
+      if (entry.diameterMm != null) diameterMap[layerName] = entry.diameterMm;
     }
+
+    // Include project-level steel uplift factors if configured
+    const upliftFactors = store.state.steelUpliftFactors;
+    const upliftMap: Record<string, number> | undefined = upliftFactors
+      ? Object.fromEntries(
+          Object.entries(upliftFactors)
+            .filter(([, v]) => v != null)
+            .map(([k, v]) => [k, (v as number) / 100]),
+        )
+      : undefined;
+
+    const overrides: QtoOverrides = {
+      layerMap: mapping,
+      thicknessMap,
+      diameterMap,
+      ...(upliftMap ? { upliftMap } : {}),
+      enableTextMining,
+    };
+    formDataBody.append("overrides", JSON.stringify(overrides));
 
     try {
       const response = await axios.post<AggregatedBoqResult>(
         END_POINTS.DASHBOARD.QTO.BULK_UPLOAD,
         formDataBody,
-        {
-          headers: { "Content-Type": "multipart/form-data" },
-        },
+        { headers: { "Content-Type": "multipart/form-data" } },
       );
 
       processResult(response.data);
+      store.setCurrentStep("results");
     } catch (error) {
       console.error("Bulk upload error:", error);
       Notify({
@@ -246,6 +318,28 @@ export const useBulkUploadManager = (
       store.setIsProcessing(false);
       store.setCurrentFileIndex(null);
     }
+  };
+
+  // Start bulk processing — triggers pre-scan (layer mapping step) first
+  const startBulkProcessing = async (): Promise<void> => {
+    const { stagedFiles } = store.state;
+
+    if (stagedFiles.length === 0) {
+      Notify({ content: "No files to process", type: ToastTypes.Error });
+      return;
+    }
+
+    // ZIP: skip layer mapping, process directly
+    if (
+      stagedFiles.length === 1 &&
+      stagedFiles[0].name.toLowerCase().endsWith(".zip")
+    ) {
+      await startZipProcessing(stagedFiles[0].file);
+      return;
+    }
+
+    // Trigger pre-scan → navigates to layer mapping step on success
+    await handlePrescan();
   };
 
   // Start ZIP processing
@@ -346,7 +440,9 @@ export const useBulkUploadManager = (
   return {
     handleFilesSelected,
     validateFile,
+    handlePrescan,
     startBulkProcessing,
+    startBulkProcessingWithMapping,
     startZipProcessing,
     handleSaveToProject,
     formatFileSize,

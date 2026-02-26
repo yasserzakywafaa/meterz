@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { BulkUploadState, getBulkUploadInitialState } from "./state";
+import { BulkUploadState, BulkUploadStep, getBulkUploadInitialState } from "./state";
 import {
   AggregatedBoqResult,
   FileUploadStatus,
+  LayerMapping,
+  PrescanResponse,
   QtoResult,
   StagedFile,
   TenderFormData,
 } from "src/shared/types/bulkUpload";
+import { SteelUpliftFactors } from "src/shared/types/project";
 
 export interface BulkUploadStore {
   state: BulkUploadState;
@@ -25,6 +28,12 @@ export interface BulkUploadStore {
   setCurrentFileIndex: (index: number | null) => void;
   // Results
   setAggregatedResult: (result: AggregatedBoqResult | null) => void;
+  // Layer mapping pipeline
+  setCurrentStep: (step: BulkUploadStep) => void;
+  setPrescanResult: (result: PrescanResponse | null) => void;
+  setLayerMapping: (mapping: LayerMapping) => void;
+  setEnableTextMining: (enabled: boolean) => void;
+  setSteelUpliftFactors: (factors: SteelUpliftFactors | undefined) => void;
   // Reset
   reset: () => void;
 }
@@ -126,6 +135,27 @@ const useBulkUploadStore = (): BulkUploadStore => {
     }));
   };
 
+  // Layer mapping pipeline
+  const setCurrentStep = (step: BulkUploadStep) => {
+    setState((prev) => ({ ...prev, currentStep: step }));
+  };
+
+  const setPrescanResult = (result: PrescanResponse | null) => {
+    setState((prev) => ({ ...prev, prescanResult: result }));
+  };
+
+  const setLayerMapping = (mapping: LayerMapping) => {
+    setState((prev) => ({ ...prev, layerMapping: mapping }));
+  };
+
+  const setEnableTextMining = (enabled: boolean) => {
+    setState((prev) => ({ ...prev, enableTextMining: enabled }));
+  };
+
+  const setSteelUpliftFactors = (factors: SteelUpliftFactors | undefined) => {
+    setState((prev) => ({ ...prev, steelUpliftFactors: factors }));
+  };
+
   // Reset
   const reset = () => {
     setState(getBulkUploadInitialState());
@@ -144,6 +174,11 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setIsProcessing,
     setCurrentFileIndex,
     setAggregatedResult,
+    setCurrentStep,
+    setPrescanResult,
+    setLayerMapping,
+    setEnableTextMining,
+    setSteelUpliftFactors,
     reset,
   };
 };
