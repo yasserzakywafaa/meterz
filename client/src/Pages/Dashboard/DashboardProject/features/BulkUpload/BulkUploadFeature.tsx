@@ -17,7 +17,6 @@ interface BulkUploadFeatureProps {
 }
 
 const STEPS = ["Stage Files", "Map Layers", "Results"];
-const STEP_INDEX: Record<string, number> = { stage: 0, "map-layers": 1, results: 2 };
 
 const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) => {
   const { store, manager } = useBulkUploadContext();
