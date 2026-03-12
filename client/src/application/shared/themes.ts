@@ -197,6 +197,15 @@ export const theme = createTheme({
         },
       },
     },
+    MuiDialog: {
+      styleOverrides: {
+        paper: {
+          borderRadius,
+          backgroundImage: "unset",
+          border: `1px solid ${primaryColor}`,
+        },
+      },
+    },
     MuiDialogActions: {
       styleOverrides: {
         root: {
