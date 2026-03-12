@@ -19,6 +19,7 @@ export const secondaryColorForLightTheme = primaryColor;
 export const defaultBackDropFilterBlur = "blur(4px)";
 export const borderRadius = "4px";
 export const buttonStyle = {
+  textTransform: "capitalize" as const,
   borderRadius,
   border: `1px solid ${primaryColor}`,
   boxShadow: `0px 1px 0 ${charcoal}`,
@@ -150,6 +151,14 @@ export const theme = createTheme({
         },
         outlined: {
           ...buttonStyle,
+        },
+        text: {
+          ...buttonStyle,
+          border: 0,
+          "&:hover": {
+            backgroundColor: primaryColorOpaqueThirty,
+            border: 0,
+          },
         },
       },
     },
