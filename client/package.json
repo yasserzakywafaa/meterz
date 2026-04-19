@@ -11,16 +11,15 @@
     "url": "https://gitlab.com/yasserzakywafaa/meterz.git"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "start:windows": "set REACT_APP_ENV=local&& react-scripts start",
-    "start:dev": "REACT_APP_ENV=development react-scripts start",
-    "start:prod": "serve -l 5000 -s build",
+    "start": "vite",
+    "start:windows": "set REACT_APP_ENV=local&& vite",
+    "start:dev": "REACT_APP_ENV=development vite",
+    "start:prod": "serve -l 5000 -s dist",
     "prebuild": "node public/scripts/update-sw-version.js",
-    "build": "rimraf build && react-scripts build",
+    "build": "rimraf dist && vite build",
     "postbuild": "node public/scripts/generate-nonce.js",
-    "test": "react-scripts test",
-    "test-watch": "react-scripts test --watch",
-    "eject": "react-scripts eject"
+    "preview": "vite preview",
+    "test": "echo \"No tests configured\" && exit 0"
   },
   "dependencies": {
     "@emotion/react": "latest",
@@ -42,24 +41,30 @@
     "html-to-text": "^9.0.5",
     "marked": "^15.0.6",
     "mui-tel-input": "^9.0.1",
-    "raw-loader": "4.0.2",
     "react": "^17.0.0 || ^18.0.0",
     "react-dom": "^17.0.0 || ^18.0.0",
     "react-markdown": "9.0.1",
     "react-pdf": "^9.2.1",
     "react-router-dom": "6.22.3",
-    "react-scripts": "5.0.1",
     "react-syntax-highlighter": "15.6.6",
     "react-toastify": "10.0.5",
     "rimraf": "^6.1.2"
   },
   "devDependencies": {
+    "@sparticuz/chromium": "^143.0.4",
     "@types/html-to-text": "^9.0.4",
     "@types/node": "latest",
     "@types/react-syntax-highlighter": "^15.5.6",
+    "@vitejs/plugin-react": "^6.0.1",
     "sass": "1.75.0",
     "serve": "14.2.1",
-    "typescript": "5.4.5"
+    "typescript": "5.4.5",
+    "vite": "^8.0.3",
+    "vite-plugin-prerender": "^1.0.8",
+    "puppeteer": "npm:puppeteer-core@^24.22.0"
+  },
+  "resolutions": {
+    "puppeteer": "npm:puppeteer-core@^24.22.0"
   },
   "peerDependencies": {
     "react": "^17.0.0 || ^18.0.0",
