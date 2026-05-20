@@ -54,7 +54,7 @@ const LoginPage = () => {
   }
 
   return (
-    <Page title="Login | Meterz">
+    <Page title="Login | Meterz" noIndex>
       <Container
         sx={{
           display: "flex",

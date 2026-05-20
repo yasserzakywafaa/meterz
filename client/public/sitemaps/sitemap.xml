@@ -7,11 +7,6 @@
       <priority>1.0</priority>
    </url>
    <url>
-      <loc>https://meterz.yasserzaky.com/create</loc>
-      <lastmod>2025-02-03T12:02:21.758Z</lastmod>
-      <priority>0.8</priority>
-   </url>
-   <url>
       <loc>https://meterz.yasserzaky.com/pricing</loc>
       <lastmod>2025-02-03T12:02:21.758Z</lastmod>
       <priority>0.8</priority>
@@ -30,16 +25,6 @@
       <loc>https://meterz.yasserzaky.com/contact</loc>
       <lastmod>2025-02-03T12:02:21.758Z</lastmod>
       <priority>0.7</priority>
-   </url>
-   <url>
-      <loc>https://meterz.yasserzaky.com/privacy-policy</loc>
-      <lastmod>2025-02-03T12:02:21.758Z</lastmod>
-      <priority>0.6</priority>
-   </url>
-   <url>
-      <loc>https://meterz.yasserzaky.com/terms-and-conditions</loc>
-      <lastmod>2025-02-03T12:02:21.758Z</lastmod>
-      <priority>0.6</priority>
    </url>
    <!-- End of Main Pages -->
 </urlset>

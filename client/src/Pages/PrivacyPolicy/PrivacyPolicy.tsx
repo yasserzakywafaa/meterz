@@ -44,6 +44,7 @@ const PrivacyPolicyPage = () => {
       title="Privacy Policy | Meterz"
       className="privacy-policy-page"
       isLoading={false}
+      noIndex
     >
       <Container sx={{ mt: 3 }}>
         <Typography variant="h4" gutterBottom>

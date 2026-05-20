@@ -42,6 +42,7 @@ const TermsAndConditions = () => {
       title="Terms and Conditions | Meterz"
       className="terms-and-conditions-page"
       isLoading={false}
+      noIndex
     >
       <Container sx={{ mt: 3 }}>
         <Typography variant="h4" gutterBottom>

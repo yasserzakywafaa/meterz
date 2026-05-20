@@ -27,6 +27,7 @@ export interface PageProps {
   id?: string;
   className?: string;
   isLoading?: boolean;
+  noIndex?: boolean;
   style?: CSSProperties;
   children?: React.ReactNode;
   containerProps?: OverridableComponent<ContainerTypeMap<{}, "div">>;
@@ -39,6 +40,7 @@ const Page = (params: PageProps) => {
     style,
     children,
     isLoading,
+    noIndex = false,
     className = "",
     containerProps = {},
   } = params;
@@ -136,6 +138,21 @@ const Page = (params: PageProps) => {
   useEffect(() => {
     document.title = title;
   }, [title]);
+
+  useEffect(() => {
+    let robotsMeta = document.querySelector(
+      "meta[name='robots']",
+    ) as HTMLMetaElement | null;
+    if (!robotsMeta) {
+      robotsMeta = document.createElement("meta");
+      robotsMeta.setAttribute("name", "robots");
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute(
+      "content",
+      noIndex ? "noindex, follow" : "index, follow",
+    );
+  }, [noIndex]);
 
   useEffect(() => {
     // Prevent scrolling while page is loading
