@@ -13,9 +13,12 @@ import LoaderSpinner from "../Loader/LoaderSpinner";
 import { SubscriptionPlanEnum } from "src/shared/types/user";
 import Typography from "@mui/material/Typography";
 import { primaryColorOpaqueTen } from "src/application/shared/themes";
+import { usePaymentCatalog } from "../Payment/usePaymentCatalog";
 import { usePricing } from "./usePricing";
 
 export const Pricing = () => {
+  usePaymentCatalog();
+
   const { plans, prices, getPrice, getCurrency } = usePricing();
 
   return (
