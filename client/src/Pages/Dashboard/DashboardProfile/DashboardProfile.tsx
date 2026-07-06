@@ -2,6 +2,7 @@ import "./DashboardProfile.scss";
 
 import {
   ArticleOutlined,
+  DeleteOutlined,
   ModeNightOutlined,
   VisibilityOutlined,
   WbSunnyOutlined,
@@ -21,14 +22,20 @@ import {
   Typography,
 } from "@mui/material";
 import { User, UserStatus } from "src/shared/types/user";
+import { Workspace } from "src/shared/types/workspace";
 import { useEffect, useState } from "react";
+import axios from "axios";
+import END_POINTS from "src/application/shared/endpoints";
 
 import { AvatarSquareStyle } from "src/application/shared/themes";
 import ProfileAvatar from "src/components/shared/ProfileAvatar";
+import DeleteAccountDialog from "./features/DeleteAccountDialog";
 import SubscriptionSection from "./features/Subscription";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardProfileContext } from "./store/Provider";
+import { hasAdminRights } from "src/shared/utils/getUserRoles";
+import { WORKSPACE_OWNER_DELETE_BLOCKED_MESSAGE } from "src/shared/utils/deleteAccount";
 import { useNavigate } from "react-router-dom";
 
 interface TabPanelProps {
@@ -54,9 +61,20 @@ const DashboardProfilePage = () => {
   const navigate = useNavigate();
   const { store } = useApplicationContext();
   const [activeTab, setActiveTab] = useState(0);
+  const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] =
+    useState(false);
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [workspaceMemberCount, setWorkspaceMemberCount] = useState(0);
 
   const {
-    manager: { handleGetSubscriptionDetails, handleUpdateUserInfo },
+    store: {
+      state: { isDeletingAccount },
+    },
+    manager: {
+      handleGetSubscriptionDetails,
+      handleUpdateUserInfo,
+      handleDeleteAccount,
+    },
   } = useDashboardProfileContext();
 
   const { state } = store;
@@ -66,7 +84,41 @@ const DashboardProfilePage = () => {
     auth: { isAuthenticated, user },
   } = state;
 
-  if (!user) return null;
+  const showDeleteAccount = user ? !hasAdminRights(user) : false;
+
+  useEffect(() => {
+    if (!user?.workspaceId || !showDeleteAccount) return;
+
+    const loadWorkspaceContext = async () => {
+      try {
+        const [workspaceRes, membersRes] = await Promise.all([
+          axios.get(END_POINTS.WORKSPACE.GET, { withCredentials: true }),
+          axios.get(END_POINTS.WORKSPACE.GET_MEMBERS, { withCredentials: true }),
+        ]);
+        setWorkspace(workspaceRes.data.results as Workspace);
+        setWorkspaceMemberCount(
+          (membersRes.data.results as unknown[])?.length ?? 0,
+        );
+      } catch (error) {
+        console.error("Failed to load workspace context for delete account:", error);
+      }
+    };
+
+    loadWorkspaceContext();
+  }, [user?.workspaceId, user?._id, showDeleteAccount]);
+
+  useEffect(() => {
+    if (user?.subscription?.id) {
+      handleGetSubscriptionDetails();
+    }
+  }, [user]);
+
+  if (!isAuthenticated || !user) return <></>;
+
+  const isWorkspaceOwner =
+    workspace != null && workspace.ownerId === user._id;
+  const isDeleteBlockedByWorkspace =
+    isWorkspaceOwner && workspaceMemberCount > 1;
 
   const handleOnDarkModeSwitchChange = async () => {
     await handleUpdateUserInfo({
@@ -105,12 +157,6 @@ const DashboardProfilePage = () => {
   };
 
   if (!isAuthenticated || !user) return <></>;
-
-  useEffect(() => {
-    if (user.subscription && user.subscription.id) {
-      handleGetSubscriptionDetails();
-    }
-  }, [user]);
 
   return (
     <Container
@@ -365,6 +411,47 @@ const DashboardProfilePage = () => {
               </Grid>
             </Card>
           </Grid>
+
+          {showDeleteAccount && (
+            <Grid size={{ xs: 12 }}>
+              <Card
+                elevation={3}
+                sx={{
+                  padding: 3,
+                  border: "1px solid",
+                  borderColor: "error.main",
+                }}
+              >
+                <Typography variant="h5" color="error" sx={{ mb: 1 }}>
+                  Danger Zone
+                </Typography>
+                {isDeleteBlockedByWorkspace ? (
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                    {WORKSPACE_OWNER_DELETE_BLOCKED_MESSAGE}
+                  </Typography>
+                ) : (
+                  <>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                      Permanently delete your account
+                      {isWorkspaceOwner && workspace
+                        ? ` and the entire "${workspace.name}" workspace`
+                        : ""}
+                      , including all projects, knowledge base documents, and
+                      subscription data.
+                    </Typography>
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      startIcon={<DeleteOutlined />}
+                      onClick={() => setIsDeleteAccountDialogOpen(true)}
+                    >
+                      Delete Account
+                    </Button>
+                  </>
+                )}
+              </Card>
+            </Grid>
+          )}
         </Grid>
       </TabPanel>
 
@@ -374,6 +461,31 @@ const DashboardProfilePage = () => {
           <SubscriptionSection />
         </Grid>
       </TabPanel>
+
+      <DeleteAccountDialog
+        isOpen={isDeleteAccountDialogOpen}
+        isDeleting={isDeletingAccount}
+        impactItems={[
+          workspace
+            ? `Workspace "${workspace.name}" and ${user.projectsCount} project${user.projectsCount === 1 ? "" : "s"}`
+            : `${user.projectsCount} project${user.projectsCount === 1 ? "" : "s"}`,
+          "Knowledge base documents",
+          "Subscription and billing data",
+        ]}
+        warningMessage={
+          isWorkspaceOwner
+            ? "Deleting your account as workspace owner will remove the workspace and all shared data for remaining members."
+            : undefined
+        }
+        onClose={() => setIsDeleteAccountDialogOpen(false)}
+        onConfirm={async (confirmationPhrase) => {
+          const deleted = await handleDeleteAccount(confirmationPhrase);
+          if (deleted) {
+            setIsDeleteAccountDialogOpen(false);
+            navigate(routes.features);
+          }
+        }}
+      />
     </Container>
   );
 };
