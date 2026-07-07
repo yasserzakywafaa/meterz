@@ -115,14 +115,13 @@ const HeroSection = () => {
           <Typography
             variant="h2"
             component="p"
-            color="text.secondary"
             sx={{
+              color: "text.secondary",
               fontSize: { xs: "1.1rem", sm: "1.25rem", md: "1.5rem" },
               lineHeight: 1.6,
               mb: 4,
-              maxWidth: 700,
-            }}
-          >
+              maxWidth: 700
+            }}>
             Upload DWG drawings, let AI extract quantities and generate
             descriptions, then export professional BOQs. All in one workspace
             your whole team can access.
@@ -160,7 +159,9 @@ const HeroSection = () => {
           </Box>
 
           {/* Trust Indicator */}
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             No credit card required. Invite your team with a{" "}
             <Box component="span" sx={{ fontWeight: 600, color: primaryColor }}>
               simple join code

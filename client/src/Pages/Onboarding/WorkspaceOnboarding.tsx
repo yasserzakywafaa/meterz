@@ -86,10 +86,17 @@ const WorkspaceOnboarding = () => {
           gap: 3,
         }}
       >
-        <Typography variant="h4" fontWeight={600}>
+        <Typography variant="h4" sx={{
+          fontWeight: 600
+        }}>
           Welcome to Meterz
         </Typography>
-        <Typography variant="body1" color="text.secondary" textAlign="center">
+        <Typography
+          variant="body1"
+          sx={{
+            color: "text.secondary",
+            textAlign: "center"
+          }}>
           Create a workspace for your team, or join an existing one with a code.
         </Typography>
 

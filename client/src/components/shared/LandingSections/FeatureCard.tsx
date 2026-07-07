@@ -61,9 +61,10 @@ const FeatureCard = ({
         </Typography>
         <Typography
           variant="body2"
-          color="text.secondary"
-          sx={{ lineHeight: 1.6 }}
-        >
+          sx={{
+            color: "text.secondary",
+            lineHeight: 1.6
+          }}>
           {description}
         </Typography>
       </CardContent>

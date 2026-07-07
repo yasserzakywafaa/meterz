@@ -73,23 +73,28 @@ const AggregatedResults = ({
       >
         {/* Header + Action Buttons */}
         <Box
-          display="flex"
-          justifyContent="space-between"
-          alignItems="center"
-          flexWrap="wrap"
-          gap={2}
-        >
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 2
+          }}>
           <Box>
             <Typography
               variant="h5"
               component="h2"
-              fontWeight={600}
               color="primary"
               gutterBottom
+              sx={{
+                fontWeight: 600
+              }}
             >
               Quantity takeoff results
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               {result.metadata.filesProcessed} files processed
               {result.metadata.tenderReferenceId &&
                 ` | Tender: ${result.metadata.tenderReferenceId}`}
@@ -140,10 +145,14 @@ const AggregatedResults = ({
               borderColor: "info.light",
             }}
           >
-            <Typography variant="subtitle2" fontWeight={600} gutterBottom>
+            <Typography variant="subtitle2" gutterBottom sx={{
+              fontWeight: 600
+            }}>
               Next steps
             </Typography>
-            <Typography variant="body2" color="text.secondary" component="div">
+            <Typography variant="body2" component="div" sx={{
+              color: "text.secondary"
+            }}>
               <ol style={{ margin: 0, paddingLeft: 20 }}>
                 <li>
                   <strong>Save to project</strong> to populate your BOQ
@@ -192,7 +201,6 @@ const AggregatedResults = ({
           </Grid>
         </Grid>
       </Box>
-
       {/* Merged BOQ */}
       {result.mergedBoq?.items?.length > 0 && (
         <Paper
@@ -206,24 +214,25 @@ const AggregatedResults = ({
         >
           <Typography
             variant="h6"
-            fontWeight={600}
             gutterBottom
-            color="text.primary"
-          >
+            sx={{
+              fontWeight: 600,
+              color: "text.primary"
+            }}>
             Merged Bill of Quantities (BOQ)
           </Typography>
           <BoqTable items={result.mergedBoq.items} showRateAmount={false} />
         </Paper>
       )}
-
       {/* Per-File Breakdown */}
       <Typography
         variant="h6"
-        fontWeight={600}
         gutterBottom
-        color="text.primary"
-        sx={{ mb: 1.5 }}
-      >
+        sx={{
+          fontWeight: 600,
+          color: "text.primary",
+          mb: 1.5
+        }}>
         Per-File Breakdown
       </Typography>
       <TableContainer

@@ -50,10 +50,14 @@ const FileStagingArea = ({
         }}
       >
         <Box>
-          <Typography variant="subtitle1" fontWeight={600}>
+          <Typography variant="subtitle1" sx={{
+            fontWeight: 600
+          }}>
             Staged Files ({files.length})
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             Total size: {formatFileSize(totalSize)}
             {hasZipFile && " (ZIP archive)"}
           </Typography>
@@ -72,7 +76,6 @@ const FileStagingArea = ({
           </Button>
         </Box>
       </Box>
-
       {/* File List */}
       <Box
         sx={{
@@ -103,7 +106,6 @@ const FileStagingArea = ({
           />
         ))}
       </Box>
-
       {/* Start Processing Button */}
       <Box sx={{ mt: 2, display: "flex", justifyContent: "flex-end" }}>
         <Button

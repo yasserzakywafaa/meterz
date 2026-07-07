@@ -4,7 +4,7 @@ import {
   LockOpenOutlined,
   VpnKeyOutlined,
 } from "@mui/icons-material";
-import { Box, MenuItem, Typography } from "@mui/material";
+import { Box, Button, MenuItem, MenuList, Typography } from "@mui/material";
 import {
   primaryColor,
   secondaryColorForDarkTheme,
@@ -35,7 +35,7 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
     setIsInstallAppDialogOpen,
     handleOnMenuItemClick,
   } = props;
-  const { isTablet } = useDeviceSize();
+  const { isDesktop } = useDeviceSize();
 
   const buttonHoverStylePrimary = {
     "&:hover": {
@@ -61,7 +61,7 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
 
   return (
     <>
-      {!isTablet && (
+      {isDesktop && (
         <>
           <Box
             role="menu"
@@ -72,11 +72,14 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
               width: "100%",
             }}
           >
-            <Box
+            <MenuList
+              disablePadding
               sx={{
-                display: { xs: "none", md: "flex" },
-                justifyContent: "space-between",
+                display: "flex",
+                flexDirection: "row",
                 alignItems: "center",
+                gap: 0.5,
+                flexWrap: "wrap",
               }}
             >
               <MenuItem
@@ -125,39 +128,7 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                 />
                 <Typography variant="body2">How It Works</Typography>
               </MenuItem>
-
-              {/* <MenuItem
-                className={`menu-item`}
-                sx={{
-                  py: "6px",
-                  px: "12px",
-                  "&:hover": {
-                    "& .MuiTypography-root": {
-                      color: secondaryColor,
-                    },
-                    "& .MuiSvgIcon-root": {
-                      color: secondaryColor,
-                    },
-                  },
-                }}
-                onClick={handleOnMenuItemClick("pricing")}
-              >
-                <AttachMoneyOutlined
-                  fontSize="small"
-                  color="primary"
-                  sx={{ mr: 0.5 }}
-                />
-
-                <Typography
-                  variant="body2"
-                  color={
-                    pagesMatch.isPricingPage ? primaryColor : "text.primary"
-                  }
-                >
-                  Pricing
-                </Typography>
-              </MenuItem> */}
-            </Box>
+            </MenuList>
           </Box>
 
           <Box
@@ -171,7 +142,8 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
               <UserAccountMenuButton user={auth.user as User} />
             ) : (
               <>
-                <MenuItem
+                <Button
+                  variant="text"
                   sx={{ ...buttonHoverStyleSecondary }}
                   onClick={handleToggleRegisterModal}
                 >
@@ -181,12 +153,13 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                     sx={{ mr: 0.5 }}
                   />
 
-                  <Typography variant="body2" color="text.primary">
+                  <Typography variant="body2" sx={{ color: "text.primary" }}>
                     Register
                   </Typography>
-                </MenuItem>
+                </Button>
 
-                <MenuItem
+                <Button
+                  variant="text"
                   sx={{ ...buttonHoverStyleSecondary }}
                   onClick={handleToggleLoginModal}
                 >
@@ -196,18 +169,16 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                     sx={{ mr: 0.5 }}
                   />
 
-                  <Typography variant="body2" color="text.primary">
+                  <Typography variant="body2" sx={{ color: "text.primary" }}>
                     Login
                   </Typography>
-                </MenuItem>
+                </Button>
               </>
             )}
 
-            <MenuItem sx={{ ...buttonHoverStyleSecondary }}>
-              <SettingsMenuButton
-                setIsInstallAppDialogOpen={setIsInstallAppDialogOpen}
-              />
-            </MenuItem>
+            <SettingsMenuButton
+              setIsInstallAppDialogOpen={setIsInstallAppDialogOpen}
+            />
           </Box>
         </>
       )}

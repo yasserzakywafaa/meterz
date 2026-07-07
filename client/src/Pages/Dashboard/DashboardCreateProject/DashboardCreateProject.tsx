@@ -103,11 +103,12 @@ const DashboardCreateProject = () => {
         <Typography variant="h4" component="h1" color="primary" gutterBottom>
           Create New Project
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           Set up your project, then upload drawings to extract quantities.
         </Typography>
       </Box>
-
       <Paper
         component="form"
         onSubmit={handleSubmit}
@@ -195,12 +196,16 @@ const DashboardCreateProject = () => {
         <Box sx={{ mb: 2 }}>
           <Typography
             variant="subtitle2"
-            color="text.secondary"
             gutterBottom
+            sx={{
+              color: "text.secondary"
+            }}
           >
             Project context
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             Helps AI generate accurate quantities and pricing.
           </Typography>
         </Box>

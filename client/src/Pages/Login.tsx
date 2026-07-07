@@ -79,7 +79,12 @@ const LoginPage = () => {
           </Typography>
         </Box>
 
-        <Box display="flex" flexDirection="column" gap={2}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 2
+          }}>
           <SocialLogin authType="login" />
           <PhoneAuth authType="login" />
         </Box>

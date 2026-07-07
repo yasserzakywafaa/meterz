@@ -85,9 +85,10 @@ const FAQAccordion = ({ items, defaultExpanded }: FAQAccordionProps) => {
           >
             <Typography
               variant="body2"
-              color="text.secondary"
-              sx={{ lineHeight: 1.7 }}
-            >
+              sx={{
+                color: "text.secondary",
+                lineHeight: 1.7
+              }}>
               {item.answer}
             </Typography>
           </AccordionDetails>

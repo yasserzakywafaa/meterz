@@ -113,7 +113,6 @@ const FileItem = ({
           fontSize: 32,
         }}
       />
-
       {/* File Info */}
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Box
@@ -136,7 +135,9 @@ const FileItem = ({
           >
             {file.name}
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             {formatFileSize(file.size)}
           </Typography>
         </Box>
@@ -158,9 +159,10 @@ const FileItem = ({
             />
             <Typography
               variant="caption"
-              color="text.secondary"
-              sx={{ minWidth: 35 }}
-            >
+              sx={{
+                color: "text.secondary",
+                minWidth: 35
+              }}>
               {file.progress}%
             </Typography>
           </Box>
@@ -177,7 +179,6 @@ const FileItem = ({
           </Typography>
         )}
       </Box>
-
       {/* Status Chip */}
       <Chip
         label={statusConfig.label}
@@ -192,7 +193,6 @@ const FileItem = ({
           },
         }}
       />
-
       {/* Delete Button */}
       <Tooltip
         title={disabled ? "Cannot remove while processing" : "Remove file"}

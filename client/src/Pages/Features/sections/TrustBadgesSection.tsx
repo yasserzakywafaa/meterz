@@ -42,9 +42,10 @@ const StatItem = ({ icon, value, label }: StatItemProps) => (
     </Typography>
     <Typography
       variant="body2"
-      color="text.secondary"
-      sx={{ textAlign: "center" }}
-    >
+      sx={{
+        color: "text.secondary",
+        textAlign: "center"
+      }}>
       {label}
     </Typography>
   </Box>

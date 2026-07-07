@@ -9,7 +9,12 @@ interface SocialRegisterProps {
 
 const SocialRegister = (props: SocialRegisterProps): JSX.Element => {
   return (
-    <Box display="flex" flexDirection="column" gap={2}>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 2
+      }}>
       <GoogleAuth authType={props.authType || "register"} />
       {/* <LinkedInAuth authType={props.authType || "register"} /> */}
     </Box>

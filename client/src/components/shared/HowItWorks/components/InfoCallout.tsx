@@ -79,7 +79,12 @@ const InfoCallout = ({ variant, title, children }: InfoCalloutProps) => {
         >
           {displayTitle}
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            lineHeight: 1.7
+          }}>
           {children}
         </Typography>
       </Box>

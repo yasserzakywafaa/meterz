@@ -65,7 +65,6 @@ const FeatureRow = ({ index, icon, title, description }: FeatureRowProps) => {
           {String(index + 1).padStart(2, "0")}
         </Box>
       </Box>
-
       {/* Content */}
       <Box
         sx={{
@@ -105,12 +104,11 @@ const FeatureRow = ({ index, icon, title, description }: FeatureRowProps) => {
           </Typography>
           <Typography
             variant="body2"
-            color="text.secondary"
             sx={{
+              color: "text.secondary",
               lineHeight: 1.6,
-              fontSize: { xs: "0.875rem", sm: "0.9375rem" },
-            }}
-          >
+              fontSize: { xs: "0.875rem", sm: "0.9375rem" }
+            }}>
             {description}
           </Typography>
         </Box>

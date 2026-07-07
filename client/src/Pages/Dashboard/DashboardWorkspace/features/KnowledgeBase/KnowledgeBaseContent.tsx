@@ -168,23 +168,24 @@ const KnowledgeBaseContent = () => {
     >
       <Typography
         variant="h6"
-        fontWeight={600}
         color="primary"
         gutterBottom
-        sx={{ mb: 1 }}
-      >
+        sx={{
+          fontWeight: 600,
+          mb: 1
+        }}>
         Knowledge Base
       </Typography>
-
       <Alert severity="info" sx={{ mb: 2 }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           Upload previous project files (BOQ spreadsheets, PDFs, reports) to
           build your workspace's knowledge base. AI will extract resource
           prices, BOQ patterns, and project configurations to provide smart
           suggestions for new projects.
         </Typography>
       </Alert>
-
       {/* Upload area */}
       <Box
         sx={{
@@ -217,11 +218,12 @@ const KnowledgeBaseContent = () => {
           hidden
           onChange={handleUpload}
         />
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" sx={{
+          color: "text.secondary"
+        }}>
           Supported: XLSX, PDF, CSV, DOCX (max 25 MB)
         </Typography>
       </Box>
-
       {/* Documents table */}
       {loading ? (
         <LinearProgress sx={{ mb: 2 }} />
@@ -238,7 +240,9 @@ const KnowledgeBaseContent = () => {
           <DescriptionIcon
             sx={{ fontSize: 48, color: "text.disabled", mb: 1 }}
           />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
             No documents yet. Upload your first file to start building the
             knowledge base.
           </Typography>
@@ -295,7 +299,9 @@ const KnowledgeBaseContent = () => {
                       />
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>
                         {formatFileSize(doc.fileSize)}
                       </Typography>
                     </TableCell>
@@ -323,12 +329,16 @@ const KnowledgeBaseContent = () => {
                       )}
                     </TableCell>
                     <TableCell align="center">
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>
                         {doc.entriesCount ?? "—"}
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>
                         {new Date(doc.createdAt).toLocaleDateString()}
                       </Typography>
                     </TableCell>

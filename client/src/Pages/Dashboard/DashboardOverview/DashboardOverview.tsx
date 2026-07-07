@@ -38,7 +38,6 @@ const DashboardOverview = () => {
           Welcome back, {user?.name.givenName} {user?.name.familyName}!
         </Typography>
       </Box>
-
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
           <Card
@@ -46,14 +45,21 @@ const DashboardOverview = () => {
             sx={{ cursor: "pointer" }}
           >
             <CardContent>
-              <Box display="flex" alignItems="center" mb={2}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  mb: 2
+                }}>
                 <DashboardIcon color="primary" sx={{ mr: 1 }} />
                 <Typography variant="h6">Total Projects</Typography>
               </Box>
               <Typography variant="h4" color="primary">
                 {projectsCount !== null ? projectsCount : "--"}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Projects in this workspace
               </Typography>
             </CardContent>
@@ -65,14 +71,21 @@ const DashboardOverview = () => {
             sx={{ cursor: "pointer" }}
           >
             <CardContent>
-              <Box display="flex" alignItems="center" mb={2}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  mb: 2
+                }}>
                 <GroupIcon color="primary" sx={{ mr: 1 }} />
                 <Typography variant="h6">Workspace Members</Typography>
               </Box>
               <Typography variant="h4" color="primary">
                 {workspaceMembersCount !== null ? workspaceMembersCount : "--"}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Members in current workspace
               </Typography>
             </CardContent>

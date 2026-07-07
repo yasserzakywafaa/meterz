@@ -60,17 +60,20 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
         <Typography
           variant="h5"
           component="h2"
-          fontWeight={600}
-          letterSpacing="-0.01em"
           gutterBottom
-        >
+          sx={{
+            fontWeight: 600,
+            letterSpacing: "-0.01em"
+          }}>
           Quantity Takeoff
         </Typography>
         <Typography
           variant="body2"
-          color="text.secondary"
-          sx={{ maxWidth: 560, mb: 3 }}
-        >
+          sx={{
+            color: "text.secondary",
+            maxWidth: 560,
+            mb: 3
+          }}>
           Upload one or more DWG/DXF files, or a ZIP archive, to extract
           quantities and build your Bill of Quantities.
         </Typography>
@@ -81,7 +84,6 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
           disabled={state.isProcessing}
         />
       </Box>
-
       {/* Staged Files List (directly after drop zone for uninterrupted flow) */}
       <FileStagingArea
         files={state.stagedFiles}
@@ -91,7 +93,6 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
         onStartProcessing={manager.startBulkProcessing}
         formatFileSize={manager.formatFileSize}
       />
-
     </Box>
   );
 };

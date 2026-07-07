@@ -22,7 +22,6 @@ const PricingSection = () => {
         subtitle="Fill rates using live prices, your resource library, and intelligent rate formulas"
         titleVariant="h3"
       />
-
       {/* Rate Formula Visualization */}
       <Box
         sx={{
@@ -58,21 +57,23 @@ const PricingSection = () => {
           }}
         />
       </Box>
-
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
         How Pricing Works
       </Typography>
-
       <Box component="ol" sx={{ pl: 2.5, mb: 4 }}>
         {pricingSteps.map((step, i) => (
           <Box component="li" key={i} sx={{ mb: 1.5, pl: 1 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                lineHeight: 1.7
+              }}>
               {step}
             </Typography>
           </Box>
         ))}
       </Box>
-
       <ConceptExplainer title="What is a Rate Buildup?">
         A rate buildup (or rate build-up) is the construction industry method of
         calculating a unit rate for a BOQ item by summing the costs of all inputs:
@@ -80,7 +81,6 @@ const PricingSection = () => {
         automatically by mapping BOQ items to your resource library and applying
         contingency from your risk profile.
       </ConceptExplainer>
-
       <ConceptExplainer title="How does live pricing work?">
         You provide URLs to web pages containing current prices (e.g., a supplier
         catalog, a government schedule of rates). When you click Fill Rates, Meterz
@@ -88,7 +88,6 @@ const PricingSection = () => {
         items. This ensures your rates reflect current market conditions rather than
         outdated historical data.
       </ConceptExplainer>
-
       <InfoCallout variant="warning">
         Running Fill Rates without price source URLs configured is a common mistake.
         The pricing engine needs URLs to fetch prices from. Add them in your project

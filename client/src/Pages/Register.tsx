@@ -53,7 +53,12 @@ const RegisterPage = () => {
           </Typography>
         </Box>
 
-        <Box display="flex" flexDirection="column" gap={2}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 2
+          }}>
           <SocialRegister authType="register" />
           <PhoneAuth authType="register" />
         </Box>

@@ -59,13 +59,12 @@ const FinalCTASection = () => {
           {/* Subheadline */}
           <Typography
             variant="h6"
-            color="text.secondary"
             sx={{
+              color: "text.secondary",
               maxWidth: 600,
               fontWeight: 400,
-              lineHeight: 1.6,
-            }}
-          >
+              lineHeight: 1.6
+            }}>
             Create a workspace, invite your team, and let AI handle the heavy
             lifting — from quantity extraction to tender-ready BOQs.
           </Typography>
@@ -102,9 +101,11 @@ const FinalCTASection = () => {
           {/* Trust indicator */}
           <Typography
             variant="body2"
-            color="text.secondary"
-            sx={{ mt: 1, mr: 1 }}
-          >
+            sx={{
+              color: "text.secondary",
+              mt: 1,
+              mr: 1
+            }}>
             No credit card required.
             <Typography
               variant="body2"

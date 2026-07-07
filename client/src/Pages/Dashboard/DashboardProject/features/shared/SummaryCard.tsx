@@ -24,7 +24,9 @@ const SummaryCard = ({ title, value, unit }: SummaryCardProps) => (
       <Typography variant="h6" component="div" sx={{ opacity: 0.9, mb: 0.5 }}>
         {title}
       </Typography>
-      <Typography variant="h3" component="div" fontWeight="bold">
+      <Typography variant="h3" component="div" sx={{
+        fontWeight: "bold"
+      }}>
         {typeof value === "number" && Number.isFinite(value)
           ? value.toLocaleString(undefined, {
               minimumFractionDigits: 2,

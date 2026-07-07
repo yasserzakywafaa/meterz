@@ -98,7 +98,6 @@ const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
         onChange={handleFileInputChange}
         disabled={disabled}
       />
-
       <Box
         sx={{
           display: "flex",
@@ -117,22 +116,24 @@ const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
         <CloudUploadIcon />
         <FolderZipIcon />
       </Box>
-
-      <Typography variant="h6" fontWeight={600} gutterBottom>
+      <Typography variant="h6" gutterBottom sx={{
+        fontWeight: 600
+      }}>
         {disabled ? "Processing…" : "Drop files here"}
       </Typography>
-
-      <Typography variant="body2" color="text.secondary" gutterBottom>
+      <Typography variant="body2" gutterBottom sx={{
+        color: "text.secondary"
+      }}>
         {disabled
           ? "Please wait until processing is complete"
           : "DWG/DXF files or a ZIP archive · Click or drag and drop"}
       </Typography>
-
       <Typography
         variant="caption"
-        color="text.disabled"
-        sx={{ display: "block" }}
-      >
+        sx={{
+          color: "text.disabled",
+          display: "block"
+        }}>
         .dwg, .dxf or .zip · Max 50MB per file · Max 20 files
       </Typography>
     </Paper>

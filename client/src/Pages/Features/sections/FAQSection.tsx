@@ -46,8 +46,9 @@ const FAQSection = () => {
         title="Frequently Asked Questions"
         subtitle="Everything you need to know about Meterz"
       />
-
-      <Grid container justifyContent="center">
+      <Grid container sx={{
+        justifyContent: "center"
+      }}>
         <Grid size={{ xs: 12, md: 10, lg: 8 }}>
           <Box>
             <FAQAccordion items={faqs} defaultExpanded={0} />

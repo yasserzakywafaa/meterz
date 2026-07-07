@@ -59,7 +59,6 @@ const StepCard = ({ stepNumber, icon, title, description }: StepCardProps) => {
           {stepNumber}
         </Box>
       </Box>
-
       <Typography
         variant="h6"
         component="h3"
@@ -72,9 +71,10 @@ const StepCard = ({ stepNumber, icon, title, description }: StepCardProps) => {
       </Typography>
       <Typography
         variant="body2"
-        color="text.secondary"
-        sx={{ lineHeight: 1.6 }}
-      >
+        sx={{
+          color: "text.secondary",
+          lineHeight: 1.6
+        }}>
         {description}
       </Typography>
     </Box>

@@ -107,6 +107,7 @@ const ApplicationBar = () => {
             bgcolor: "transparent",
             backgroundImage: "none",
             mt: 1,
+            zIndex: (theme) => theme.zIndex.appBar,
           }}
         >
           <Container maxWidth="lg" className="application-bar-container">
@@ -117,8 +118,10 @@ const ApplicationBar = () => {
                 alignItems: "center",
                 justifyContent: "space-between",
                 flexShrink: 0,
+                width: "100%",
+                minHeight: { xs: 56, md: 64 },
+                py: 1,
                 backdropFilter: "blur(24px)",
-                maxHeight: 40,
                 borderColor: "divider",
                 boxShadow: isDesktop
                   ? (theme: Theme) =>
@@ -128,26 +131,28 @@ const ApplicationBar = () => {
                   : undefined,
               }}
             >
-              <ApplicationBarDesktopView
-                auth={auth}
-                pagesMatch={pagesMatch}
-                handleToggleLoginModal={handleToggleLoginModal}
-                handleToggleRegisterModal={handleToggleRegisterModal}
-                setIsInstallAppDialogOpen={setIsInstallAppDialogOpen}
-                handleOnMenuItemClick={handleOnMenuItemClick}
-              />
-
-              <ApplicationBarMobileView
-                auth={auth}
-                pagesMatch={pagesMatch}
-                isDrawerOpen={isDrawerOpen}
-                isScrolledFromTop={isScrolledFromTop}
-                handleSetDrawer={handleSetDrawer}
-                handleToggleLoginModal={handleToggleLoginModal}
-                handleToggleRegisterModal={handleToggleRegisterModal}
-                setIsInstallAppDialogOpen={setIsInstallAppDialogOpen}
-                handleOnMenuItemClick={handleOnMenuItemClick}
-              />
+              {isDesktop ? (
+                <ApplicationBarDesktopView
+                  auth={auth}
+                  pagesMatch={pagesMatch}
+                  handleToggleLoginModal={handleToggleLoginModal}
+                  handleToggleRegisterModal={handleToggleRegisterModal}
+                  setIsInstallAppDialogOpen={setIsInstallAppDialogOpen}
+                  handleOnMenuItemClick={handleOnMenuItemClick}
+                />
+              ) : (
+                <ApplicationBarMobileView
+                  auth={auth}
+                  pagesMatch={pagesMatch}
+                  isDrawerOpen={isDrawerOpen}
+                  isScrolledFromTop={isScrolledFromTop}
+                  handleSetDrawer={handleSetDrawer}
+                  handleToggleLoginModal={handleToggleLoginModal}
+                  handleToggleRegisterModal={handleToggleRegisterModal}
+                  setIsInstallAppDialogOpen={setIsInstallAppDialogOpen}
+                  handleOnMenuItemClick={handleOnMenuItemClick}
+                />
+              )}
             </Toolbar>
           </Container>
         </AppBar>

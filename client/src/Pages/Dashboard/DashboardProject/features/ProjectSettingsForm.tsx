@@ -99,13 +99,24 @@ export default function ProjectSettingsForm({
         boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
       }}
     >
-      <Typography variant="h6" fontWeight={600} color="primary" gutterBottom sx={{ mb: 2 }}>
+      <Typography
+        variant="h6"
+        color="primary"
+        gutterBottom
+        sx={{
+          fontWeight: 600,
+          mb: 2
+        }}>
         Project settings
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 2
+        }}>
         Location, budget, and risk profile used for AI and pricing.
       </Typography>
-
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 4 }}>
           <TextField
@@ -232,7 +243,13 @@ export default function ProjectSettingsForm({
         {onTenderInfoChange && (
           <>
             <Grid size={{ xs: 12 }}>
-              <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 1 }} gutterBottom>
+              <Typography
+                variant="subtitle2"
+                gutterBottom
+                sx={{
+                  color: "text.secondary",
+                  mt: 1
+                }}>
                 Tender information
               </Typography>
             </Grid>

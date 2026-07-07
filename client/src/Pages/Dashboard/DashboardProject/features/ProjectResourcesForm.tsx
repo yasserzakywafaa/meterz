@@ -128,29 +128,38 @@ export default function ProjectResourcesForm({
     >
       <Typography
         variant="h6"
-        fontWeight={600}
         color="primary"
         gutterBottom
-        sx={{ mb: 1 }}
-      >
+        sx={{
+          fontWeight: 600,
+          mb: 1
+        }}>
         Resource library
       </Typography>
-
       <Alert severity="info">
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 1
+          }}>
           Resources define the materials, labor, and plant items used in your
           project. When you click "Fill rates" on the BOQ tab, the system
           matches each BOQ item to a resource here by name and unit.
         </Typography>
 
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           For each matched resource, rates are fetched from the Price URL (AI
           extracts the price from the linked webpage) or fall back to the
           Default Rate. <br /> A contingency factor from the project risk
           profile is then applied automatically.
         </Typography>
       </Alert>
-
       {projectId && (
         <KBResourceSuggestionsPanel
           projectId={projectId}
@@ -158,7 +167,6 @@ export default function ProjectResourcesForm({
           onImportResources={onChange}
         />
       )}
-
       <TableContainer sx={{ my: 2 }}>
         <Table size="small">
           <TableHead>
@@ -317,7 +325,6 @@ export default function ProjectResourcesForm({
           }
         />
       </TableContainer>
-
       <Box sx={{ display: "flex", gap: 1 }}>
         <Button
           type="button"

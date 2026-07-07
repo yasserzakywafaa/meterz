@@ -47,10 +47,11 @@ const ConceptExplainer = ({
       <AccordionDetails sx={{ px: 2.5, pb: 2.5, pt: 0 }}>
         <Typography
           variant="body2"
-          color="text.secondary"
           component="div"
-          sx={{ lineHeight: 1.7 }}
-        >
+          sx={{
+            color: "text.secondary",
+            lineHeight: 1.7
+          }}>
           {children}
         </Typography>
       </AccordionDetails>

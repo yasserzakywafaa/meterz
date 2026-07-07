@@ -324,10 +324,17 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
           }}
         >
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <Typography variant="h6" fontWeight={600} color="primary">
+            <Typography variant="h6" color="primary" sx={{
+              fontWeight: 600
+            }}>
               Bill of Quantities
             </Typography>
-            <Typography variant="body2" color="text.secondary" maxWidth="70%">
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "70%"
+              }}>
               Add items from the Quantity Takeoff tab (upload DWG/DXF and save
               to project) or add rows in the table below. Then generate
               descriptions, fill rates, and export.
@@ -459,7 +466,9 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
             </Tooltip>
           </Box>
           {(project?.resources?.length ?? 0) === 0 && (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>
               Tip: Add resources and price URLs in Settings → Resource Library
               for accurate rate filling.
             </Typography>
@@ -468,7 +477,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
 
         <BoqTableEditable items={items} onItemsChange={setItems} currency={currency} />
       </Box>
-
       {/* Financial summary — only shown when BOQ has items */}
       {items.length > 0 && (
         <Paper
@@ -483,21 +491,27 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         >
           <Typography
             variant="subtitle1"
-            fontWeight={600}
             color="primary"
             gutterBottom
+            sx={{
+              fontWeight: 600
+            }}
           >
             Financial summary
           </Typography>
           {!financialSummary ? (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               Loading financial summary…
             </Typography>
           ) : (
             <>
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3, mb: 2 }}>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" sx={{
+                    color: "text.secondary"
+                  }}>
                     Total{currency && ` (${currency})`}
                   </Typography>
                   <Typography variant="h6">
@@ -506,10 +520,11 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   {items.length > 0 && financialSummary.summary.total === 0 && (
                     <Typography
                       variant="caption"
-                      color="text.secondary"
-                      display="block"
-                      sx={{ mt: 0.5 }}
-                    >
+                      sx={{
+                        color: "text.secondary",
+                        display: "block",
+                        mt: 0.5
+                      }}>
                       Click "Fill rates" above or enter rates in the table to see
                       total and variance.
                     </Typography>
@@ -518,7 +533,9 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 {financialSummary.summary.budget != null && (
                   <>
                     <Box>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>
                         Budget{currency && ` (${currency})`}
                       </Typography>
                       <Typography variant="h6">
@@ -526,7 +543,9 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                       </Typography>
                     </Box>
                     <Box>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>
                         Variance
                       </Typography>
                       <Typography
@@ -551,7 +570,9 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                             ? "success.main"
                             : "error.main"
                         }
-                        fontWeight={600}
+                        sx={{
+                          fontWeight: 600
+                        }}
                       >
                         {financialSummary.summary.withinBudget
                           ? "Within budget"
@@ -565,8 +586,10 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 <>
                   <Typography
                     variant="subtitle2"
-                    color="text.secondary"
                     gutterBottom
+                    sx={{
+                      color: "text.secondary"
+                    }}
                   >
                     Top items by cost (Pareto)
                   </Typography>
@@ -605,7 +628,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
 
         </Paper>
       )}
-
       {hasSuggestions && (
         <Paper
           sx={{
@@ -619,9 +641,11 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         >
           <Typography
             variant="subtitle1"
-            fontWeight={600}
             color="primary"
             gutterBottom
+            sx={{
+              fontWeight: 600
+            }}
           >
             Review suggested descriptions
           </Typography>
@@ -690,7 +714,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
           </Button>
         </Paper>
       )}
-
       {/* Confirmation dialog for Apply All */}
       <Dialog open={showApplyAllDialog} onClose={() => setShowApplyAllDialog(false)}>
         <DialogTitle>Apply all suggested descriptions?</DialogTitle>
@@ -713,7 +736,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
           </Button>
         </DialogActions>
       </Dialog>
-
       {/* Warning dialog for Fill Rates without resources */}
       <Dialog
         open={showFillRatesWarning}

@@ -155,20 +155,24 @@ const DashboardWorkspace = () => {
               disabled={!isOwner}
             />
             <Box
-              display="flex"
-              alignItems="center"
-              flexWrap="wrap"
-              gap={1}
-              mt={1}
-            >
-              <Typography variant="caption" color="text.secondary">
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 1,
+                mt: 1
+              }}>
+              <Typography variant="caption" sx={{
+                color: "text.secondary"
+              }}>
                 Workspace Slug
               </Typography>
               <Typography
                 variant="caption"
-                fontWeight={600}
-                fontFamily="monospace"
-              >
+                sx={{
+                  fontWeight: 600,
+                  fontFamily: "monospace"
+                }}>
                 {workspace.slug}
               </Typography>
             </Box>
@@ -187,23 +191,28 @@ const DashboardWorkspace = () => {
           </Button>
         )}
       </Paper>
-
       {/* Join Code */}
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Typography variant="h6" gutterBottom>
           Join code
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 2
+          }}>
           Share this code with colleagues so they can join your workspace.
         </Typography>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
           <Typography
             variant="h5"
-            fontFamily="monospace"
-            fontWeight={600}
-            letterSpacing={3}
-          >
+            sx={{
+              fontFamily: "monospace",
+              fontWeight: 600,
+              letterSpacing: 3
+            }}>
             {workspace.joinCode}
           </Typography>
           <Tooltip title="Copy code">
@@ -224,7 +233,6 @@ const DashboardWorkspace = () => {
           )}
         </Box>
       </Paper>
-
       {/* Members */}
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Typography variant="h6" gutterBottom>
@@ -259,14 +267,18 @@ const DashboardWorkspace = () => {
                       {member.name?.givenName?.charAt(0)}
                     </Avatar>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="body2" fontWeight={600} noWrap>
+                      <Typography variant="body2" noWrap sx={{
+                        fontWeight: 600
+                      }}>
                         {member.name?.givenName} {member.name?.familyName}
                       </Typography>
                       <Typography
                         variant="caption"
-                        color="text.secondary"
                         noWrap
                         component="div"
+                        sx={{
+                          color: "text.secondary"
+                        }}
                       >
                         {member.email}
                       </Typography>
@@ -298,7 +310,9 @@ const DashboardWorkspace = () => {
                       color={memberIsOwner ? "primary" : "default"}
                       variant="outlined"
                     />
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{
+                      color: "text.secondary"
+                    }}>
                       {member.workspaceJoinedAt
                         ? `Joined ${new Date(member.workspaceJoinedAt).toLocaleDateString()}`
                         : "—"}
@@ -310,13 +324,17 @@ const DashboardWorkspace = () => {
           })}
         </Grid>
       </Paper>
-
       {/* Resource Library */}
       <Box>
         <Typography variant="h6" gutterBottom>
           Resource library (template)
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 1
+          }}>
           Define shared resources for your workspace. When new projects are
           created, these resources are automatically copied in as a starting
           template. Project owners can then customize resources per project in
@@ -329,7 +347,6 @@ const DashboardWorkspace = () => {
           saving={savingResources}
         />
       </Box>
-
       {/* Knowledge Base */}
       <KnowledgeBaseContent />
     </Container>

@@ -9,7 +9,12 @@ interface SocialLoginProps {
 
 const SocialLogin = (props: SocialLoginProps): JSX.Element => {
   return (
-    <Box display="flex" flexDirection="column" gap={2}>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 2
+      }}>
       <GoogleAuth authType={props.authType || "login"} />
       {/* <LinkedInAuth authType={props.authType || "login"} /> */}
     </Box>

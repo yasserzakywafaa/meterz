@@ -24,7 +24,6 @@ const SmartMapperSection = () => {
         subtitle="Turn raw extraction data into professional, SMM-compliant BOQ descriptions"
         titleVariant="h3"
       />
-
       {/* Before/After Comparison */}
       <Box
         sx={{
@@ -94,21 +93,23 @@ const SmartMapperSection = () => {
           </Typography>
         </Box>
       </Box>
-
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
         How to Use It
       </Typography>
-
       <Box component="ol" sx={{ pl: 2.5, mb: 4 }}>
         {usageSteps.map((step, i) => (
           <Box component="li" key={i} sx={{ mb: 1.5, pl: 1 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                lineHeight: 1.7
+              }}>
               {step}
             </Typography>
           </Box>
         ))}
       </Box>
-
       <ConceptExplainer title="NRM2 vs CESMM4 — Which should I choose?">
         <strong>NRM2</strong> (New Rules of Measurement 2) is the UK standard for
         detailed measurement of building works. Use it for building projects
@@ -117,13 +118,11 @@ const SmartMapperSection = () => {
         is for civil engineering works (roads, bridges, tunnels). Choose based on your
         project type. If unsure, NRM2 is the most common choice.
       </ConceptExplainer>
-
       <InfoCallout variant="pro-tip">
         The AI uses your project's country, region, discipline, and SMM standard to
         generate descriptions. The more complete your project settings, the better the
         descriptions will be.
       </InfoCallout>
-
       <InfoCallout variant="note">
         You always have the final say. Every AI suggestion must be reviewed and accepted
         before it is applied to your BOQ. You can edit suggestions inline before

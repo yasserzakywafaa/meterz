@@ -57,22 +57,28 @@ export const getDashboardProjectsDataGridConfig = (
 
         return (
           <Box
-            display="flex"
-            alignItems="center"
-            justifyContent="flex-start"
-            gap={1.5}
-            sx={{ height: "100%" }}
-          >
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "flex-start",
+              gap: 1.5,
+              height: "100%"
+            }}>
             <Box
-              display="flex"
-              flexDirection="column"
-              justifyContent="center"
-              sx={{ height: "100%" }}
-            >
-              <Typography variant="body2" fontWeight="medium">
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                height: "100%"
+              }}>
+              <Typography variant="body2" sx={{
+                fontWeight: "medium"
+              }}>
                 {project.name}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{
+                color: "text.secondary"
+              }}>
                 ID {displayId}
               </Typography>
             </Box>

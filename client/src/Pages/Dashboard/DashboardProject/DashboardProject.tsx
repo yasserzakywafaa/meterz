@@ -248,11 +248,15 @@ const DashboardProject = () => {
                 minWidth: 0,
               }}
             >
-              <Typography variant="h6" fontWeight={600} color="primary" noWrap>
+              <Typography variant="h6" color="primary" noWrap sx={{
+                fontWeight: 600
+              }}>
                 {project.name || "Untitled Project"}
               </Typography>
               {(project.startDate || project.endDate) && (
-                <Typography variant="body2" color="text.secondary" noWrap>
+                <Typography variant="body2" noWrap sx={{
+                  color: "text.secondary"
+                }}>
                   {project.startDate?.substring(0, 10) ?? "—"}
                   {" to "}
                   {project.endDate?.substring(0, 10) ?? "—"}
@@ -278,7 +282,9 @@ const DashboardProject = () => {
                 mb: 2,
               }}
             >
-              <Typography variant="h6" fontWeight={600} color="primary">
+              <Typography variant="h6" color="primary" sx={{
+                fontWeight: 600
+              }}>
                 Project details
               </Typography>
               <IconButton
@@ -390,7 +396,6 @@ const DashboardProject = () => {
           </>
         )}
       </Paper>
-
       {/* Onboarding Banner — shown until BOQ has items */}
       {showOnboarding && (
         <Paper
@@ -403,10 +408,17 @@ const DashboardProject = () => {
             background: `linear-gradient(135deg, rgba(214, 152, 6, 0.08) 0%, rgba(214, 152, 6, 0.03) 100%)`,
           }}
         >
-          <Typography variant="subtitle1" fontWeight={600} gutterBottom>
+          <Typography variant="subtitle1" gutterBottom sx={{
+            fontWeight: 600
+          }}>
             Get started with your project
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mb: 2
+            }}>
             Upload your drawings to extract quantities automatically, then
             review and price your BOQ.
           </Typography>
@@ -434,7 +446,6 @@ const DashboardProject = () => {
           </Button>
         </Paper>
       )}
-
       {/* Tabs: Settings → Quantity Takeoff → BOQ */}
       <Box
         sx={{
@@ -507,7 +518,6 @@ const DashboardProject = () => {
           />
         </Tabs>
       </Box>
-
       {/* Tab 0: Settings */}
       <TabPanel value={tabValue} index={TAB_SETTINGS}>
         <ProjectSettingsForm
@@ -528,7 +538,6 @@ const DashboardProject = () => {
           />
         </Box>
       </TabPanel>
-
       {/* Tab 1: Quantity Takeoff */}
       <TabPanel value={tabValue} index={TAB_QTO}>
         <BulkUploadContextProvider>
@@ -538,7 +547,6 @@ const DashboardProject = () => {
           />
         </BulkUploadContextProvider>
       </TabPanel>
-
       {/* Tab 2: BOQ */}
       <TabPanel value={tabValue} index={TAB_BOQ}>
         <ProjectBoqView
@@ -546,7 +554,6 @@ const DashboardProject = () => {
           onNavigateToSettings={() => setTabValue(TAB_SETTINGS)}
         />
       </TabPanel>
-
       {/* Unsaved Changes Dialog */}
       <Dialog open={showUnsavedDialog} onClose={handleCancelSwitch}>
         <DialogTitle>Unsaved changes</DialogTitle>

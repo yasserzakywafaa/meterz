@@ -32,12 +32,17 @@ const Footer = () => {
       }}
     >
       <Box
-        display="flex"
-        flexWrap="wrap"
-        flexDirection={{ xs: "column", sm: "row" }}
-        justifyContent="space-between"
-      >
-        <Box mb={{ xs: 3, sm: 0 }} paddingRight={{ sm: "1rem" }}>
+        sx={{
+          display: "flex",
+          flexWrap: "wrap",
+          flexDirection: { xs: "column", sm: "row" },
+          justifyContent: "space-between"
+        }}>
+        <Box
+          sx={{
+            mb: { xs: 3, sm: 0 },
+            paddingRight: { sm: "1rem" }
+          }}>
           <Typography variant="body1">
             At <span className="bold">meterz.yasserzaky.com</span>, we're built
             for companies that need to streamline their tendering process. Our
@@ -59,14 +64,17 @@ const Footer = () => {
           </Typography>
 
           <Box
-            display="flex"
-            flexWrap="wrap"
-            my={6}
-            justifyContent={{ xs: "flex-start", sm: "space-between" }}
-            flexDirection={{ xs: "column", sm: "row" }}
-            alignItems={{ xs: "center", sm: "flex-start" }}
-          >
-            <Box my={{ xs: 6, sm: 0 }}>
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              my: 6,
+              justifyContent: { xs: "flex-start", sm: "space-between" },
+              flexDirection: { xs: "column", sm: "row" },
+              alignItems: { xs: "center", sm: "flex-start" }
+            }}>
+            <Box sx={{
+              my: { xs: 6, sm: 0 }
+            }}>
               <Logo
                 component={LogoComponentEnum.IMAGE}
                 style={{
@@ -76,14 +84,15 @@ const Footer = () => {
             </Box>
 
             <Box
-              display="flex"
-              justifyContent={{ xs: "center", sm: "space-between" }}
-              alignItems="flex-start"
-              flexWrap="wrap"
-              textAlign="left"
-              marginY={{ xs: 0 }}
-              gap={{ xs: 8, sm: 20 }}
-            >
+              sx={{
+                display: "flex",
+                justifyContent: { xs: "center", sm: "space-between" },
+                alignItems: "flex-start",
+                flexWrap: "wrap",
+                textAlign: "left",
+                marginY: { xs: 0 },
+                gap: { xs: 8, sm: 20 }
+              }}>
               {/* PRODUCT */}
               <Box
                 sx={{
@@ -170,9 +179,7 @@ const Footer = () => {
           </Box>
         </Box>
       </Box>
-
       <Divider sx={{ my: 4 }} />
-
       <Box
         sx={{
           width: "100%",
@@ -181,13 +188,19 @@ const Footer = () => {
           justifyContent: "space-between",
         }}
       >
-        <Box display="flex" justifyContent="center" alignContent="center">
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignContent: "center"
+          }}>
           <Link
-            sx={{ pt: "5px" }}
-            color="text.secondary"
             href={routes.privacyPolicy}
             onClick={handleFooterLinkItemClick(routes.privacyPolicy)}
-          >
+            sx={{
+              color: "text.secondary",
+              pt: "5px"
+            }}>
             Privacy Policy
           </Link>
 
@@ -198,23 +211,30 @@ const Footer = () => {
           />
 
           <Link
-            sx={{ pt: "5px" }}
-            color="text.secondary"
             href={routes.termsAndConditions}
             onClick={handleFooterLinkItemClick(routes.termsAndConditions)}
-          >
+            sx={{
+              color: "text.secondary",
+              pt: "5px"
+            }}>
             Terms and Conditions
           </Link>
         </Box>
 
         <Box
-          mt={1}
-          display="flex"
-          flexWrap="wrap"
-          justifyContent="center"
-          alignContent="center"
-        >
-          <Typography variant="body2" color="text.secondary" mx={1}>
+          sx={{
+            mt: 1,
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            alignContent: "center"
+          }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mx: 1
+            }}>
             {"Copyright © "}
             <Link href={routes.features}>Meterz</Link>&nbsp;
             {new Date().getFullYear()}

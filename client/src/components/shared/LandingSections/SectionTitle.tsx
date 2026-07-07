@@ -40,13 +40,12 @@ const SectionTitle = ({
       {subtitle && (
         <Typography
           variant="body1"
-          color="text.secondary"
           sx={{
+            color: "text.secondary",
             maxWidth: align === "center" ? 700 : "none",
             mx: align === "center" ? "auto" : 0,
-            fontSize: { xs: "1rem", sm: "1.125rem" },
-          }}
-        >
+            fontSize: { xs: "1rem", sm: "1.125rem" }
+          }}>
           {subtitle}
         </Typography>
       )}

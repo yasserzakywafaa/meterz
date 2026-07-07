@@ -195,7 +195,9 @@ const KBResourceSuggestionsPanel = ({
           >
             Knowledge Base Suggestions
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             ({suggestions.length})
           </Typography>
         </Box>
@@ -258,12 +260,16 @@ const KBResourceSuggestionsPanel = ({
                           />
                         </TableCell>
                         <TableCell>
-                          <Typography variant="body2" color="text.secondary">
+                          <Typography variant="body2" sx={{
+                            color: "text.secondary"
+                          }}>
                             {s.unit}
                           </Typography>
                         </TableCell>
                         <TableCell align="right">
-                          <Typography variant="body2" fontWeight={500}>
+                          <Typography variant="body2" sx={{
+                            fontWeight: 500
+                          }}>
                             {s.suggestedRate.toLocaleString()}
                             {s.currency ? ` ${s.currency}` : ""}
                           </Typography>

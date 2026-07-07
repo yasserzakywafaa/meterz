@@ -49,7 +49,6 @@ const QuantityTakeoffSection = () => {
         subtitle="Upload DWG/DXF files and let Meterz extract quantities automatically"
         titleVariant="h3"
       />
-
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid size={{ xs: 12, sm: 6 }}>
           <FeatureCard
@@ -66,11 +65,9 @@ const QuantityTakeoffSection = () => {
           />
         </Grid>
       </Grid>
-
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
         How to Upload & Process
       </Typography>
-
       <Box component="ol" sx={{ pl: 2.5, mb: 4 }}>
         {uploadSteps.map((step, i) => (
           <Box
@@ -82,17 +79,20 @@ const QuantityTakeoffSection = () => {
               "& strong": { color: primaryColor },
             }}
           >
-            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                lineHeight: 1.7
+              }}>
               {step}
             </Typography>
           </Box>
         ))}
       </Box>
-
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
         What Gets Extracted
       </Typography>
-
       <TableContainer sx={{ mb: 3, border: "1px solid", borderColor: "divider", borderRadius: 1 }}>
         <Table size="small">
           <TableHead>
@@ -107,12 +107,16 @@ const QuantityTakeoffSection = () => {
               <TableRow key={row.material}>
                 <TableCell sx={{ fontWeight: 600 }}>{row.material}</TableCell>
                 <TableCell>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" sx={{
+                    color: "text.secondary"
+                  }}>
                     {row.detected}
                   </Typography>
                 </TableCell>
                 <TableCell>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" sx={{
+                    color: "text.secondary"
+                  }}>
                     {row.units}
                   </Typography>
                 </TableCell>
@@ -121,26 +125,28 @@ const QuantityTakeoffSection = () => {
           </TableBody>
         </Table>
       </TableContainer>
-
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.7 }}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary",
+          mb: 3,
+          lineHeight: 1.7
+        }}>
         When you upload multiple files, Meterz merges identical line items (same
         description + unit) across all drawings, summing quantities into a single BOQ.
         Item numbers are renumbered automatically.
       </Typography>
-
       <ConceptExplainer title="How does layer detection work?">
         Meterz reads AutoCAD layer names to identify material types. Layers matching
         keywords like CONC-SLAB, FOUNDATION, REBAR are automatically classified.
         Thickness is read from layer names (e.g., SLAB-150 = 150mm). Annotations,
         dimensions, grid lines, and formwork layers are excluded to keep the BOQ clean.
       </ConceptExplainer>
-
       <InfoCallout variant="pro-tip">
         Name your CAD layers using standard naming conventions (e.g., CONC-SLAB-150,
         REBAR-T16). The more consistent your layer names, the more accurate the
         extraction.
       </InfoCallout>
-
       <InfoCallout variant="warning">
         Uploading files with non-standard units can cause issues. Meterz auto-detects
         units from the DWG header (mm, cm, m, inches, feet) and normalizes to meters.

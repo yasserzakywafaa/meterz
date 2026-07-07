@@ -14,19 +14,20 @@ const OverviewSection = () => {
         subtitle="From drawings to tender-ready BOQ in 8 steps"
         titleVariant="h3"
       />
-
       <Typography
         variant="body1"
-        color="text.secondary"
-        sx={{ textAlign: "center", maxWidth: 800, mx: "auto", mb: 5 }}
-      >
+        sx={{
+          color: "text.secondary",
+          textAlign: "center",
+          maxWidth: 800,
+          mx: "auto",
+          mb: 5
+        }}>
         Meterz automates the Bill of Quantities workflow. Upload your CAD drawings,
         and AI handles descriptions, pricing, and analysis — giving you a tender-ready
         BOQ in minutes instead of days.
       </Typography>
-
       <WorkflowStepper />
-
       <Box sx={{ mt: 4 }}>
         <InfoCallout variant="pro-tip">
           Traditional BOQ creation takes 3–5 days of manual measurement and data entry.
@@ -34,7 +35,6 @@ const OverviewSection = () => {
           tender pack in under 30 minutes.
         </InfoCallout>
       </Box>
-
       <Box sx={{ textAlign: "center", mt: 4 }}>
         <Button
           variant="contained"

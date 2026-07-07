@@ -95,7 +95,9 @@ const TestimonialCard = ({
             <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
               {author}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>
               {authorTitle}
             </Typography>
           </Box>

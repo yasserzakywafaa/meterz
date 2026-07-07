@@ -31,7 +31,9 @@ const Hero = () => {
             textAlign: "center",
           }}
         >
-          <Box width="100%">
+          <Box sx={{
+            width: "100%"
+          }}>
             <Typography
               variant="h1"
               className="hero-primary-text"
@@ -59,21 +61,24 @@ const Hero = () => {
 
             <Typography
               variant="h2"
-              textAlign="center"
-              color="text.secondary"
               sx={{
+                textAlign: "center",
+                color: "text.secondary",
                 my: 2,
                 alignSelf: "center",
-                fontSize: { xs: "1.25rem", sm: "2rem" },
-              }}
-            >
+                fontSize: { xs: "1.25rem", sm: "2rem" }
+              }}>
               Generate accurate Bill of Quantities (BOQ) in minutes with
               AI-powered logic and streamline your tendering process.
             </Typography>
           </Box>
 
           {/* Hero Content with Visual and CTAs */}
-          <Box my={6} width="30%">
+          <Box
+            sx={{
+              my: 6,
+              width: "30%"
+            }}>
             <Button
               variant="contained"
               size="medium"
@@ -90,10 +95,11 @@ const Hero = () => {
             </Button>
             <Typography
               variant="body2"
-              color="text.secondary"
-              textAlign="center"
-              sx={{ mt: 1 }}
-            >
+              sx={{
+                color: "text.secondary",
+                textAlign: "center",
+                mt: 1
+              }}>
               No credit card required.
             </Typography>
           </Box>
