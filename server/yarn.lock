@@ -954,14 +954,11 @@
     yargs "^17.7.2"
 
 "@smithy/config-resolver@^4.0.0":
-  version "4.0.0"
-  resolved "https://registry.npmjs.org/@smithy/config-resolver/-/config-resolver-4.0.0.tgz"
-  integrity sha512-29pIDlUY/a9+ChJPAarPiD9cU8fBtBh0wFnmnhj7j5AhgMzc+uyXdfzmziH6xx2jzw54waSP3HfnFkTANZuPYA==
+  version "4.6.6"
+  resolved "https://registry.yarnpkg.com/@smithy/config-resolver/-/config-resolver-4.6.6.tgz#d538200383b6be4f6ef6cef8d7c601c8903c6e37"
+  integrity sha512-yI8StAYGQKiI+DxT0xkLhHSzxcIFSZTTWi0c4Lk3WLgmbe2QfLpR/Roo81ZF3VYwfwqH4IQVTKsy3FLZiVRaTQ==
   dependencies:
-    "@smithy/node-config-provider" "^4.0.0"
-    "@smithy/types" "^4.0.0"
-    "@smithy/util-config-provider" "^4.0.0"
-    "@smithy/util-middleware" "^4.0.0"
+    "@smithy/core" "^3.29.1"
     tslib "^2.6.2"
 
 "@smithy/core@^3.0.0", "@smithy/core@^3.29.0", "@smithy/core@^3.29.1":
