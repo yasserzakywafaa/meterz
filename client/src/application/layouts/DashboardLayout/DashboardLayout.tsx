@@ -7,7 +7,7 @@ import {
   Dashboard as DashboardIcon,
   ExpandLess,
   ExpandMore,
-  HelpOutline as HelpOutlineIcon,
+  HelpOutlineOutlined as HelpOutlineIcon,
   Menu as MenuIcon,
   People as PeopleIcon,
 } from "@mui/icons-material";

@@ -1,4 +1,4 @@
-import { AddCircleOutline, Inventory2, Settings } from "@mui/icons-material";
+import { AddCircleOutlineOutlined, Inventory2, Settings } from "@mui/icons-material";
 import { Grid } from "@mui/material";
 import {
   SectionWrapper,
@@ -20,7 +20,7 @@ const ProjectSetupSection = () => {
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
           <StepCard
             stepNumber={1}
-            icon={<AddCircleOutline />}
+            icon={<AddCircleOutlineOutlined />}
             title="Create Project"
             description="Give your project a name, set start and end dates, and add an optional description. This is your project's identity throughout the workflow."
           />

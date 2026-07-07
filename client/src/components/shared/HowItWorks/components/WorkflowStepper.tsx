@@ -1,5 +1,5 @@
 import {
-  AddCircleOutline,
+  AddCircleOutlineOutlined,
   Analytics,
   AutoFixHigh,
   CloudUpload,
@@ -27,7 +27,7 @@ interface WorkflowStep {
 }
 
 const steps: WorkflowStep[] = [
-  { label: "Create Project", icon: <AddCircleOutline />, sectionId: "project-setup" },
+  { label: "Create Project", icon: <AddCircleOutlineOutlined />, sectionId: "project-setup" },
   { label: "Configure Settings", icon: <Settings />, sectionId: "project-setup" },
   { label: "Set Up Resources", icon: <Inventory2 />, sectionId: "project-setup" },
   { label: "Upload Drawings", icon: <CloudUpload />, sectionId: "quantity-takeoff" },
