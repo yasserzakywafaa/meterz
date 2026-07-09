@@ -2,6 +2,7 @@ import APP_CONSTANTS from "src/application/shared/app_constants";
 import { Product } from "src/shared/types/payment";
 import { SubscriptionPlanEnum } from "src/shared/types/user";
 import { getCurrencySymbol } from "src/shared/utils/getCurrencySymbol";
+import { trackEvent } from "src/shared/utils/ga4";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useNavigate } from "react-router-dom";
@@ -138,7 +139,16 @@ export const usePricing = () => {
   const handleOnSubscribeClick = async (
     subscriptionPlan: SubscriptionPlanEnum,
   ) => {
+    trackEvent("subscribe_click", {
+      plan: subscriptionPlan,
+      source: isPricingModalVisible ? "pricing_modal" : "pricing_page",
+    });
+
     if (!isAuthenticated) {
+      trackEvent("sign_up", {
+        method: "modal_open",
+        source: "pricing_subscribe_click",
+      });
       handleToggleRegisterModal();
       return;
     }

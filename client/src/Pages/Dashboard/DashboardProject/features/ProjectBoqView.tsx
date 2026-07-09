@@ -39,6 +39,7 @@ import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import SaveIcon from "@mui/icons-material/Save";
 import axios from "src/application/shared/axiosConfig";
 import { primaryColor } from "src/application/shared/themes";
+import { trackEvent } from "src/shared/utils/ga4";
 import { useDashboardProjectContext } from "../store/Provider";
 import { useParams } from "react-router-dom";
 
@@ -189,6 +190,11 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         link.download = filename;
         link.click();
         URL.revokeObjectURL(link.href);
+        trackEvent("boq_export", {
+          format,
+          template: template ?? "default",
+          source: "project_boq_view",
+        });
       } catch (e) {
         console.error("Export failed:", e);
       }
@@ -208,6 +214,10 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         map[s.item_no] = s.suggestedDescription;
       });
       setSuggestions(map);
+      trackEvent("boq_suggest_descriptions", {
+        source: "project_boq_view",
+        suggestions_count: data.suggestions?.length ?? 0,
+      });
       Notify({ content: "Descriptions generated", type: ToastTypes.Success });
     } catch (e) {
       console.error("Suggest descriptions failed:", e);
@@ -252,10 +262,14 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
     setPricing(true);
     try {
       await handleRunBoqPricing(projectId);
+      trackEvent("boq_fill_rates", {
+        source: "project_boq_view",
+        items_count: items.length,
+      });
     } finally {
       setPricing(false);
     }
-  }, [projectId, handleRunBoqPricing]);
+  }, [projectId, handleRunBoqPricing, items.length]);
 
   const handleFillRates = useCallback(async () => {
     if (!projectId) return;
@@ -279,6 +293,10 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
       Notify({
         content: `Learned ${data.results?.entriesCreated ?? 0} entries from this project`,
         type: ToastTypes.Success,
+      });
+      trackEvent("kb_learn_from_project", {
+        source: "project_boq_view",
+        entries_created: data.results?.entriesCreated ?? 0,
       });
     } catch (e) {
       console.error("Learn from project failed:", e);

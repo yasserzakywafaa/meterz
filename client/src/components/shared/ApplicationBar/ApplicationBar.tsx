@@ -9,6 +9,7 @@ import { PricingModal } from "src/components/Modals/PricingModal/PricingModal";
 import { RegisterModal } from "src/components/Modals/RegisterModal/RegisterModal";
 import { routes } from "src/application/routes";
 import { scrollToSection } from "src/shared/utils/scrollTo";
+import { trackEvent } from "src/shared/utils/ga4";
 import { useApplicationContext } from "src/application/store/Provider";
 import useDetectScroll from "src/shared/hooks/useDetectScroll";
 import useDeviceSize from "src/shared/hooks/useDeviceSize";
@@ -70,28 +71,37 @@ const ApplicationBar = () => {
   const handleOnMenuItemClick = (sectionId: string) => () => {
     switch (sectionId) {
       case "features":
+        trackEvent("nav_click", { section: "features", source: "app_bar" });
         navigate(routes.features);
         break;
       case "create":
+        trackEvent("nav_click", { section: "create", source: "app_bar" });
         if (auth.user) {
+          trackEvent("cta_click", { cta: "create_project", source: "app_bar" });
           navigate(routes.dashboard.projects.create);
         } else {
+          trackEvent("login", { method: "modal_open", source: "app_bar_create" });
           handleToggleLoginModal();
         }
         break;
       case "pricing":
+        trackEvent("nav_click", { section: "pricing", source: "app_bar" });
         navigate(routes.pricing);
         break;
       case "contact":
+        trackEvent("nav_click", { section: "contact", source: "app_bar" });
         navigate(routes.contact);
         break;
       case "how-it-works":
+        trackEvent("nav_click", { section: "how_it_works", source: "app_bar" });
         navigate(routes.howItWorks);
         break;
       case "install":
+        trackEvent("cta_click", { cta: "install_app", source: "app_bar" });
         setIsInstallAppDialogOpen(true);
         return;
       default:
+        trackEvent("nav_click", { section: sectionId, source: "app_bar" });
         scrollToSection(sectionId);
     }
     setIsDrawerOpen(false);

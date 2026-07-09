@@ -10,6 +10,7 @@ import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import DownloadIcon from "@mui/icons-material/Download";
 import RateReviewIcon from "@mui/icons-material/RateReview";
+import { trackEvent } from "src/shared/utils/ga4";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
 
 const HowItWorksSection = () => {
@@ -81,7 +82,17 @@ const HowItWorksSection = () => {
         <Button
           variant="contained"
           size="large"
-          onClick={handleToggleLoginModal}
+          onClick={() => {
+            trackEvent("cta_click", {
+              cta: "how_it_works_start_first_project",
+              source: "how_it_works",
+            });
+            trackEvent("login", {
+              method: "modal_open",
+              source: "how_it_works_cta",
+            });
+            handleToggleLoginModal();
+          }}
           startIcon={<ArrowForwardIcon />}
           sx={{ color: "black" }}
         >

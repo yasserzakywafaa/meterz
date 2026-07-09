@@ -2,6 +2,7 @@ import { Box, Button, Container, Typography } from "@mui/material";
 
 import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
 import { primaryColor } from "src/application/shared/themes";
+import { trackEvent } from "src/shared/utils/ga4";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
 
 const FinalCTASection = () => {
@@ -81,7 +82,17 @@ const FinalCTASection = () => {
             <Button
               variant="contained"
               size="large"
-              onClick={handleToggleLoginModal}
+              onClick={() => {
+                trackEvent("cta_click", {
+                  cta: "final_get_started_free",
+                  source: "final_cta",
+                });
+                trackEvent("login", {
+                  method: "modal_open",
+                  source: "final_cta",
+                });
+                handleToggleLoginModal();
+              }}
               sx={{ color: "white" }}
             >
               Get Started Free
@@ -90,6 +101,10 @@ const FinalCTASection = () => {
               variant="outlined"
               size="large"
               onClick={() => {
+                trackEvent("cta_click", {
+                  cta: "final_see_how_it_works",
+                  source: "final_cta",
+                });
                 const element = document.getElementById("how-it-works");
                 element?.scrollIntoView({ behavior: "smooth" });
               }}

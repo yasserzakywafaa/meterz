@@ -11,6 +11,9 @@ import { darkTheme, lightTheme } from "./shared/themes";
 import { lazy, useEffect } from "react";
 
 import { CssBaseline } from "@mui/material";
+import CookiePolicy from "src/components/shared/CookiePolicy/CookiePolicy";
+import Ga4PageView from "src/components/analytics/Ga4PageView";
+import Ga4ScrollDepth from "src/components/analytics/Ga4ScrollDepth";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import { LoaderVariantEnum } from "src/shared/types/types";
 import NotFoundPage from "../Pages/NotFound/NotFound";
@@ -122,6 +125,8 @@ const AppContent = () => {
 
       {!state.isFetchingUserInfo && (
         <BrowserRouter>
+          <Ga4PageView />
+          <Ga4ScrollDepth />
           <Routes>
             {/* Auth Routes */}
             <Route path={routes.auth.login} element={<LoginPage />} />
@@ -229,6 +234,7 @@ const AppContent = () => {
             {/* Fallback route for 404 errors */}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+          <CookiePolicy />
         </BrowserRouter>
       )}
     </ThemeProvider>

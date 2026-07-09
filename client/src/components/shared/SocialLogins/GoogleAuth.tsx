@@ -2,6 +2,7 @@ import { Button } from "@mui/material";
 import END_POINTS from "src/application/shared/endpoints";
 import { Google as GoogleIcon } from "@mui/icons-material";
 import React from "react";
+import { trackEvent } from "src/shared/utils/ga4";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
 import { useRegisterModalContext } from "src/components/Modals/RegisterModal/store/Provider";
 
@@ -19,6 +20,10 @@ const GoogleAuth: React.FC<OAuth2GoogleAuthProps> = ({
   const { store: registerStore } = useRegisterModalContext();
 
   const handleGoogleLogin = async () => {
+    trackEvent(isRegister ? "sign_up" : "login", {
+      method: "google",
+      source: "social_auth_button",
+    });
     if (isRegister) {
       registerStore.handleIsFetching(true);
     } else {

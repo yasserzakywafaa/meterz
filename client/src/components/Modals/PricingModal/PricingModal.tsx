@@ -6,7 +6,9 @@ import DialogContent from "@mui/material/DialogContent";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import { Pricing } from "src/components/shared/Pricing/Pricing";
 import { usePaymentContext } from "src/components/shared/Payment/store/Provider";
+import { trackEvent } from "src/shared/utils/ga4";
 import { usePricingModalContext } from "./store/Provider";
+import { useEffect } from "react";
 
 export const PricingModal = () => {
   const {
@@ -18,6 +20,11 @@ export const PricingModal = () => {
       state: { prices },
     },
   } = usePaymentContext();
+
+  useEffect(() => {
+    if (!state.isVisible) return;
+    trackEvent("pricing_modal_open", { source: "pricing_modal" });
+  }, [state.isVisible]);
 
   const onCloseModal = (
     event: {},

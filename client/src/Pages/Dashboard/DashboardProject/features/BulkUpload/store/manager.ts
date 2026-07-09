@@ -12,6 +12,7 @@ import {
   StagedFile,
 } from "src/shared/types/bulkUpload";
 import { BulkUploadStore } from "./store";
+import { trackEvent } from "src/shared/utils/ga4";
 
 export interface BulkUploadManager {
   // File handling
@@ -161,6 +162,10 @@ export const useBulkUploadManager = (
   // Process the aggregated result from the API response
   const processResult = (result: AggregatedBoqResult) => {
     const files = store.state.stagedFiles;
+    const successfulFiles = result.fileResults.filter(
+      (fileResult) => fileResult.qtoResult.success,
+    ).length;
+    const failedFiles = result.fileResults.length - successfulFiles;
 
     // Update each file's status based on the result
     result.fileResults.forEach((fileResult, index) => {
@@ -177,6 +182,14 @@ export const useBulkUploadManager = (
     });
 
     store.setAggregatedResult(result);
+
+    trackEvent("qto_upload", {
+      source: "bulk_upload",
+      files_total: result.fileResults.length,
+      files_success: successfulFiles,
+      files_failed: failedFiles,
+      boq_items: result.mergedBoq?.items?.length ?? 0,
+    });
   };
 
   // Start bulk processing (multiple files)

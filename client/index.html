@@ -202,28 +202,26 @@
       };
     </script>
 
-    <!-- Conditional Google Tag Manager -->
+    <!-- Google Analytics 4 (production only) -->
     <script nonce="%NONCE_PLACEHOLDER%">
-      if ("%REACT_APP_ENV%" === "production") {
-        const gaScript1 = document.createElement("script");
-        gaScript1.async = true;
-        gaScript1.nonce = "%NONCE_PLACEHOLDER%";
-        gaScript1.src =
+      if ("%REACT_APP_ENV%" === "production" && "%REACT_APP_GOOGLE_ANALYTICS_ID%") {
+        const gaScript = document.createElement("script");
+        gaScript.async = true;
+        gaScript.nonce = "%NONCE_PLACEHOLDER%";
+        gaScript.src =
           "https://www.googletagmanager.com/gtag/js?id=%REACT_APP_GOOGLE_ANALYTICS_ID%";
-        document.head.appendChild(gaScript1);
+        document.head.appendChild(gaScript);
 
-        const gaScript2 = document.createElement("script");
-        gaScript2.nonce = "%NONCE_PLACEHOLDER%";
-        gaScript2.textContent = `
-            window.gtag('js', new Date());
-            window.gtag('config', '%REACT_APP_GOOGLE_ANALYTICS_ID%');
-          `;
-        document.head.appendChild(gaScript2);
-
-        console.log("📊 Google Analytics: Script loaded ✅");
+        const gaConfig = document.createElement("script");
+        gaConfig.nonce = "%NONCE_PLACEHOLDER%";
+        gaConfig.textContent = `
+          window.gtag('js', new Date());
+          window.gtag('config', '%REACT_APP_GOOGLE_ANALYTICS_ID%');
+        `;
+        document.head.appendChild(gaConfig);
       }
     </script>
-    <!-- End Conditional Google Tag Manager -->
+    <!-- End Google Analytics 4 -->
   </head>
 
   <body>

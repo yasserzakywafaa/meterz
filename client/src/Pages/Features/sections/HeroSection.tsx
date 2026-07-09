@@ -3,6 +3,7 @@ import { Box, Button, Container, Typography } from "@mui/material";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { primaryColor } from "src/application/shared/themes";
+import { trackEvent } from "src/shared/utils/ga4";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
 
 const HeroSection = () => {
@@ -11,10 +12,13 @@ const HeroSection = () => {
   } = useLoginModalContext();
 
   const handleTryForFreeClick = () => {
+    trackEvent("cta_click", { cta: "hero_get_started_free", source: "hero" });
+    trackEvent("login", { method: "modal_open", source: "hero_get_started" });
     handleToggleLoginModal();
   };
 
   const handleSeeHowItWorksClick = () => {
+    trackEvent("cta_click", { cta: "hero_see_how_it_works", source: "hero" });
     const element = document.getElementById("how-it-works");
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });

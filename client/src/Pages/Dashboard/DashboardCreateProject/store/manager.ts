@@ -8,6 +8,7 @@ import { ApiResponse } from "src/shared/types/types";
 import { DashboardCreateProjectStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
 import { Project } from "src/shared/types/project";
+import { trackEvent } from "src/shared/utils/ga4";
 import { useApplicationContext } from "src/application/store/Provider";
 
 export interface DashboardCreateProjectManager {
@@ -43,6 +44,9 @@ export const useDashboardCreateProjectManager = (
       Notify({
         content: "Project created successfully",
         type: ToastTypes.Success,
+      });
+      trackEvent("create_project", {
+        source: "dashboard_create_project",
       });
 
       return response.data.results.projectId;

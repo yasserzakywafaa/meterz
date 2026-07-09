@@ -17,6 +17,7 @@ import SettingsMenuButton from "../../SettingsMenuButton";
 import { User } from "src/shared/types/user";
 import UserAccountMenuButton from "../../UserAccountButton";
 import useDeviceSize from "src/shared/hooks/useDeviceSize";
+import { trackEvent } from "src/shared/utils/ga4";
 
 interface ApplicationBarDesktopViewParams {
   auth: Authentication;
@@ -145,7 +146,13 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                 <Button
                   variant="text"
                   sx={{ ...buttonHoverStyleSecondary }}
-                  onClick={handleToggleRegisterModal}
+                  onClick={() => {
+                    trackEvent("sign_up", {
+                      method: "modal_open",
+                      source: "app_bar_desktop",
+                    });
+                    handleToggleRegisterModal();
+                  }}
                 >
                   <LockOpenOutlined
                     fontSize="small"
@@ -161,7 +168,13 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                 <Button
                   variant="text"
                   sx={{ ...buttonHoverStyleSecondary }}
-                  onClick={handleToggleLoginModal}
+                  onClick={() => {
+                    trackEvent("login", {
+                      method: "modal_open",
+                      source: "app_bar_desktop",
+                    });
+                    handleToggleLoginModal();
+                  }}
                 >
                   <VpnKeyOutlined
                     fontSize="small"

@@ -32,6 +32,7 @@ import END_POINTS from "src/application/shared/endpoints";
 import { KnowledgeDocument } from "src/shared/types/knowledgeBase";
 import axios from "src/application/shared/axiosConfig";
 import { primaryColor } from "src/application/shared/themes";
+import { trackEvent } from "src/shared/utils/ga4";
 
 const ACCEPTED_TYPES = ".xlsx,.xls,.pdf,.csv,.docx";
 
@@ -103,6 +104,11 @@ const KnowledgeBaseContent = () => {
       Notify({
         content: "Document uploaded successfully",
         type: ToastTypes.Success,
+      });
+      trackEvent("kb_document_upload", {
+        source: "knowledge_base",
+        file_type: file.name.split(".").pop()?.toLowerCase() || "unknown",
+        file_size: file.size,
       });
       await fetchDocuments();
     } catch (error: any) {

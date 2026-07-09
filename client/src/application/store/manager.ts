@@ -72,6 +72,13 @@ export const useApplicationManager = (
 
   const handleInitialAuthentication = async () => {
     const storedAuthInfo = getLocalStorageAuthItems();
+    const gaClientId = getClientIdFromGoogleAnalyticsCookie();
+
+    if (gaClientId) {
+      store.setTrackingInfo({
+        clientId: gaClientId,
+      });
+    }
 
     // Apply initial theme (will be updated if user is authenticated)
     const initialTheme = getThemePreference(storedAuthInfo.user);
@@ -122,14 +129,6 @@ export const useApplicationManager = (
     }
 
     store.handleIsFetchingUserInfo(false);
-
-    // Google Analytics Tracking
-    const gaClientId = getClientIdFromGoogleAnalyticsCookie();
-    if (gaClientId) {
-      store.setTrackingInfo({
-        clientId: gaClientId,
-      });
-    }
   };
 
   const handleUpdateUserInfoInApplication = async (

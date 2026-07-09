@@ -23,6 +23,7 @@ import SettingsMenuButton from "../../SettingsMenuButton";
 import { User } from "src/shared/types/user";
 import UserAccountMenuButton from "../../UserAccountButton";
 import { primaryColor } from "src/application/shared/themes";
+import { trackEvent } from "src/shared/utils/ga4";
 import useDeviceSize from "src/shared/hooks/useDeviceSize";
 
 interface ApplicationBarMobileViewParams {
@@ -232,7 +233,15 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                   </MenuItem>
                 ) : (
                   <>
-                    <MenuItem onClick={handleToggleRegisterModal}>
+                    <MenuItem
+                      onClick={() => {
+                        trackEvent("sign_up", {
+                          method: "modal_open",
+                          source: "app_bar_mobile",
+                        });
+                        handleToggleRegisterModal();
+                      }}
+                    >
                       <LockOpenOutlined
                         fontSize="small"
                         color="secondary"
@@ -241,7 +250,15 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                       <Typography variant="body1">Register</Typography>
                     </MenuItem>
 
-                    <MenuItem onClick={handleToggleLoginModal}>
+                    <MenuItem
+                      onClick={() => {
+                        trackEvent("login", {
+                          method: "modal_open",
+                          source: "app_bar_mobile",
+                        });
+                        handleToggleLoginModal();
+                      }}
+                    >
                       <VpnKeyOutlined
                         fontSize="small"
                         color="secondary"

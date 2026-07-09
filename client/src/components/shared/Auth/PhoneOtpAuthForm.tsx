@@ -21,6 +21,7 @@ import axios from "axios";
 import { getAxiosError } from "src/shared/utils/getAxiosError";
 import { parsePhoneNumber } from "libphonenumber-js";
 import { routes } from "src/application/routes";
+import { trackEvent } from "src/shared/utils/ga4";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useNavigate } from "react-router-dom";
 
@@ -183,6 +184,10 @@ const PhoneOtpAuthForm = ({
       handleSetAuthInfo({
         isAuthenticated: true,
         user: response.data.user,
+      });
+      trackEvent(isRegister ? "sign_up" : "login", {
+        method: "phone_otp",
+        source: "phone_otp_auth",
       });
 
       Notify({
