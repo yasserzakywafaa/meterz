@@ -51,8 +51,11 @@ WORKDIR /app
 COPY python/requirements.txt python/requirements.txt
 RUN pip3 install --no-cache-dir --break-system-packages -r python/requirements.txt
 
-# Install Node.js dependencies
-COPY package.json yarn.lock ./
+# Install Node.js dependencies (GitHub Packages auth for @yasserzakywafaa scope)
+ARG GITHUB_PACKAGES_TOKEN
+ENV GITHUB_PACKAGES_TOKEN=${GITHUB_PACKAGES_TOKEN}
+
+COPY package.json yarn.lock .npmrc ./
 RUN yarn install --frozen-lockfile
 
 # Copy application source
@@ -60,6 +63,9 @@ COPY . .
 
 # Build TypeScript
 RUN npm run build
+
+# Clear the registry token so it does not persist in the runtime image
+ENV GITHUB_PACKAGES_TOKEN=
 
 # Create dir for uploads (multer temp files, etc.)
 RUN mkdir -p uploads

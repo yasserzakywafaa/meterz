@@ -1,20 +1,18 @@
 import { Collection, ObjectId } from "mongodb";
 import {
   DBCollectionsEnum,
+  createDocument,
   database,
+  deleteDocument,
   getPaginatedDocuments,
+  readDocument,
+  updateDocument,
 } from "../models/mongoDb";
 import {
   Project,
   SaveProjectBoqBody,
   UpdateProjectBody,
 } from "src/models/types/project";
-import {
-  createDocument,
-  deleteDocument,
-  readDocument,
-  updateDocument,
-} from "../models/mongoDb/crudOperations";
 
 const getProjectsCount = async () => {
   const collection: Collection<Project> = database.collection<Project>(

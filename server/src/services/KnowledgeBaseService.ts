@@ -1,7 +1,12 @@
 import {
   DBCollectionsEnum,
+  createBulkDocuments,
+  createDocument,
+  deleteDocument,
   deleteDocumentByQuery,
   getDocumentsByQueryFromDb,
+  readDocument,
+  updateDocument,
 } from "../models/mongoDb";
 import {
   KBDocumentType,
@@ -10,13 +15,6 @@ import {
   UpdateKBDocumentBody,
   UploadKBDocumentBody,
 } from "../models/types/knowledgeBase";
-import {
-  createBulkDocuments,
-  createDocument,
-  deleteDocument,
-  readDocument,
-  updateDocument,
-} from "../models/mongoDb/crudOperations";
 import { deleteObject, uploadFileToS3 } from "./amazonS3";
 
 import CONFIG from "../config";
