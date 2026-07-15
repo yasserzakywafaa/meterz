@@ -937,14 +937,11 @@
     yargs "^17.7.2"
 
 "@smithy/config-resolver@^4.0.0":
-  version "4.0.0"
-  resolved "https://registry.npmjs.org/@smithy/config-resolver/-/config-resolver-4.0.0.tgz"
-  integrity sha512-29pIDlUY/a9+ChJPAarPiD9cU8fBtBh0wFnmnhj7j5AhgMzc+uyXdfzmziH6xx2jzw54waSP3HfnFkTANZuPYA==
+  version "4.6.9"
+  resolved "https://registry.yarnpkg.com/@smithy/config-resolver/-/config-resolver-4.6.9.tgz#8f19228f0ee58969c1c5b395bcea80c5e493da09"
+  integrity sha512-lcnI5sHTIfvk5k8nxkQTCpNzyYrXQBIoo68oWYrlZ4Df/HT07y6J5HRZj7sPr9wF101uo51158NbqzQeLFfo5g==
   dependencies:
-    "@smithy/node-config-provider" "^4.0.0"
-    "@smithy/types" "^4.0.0"
-    "@smithy/util-config-provider" "^4.0.0"
-    "@smithy/util-middleware" "^4.0.0"
+    "@smithy/core" "^3.29.4"
     tslib "^2.6.2"
 
 "@smithy/core@^3.0.0", "@smithy/core@^3.29.0", "@smithy/core@^3.29.1":
@@ -953,6 +950,14 @@
   integrity sha512-qoiY4nrk5OCu1+eIR1VB8l5DmON/oKiqrd5zZFAhXJXjJlLWQusKEW/SkBDAtGDcPaz86m9kfcE1lngU0GlM6A==
   dependencies:
     "@smithy/types" "^4.15.1"
+    tslib "^2.6.2"
+
+"@smithy/core@^3.29.4":
+  version "3.29.4"
+  resolved "https://registry.yarnpkg.com/@smithy/core/-/core-3.29.4.tgz#ff4f9ba70e0276c892cd3dad5dbef54fc4945464"
+  integrity sha512-G1GRglAabzEhqghJMBAd54FkRS7SAFGHEwbhcI9r+O+LIMuFsLyXkLZkCoFSgAglRu8s/URVXJB0hglq3ZipIg==
+  dependencies:
+    "@smithy/types" "^4.16.1"
     tslib "^2.6.2"
 
 "@smithy/credential-provider-imds@^4.0.0", "@smithy/credential-provider-imds@^4.4.5":
@@ -1157,6 +1162,13 @@
   version "4.15.1"
   resolved "https://registry.yarnpkg.com/@smithy/types/-/types-4.15.1.tgz#cdad0fdf4c5d1f5788dc21a3f1fb6af523d79da0"
   integrity sha512-x3L0XSACF6UYzKpa9biqiRMgvH5+wnFFew9Tm/grFYqgaupPwx/+ojDPpPJM8dZON3S9tjz5U+PQYsCBd1Mw5Q==
+  dependencies:
+    tslib "^2.6.2"
+
+"@smithy/types@^4.16.1":
+  version "4.16.1"
+  resolved "https://registry.yarnpkg.com/@smithy/types/-/types-4.16.1.tgz#19e199c234829a51c085caf63f0bb17bb80187e4"
+  integrity sha512-0JFs3V2y2M9tKW5na/qxe69Zv+uxLMO7QBbhxF/FHu/Gp2NFZAAL9tWl9PU02xxo07pb3G9FTyjNc6D5uZrJIg==
   dependencies:
     tslib "^2.6.2"
 
@@ -1577,6 +1589,11 @@
   version "0.8.11"
   resolved "https://registry.yarnpkg.com/@xmldom/xmldom/-/xmldom-0.8.11.tgz#b79de2d67389734c57c52595f7a7305e30c2d608"
   integrity sha512-cQzWCtO6C8TQiYl1ruKNn2U6Ao4o4WBBcbL61yJl84x+j5sOWWFU9X7DpND8XZG3daDppSsigMdfAIl2upQBRw==
+
+"@yasserzakywafaa/server-core@0.3.0":
+  version "0.3.0"
+  resolved "https://npm.pkg.github.com/download/@yasserzakywafaa/server-core/0.3.0/21e5fc07c7437fee3bb1b47e826c0505148042d3#21e5fc07c7437fee3bb1b47e826c0505148042d3"
+  integrity sha512-91YvKyzCLzIOMAopqftCAUiJ6OvDVmDB3Jz7x3mh7UcQwVw4OmHxWYMsozFq0tFrSXOTUTNdDXuOP2ABBLYhRA==
 
 accepts@~1.3.8:
   version "1.3.8"
@@ -4513,8 +4530,3 @@ zod@3.24.1:
   version "3.24.1"
   resolved "https://registry.npmjs.org/zod/-/zod-3.24.1.tgz"
   integrity sha512-muH7gBL9sI1nciMZV67X5fTKKBLtwpZ5VBp1vsOQzj1MhrBZ4wlVCm3gedKZWLp0Oyel8sIGfeiz54Su+OVT+A==
-
-"@yasserzakywafaa/server-core@0.3.0":
-  version "0.3.0"
-  resolved "https://npm.pkg.github.com/download/@yasserzakywafaa/server-core/0.3.0/21e5fc07c7437fee3bb1b47e826c0505148042d3#21e5fc07c7437fee3bb1b47e826c0505148042d3"
-  integrity sha512-91YvKyzCLzIOMAopqftCAUiJ6OvDVmDB3Jz7x3mh7UcQwVw4OmHxWYMsozFq0tFrSXOTUTNdDXuOP2ABBLYhRA==
