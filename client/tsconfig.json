@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "baseUrl": "./",
     "outDir": "dist",
     "module": "ESNext",
     "moduleResolution": "bundler",
@@ -8,7 +7,7 @@
     "useDefineForClassFields": true,
     "rootDir": "src",
     "paths": {
-      "src/*": ["src/*"]
+      "src/*": ["./src/*"]
     },
     "lib": [
       "ES2020",
@@ -16,7 +15,6 @@
       "dom.iterable"
     ],
     "types": ["vite/client"],
-    "downlevelIteration": true,
     "sourceMap": true,
     "allowJs": true,
     "jsx": "react-jsx",
@@ -43,7 +41,7 @@
   "include": ["src", "vite-env.d.ts"],
   "exclude": [
     "node_modules",
-    "client/dist",
+    "dist",
     "scripts",
     "webpack",
     "jest",

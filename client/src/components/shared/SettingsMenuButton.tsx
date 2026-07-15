@@ -14,7 +14,7 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import { primaryColor } from "src/application/shared/themes";
 import { useApplicationContext } from "src/application/store/Provider";
-import { useDetectBrowserType } from "src/shared/hooks/useDetectBrowserType";
+import { useDetectBrowserType } from "@yasserzakywafaa/client-core/web";
 
 export interface SettingsMenuButtonProps {
   children?: JSX.Element;
