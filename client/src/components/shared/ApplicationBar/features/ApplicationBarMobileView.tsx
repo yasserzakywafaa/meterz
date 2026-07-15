@@ -24,7 +24,7 @@ import { User } from "src/shared/types/user";
 import UserAccountMenuButton from "../../UserAccountButton";
 import { primaryColor } from "src/application/shared/themes";
 import { trackEvent } from "src/shared/utils/ga4";
-import useDeviceSize from "src/shared/hooks/useDeviceSize";
+import { useDeviceSize } from "@yasserzakywafaa/client-core/web";
 
 interface ApplicationBarMobileViewParams {
   auth: Authentication;

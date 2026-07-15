@@ -4513,3 +4513,8 @@ zod@3.24.1:
   version "3.24.1"
   resolved "https://registry.npmjs.org/zod/-/zod-3.24.1.tgz"
   integrity sha512-muH7gBL9sI1nciMZV67X5fTKKBLtwpZ5VBp1vsOQzj1MhrBZ4wlVCm3gedKZWLp0Oyel8sIGfeiz54Su+OVT+A==
+
+"@yasserzakywafaa/server-core@0.3.0":
+  version "0.3.0"
+  resolved "https://npm.pkg.github.com/download/@yasserzakywafaa/server-core/0.3.0/21e5fc07c7437fee3bb1b47e826c0505148042d3#21e5fc07c7437fee3bb1b47e826c0505148042d3"
+  integrity sha512-91YvKyzCLzIOMAopqftCAUiJ6OvDVmDB3Jz7x3mh7UcQwVw4OmHxWYMsozFq0tFrSXOTUTNdDXuOP2ABBLYhRA==

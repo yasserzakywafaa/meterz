@@ -1,12 +1,13 @@
 import {
   DBCollectionsEnum,
   database,
+  deleteDocument,
   getDocumentsByQueryFromDb,
   getPaginatedDocuments,
+  readDocument,
   updateUserInDb,
 } from "../models/mongoDb";
 import { User, UserStatus } from "../models/types";
-import { deleteDocument, readDocument } from "../models/mongoDb/crudOperations";
 
 import { ObjectId } from "mongodb";
 

@@ -1,16 +1,14 @@
 import {
   DBCollectionsEnum,
+  createDocument,
   database,
   getDocumentByQueryFromDb,
   getDocumentsByQueryFromDb,
+  readDocument,
+  updateDocument,
   updateUserInDb,
 } from "../models/mongoDb";
 import { UpdateWorkspaceBody, Workspace } from "../models/types/workspace";
-import {
-  createDocument,
-  readDocument,
-  updateDocument,
-} from "../models/mongoDb/crudOperations";
 import {
   deleteObject,
   listObjectKeys,

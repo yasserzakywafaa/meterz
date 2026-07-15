@@ -16,7 +16,7 @@ import { PagesMatch } from "../ApplicationBar";
 import SettingsMenuButton from "../../SettingsMenuButton";
 import { User } from "src/shared/types/user";
 import UserAccountMenuButton from "../../UserAccountButton";
-import useDeviceSize from "src/shared/hooks/useDeviceSize";
+import { useDeviceSize } from "@yasserzakywafaa/client-core/web";
 import { trackEvent } from "src/shared/utils/ga4";
 
 interface ApplicationBarDesktopViewParams {
