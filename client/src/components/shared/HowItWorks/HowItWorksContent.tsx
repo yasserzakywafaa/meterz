@@ -8,22 +8,37 @@ import {
   TipsFAQSection,
 } from "./sections";
 import { Box, Tab, Tabs } from "@mui/material";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
-const sections = [
-  { label: "Overview", id: "overview" },
-  { label: "Project Setup", id: "project-setup" },
-  { label: "Quantity Takeoff", id: "quantity-takeoff" },
-  { label: "Smart Mapper", id: "smart-mapper" },
-  { label: "Pricing", id: "pricing" },
-  { label: "Analysis & Export", id: "analysis-export" },
-  { label: "Tips & FAQ", id: "tips-faq" },
-];
+const SECTION_IDS = [
+  "overview",
+  "project-setup",
+  "quantity-takeoff",
+  "smart-mapper",
+  "pricing",
+  "analysis-export",
+  "tips-faq",
+] as const;
 
 const HowItWorksContent = () => {
+  const { t } = useTranslation("page");
   const [activeTab, setActiveTab] = useState(0);
   const isClickScrolling = useRef(false);
   const clickTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+
+  const sections = useMemo(
+    () => [
+      { label: t("howItWorks.tabs.overview"), id: SECTION_IDS[0] },
+      { label: t("howItWorks.tabs.projectSetup"), id: SECTION_IDS[1] },
+      { label: t("howItWorks.tabs.quantityTakeoff"), id: SECTION_IDS[2] },
+      { label: t("howItWorks.tabs.smartMapper"), id: SECTION_IDS[3] },
+      { label: t("howItWorks.tabs.pricing"), id: SECTION_IDS[4] },
+      { label: t("howItWorks.tabs.analysisExport"), id: SECTION_IDS[5] },
+      { label: t("howItWorks.tabs.tipsFaq"), id: SECTION_IDS[6] },
+    ],
+    [t],
+  );
 
   const handleTabClick = useCallback(
     (_: React.SyntheticEvent, newValue: number) => {
@@ -35,13 +50,12 @@ const HowItWorksContent = () => {
         el.scrollIntoView({ behavior: "smooth", block: "start" });
       }
 
-      // Disable scroll-spy briefly during programmatic scroll
       clearTimeout(clickTimeoutRef.current);
       clickTimeoutRef.current = setTimeout(() => {
         isClickScrolling.current = false;
       }, 1000);
     },
-    [],
+    [sections],
   );
 
   useEffect(() => {
@@ -73,11 +87,10 @@ const HowItWorksContent = () => {
       observer.disconnect();
       clearTimeout(clickTimeoutRef.current);
     };
-  }, []);
+  }, [sections]);
 
   return (
     <Box>
-      {/* Sticky Tab Navigation */}
       <Box
         sx={{
           position: "sticky",
@@ -111,7 +124,6 @@ const HowItWorksContent = () => {
         </Tabs>
       </Box>
 
-      {/* Page Content */}
       <Box>
         <OverviewSection />
         <ProjectSetupSection />

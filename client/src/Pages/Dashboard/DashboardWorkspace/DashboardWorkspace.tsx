@@ -24,8 +24,10 @@ import ProjectResourcesForm from "src/Pages/Dashboard/DashboardProject/features/
 import { Resource } from "src/shared/types/resource";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardWorkspaceContext } from "./store/Provider";
+import { useTranslation } from "react-i18next";
 
 const DashboardWorkspace = () => {
+  const { t } = useTranslation("dashboard");
   const {
     store: { state },
     manager,
@@ -76,7 +78,7 @@ const DashboardWorkspace = () => {
   const handleCopyCode = () => {
     if (workspace?.joinCode) {
       navigator.clipboard.writeText(workspace.joinCode);
-      Notify({ content: "Join code copied", type: ToastTypes.Success });
+      Notify({ content: t("toasts.joinCodeCopied"), type: ToastTypes.Success });
     }
   };
 
@@ -99,7 +101,7 @@ const DashboardWorkspace = () => {
       {/* Workspace Info */}
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Typography variant="h6" gutterBottom>
-          Workspace
+          {t("workspace.title")}
         </Typography>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
@@ -147,7 +149,7 @@ const DashboardWorkspace = () => {
 
           <Box sx={{ flex: 1 }}>
             <TextField
-              label="Name"
+              label={t("workspace.name")}
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               size="small"
@@ -165,7 +167,7 @@ const DashboardWorkspace = () => {
               <Typography variant="caption" sx={{
                 color: "text.secondary"
               }}>
-                Workspace Slug
+                {t("workspace.workspaceSlug")}
               </Typography>
               <Typography
                 variant="caption"
@@ -187,22 +189,23 @@ const DashboardWorkspace = () => {
             onClick={handleSaveName}
             disabled={!editName.trim() || editName === workspace.name}
           >
-            Save
+            {t("workspace.save")}
           </Button>
         )}
       </Paper>
       {/* Join Code */}
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Typography variant="h6" gutterBottom>
-          Join code
+          {t("workspace.joinCode")}
         </Typography>
         <Typography
           variant="body2"
           sx={{
             color: "text.secondary",
-            mb: 2
-          }}>
-          Share this code with colleagues so they can join your workspace.
+            mb: 2,
+          }}
+        >
+          {t("workspace.joinCodeDescription")}
         </Typography>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
@@ -215,13 +218,13 @@ const DashboardWorkspace = () => {
             }}>
             {workspace.joinCode}
           </Typography>
-          <Tooltip title="Copy code">
+          <Tooltip title={t("workspace.copyCode")}>
             <IconButton onClick={handleCopyCode} size="small">
               <ContentCopy fontSize="small" color="primary" />
             </IconButton>
           </Tooltip>
           {isOwner && (
-            <Tooltip title="Generate new code (invalidates old one)">
+            <Tooltip title={t("workspace.regenerateCode")}>
               <IconButton
                 onClick={manager.handleRegenerateJoinCode}
                 size="small"
@@ -236,7 +239,7 @@ const DashboardWorkspace = () => {
       {/* Members */}
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Typography variant="h6" gutterBottom>
-          Members ({members.length})
+          {t("workspace.members", { count: members.length })}
         </Typography>
 
         <Grid container spacing={2}>
@@ -284,7 +287,7 @@ const DashboardWorkspace = () => {
                       </Typography>
                     </Box>
                     {isOwner && !memberIsOwner && !isSelf && (
-                      <Tooltip title="Remove member">
+                      <Tooltip title={t("workspace.removeMember")}>
                         <IconButton
                           size="small"
                           color="error"
@@ -305,7 +308,7 @@ const DashboardWorkspace = () => {
                     }}
                   >
                     <Chip
-                      label={memberIsOwner ? "Owner" : "Member"}
+                      label={memberIsOwner ? t("workspace.owner") : t("workspace.member")}
                       size="small"
                       color={memberIsOwner ? "primary" : "default"}
                       variant="outlined"
@@ -314,7 +317,9 @@ const DashboardWorkspace = () => {
                       color: "text.secondary"
                     }}>
                       {member.workspaceJoinedAt
-                        ? `Joined ${new Date(member.workspaceJoinedAt).toLocaleDateString()}`
+                        ? t("workspace.joined", {
+                            date: new Date(member.workspaceJoinedAt).toLocaleDateString(),
+                          })
                         : "—"}
                     </Typography>
                   </Box>
@@ -327,18 +332,16 @@ const DashboardWorkspace = () => {
       {/* Resource Library */}
       <Box>
         <Typography variant="h6" gutterBottom>
-          Resource library (template)
+          {t("workspace.resourceLibraryTitle")}
         </Typography>
         <Typography
           variant="body2"
           sx={{
             color: "text.secondary",
-            mb: 1
-          }}>
-          Define shared resources for your workspace. When new projects are
-          created, these resources are automatically copied in as a starting
-          template. Project owners can then customize resources per project in
-          the project's Settings tab.
+            mb: 1,
+          }}
+        >
+          {t("workspace.resourceLibraryDescription")}
         </Typography>
         <ProjectResourcesForm
           resources={localResources}

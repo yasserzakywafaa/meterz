@@ -5,13 +5,16 @@ import {
   TestimonialCard,
 } from "src/components/shared/LandingSections";
 import { testimonials } from "src/shared/mockedData/Testimonials";
+import { useTranslation } from "react-i18next";
 
 const TestimonialsSection = () => {
+  const { t } = useTranslation("page");
+
   return (
     <SectionWrapper background="alternate">
       <SectionTitle
-        title="Trusted by Construction Teams"
-        subtitle="See how quantity surveyors and engineers use Meterz to streamline tendering"
+        title={t("features.testimonials.title")}
+        subtitle={t("features.testimonials.subtitle")}
       />
 
       <Grid container spacing={3}>

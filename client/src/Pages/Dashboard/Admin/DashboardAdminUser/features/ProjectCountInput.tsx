@@ -1,4 +1,5 @@
 import { Box, Card, CardContent, TextField, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 
 import { Article as ArticleIcon } from "@mui/icons-material";
 import { User } from "src/shared/types/user";
@@ -14,6 +15,7 @@ const ProjectCountInput = ({
   value,
   onChange,
 }: ProjectCountInputProps) => {
+  const { t } = useTranslation("dashboard");
   if (!user) {
     return null;
   }
@@ -28,17 +30,17 @@ const ProjectCountInput = ({
             mb: 2
           }}>
           <ArticleIcon color="primary" sx={{ mr: 1 }} />
-          <Typography variant="h6">Project Count</Typography>
+          <Typography variant="h6">{t("admin.user.projectCount")}</Typography>
         </Box>
         <TextField
           type="number"
-          label="Project Count"
+          label={t("admin.user.projectCount")}
           value={value}
           onChange={(e) => {
             const newValue = parseInt(e.target.value) || 0;
             onChange(Math.max(0, newValue));
           }}
-          inputProps={{ min: 0 }}
+          slotProps={{ htmlInput: { min: 0 } }}
           fullWidth
         />
         <Typography
@@ -47,7 +49,7 @@ const ProjectCountInput = ({
             color: "text.secondary",
             mt: 1
           }}>
-          How many projects created in the current subscription period.
+          {t("admin.user.projectCountHelp")}
         </Typography>
       </CardContent>
     </Card>

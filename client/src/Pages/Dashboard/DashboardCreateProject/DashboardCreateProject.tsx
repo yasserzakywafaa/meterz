@@ -25,8 +25,11 @@ import { useRef } from "react";
 import { routes } from "src/application/routes";
 import { useDashboardCreateProjectContext } from "./store/Provider";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const DashboardCreateProject = () => {
+  const { t } = useTranslation("dashboard");
+  const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
   const startDateInputRef = useRef<HTMLInputElement>(null);
   const endDateInputRef = useRef<HTMLInputElement>(null);
@@ -82,7 +85,7 @@ const DashboardCreateProject = () => {
       const projectId = await handleCreateProject(project);
       if (!projectId) {
         Notify({
-          content: "Failed to create project",
+          content: t("toasts.createProjectFailed"),
           type: ToastTypes.Error,
         });
         return;
@@ -91,7 +94,7 @@ const DashboardCreateProject = () => {
     } catch (error) {
       console.error("Failed to create project:", error as Error);
       Notify({
-        content: "Failed to create project",
+        content: t("toasts.createProjectFailed"),
         type: ToastTypes.Error,
       });
     }
@@ -101,12 +104,12 @@ const DashboardCreateProject = () => {
     <Container sx={{ margin: "0" }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h4" component="h1" color="primary" gutterBottom>
-          Create New Project
+          {t("createProject.title")}
         </Typography>
         <Typography variant="body2" sx={{
           color: "text.secondary"
         }}>
-          Set up your project, then upload drawings to extract quantities.
+          {t("createProject.subtitle")}
         </Typography>
       </Box>
       <Paper
@@ -121,10 +124,9 @@ const DashboardCreateProject = () => {
         }}
       >
         <Grid container spacing={2.5}>
-          {/* Project Name — full width, prominent */}
           <Grid size={{ xs: 12, sm: 6 }}>
             <TextField
-              label="Project Name"
+              label={t("createProject.projectName")}
               name="name"
               value={project.name}
               onChange={handleChange}
@@ -141,7 +143,7 @@ const DashboardCreateProject = () => {
             >
               <TextField
                 inputRef={startDateInputRef}
-                label="Start Date"
+                label={t("createProject.startDate")}
                 name="startDate"
                 type="date"
                 value={
@@ -150,7 +152,7 @@ const DashboardCreateProject = () => {
                     : new Date().toISOString().substring(0, 10)
                 }
                 onChange={handleChange}
-                InputLabelProps={{ shrink: true }}
+                slotProps={{ inputLabel: { shrink: true } }}
                 fullWidth
               />
             </Box>
@@ -162,7 +164,7 @@ const DashboardCreateProject = () => {
             >
               <TextField
                 inputRef={endDateInputRef}
-                label="End Date"
+                label={t("createProject.endDate")}
                 name="endDate"
                 type="date"
                 value={
@@ -171,7 +173,7 @@ const DashboardCreateProject = () => {
                     : new Date().toISOString().substring(0, 10)
                 }
                 onChange={handleChange}
-                InputLabelProps={{ shrink: true }}
+                slotProps={{ inputLabel: { shrink: true } }}
                 fullWidth
               />
             </Box>
@@ -179,19 +181,18 @@ const DashboardCreateProject = () => {
 
           <Grid size={{ xs: 12 }}>
             <TextField
-              label="Description"
+              label={t("createProject.description")}
               name="description"
               multiline
               maxRows={2}
               value={project.description || ""}
               onChange={handleChange}
               fullWidth
-              placeholder="Brief project description (optional)"
+              placeholder={t("createProject.descriptionPlaceholder")}
             />
           </Grid>
         </Grid>
 
-        {/* Project context section */}
         <Divider sx={{ my: 3 }} />
         <Box sx={{ mb: 2 }}>
           <Typography
@@ -201,18 +202,18 @@ const DashboardCreateProject = () => {
               color: "text.secondary"
             }}
           >
-            Project context
+            {t("createProject.projectContext")}
           </Typography>
           <Typography variant="caption" sx={{
             color: "text.secondary"
           }}>
-            Helps AI generate accurate quantities and pricing.
+            {t("createProject.projectContextHelp")}
           </Typography>
         </Box>
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, sm: 4 }}>
             <TextField
-              label="Country"
+              label={t("createProject.country")}
               value={project.settings?.location?.country ?? ""}
               onChange={(e) =>
                 updateSettingsLocation({
@@ -226,10 +227,10 @@ const DashboardCreateProject = () => {
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>
             <FormControl fullWidth size="small">
-              <InputLabel>Currency</InputLabel>
+              <InputLabel>{t("createProject.currency")}</InputLabel>
               <Select
                 value={project.settings?.location?.currency ?? ""}
-                label="Currency"
+                label={t("createProject.currency")}
                 onChange={(e) =>
                   updateSettingsLocation({
                     currency: e.target.value || undefined,
@@ -246,10 +247,10 @@ const DashboardCreateProject = () => {
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>
             <FormControl fullWidth size="small">
-              <InputLabel>Project type</InputLabel>
+              <InputLabel>{t("createProject.projectType")}</InputLabel>
               <Select
                 value={project.settings?.projectType ?? ""}
-                label="Project type"
+                label={t("createProject.projectType")}
                 onChange={(e) => updateProjectType(e.target.value)}
               >
                 {PROJECT_TYPES.map((o) => (
@@ -262,21 +263,20 @@ const DashboardCreateProject = () => {
           </Grid>
         </Grid>
 
-        {/* Actions */}
         <Box sx={{ display: "flex", gap: 2, mt: 4 }}>
           <Button
             type="submit"
             variant="contained"
             color="primary"
           >
-            Create Project
+            {t("projects.createProject")}
           </Button>
           <Button
             variant="text"
             color="inherit"
             onClick={() => navigate(routes.dashboard.projects.base)}
           >
-            Cancel
+            {tCommon("cancel")}
           </Button>
         </Box>
       </Paper>

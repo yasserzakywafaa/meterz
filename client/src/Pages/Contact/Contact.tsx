@@ -14,8 +14,10 @@ import Page from "src/components/shared/Page/Page";
 import { routes } from "src/application/routes";
 import { useContactContext } from "./store/Provider";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
 const ContactPage = () => {
+  const { t } = useTranslation("page");
   const {
     store: {
       state: { isFetching },
@@ -34,11 +36,11 @@ const ContactPage = () => {
   // Generate Breadcrumb schema
   const breadcrumbSchema = useMemo(() => {
     const breadcrumbs = [
-      { name: "Home", url: routes.features },
-      { name: "Contact", url: routes.contact },
+      { name: t("contact.breadcrumbHome"), url: routes.features },
+      { name: t("contact.breadcrumbContact"), url: routes.contact },
     ];
     return createBreadcrumbSchema(breadcrumbs);
-  }, []);
+  }, [t]);
 
   // Inject Schema.org structured data
   useSchemaOrg(contactPageSchema, "contact-page-schema");
@@ -47,7 +49,7 @@ const ContactPage = () => {
 
   return (
     <Page
-      title="Contact Us | Meterz"
+      title={t("contact.pageTitle")}
       className="contact-page"
       isLoading={isFetching}
     >
@@ -59,7 +61,7 @@ const ContactPage = () => {
         }}
       >
         <Typography variant="h4" component="h1" color="primary" gutterBottom>
-          Contact Us
+          {t("contact.title")}
         </Typography>
 
         <Grid container spacing={5}>

@@ -3,26 +3,21 @@ import { Box, Chip, Typography } from "@mui/material";
 import { SectionWrapper, SectionTitle } from "src/components/shared/LandingSections";
 import { InfoCallout, ConceptExplainer } from "../components";
 import { primaryColor } from "src/application/shared/themes";
-
-const pricingSteps = [
-  "Go to the BOQ tab in your project",
-  'Click "Fill Rates from Prices"',
-  "Meterz fetches content from your configured price source URLs",
-  "AI extracts relevant prices from the fetched pages",
-  "BOQ items are mapped to your resources by description and unit",
-  "Rates are calculated with contingency applied based on your risk profile",
-  "The table refreshes with filled rates and amounts",
-];
+import { useTranslation } from "react-i18next";
 
 const PricingSection = () => {
+  const { t } = useTranslation("page");
+  const pricingSteps = t("howItWorks.pricing.steps", {
+    returnObjects: true,
+  }) as string[];
+
   return (
     <SectionWrapper id="pricing" spacing="compact">
       <SectionTitle
-        title="Pricing: Automated Rate Buildup"
-        subtitle="Fill rates using live prices, your resource library, and intelligent rate formulas"
+        title={t("howItWorks.pricing.title")}
+        subtitle={t("howItWorks.pricing.subtitle")}
         titleVariant="h3"
       />
-      {/* Rate Formula Visualization */}
       <Box
         sx={{
           display: "flex",
@@ -39,16 +34,16 @@ const PricingSection = () => {
           bgcolor: "background.paper",
         }}
       >
-        <Chip label="Material Rate" variant="outlined" sx={{ fontWeight: 600 }} />
+        <Chip label={t("howItWorks.pricing.materialRate")} variant="outlined" sx={{ fontWeight: 600 }} />
         <AddIcon sx={{ color: "text.secondary", fontSize: 20 }} />
-        <Chip label="Labor Rate" variant="outlined" sx={{ fontWeight: 600 }} />
+        <Chip label={t("howItWorks.pricing.laborRate")} variant="outlined" sx={{ fontWeight: 600 }} />
         <AddIcon sx={{ color: "text.secondary", fontSize: 20 }} />
-        <Chip label="Plant Rate" variant="outlined" sx={{ fontWeight: 600 }} />
+        <Chip label={t("howItWorks.pricing.plantRate")} variant="outlined" sx={{ fontWeight: 600 }} />
         <AddIcon sx={{ color: "text.secondary", fontSize: 20 }} />
-        <Chip label="Contingency %" variant="outlined" sx={{ fontWeight: 600 }} />
+        <Chip label={t("howItWorks.pricing.contingency")} variant="outlined" sx={{ fontWeight: 600 }} />
         <DragHandle sx={{ color: "text.secondary", fontSize: 20 }} />
         <Chip
-          label="Unit Rate"
+          label={t("howItWorks.pricing.unitRate")}
           sx={{
             fontWeight: 700,
             bgcolor: primaryColor,
@@ -58,7 +53,7 @@ const PricingSection = () => {
         />
       </Box>
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-        How Pricing Works
+        {t("howItWorks.pricing.howPricingWorks")}
       </Typography>
       <Box component="ol" sx={{ pl: 2.5, mb: 4 }}>
         {pricingSteps.map((step, i) => (
@@ -67,31 +62,22 @@ const PricingSection = () => {
               variant="body2"
               sx={{
                 color: "text.secondary",
-                lineHeight: 1.7
-              }}>
+                lineHeight: 1.7,
+              }}
+            >
               {step}
             </Typography>
           </Box>
         ))}
       </Box>
-      <ConceptExplainer title="What is a Rate Buildup?">
-        A rate buildup (or rate build-up) is the construction industry method of
-        calculating a unit rate for a BOQ item by summing the costs of all inputs:
-        materials, labor, and plant/equipment. In Meterz, the pricing engine does this
-        automatically by mapping BOQ items to your resource library and applying
-        contingency from your risk profile.
+      <ConceptExplainer title={t("howItWorks.pricing.rateBuildup.title")}>
+        {t("howItWorks.pricing.rateBuildup.body")}
       </ConceptExplainer>
-      <ConceptExplainer title="How does live pricing work?">
-        You provide URLs to web pages containing current prices (e.g., a supplier
-        catalog, a government schedule of rates). When you click Fill Rates, Meterz
-        fetches those pages, uses AI to extract price data, and maps it to your BOQ
-        items. This ensures your rates reflect current market conditions rather than
-        outdated historical data.
+      <ConceptExplainer title={t("howItWorks.pricing.livePricing.title")}>
+        {t("howItWorks.pricing.livePricing.body")}
       </ConceptExplainer>
       <InfoCallout variant="warning">
-        Running Fill Rates without price source URLs configured is a common mistake.
-        The pricing engine needs URLs to fetch prices from. Add them in your project
-        Settings tab or in your Resources before running pricing.
+        {t("howItWorks.pricing.warning")}
       </InfoCallout>
     </SectionWrapper>
   );

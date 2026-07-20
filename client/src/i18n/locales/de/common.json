@@ -1,0 +1,41 @@
+{
+  "close": "Schließen",
+  "cancel": "Abbrechen",
+  "delete": "Löschen",
+  "emailSentSuccess": "E-Mail erfolgreich gesendet",
+  "noResults": "Keine Ergebnisse gefunden",
+  "loggedOut": "Abgemeldet",
+  "nav": {
+    "features": "Funktionen",
+    "howItWorks": "So funktioniert's",
+    "pricing": "Preise",
+    "contact": "Kontakt",
+    "register": "Registrieren",
+    "login": "Anmelden",
+    "createProject": "Projekt erstellen"
+  },
+  "settings": {
+    "menu": "Einstellungen",
+    "profile": "Profil",
+    "dashboard": "Dashboard",
+    "logout": "Abmelden",
+    "theme": "Design",
+    "themeToggle": "Design-Umschalter",
+    "install": "Installieren",
+    "refreshApp": "App aktualisieren"
+  },
+  "footer": {
+    "taglineIntro": "Bei <brand>meterz.ai</brand> sind wir für Unternehmen da, die ihren Ausschreibungsprozess optimieren möchten. Unsere KI-gestützte Plattform hilft Unternehmen, intelligente Ausschreibungsprozesse zu verwalten und Leistungsverzeichnisse (BOQ) in Minuten zu erstellen.",
+    "taglineAudience": "Perfekt für Unternehmen, Beschaffungsteams und Projektmanager, die große Mengen präziser Leistungsverzeichnisse erstellen müssen. Erstellen Sie Kampagnen, die automatisch Hunderte von Leistungsverzeichnissen generieren, verwalten Sie mehrere Kundenprojekte und integrieren Sie alles nahtlos in Ihre bestehenden Arbeitsabläufe.",
+    "taglineScale": "Skalieren Sie die Ausschreibungsprozesse Ihres Unternehmens mit automatischer BOQ-Erstellung. Reduzieren Sie manuelle Arbeit, steigern Sie den Output und liefern Sie gleichbleibende Qualität für alle Ihre Kunden.",
+    "product": "Produkt",
+    "company": "Unternehmen",
+    "privacyPolicy": "Datenschutzerklärung",
+    "termsAndConditions": "AGB",
+    "copyright": "Copyright ©"
+  },
+  "cookiePolicy": {
+    "message": "Durch die weitere Nutzung dieser Website stimmen Sie der Verwendung von Cookies zu, um Ihre Erfahrung zu verbessern und den Website-Verkehr zu analysieren. Weitere Informationen finden Sie in unserer <privacyLink>Datenschutzerklärung</privacyLink>.",
+    "ok": "OK"
+  }
+}

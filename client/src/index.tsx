@@ -1,3 +1,4 @@
+import "./i18n/init"; // Initialize i18n before anything renders
 import "./application/shared/axiosConfig"; // Initialize Axios interceptors
 
 import App from "./application/App";

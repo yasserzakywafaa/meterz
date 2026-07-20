@@ -33,16 +33,9 @@ import { KnowledgeDocument } from "src/shared/types/knowledgeBase";
 import axios from "src/application/shared/axiosConfig";
 import { primaryColor } from "src/application/shared/themes";
 import { trackEvent } from "src/shared/utils/ga4";
+import { useTranslation } from "react-i18next";
 
 const ACCEPTED_TYPES = ".xlsx,.xls,.pdf,.csv,.docx";
-
-const FILE_TYPE_LABELS: Record<string, string> = {
-  xlsx: "Excel",
-  xls: "Excel",
-  pdf: "PDF",
-  csv: "CSV",
-  docx: "Word",
-};
 
 const STATUS_COLORS: Record<
   string,
@@ -61,19 +54,21 @@ const formatFileSize = (bytes: number): string => {
 };
 
 const KnowledgeBaseContent = () => {
+  const { t } = useTranslation("dashboard");
   const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const getFileTypeLabel = (fileType: string) =>
+    t(`knowledgeBase.fileTypes.${fileType}`, { defaultValue: fileType });
+
   const fetchDocuments = useCallback(async () => {
     try {
       const res = await axios.get(
         END_POINTS.WORKSPACE.KNOWLEDGE_BASE.LIST_DOCUMENTS,
-        {
-          withCredentials: true,
-        },
+        { withCredentials: true },
       );
       setDocuments(res.data.results ?? []);
     } catch (error) {
@@ -102,7 +97,7 @@ const KnowledgeBaseContent = () => {
       });
 
       Notify({
-        content: "Document uploaded successfully",
+        content: t("toasts.kbDocumentUploaded"),
         type: ToastTypes.Success,
       });
       trackEvent("kb_document_upload", {
@@ -112,7 +107,8 @@ const KnowledgeBaseContent = () => {
       });
       await fetchDocuments();
     } catch (error: any) {
-      const msg = error.response?.data?.message || "Failed to upload document";
+      const msg =
+        error.response?.data?.message || t("toasts.kbDocumentUploadFailed");
       Notify({ content: msg, type: ToastTypes.Error });
     } finally {
       setUploading(false);
@@ -129,12 +125,13 @@ const KnowledgeBaseContent = () => {
         { withCredentials: true },
       );
       Notify({
-        content: "Document processed successfully",
+        content: t("toasts.kbDocumentProcessed"),
         type: ToastTypes.Success,
       });
       await fetchDocuments();
     } catch (error: any) {
-      const msg = error.response?.data?.message || "Failed to process document";
+      const msg =
+        error.response?.data?.message || t("toasts.kbDocumentProcessFailed");
       Notify({ content: msg, type: ToastTypes.Error });
     } finally {
       setProcessingIds((prev) => {
@@ -149,14 +146,13 @@ const KnowledgeBaseContent = () => {
     try {
       await axios.delete(
         END_POINTS.WORKSPACE.KNOWLEDGE_BASE.DELETE_DOCUMENT(docId),
-        {
-          withCredentials: true,
-        },
+        { withCredentials: true },
       );
-      Notify({ content: "Document deleted", type: ToastTypes.Success });
+      Notify({ content: t("toasts.kbDocumentDeleted"), type: ToastTypes.Success });
       setDocuments((prev) => prev.filter((d) => d._id !== docId));
     } catch (error: any) {
-      const msg = error.response?.data?.message || "Failed to delete document";
+      const msg =
+        error.response?.data?.message || t("toasts.kbDocumentDeleteFailed");
       Notify({ content: msg, type: ToastTypes.Error });
     }
   };
@@ -176,23 +172,15 @@ const KnowledgeBaseContent = () => {
         variant="h6"
         color="primary"
         gutterBottom
-        sx={{
-          fontWeight: 600,
-          mb: 1
-        }}>
-        Knowledge Base
+        sx={{ fontWeight: 600, mb: 1 }}
+      >
+        {t("knowledgeBase.title")}
       </Typography>
       <Alert severity="info" sx={{ mb: 2 }}>
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
-          Upload previous project files (BOQ spreadsheets, PDFs, reports) to
-          build your workspace's knowledge base. AI will extract resource
-          prices, BOQ patterns, and project configurations to provide smart
-          suggestions for new projects.
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          {t("knowledgeBase.infoAlert")}
         </Typography>
       </Alert>
-      {/* Upload area */}
       <Box
         sx={{
           display: "flex",
@@ -215,7 +203,9 @@ const KnowledgeBaseContent = () => {
           onClick={() => fileInputRef.current?.click()}
           sx={{ borderRadius: 1.5 }}
         >
-          {uploading ? "Uploading..." : "Upload document"}
+          {uploading
+            ? t("knowledgeBase.uploading")
+            : t("knowledgeBase.uploadDocument")}
         </Button>
         <input
           ref={fileInputRef}
@@ -224,13 +214,10 @@ const KnowledgeBaseContent = () => {
           hidden
           onChange={handleUpload}
         />
-        <Typography variant="caption" sx={{
-          color: "text.secondary"
-        }}>
-          Supported: XLSX, PDF, CSV, DOCX (max 25 MB)
+        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+          {t("knowledgeBase.supportedFormats")}
         </Typography>
       </Box>
-      {/* Documents table */}
       {loading ? (
         <LinearProgress sx={{ mb: 2 }} />
       ) : documents.length === 0 ? (
@@ -246,11 +233,8 @@ const KnowledgeBaseContent = () => {
           <DescriptionIcon
             sx={{ fontSize: 48, color: "text.disabled", mb: 1 }}
           />
-          <Typography variant="body2" sx={{
-            color: "text.secondary"
-          }}>
-            No documents yet. Upload your first file to start building the
-            knowledge base.
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            {t("knowledgeBase.emptyState")}
           </Typography>
         </Box>
       ) : (
@@ -263,14 +247,16 @@ const KnowledgeBaseContent = () => {
                   "& th": { color: "white", fontWeight: 600 },
                 }}
               >
-                <TableCell>File</TableCell>
-                <TableCell>Type</TableCell>
-                <TableCell>Size</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell align="center">Entries</TableCell>
-                <TableCell>Uploaded</TableCell>
+                <TableCell>{t("knowledgeBase.columns.file")}</TableCell>
+                <TableCell>{t("knowledgeBase.columns.type")}</TableCell>
+                <TableCell>{t("knowledgeBase.columns.size")}</TableCell>
+                <TableCell>{t("knowledgeBase.columns.status")}</TableCell>
+                <TableCell align="center">
+                  {t("knowledgeBase.columns.entries")}
+                </TableCell>
+                <TableCell>{t("knowledgeBase.columns.uploaded")}</TableCell>
                 <TableCell width={120} align="center">
-                  Actions
+                  {t("knowledgeBase.columns.actions")}
                 </TableCell>
               </TableRow>
             </TableHead>
@@ -298,16 +284,14 @@ const KnowledgeBaseContent = () => {
                     </TableCell>
                     <TableCell>
                       <Chip
-                        label={FILE_TYPE_LABELS[doc.fileType] || doc.fileType}
+                        label={getFileTypeLabel(doc.fileType)}
                         size="small"
                         variant="outlined"
                         sx={{ fontSize: "0.7rem", height: 22 }}
                       />
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" sx={{
-                        color: "text.secondary"
-                      }}>
+                      <Typography variant="body2" sx={{ color: "text.secondary" }}>
                         {formatFileSize(doc.fileSize)}
                       </Typography>
                     </TableCell>
@@ -329,22 +313,18 @@ const KnowledgeBaseContent = () => {
                             color="error"
                             sx={{ ml: 0.5 }}
                           >
-                            (hover for details)
+                            {t("knowledgeBase.hoverForDetails")}
                           </Typography>
                         </Tooltip>
                       )}
                     </TableCell>
                     <TableCell align="center">
-                      <Typography variant="body2" sx={{
-                        color: "text.secondary"
-                      }}>
+                      <Typography variant="body2" sx={{ color: "text.secondary" }}>
                         {doc.entriesCount ?? "—"}
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" sx={{
-                        color: "text.secondary"
-                      }}>
+                      <Typography variant="body2" sx={{ color: "text.secondary" }}>
                         {new Date(doc.createdAt).toLocaleDateString()}
                       </Typography>
                     </TableCell>
@@ -357,7 +337,7 @@ const KnowledgeBaseContent = () => {
                         }}
                       >
                         {doc.status === "uploaded" || doc.status === "error" ? (
-                          <Tooltip title="Process with AI">
+                          <Tooltip title={t("knowledgeBase.processWithAi")}>
                             <span>
                               <IconButton
                                 size="small"
@@ -377,7 +357,7 @@ const KnowledgeBaseContent = () => {
                           isProcessing && <CircularProgress size={18} />
                         )}
 
-                        <Tooltip title="Delete">
+                        <Tooltip title={t("knowledgeBase.delete")}>
                           <IconButton
                             size="small"
                             color="error"

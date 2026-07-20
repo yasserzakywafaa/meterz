@@ -15,6 +15,7 @@ import {
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import { primaryColor } from "src/application/shared/themes";
+import { useTranslation } from "react-i18next";
 
 interface ComparisonItemProps {
   text: string;
@@ -54,29 +55,22 @@ const ComparisonItem = ({ text, type }: ComparisonItemProps) => (
 );
 
 const ProblemSolutionSection = () => {
-  const problems = [
-    "Manual BOQ creation takes days of tedious work",
-    "Writing SMM descriptions from scratch is slow and error-prone",
-    "Pricing each line item requires hours of research",
-    "Team members work in silos with no shared project access",
-  ];
-
-  const solutions = [
-    "AI extracts quantities from DWG drawings in minutes",
-    "AI generates SMM-compliant descriptions automatically",
-    "AI fills unit rates using configured price sources",
-    "Shared workspace lets your whole team collaborate on projects",
-  ];
+  const { t } = useTranslation("page");
+  const problems = t("features.problemSolution.problems", {
+    returnObjects: true,
+  }) as string[];
+  const solutions = t("features.problemSolution.solutions", {
+    returnObjects: true,
+  }) as string[];
 
   return (
     <SectionWrapper id="comparison">
       <SectionTitle
-        title="Stop Wasting Time on Manual Takeoffs"
-        subtitle="See how Meterz transforms your quantity takeoff and tendering process"
+        title={t("features.problemSolution.title")}
+        subtitle={t("features.problemSolution.subtitle")}
       />
 
       <Grid container spacing={4}>
-        {/* Problems Column */}
         <Grid size={{ xs: 12, md: 6 }}>
           <Box
             sx={{
@@ -99,7 +93,7 @@ const ProblemSolutionSection = () => {
                 gap: 1,
               }}
             >
-              <CloseIcon /> The Old Way
+              <CloseIcon /> {t("features.problemSolution.oldWay")}
             </Typography>
             <List disablePadding>
               {problems.map((problem) => (
@@ -109,7 +103,6 @@ const ProblemSolutionSection = () => {
           </Box>
         </Grid>
 
-        {/* Solutions Column */}
         <Grid size={{ xs: 12, md: 6 }}>
           <Box
             sx={{
@@ -132,7 +125,7 @@ const ProblemSolutionSection = () => {
                 gap: 1,
               }}
             >
-              <CheckIcon /> The Meterz Way
+              <CheckIcon /> {t("features.problemSolution.meterzWay")}
             </Typography>
             <List disablePadding>
               {solutions.map((solution) => (

@@ -7,11 +7,14 @@ import Container from "@mui/material/Container";
 import { Divider } from "@mui/material";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
+import { Trans, useTranslation } from "react-i18next";
+
 import { defaultBackDropFilterBlur } from "src/application/shared/themes";
 import { routes } from "src/application/routes";
 import { useNavigate } from "react-router-dom";
 
 const Footer = () => {
+  const { t } = useTranslation("common");
   const navigate = useNavigate();
 
   const handleFooterLinkItemClick =
@@ -44,24 +47,16 @@ const Footer = () => {
             paddingRight: { sm: "1rem" }
           }}>
           <Typography variant="body1">
-            At <span className="bold">meterz.yasserzaky.com</span>, we're built
-            for companies that need to streamline their tendering process. Our
-            AI-powered platform helps businesses manage smart tendering
-            processes and generate Bill of Quantities (BOQ) in minutes.
+            <Trans
+              t={t}
+              i18nKey="footer.taglineIntro"
+              components={{ brand: <span className="bold" /> }}
+            />
           </Typography>
 
-          <Typography variant="body1">
-            Perfect for businesses, procurement teams, and project managers that
-            need to generate high volumes of accurate BOQs. Create campaigns
-            that automatically generate hundreds of BOQs, manage multiple client
-            projects, and integrate seamlessly with your existing workflows.
-          </Typography>
+          <Typography variant="body1">{t("footer.taglineAudience")}</Typography>
 
-          <Typography variant="body1">
-            Scale your company's tendering operations with automated BOQ
-            generation. Reduce manual work, increase output, and deliver
-            consistent quality at scale for all your clients.
-          </Typography>
+          <Typography variant="body1">{t("footer.taglineScale")}</Typography>
 
           <Box
             sx={{
@@ -103,7 +98,7 @@ const Footer = () => {
                 }}
               >
                 <Typography component="h5" variant="h5">
-                  Product
+                  {t("footer.product")}
                 </Typography>
 
                 <Typography variant="subtitle2">
@@ -111,7 +106,7 @@ const Footer = () => {
                     href={routes.features}
                     onClick={handleFooterLinkItemClick(routes.features)}
                   >
-                    Features
+                    {t("nav.features")}
                   </Link>
                 </Typography>
 
@@ -120,7 +115,7 @@ const Footer = () => {
                     href={routes.howItWorks}
                     onClick={handleFooterLinkItemClick(routes.howItWorks)}
                   >
-                    How It Works
+                    {t("nav.howItWorks")}
                   </Link>
                 </Typography>
 
@@ -129,7 +124,7 @@ const Footer = () => {
                     href={routes.pricing}
                     onClick={handleFooterLinkItemClick(routes.pricing)}
                   >
-                    Pricing
+                    {t("nav.pricing")}
                   </Link>
                 </Typography>
               </Box>
@@ -143,7 +138,7 @@ const Footer = () => {
                 }}
               >
                 <Typography component="h4" variant="h5">
-                  Company
+                  {t("footer.company")}
                 </Typography>
 
                 <Typography variant="subtitle2">
@@ -151,7 +146,7 @@ const Footer = () => {
                     href={routes.contact}
                     onClick={handleFooterLinkItemClick(routes.contact)}
                   >
-                    Contact Us
+                    {t("nav.contact")}
                   </Link>
                 </Typography>
 
@@ -160,7 +155,7 @@ const Footer = () => {
                     href={routes.privacyPolicy}
                     onClick={handleFooterLinkItemClick(routes.privacyPolicy)}
                   >
-                    Privacy Policy
+                    {t("footer.privacyPolicy")}
                   </Link>
                 </Typography>
 
@@ -171,7 +166,7 @@ const Footer = () => {
                       routes.termsAndConditions,
                     )}
                   >
-                    Terms and Conditions
+                    {t("footer.termsAndConditions")}
                   </Link>
                 </Typography>
               </Box>
@@ -201,7 +196,7 @@ const Footer = () => {
               color: "text.secondary",
               pt: "5px"
             }}>
-            Privacy Policy
+            {t("footer.privacyPolicy")}
           </Link>
 
           <Divider
@@ -217,7 +212,7 @@ const Footer = () => {
               color: "text.secondary",
               pt: "5px"
             }}>
-            Terms and Conditions
+            {t("footer.termsAndConditions")}
           </Link>
         </Box>
 
@@ -235,7 +230,7 @@ const Footer = () => {
               color: "text.secondary",
               mx: 1
             }}>
-            {"Copyright © "}
+            {`${t("footer.copyright")} `}
             <Link href={routes.features}>Meterz</Link>&nbsp;
             {new Date().getFullYear()}
           </Typography>

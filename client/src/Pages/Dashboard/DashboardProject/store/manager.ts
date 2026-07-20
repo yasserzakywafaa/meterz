@@ -9,6 +9,7 @@ import { DashboardProjectStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
 import { Project, UpdateProjectBody } from "src/shared/types/project";
 import { SaveProjectBoqBody } from "src/shared/types/boq";
+import i18n from "src/i18n/init";
 
 export interface DashboardProjectManager {
   setUp: (projectId: string) => Promise<void>;
@@ -72,7 +73,7 @@ export const useDashboardProjectManager = (
       );
       store.setProject(response.data.results);
       Notify({
-        content: "Project updated successfully",
+        content: i18n.t("dashboard:toasts.projectUpdated"),
         type: ToastTypes.Success,
       });
     } catch (error) {
@@ -95,7 +96,7 @@ export const useDashboardProjectManager = (
       );
 
       Notify({
-        content: "Project deleted successfully",
+        content: i18n.t("dashboard:toasts.projectDeleted"),
         type: ToastTypes.Success,
       });
     } catch (error) {
@@ -119,7 +120,7 @@ export const useDashboardProjectManager = (
         body,
       );
       Notify({
-        content: "BOQ saved successfully",
+        content: i18n.t("dashboard:toasts.boqSaved"),
         type: ToastTypes.Success,
       });
       await handleGetProjectsById(projectId);
@@ -143,7 +144,7 @@ export const useDashboardProjectManager = (
       );
       store.setProject(response.data.results);
       Notify({
-        content: "Rates updated from prices",
+        content: i18n.t("dashboard:toasts.ratesUpdated"),
         type: ToastTypes.Success,
       });
     } catch (error) {

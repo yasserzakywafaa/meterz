@@ -9,8 +9,10 @@ import UserInfoCard from "./features/UserInfoCard";
 import { useDashboardUserContext } from "./store/Provider";
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const DashboardUser = () => {
+  const { t } = useTranslation("dashboard");
   const { userId } = useParams<{ userId: string }>();
   const {
     store: {
@@ -61,12 +63,12 @@ const DashboardUser = () => {
     return (
       <Box>
         <Typography variant="h4" component="h1" color="primary" gutterBottom>
-          User Not Found
+          {t("admin.user.notFoundTitle")}
         </Typography>
         <Typography variant="body1" sx={{
           color: "text.secondary"
         }}>
-          The user you're looking for doesn't exist or has been deleted.
+          {t("admin.user.notFoundDescription")}
         </Typography>
       </Box>
     );
@@ -75,7 +77,7 @@ const DashboardUser = () => {
   return (
     <Box sx={{ marginY: 3 }}>
       <Typography variant="h4" component="h1" color="primary" gutterBottom>
-        User Details
+        {t("admin.user.title")}
       </Typography>
       <Typography
         variant="body1"
@@ -83,7 +85,7 @@ const DashboardUser = () => {
           color: "text.secondary",
           mb: 3
         }}>
-        View and manage user information, projects, campaigns, and permissions.
+        {t("admin.user.subtitle")}
       </Typography>
       <Grid container spacing={3}>
         <Grid container size={{ xs: 12, sm: 12, md: 12 }}>
@@ -132,7 +134,6 @@ const DashboardUser = () => {
           />
         </Grid>
 
-        {/* Global Update Profile Button */}
         <Grid size={{ xs: 12 }}>
           <Box
             sx={{
@@ -147,7 +148,7 @@ const DashboardUser = () => {
               onClick={handleUpdateUserProfile}
               disabled={isUpdating || !hasChanges()}
             >
-              {isUpdating ? "Updating..." : "Update Profile"}
+              {isUpdating ? t("admin.user.updating") : t("admin.user.updateProfile")}
             </Button>
           </Box>
         </Grid>

@@ -10,6 +10,7 @@ import END_POINTS from "src/application/shared/endpoints";
 import { Project } from "src/shared/types/project";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useApplicationContext } from "src/application/store/Provider";
+import i18n from "src/i18n/init";
 
 export interface DashboardCreateProjectManager {
   handleCreateProject: (project: Project) => Promise<string>;
@@ -42,7 +43,7 @@ export const useDashboardCreateProjectManager = (
         await axios.post(END_POINTS.DASHBOARD.PROJECTS.CREATE_PROJECT, payload);
 
       Notify({
-        content: "Project created successfully",
+        content: i18n.t("dashboard:toasts.projectCreated"),
         type: ToastTypes.Success,
       });
       trackEvent("create_project", {

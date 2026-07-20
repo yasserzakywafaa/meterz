@@ -4,8 +4,10 @@ import { CampaignOutlined } from "@mui/icons-material";
 import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
+import { useTranslation } from "react-i18next";
 
 const Hero = () => {
+  const { t } = useTranslation("page");
   const {
     store: { handleToggleLoginModal },
   } = useLoginModalContext();
@@ -31,9 +33,7 @@ const Hero = () => {
             textAlign: "center",
           }}
         >
-          <Box sx={{
-            width: "100%"
-          }}>
+          <Box sx={{ width: "100%" }}>
             <Typography
               variant="h1"
               className="hero-primary-text"
@@ -45,7 +45,7 @@ const Hero = () => {
                 fontSize: { xs: "2rem", sm: "3rem" },
               }}
             >
-              Smart Tendering & BOQ for&nbsp;
+              {t("features.heroTitle")}&nbsp;
               <Typography
                 component="span"
                 variant="h1"
@@ -55,7 +55,7 @@ const Hero = () => {
                   fontSize: { xs: "2rem", sm: "3rem" },
                 }}
               >
-                Construction Companies
+                {t("features.heroTitleHighlight")}
               </Typography>
             </Typography>
 
@@ -66,19 +66,14 @@ const Hero = () => {
                 color: "text.secondary",
                 my: 2,
                 alignSelf: "center",
-                fontSize: { xs: "1.25rem", sm: "2rem" }
-              }}>
-              Generate accurate Bill of Quantities (BOQ) in minutes with
-              AI-powered logic and streamline your tendering process.
+                fontSize: { xs: "1.25rem", sm: "2rem" },
+              }}
+            >
+              {t("features.heroSubtitle")}
             </Typography>
           </Box>
 
-          {/* Hero Content with Visual and CTAs */}
-          <Box
-            sx={{
-              my: 6,
-              width: "30%"
-            }}>
+          <Box sx={{ my: 6, width: "30%" }}>
             <Button
               variant="contained"
               size="medium"
@@ -91,16 +86,17 @@ const Hero = () => {
                 fontWeight: "bold",
               }}
             >
-              Try For free
+              {t("features.heroCta")}
             </Button>
             <Typography
               variant="body2"
               sx={{
                 color: "text.secondary",
                 textAlign: "center",
-                mt: 1
-              }}>
-              No credit card required.
+                mt: 1,
+              }}
+            >
+              {t("features.heroNote")}
             </Typography>
           </Box>
         </Box>

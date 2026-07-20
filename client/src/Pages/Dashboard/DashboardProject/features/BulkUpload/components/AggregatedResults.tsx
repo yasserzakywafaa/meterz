@@ -19,6 +19,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SaveIcon from "@mui/icons-material/Save";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 interface AggregatedResultsProps {
   result: AggregatedBoqResult;
@@ -35,6 +36,7 @@ const AggregatedResults = ({
   onSaveToProject,
   onBoqSaved,
 }: AggregatedResultsProps) => {
+  const { t } = useTranslation("dashboard");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -90,15 +92,18 @@ const AggregatedResults = ({
                 fontWeight: 600
               }}
             >
-              Quantity takeoff results
+              {t("bulkUpload.results.title")}
             </Typography>
-            <Typography variant="body2" sx={{
-              color: "text.secondary"
-            }}>
-              {result.metadata.filesProcessed} files processed
+            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+              {t("bulkUpload.results.filesProcessed", {
+                count: result.metadata.filesProcessed,
+              })}
               {result.metadata.tenderReferenceId &&
-                ` | Tender: ${result.metadata.tenderReferenceId}`}
-              {failedFiles.length > 0 && ` | ${failedFiles.length} failed`}
+                t("bulkUpload.results.tenderRef", {
+                  ref: result.metadata.tenderReferenceId,
+                })}
+              {failedFiles.length > 0 &&
+                t("bulkUpload.results.failedCount", { count: failedFiles.length })}
             </Typography>
           </Box>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
@@ -118,7 +123,11 @@ const AggregatedResults = ({
                   )
                 }
               >
-                {saving ? "Saving…" : saved ? "Saved" : "Save to project"}
+                {saving
+                  ? t("bulkUpload.results.saving")
+                  : saved
+                    ? t("bulkUpload.results.saved")
+                    : t("bulkUpload.results.saveToProject")}
               </Button>
             )}
 
@@ -128,7 +137,7 @@ const AggregatedResults = ({
               startIcon={<RefreshIcon />}
               onClick={onReset}
             >
-              New upload
+              {t("bulkUpload.results.newUpload")}
             </Button>
           </Box>
         </Box>
@@ -148,22 +157,13 @@ const AggregatedResults = ({
             <Typography variant="subtitle2" gutterBottom sx={{
               fontWeight: 600
             }}>
-              Next steps
+              {t("bulkUpload.results.nextSteps")}
             </Typography>
-            <Typography variant="body2" component="div" sx={{
-              color: "text.secondary"
-            }}>
+            <Typography variant="body2" component="div" sx={{ color: "text.secondary" }}>
               <ol style={{ margin: 0, paddingLeft: 20 }}>
-                <li>
-                  <strong>Save to project</strong> to populate your BOQ
-                </li>
-                <li>
-                  Switch to the <strong>BOQ tab</strong> to generate
-                  descriptions and fill rates
-                </li>
-                <li>
-                  <strong>Export</strong> your tender-ready BOQ
-                </li>
+                <li>{t("bulkUpload.results.nextStep1")}</li>
+                <li>{t("bulkUpload.results.nextStep2")}</li>
+                <li>{t("bulkUpload.results.nextStep3")}</li>
               </ol>
             </Typography>
           </Paper>
@@ -173,28 +173,28 @@ const AggregatedResults = ({
         <Grid container spacing={2} sx={{ mb: 4 }}>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <SummaryCard
-              title="Total Concrete Volume"
+              title={t("bulkUpload.results.totalConcreteVolume")}
               value={result.totalConcrete.volume_m3}
               unit="m³"
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <SummaryCard
-              title="Total Concrete Weight"
+              title={t("bulkUpload.results.totalConcreteWeight")}
               value={result.totalConcrete.weight_tonnes}
               unit="tonnes"
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <SummaryCard
-              title="Total Steel Weight"
+              title={t("bulkUpload.results.totalSteelWeight")}
               value={result.totalSteel.weight_tonnes}
               unit="tonnes"
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <SummaryCard
-              title="Total Steel Length"
+              title={t("bulkUpload.results.totalSteelLength")}
               value={result.totalSteel.length_m}
               unit="m"
             />
@@ -219,7 +219,7 @@ const AggregatedResults = ({
               fontWeight: 600,
               color: "text.primary"
             }}>
-            Merged Bill of Quantities (BOQ)
+            {t("bulkUpload.results.mergedBoq")}
           </Typography>
           <BoqTable items={result.mergedBoq.items} showRateAmount={false} />
         </Paper>
@@ -233,7 +233,7 @@ const AggregatedResults = ({
           color: "text.primary",
           mb: 1.5
         }}>
-        Per-File Breakdown
+        {t("bulkUpload.results.perFileBreakdown")}
       </Typography>
       <TableContainer
         component={Paper}
@@ -248,22 +248,22 @@ const AggregatedResults = ({
           <TableHead sx={{ bgcolor: "grey.100" }}>
             <TableRow>
               <TableCell>
-                <strong>File Name</strong>
+                <strong>{t("bulkUpload.results.fileName")}</strong>
               </TableCell>
               <TableCell align="right">
-                <strong>Concrete (m³)</strong>
+                <strong>{t("bulkUpload.results.concreteM3")}</strong>
               </TableCell>
               <TableCell align="right">
-                <strong>Concrete (t)</strong>
+                <strong>{t("bulkUpload.results.concreteT")}</strong>
               </TableCell>
               <TableCell align="right">
-                <strong>Steel (t)</strong>
+                <strong>{t("bulkUpload.results.steelT")}</strong>
               </TableCell>
               <TableCell align="right">
-                <strong>Steel (m)</strong>
+                <strong>{t("bulkUpload.results.steelM")}</strong>
               </TableCell>
               <TableCell align="center">
-                <strong>Status</strong>
+                <strong>{t("bulkUpload.results.status")}</strong>
               </TableCell>
             </TableRow>
           </TableHead>
@@ -315,7 +315,9 @@ const AggregatedResults = ({
                       fontWeight: 600,
                     }}
                   >
-                    {fileResult.qtoResult.success ? "Success" : "Failed"}
+                    {fileResult.qtoResult.success
+                      ? t("bulkUpload.results.success")
+                      : t("bulkUpload.results.failed")}
                   </Typography>
                 </TableCell>
               </TableRow>
@@ -323,7 +325,7 @@ const AggregatedResults = ({
             {/* Totals Row */}
             <TableRow sx={{ bgcolor: "grey.200" }}>
               <TableCell>
-                <strong>TOTAL</strong>
+                <strong>{t("bulkUpload.results.total")}</strong>
               </TableCell>
               <TableCell align="right">
                 <strong>{result.totalConcrete.volume_m3.toFixed(2)}</strong>

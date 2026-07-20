@@ -9,8 +9,11 @@ import { LoaderVariantEnum } from "src/shared/types/types";
 import PhoneAuth from "src/components/shared/SocialLogins/PhoneAuth";
 import SocialLogin from "./features/SocialLogin/SocialLogin";
 import { useLoginModalContext } from "./store/Provider";
+import { useTranslation } from "react-i18next";
 
 export const LoginModal = () => {
+  const { t } = useTranslation("auth");
+  const { t: tCommon } = useTranslation("common");
   const {
     store: { state, handleIsFetching, handleToggleLoginModal },
   } = useLoginModalContext();
@@ -53,7 +56,7 @@ export const LoginModal = () => {
             <LockOpenOutlined color="primary" sx={{ m: 1 }} />
 
             <Typography component="h1" variant="h5">
-              Login to your account
+              {t("modalLoginHeading")}
             </Typography>
           </Box>
 
@@ -92,7 +95,7 @@ export const LoginModal = () => {
             startIcon={<Close />}
             onClick={handleCloseModal}
           >
-            Close
+            {tCommon("close")}
           </Button>
         </DialogActions>
       </Dialog>

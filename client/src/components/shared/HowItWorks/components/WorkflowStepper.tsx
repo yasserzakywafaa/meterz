@@ -19,6 +19,7 @@ import {
 } from "@mui/material";
 import { ReactNode } from "react";
 import { primaryColor } from "src/application/shared/themes";
+import { useTranslation } from "react-i18next";
 
 interface WorkflowStep {
   label: string;
@@ -26,20 +27,42 @@ interface WorkflowStep {
   sectionId: string;
 }
 
-const steps: WorkflowStep[] = [
-  { label: "Create Project", icon: <AddCircleOutlineOutlined />, sectionId: "project-setup" },
-  { label: "Configure Settings", icon: <Settings />, sectionId: "project-setup" },
-  { label: "Set Up Resources", icon: <Inventory2 />, sectionId: "project-setup" },
-  { label: "Upload Drawings", icon: <CloudUpload />, sectionId: "quantity-takeoff" },
-  { label: "Smart Mapper", icon: <AutoFixHigh />, sectionId: "smart-mapper" },
-  { label: "Pricing", icon: <PriceCheck />, sectionId: "pricing" },
-  { label: "Financial Advisor", icon: <Analytics />, sectionId: "analysis-export" },
-  { label: "Export", icon: <FileDownload />, sectionId: "analysis-export" },
+const STEP_ICONS: ReactNode[] = [
+  <AddCircleOutlineOutlined />,
+  <Settings />,
+  <Inventory2 />,
+  <CloudUpload />,
+  <AutoFixHigh />,
+  <PriceCheck />,
+  <Analytics />,
+  <FileDownload />,
+];
+
+const SECTION_IDS = [
+  "project-setup",
+  "project-setup",
+  "project-setup",
+  "quantity-takeoff",
+  "smart-mapper",
+  "pricing",
+  "analysis-export",
+  "analysis-export",
 ];
 
 const WorkflowStepper = () => {
+  const { t } = useTranslation("page");
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
+  const stepLabels = t("howItWorks.overview.steps", {
+    returnObjects: true,
+  }) as string[];
+
+  const steps: WorkflowStep[] = stepLabels.map((label, index) => ({
+    label,
+    icon: STEP_ICONS[index],
+    sectionId: SECTION_IDS[index],
+  }));
 
   const handleStepClick = (sectionId: string) => {
     const el = document.getElementById(sectionId);

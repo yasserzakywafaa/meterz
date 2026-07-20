@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import FolderZipIcon from "@mui/icons-material/FolderZip";
 import { primaryColor } from "src/application/shared/themes";
+import { useTranslation } from "react-i18next";
 
 interface FileDropZoneProps {
   onFilesSelected: (files: FileList | File[]) => void;
@@ -11,6 +12,7 @@ interface FileDropZoneProps {
 }
 
 const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
+  const { t } = useTranslation("dashboard");
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -119,22 +121,21 @@ const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
       <Typography variant="h6" gutterBottom sx={{
         fontWeight: 600
       }}>
-        {disabled ? "Processing…" : "Drop files here"}
+        {disabled ? t("bulkUpload.dropZone.processing") : t("bulkUpload.dropZone.dropFiles")}
       </Typography>
-      <Typography variant="body2" gutterBottom sx={{
-        color: "text.secondary"
-      }}>
+      <Typography variant="body2" gutterBottom sx={{ color: "text.secondary" }}>
         {disabled
-          ? "Please wait until processing is complete"
-          : "DWG/DXF files or a ZIP archive · Click or drag and drop"}
+          ? t("bulkUpload.dropZone.waitForProcessing")
+          : t("bulkUpload.dropZone.dragHint")}
       </Typography>
       <Typography
         variant="caption"
         sx={{
           color: "text.disabled",
-          display: "block"
-        }}>
-        .dwg, .dxf or .zip · Max 50MB per file · Max 20 files
+          display: "block",
+        }}
+      >
+        {t("bulkUpload.dropZone.fileLimits")}
       </Typography>
     </Paper>
   );

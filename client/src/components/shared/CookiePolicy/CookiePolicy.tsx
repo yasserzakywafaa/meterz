@@ -1,4 +1,6 @@
-import { Box, Button, Link, Paper, Snackbar, Typography } from "@mui/material";
+import { Box, Button, Link as MuiLink, Paper, Snackbar, Typography } from "@mui/material";
+
+import { Trans, useTranslation } from "react-i18next";
 
 import APP_CONSTANTS from "src/application/shared/app_constants";
 import { routes } from "src/application/routes";
@@ -7,6 +9,7 @@ import { useState } from "react";
 const CONSENT_KEY = APP_CONSTANTS.LOCAL_STORAGE.COOKIE_CONSENT;
 
 const CookiePolicy = () => {
+  const { t } = useTranslation("common");
   const [visible, setVisible] = useState(
     () => !localStorage.getItem(CONSENT_KEY),
   );
@@ -53,16 +56,19 @@ const CookiePolicy = () => {
           variant="body2"
           sx={{ position: "relative", zIndex: 2, color: "text.secondary" }}
         >
-          By continuing to use this website, you agree to our use of cookies to
-          improve your experience and analyze site traffic. See our{" "}
-          <Link
-            href={routes.privacyPolicy}
-            underline="hover"
-            sx={{ color: "primary.main" }}
-          >
-            Privacy Policy
-          </Link>{" "}
-          for more information.
+          <Trans
+            t={t}
+            i18nKey="cookiePolicy.message"
+            components={{
+              privacyLink: (
+                <MuiLink
+                  href={routes.privacyPolicy}
+                  underline="hover"
+                  sx={{ color: "primary.main" }}
+                />
+              ),
+            }}
+          />
         </Typography>
 
         <Box sx={{ mt: 2, position: "relative", zIndex: 2 }}>
@@ -72,7 +78,7 @@ const CookiePolicy = () => {
             size="small"
             onClick={handleAcknowledge}
           >
-            OK
+            {t("cookiePolicy.ok")}
           </Button>
         </Box>
       </Paper>

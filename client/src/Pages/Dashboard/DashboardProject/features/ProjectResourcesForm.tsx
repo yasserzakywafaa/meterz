@@ -28,6 +28,7 @@ import KBResourceSuggestionsPanel from "src/Pages/Dashboard/DashboardWorkspace/f
 import { Resource } from "src/shared/types/resource";
 import SaveIcon from "@mui/icons-material/Save";
 import { primaryColor } from "src/application/shared/themes";
+import { useTranslation } from "react-i18next";
 
 const ColumnHeader = ({
   label,
@@ -44,11 +45,7 @@ const ColumnHeader = ({
   </Box>
 );
 
-const RESOURCE_TYPES: { value: Resource["type"]; label: string }[] = [
-  { value: "material", label: "Material" },
-  { value: "labor", label: "Labor" },
-  { value: "plant", label: "Plant" },
-];
+const RESOURCE_TYPE_VALUES: Resource["type"][] = ["material", "labor", "plant"];
 
 interface ProjectResourcesFormProps {
   resources: Resource[];
@@ -79,6 +76,7 @@ export default function ProjectResourcesForm({
   saving,
   projectId,
 }: ProjectResourcesFormProps) {
+  const { t } = useTranslation("dashboard");
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(ROWS_PER_PAGE_OPTIONS[0]);
 
@@ -134,30 +132,14 @@ export default function ProjectResourcesForm({
           fontWeight: 600,
           mb: 1
         }}>
-        Resource library
+        {t("projectResources.title")}
       </Typography>
       <Alert severity="info">
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-            mb: 1
-          }}>
-          Resources define the materials, labor, and plant items used in your
-          project. When you click "Fill rates" on the BOQ tab, the system
-          matches each BOQ item to a resource here by name and unit.
+        <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
+          {t("projectResources.infoParagraph1")}
         </Typography>
-
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-            mb: 2
-          }}>
-          For each matched resource, rates are fetched from the Price URL (AI
-          extracts the price from the linked webpage) or fall back to the
-          Default Rate. <br /> A contingency factor from the project risk
-          profile is then applied automatically.
+        <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
+          {t("projectResources.infoParagraph2")}
         </Typography>
       </Alert>
       {projectId && (
@@ -178,32 +160,32 @@ export default function ProjectResourcesForm({
             >
               <TableCell>
                 <ColumnHeader
-                  label="Name"
-                  tooltip="Used to match against BOQ item descriptions (fuzzy match)"
+                  label={t("projectResources.columns.name")}
+                  tooltip={t("projectResources.columns.nameTooltip")}
                 />
               </TableCell>
               <TableCell>
                 <ColumnHeader
-                  label="Type"
-                  tooltip="Categorizes the resource: Material, Labor, or Plant"
+                  label={t("projectResources.columns.type")}
+                  tooltip={t("projectResources.columns.typeTooltip")}
                 />
               </TableCell>
               <TableCell>
                 <ColumnHeader
-                  label="Unit"
-                  tooltip="Must match the BOQ item unit for automatic matching (e.g. 'tonnes', 'm2')"
+                  label={t("projectResources.columns.unit")}
+                  tooltip={t("projectResources.columns.unitTooltip")}
                 />
               </TableCell>
               <TableCell>
                 <ColumnHeader
-                  label="Price URL"
-                  tooltip="URL of a webpage containing pricing. AI extracts the current price during Fill Rates"
+                  label={t("projectResources.columns.priceUrl")}
+                  tooltip={t("projectResources.columns.priceUrlTooltip")}
                 />
               </TableCell>
               <TableCell align="right">
                 <ColumnHeader
-                  label="Default rate"
-                  tooltip="Fallback rate per unit when no Price URL is set or extraction fails"
+                  label={t("projectResources.columns.defaultRate")}
+                  tooltip={t("projectResources.columns.defaultRateTooltip")}
                 />
               </TableCell>
               <TableCell width={56} />
@@ -221,13 +203,13 @@ export default function ProjectResourcesForm({
                       onChange={(e) =>
                         updateOne(r._id, { name: e.target.value })
                       }
-                      placeholder="e.g. Reinforcement steel"
+                      placeholder={t("projectResources.namePlaceholder")}
                       sx={{ minWidth: 160 }}
                     />
                     {r.sourceWorkspaceId && (
-                      <Tooltip title="Copied from workspace template">
+                      <Tooltip title={t("projectResources.workspaceTooltip")}>
                         <Chip
-                          label="Workspace"
+                          label={t("projectResources.workspaceChip")}
                           size="small"
                           variant="outlined"
                           sx={{ fontSize: "0.7rem", height: 20 }}
@@ -246,9 +228,9 @@ export default function ProjectResourcesForm({
                         })
                       }
                     >
-                      {RESOURCE_TYPES.map((o) => (
-                        <MenuItem key={o.value} value={o.value}>
-                          {o.label}
+                      {RESOURCE_TYPE_VALUES.map((value) => (
+                        <MenuItem key={value} value={value}>
+                          {t(`projectResources.types.${value}`)}
                         </MenuItem>
                       ))}
                     </Select>
@@ -259,7 +241,7 @@ export default function ProjectResourcesForm({
                     size="small"
                     value={r.unit}
                     onChange={(e) => updateOne(r._id, { unit: e.target.value })}
-                    placeholder="tonnes, hour"
+                    placeholder={t("projectResources.unitPlaceholder")}
                     sx={{ width: 100 }}
                   />
                 </TableCell>
@@ -273,7 +255,7 @@ export default function ProjectResourcesForm({
                         defaultPriceUrl: e.target.value || undefined,
                       })
                     }
-                    placeholder="https://..."
+                    placeholder={t("projectResources.priceUrlPlaceholder")}
                     sx={{ minWidth: 180 }}
                   />
                 </TableCell>
@@ -298,7 +280,7 @@ export default function ProjectResourcesForm({
                   <IconButton
                     size="small"
                     onClick={() => remove(r._id)}
-                    aria-label="Delete"
+                    aria-label={t("projectResources.deleteAriaLabel")}
                     color="error"
                   >
                     <DeleteIcon fontSize="small" />
@@ -319,9 +301,13 @@ export default function ProjectResourcesForm({
             setPage(0);
           }}
           rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-          labelRowsPerPage="Rows per page:"
+          labelRowsPerPage={t("projectResources.rowsPerPage")}
           labelDisplayedRows={({ from, to, count }) =>
-            `${from}–${to} of ${count !== -1 ? count : `more than ${to}`}`
+            t("projectResources.displayedRows", {
+              from,
+              to,
+              count: count !== -1 ? count : `more than ${to}`,
+            })
           }
         />
       </TableContainer>
@@ -334,7 +320,7 @@ export default function ProjectResourcesForm({
           onClick={add}
           sx={{ borderRadius: 1.5 }}
         >
-          Add resource
+          {t("projectResources.addResource")}
         </Button>
         <Button
           type="submit"
@@ -344,7 +330,7 @@ export default function ProjectResourcesForm({
           disabled={saving}
           sx={{ borderRadius: 1.5 }}
         >
-          {saving ? "Saving…" : "Save resources"}
+          {saving ? t("projectResources.saving") : t("projectResources.saveResources")}
         </Button>
       </Box>
     </Paper>

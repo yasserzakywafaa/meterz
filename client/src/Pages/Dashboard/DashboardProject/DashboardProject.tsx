@@ -39,6 +39,7 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { primaryColor } from "src/application/shared/themes";
 import { useDashboardProjectContext } from "./store/Provider";
 import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -64,6 +65,8 @@ const TAB_QTO = 1;
 const TAB_BOQ = 2;
 
 const DashboardProject = () => {
+  const { t } = useTranslation("dashboard");
+  const { t: tCommon } = useTranslation("common");
   const { projectId } = useParams<{ projectId: string }>();
   const [tabValue, setTabValue] = useState(TAB_SETTINGS);
   const [initialTabSet, setInitialTabSet] = useState(false);
@@ -251,14 +254,14 @@ const DashboardProject = () => {
               <Typography variant="h6" color="primary" noWrap sx={{
                 fontWeight: 600
               }}>
-                {project.name || "Untitled Project"}
+                {project.name || t("project.untitledProject")}
               </Typography>
               {(project.startDate || project.endDate) && (
                 <Typography variant="body2" noWrap sx={{
                   color: "text.secondary"
                 }}>
                   {project.startDate?.substring(0, 10) ?? "—"}
-                  {" to "}
+                  {` ${t("project.dateRangeTo")} `}
                   {project.endDate?.substring(0, 10) ?? "—"}
                 </Typography>
               )}
@@ -267,7 +270,7 @@ const DashboardProject = () => {
               size="small"
               color="primary"
               onClick={() => setHeaderExpanded(true)}
-              aria-label="Edit project details"
+              aria-label={t("project.editProjectDetailsAria")}
             >
               <EditIcon fontSize="small" />
             </IconButton>
@@ -285,13 +288,13 @@ const DashboardProject = () => {
               <Typography variant="h6" color="primary" sx={{
                 fontWeight: 600
               }}>
-                Project details
+                {t("project.projectDetails")}
               </Typography>
               <IconButton
                 size="small"
                 color="primary"
                 onClick={() => setHeaderExpanded(false)}
-                aria-label="Collapse project details"
+                aria-label={t("project.collapseProjectDetailsAria")}
               >
                 <ExpandMoreIcon
                   fontSize="small"
@@ -304,7 +307,7 @@ const DashboardProject = () => {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   disabled={isSaving}
-                  label="Project Name"
+                  label={t("createProject.projectName")}
                   name="name"
                   value={project.name}
                   onChange={handleFieldChange}
@@ -321,7 +324,7 @@ const DashboardProject = () => {
                   <TextField
                     inputRef={startDateInputRef}
                     disabled={isSaving}
-                    label="Start Date"
+                    label={t("createProject.startDate")}
                     name="startDate"
                     type="date"
                     value={
@@ -330,7 +333,7 @@ const DashboardProject = () => {
                         : new Date().toISOString().substring(0, 10)
                     }
                     onChange={handleFieldChange}
-                    InputLabelProps={{ shrink: true }}
+                    slotProps={{ inputLabel: { shrink: true } }}
                     fullWidth
                     size="small"
                   />
@@ -344,7 +347,7 @@ const DashboardProject = () => {
                   <TextField
                     inputRef={endDateInputRef}
                     disabled={isSaving}
-                    label="End Date"
+                    label={t("createProject.endDate")}
                     name="endDate"
                     type="date"
                     value={
@@ -353,7 +356,7 @@ const DashboardProject = () => {
                         : new Date().toISOString().substring(0, 10)
                     }
                     onChange={handleFieldChange}
-                    InputLabelProps={{ shrink: true }}
+                    slotProps={{ inputLabel: { shrink: true } }}
                     fullWidth
                     size="small"
                   />
@@ -362,7 +365,7 @@ const DashboardProject = () => {
               <Grid size={{ xs: 12 }}>
                 <TextField
                   disabled={isSaving}
-                  label="Description"
+                  label={t("createProject.description")}
                   name="description"
                   multiline
                   rows={3}
@@ -386,9 +389,9 @@ const DashboardProject = () => {
                   variant="contained"
                   startIcon={<SaveIcon />}
                   loading={isSaving}
-                  loadingIndicator="Saving..."
+                  loadingIndicator={t("project.saving")}
                 >
-                  Save project
+                  {t("project.saveProject")}
                 </Button>
                 {isSaving && <LoaderSpinner position="relative" />}
               </Grid>
@@ -411,7 +414,7 @@ const DashboardProject = () => {
           <Typography variant="subtitle1" gutterBottom sx={{
             fontWeight: 600
           }}>
-            Get started with your project
+            {t("project.onboardingTitle")}
           </Typography>
           <Typography
             variant="body2"
@@ -419,8 +422,7 @@ const DashboardProject = () => {
               color: "text.secondary",
               mb: 2
             }}>
-            Upload your drawings to extract quantities automatically, then
-            review and price your BOQ.
+            {t("project.onboardingSubtitle")}
           </Typography>
           <Stepper
             activeStep={!qtoComplete ? 0 : boqItemCount === 0 ? 1 : 2}
@@ -428,13 +430,13 @@ const DashboardProject = () => {
             sx={{ mb: 2 }}
           >
             <Step>
-              <StepLabel>Upload Drawings</StepLabel>
+              <StepLabel>{t("project.stepUploadDrawings")}</StepLabel>
             </Step>
             <Step>
-              <StepLabel>Review & Price BOQ</StepLabel>
+              <StepLabel>{t("project.stepReviewPriceBoq")}</StepLabel>
             </Step>
             <Step>
-              <StepLabel>Export</StepLabel>
+              <StepLabel>{t("project.stepExport")}</StepLabel>
             </Step>
           </Stepper>
           <Button
@@ -442,7 +444,7 @@ const DashboardProject = () => {
             size="small"
             onClick={() => setTabValue(TAB_QTO)}
           >
-            Upload drawings
+            {t("project.uploadDrawings")}
           </Button>
         </Paper>
       )}
@@ -466,12 +468,12 @@ const DashboardProject = () => {
           value={tabValue}
           onChange={handleTabChange}
           variant="scrollable"
-          aria-label="Project workflow tabs"
+          aria-label={t("project.workflowTabsAria")}
         >
           <Tab
             label={
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                Settings
+                {t("project.tabSettings")}
                 {settingsComplete ? (
                   <CheckCircleIcon
                     sx={{ fontSize: 16, color: "success.main" }}
@@ -489,7 +491,7 @@ const DashboardProject = () => {
           <Tab
             label={
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                Quantity Takeoff
+                {t("project.tabQuantityTakeoff")}
                 {qtoComplete && (
                   <CheckCircleIcon
                     sx={{ fontSize: 16, color: "success.main" }}
@@ -503,7 +505,7 @@ const DashboardProject = () => {
           <Tab
             label={
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                BOQ
+                {t("project.tabBoq")}
                 {boqItemCount > 0 && (
                   <Chip
                     label={boqItemCount}
@@ -556,17 +558,16 @@ const DashboardProject = () => {
       </TabPanel>
       {/* Unsaved Changes Dialog */}
       <Dialog open={showUnsavedDialog} onClose={handleCancelSwitch}>
-        <DialogTitle>Unsaved changes</DialogTitle>
+        <DialogTitle>{t("project.unsavedChangesTitle")}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            You have unsaved changes in the BOQ table. Switching tabs will
-            discard them.
+            {t("project.unsavedChangesMessage")}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCancelSwitch}>Cancel</Button>
+          <Button onClick={handleCancelSwitch}>{tCommon("cancel")}</Button>
           <Button onClick={handleDiscardAndSwitch} color="error">
-            Discard changes
+            {t("project.discardChanges")}
           </Button>
         </DialogActions>
       </Dialog>

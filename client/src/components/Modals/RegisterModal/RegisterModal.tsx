@@ -9,8 +9,11 @@ import { LoaderVariantEnum } from "src/shared/types/types";
 import PhoneAuth from "src/components/shared/SocialLogins/PhoneAuth";
 import SocialRegister from "./features/SocialRegister/SocialRegister";
 import { useRegisterModalContext } from "./store/Provider";
+import { useTranslation } from "react-i18next";
 
 export const RegisterModal = () => {
+  const { t } = useTranslation("auth");
+  const { t: tCommon } = useTranslation("common");
   const {
     store: { state, handleIsFetching, handleToggleRegisterModal },
   } = useRegisterModalContext();
@@ -51,7 +54,7 @@ export const RegisterModal = () => {
           >
             <LockOutlined color="primary" sx={{ m: 1 }} />
             <Typography component="h1" variant="h5">
-              Create a new account
+              {t("modalRegisterHeading")}
             </Typography>
           </Box>
           <Box
@@ -89,7 +92,7 @@ export const RegisterModal = () => {
             startIcon={<Close />}
             onClick={handleCloseModal}
           >
-            Close
+            {tCommon("close")}
           </Button>
         </DialogActions>
       </Dialog>

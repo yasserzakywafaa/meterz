@@ -42,6 +42,7 @@ import { primaryColor } from "src/application/shared/themes";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useDashboardProjectContext } from "../store/Provider";
 import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 interface ProjectBoqViewProps {
   onDirtyChange?: (dirty: boolean) => void;
@@ -49,6 +50,7 @@ interface ProjectBoqViewProps {
 }
 
 const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewProps) => {
+  const { t } = useTranslation("dashboard");
   const { projectId } = useParams<{ projectId: string }>();
   const {
     store: {
@@ -218,14 +220,14 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         source: "project_boq_view",
         suggestions_count: data.suggestions?.length ?? 0,
       });
-      Notify({ content: "Descriptions generated", type: ToastTypes.Success });
+      Notify({ content: t("toasts.boqDescriptionsGenerated"), type: ToastTypes.Success });
     } catch (e) {
       console.error("Suggest descriptions failed:", e);
       Notify({
         content:
           axios.isAxiosError(e) && e.response?.data?.message
             ? String(e.response.data.message)
-            : "Failed to generate descriptions",
+            : t("toasts.boqDescriptionsFailed"),
         type: ToastTypes.Error,
       });
     } finally {
@@ -291,7 +293,9 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         { withCredentials: true },
       );
       Notify({
-        content: `Learned ${data.results?.entriesCreated ?? 0} entries from this project`,
+        content: t("toasts.boqLearned", {
+          count: data.results?.entriesCreated ?? 0,
+        }),
         type: ToastTypes.Success,
       });
       trackEvent("kb_learn_from_project", {
@@ -304,7 +308,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         content:
           axios.isAxiosError(e) && e.response?.data?.message
             ? String(e.response.data.message)
-            : "Failed to learn from project",
+            : t("toasts.boqLearnFailed"),
         type: ToastTypes.Error,
       });
     } finally {
@@ -345,23 +349,22 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
             <Typography variant="h6" color="primary" sx={{
               fontWeight: 600
             }}>
-              Bill of Quantities
+              {t("boq.title")}
             </Typography>
             <Typography
               variant="body2"
               sx={{
                 color: "text.secondary",
-                maxWidth: "70%"
-              }}>
-              Add items from the Quantity Takeoff tab (upload DWG/DXF and save
-              to project) or add rows in the table below. Then generate
-              descriptions, fill rates, and export.
+                maxWidth: "70%",
+              }}
+            >
+              {t("boq.subtitle")}
             </Typography>
           </Box>
 
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
             {/* Primary AI actions - promoted from dropdown */}
-            <Tooltip title="AI generates SMM-compliant descriptions for each BOQ item.">
+            <Tooltip title={t("boq.generateDescriptionsTooltip")}>
               <span>
                 <Button
                   variant="outlined"
@@ -370,11 +373,11 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   onClick={handleGenerateDescriptions}
                   disabled={suggesting || items.length === 0}
                 >
-                  {suggesting ? "Generating…" : "Generate descriptions"}
+                  {suggesting ? t("boq.generating") : t("boq.generateDescriptions")}
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip title="Matches BOQ items to resources in your Resource Library (Settings tab), fetches prices from configured URLs, applies contingency, and fills rates. Configure resources in Settings for best results.">
+            <Tooltip title={t("boq.fillRatesTooltip")}>
               <span>
                 <Button
                   variant="outlined"
@@ -384,13 +387,12 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   onClick={handleFillRates}
                   disabled={pricing || items.length === 0}
                 >
-                  {pricing ? "Filling…" : "Fill rates"}
+                  {pricing ? t("boq.filling") : t("boq.fillRates")}
                 </Button>
               </span>
             </Tooltip>
 
-            {/* Export dropdown (secondary actions) */}
-            <Tooltip title="Export BOQ as Excel, Tender Pack, or PDF.">
+            <Tooltip title={t("boq.exportTooltip")}>
               <span>
                 <Button
                   variant="outlined"
@@ -399,7 +401,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   endIcon={<MoreVertIcon />}
                   disabled={items.length === 0}
                 >
-                  Export
+                  {t("boq.export")}
                 </Button>
               </span>
             </Tooltip>
@@ -420,7 +422,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 <ListItemIcon sx={{ color: "primary.main" }}>
                   <GetAppIcon fontSize="small" />
                 </ListItemIcon>
-                <ListItemText primary="Export Excel" />
+                <ListItemText primary={t("boq.exportExcel")} />
               </MenuItem>
               <MenuItem
                 disabled={items.length === 0}
@@ -432,7 +434,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 <ListItemIcon sx={{ color: "primary.main" }}>
                   <GetAppIcon fontSize="small" />
                 </ListItemIcon>
-                <ListItemText primary="Export Tender Pack (detailed)" />
+                <ListItemText primary={t("boq.exportTenderPack")} />
               </MenuItem>
               <MenuItem
                 disabled={items.length === 0}
@@ -444,7 +446,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 <ListItemIcon sx={{ color: "error.main" }}>
                   <PictureAsPdfIcon fontSize="small" />
                 </ListItemIcon>
-                <ListItemText primary="Export PDF" />
+                <ListItemText primary={t("boq.exportPdf")} />
               </MenuItem>
               <MenuItem
                 disabled={items.length === 0 || learningFromProject}
@@ -459,16 +461,16 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 <ListItemText
                   primary={
                     learningFromProject
-                      ? "Learning..."
-                      : "Learn from this project"
+                      ? t("boq.learning")
+                      : t("boq.learnFromProject")
                   }
-                  secondary="Save knowledge to workspace KB"
+                  secondary={t("boq.learnFromProjectSecondary")}
                 />
               </MenuItem>
             </Menu>
 
             {/* Save button */}
-            <Tooltip title="Save your edits to the BOQ table to the project.">
+            <Tooltip title={t("boq.saveTooltip")}>
               <span>
                 <Button
                   variant="contained"
@@ -478,7 +480,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   disabled={saving}
                   sx={{ minWidth: 100 }}
                 >
-                  {saving ? "Saving…" : "Save"}
+                  {saving ? t("boq.saving") : t("boq.save")}
                 </Button>
               </span>
             </Tooltip>
@@ -487,8 +489,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
             <Typography variant="caption" sx={{
               color: "text.secondary"
             }}>
-              Tip: Add resources and price URLs in Settings → Resource Library
-              for accurate rate filling.
+              {t("boq.resourcesTip")}
             </Typography>
           )}
         </Box>
@@ -515,13 +516,11 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
               fontWeight: 600
             }}
           >
-            Financial summary
+            {t("boq.financialSummary")}
           </Typography>
           {!financialSummary ? (
-            <Typography variant="body2" sx={{
-              color: "text.secondary"
-            }}>
-              Loading financial summary…
+            <Typography variant="body2" sx={{ color: "text.secondary" }}>
+              {t("boq.loadingFinancialSummary")}
             </Typography>
           ) : (
             <>
@@ -530,7 +529,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   <Typography variant="body2" sx={{
                     color: "text.secondary"
                   }}>
-                    Total{currency && ` (${currency})`}
+                    {t("boq.total")}{currency && ` (${currency})`}
                   </Typography>
                   <Typography variant="h6">
                     {financialSummary.summary.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -543,8 +542,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                         display: "block",
                         mt: 0.5
                       }}>
-                      Click "Fill rates" above or enter rates in the table to see
-                      total and variance.
+                      {t("boq.fillRatesHint")}
                     </Typography>
                   )}
                 </Box>
@@ -554,7 +552,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                       <Typography variant="body2" sx={{
                         color: "text.secondary"
                       }}>
-                        Budget{currency && ` (${currency})`}
+                        {t("boq.budget")}{currency && ` (${currency})`}
                       </Typography>
                       <Typography variant="h6">
                         {financialSummary.summary.budget.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -564,7 +562,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                       <Typography variant="body2" sx={{
                         color: "text.secondary"
                       }}>
-                        Variance
+                        {t("boq.variance")}
                       </Typography>
                       <Typography
                         variant="h6"
@@ -593,8 +591,8 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                         }}
                       >
                         {financialSummary.summary.withinBudget
-                          ? "Within budget"
-                          : "Over budget"}
+                          ? t("boq.withinBudget")
+                          : t("boq.overBudget")}
                       </Typography>
                     </Box>
                   </>
@@ -609,16 +607,16 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                       color: "text.secondary"
                     }}
                   >
-                    Top items by cost (Pareto)
+                    {t("boq.paretoTitle")}
                   </Typography>
                   <TableContainer>
                     <Table size="small">
                       <TableHead>
                         <TableRow>
-                          <TableCell>Item</TableCell>
-                          <TableCell>Description</TableCell>
-                          <TableCell align="right">Amount{currency && ` (${currency})`}</TableCell>
-                          <TableCell align="right">Cumulative %</TableCell>
+                          <TableCell>{t("boq.paretoColumns.item")}</TableCell>
+                          <TableCell>{t("boq.paretoColumns.description")}</TableCell>
+                          <TableCell align="right">{t("boq.paretoColumns.amount")}{currency && ` (${currency})`}</TableCell>
+                          <TableCell align="right">{t("boq.paretoColumns.cumulativePercent")}</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
@@ -665,7 +663,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
               fontWeight: 600
             }}
           >
-            Review suggested descriptions
+            {t("boq.reviewSuggestions")}
           </Typography>
           <TableContainer>
             <Table size="small">
@@ -676,10 +674,10 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                     "& th": { color: "white", fontWeight: 600 },
                   }}
                 >
-                  <TableCell>Item</TableCell>
-                  <TableCell>Current</TableCell>
-                  <TableCell>Suggested</TableCell>
-                  <TableCell width={120}>Action</TableCell>
+                  <TableCell>{t("boq.suggestionColumns.item")}</TableCell>
+                  <TableCell>{t("boq.suggestionColumns.current")}</TableCell>
+                  <TableCell>{t("boq.suggestionColumns.suggested")}</TableCell>
+                  <TableCell width={120}>{t("boq.suggestionColumns.action")}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -714,7 +712,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                             acceptSuggestion(i.item_no, suggestions[i.item_no])
                           }
                         >
-                          Accept
+                          {t("boq.accept")}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -728,21 +726,19 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
             sx={{ mt: 1.5 }}
             onClick={() => setShowApplyAllDialog(true)}
           >
-            Apply all
+            {t("boq.applyAll")}
           </Button>
         </Paper>
       )}
-      {/* Confirmation dialog for Apply All */}
       <Dialog open={showApplyAllDialog} onClose={() => setShowApplyAllDialog(false)}>
-        <DialogTitle>Apply all suggested descriptions?</DialogTitle>
+        <DialogTitle>{t("boq.applyAllDialogTitle")}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            This will replace descriptions for {Object.keys(suggestions).length} items.
-            You can still undo by not saving.
+            {t("boq.applyAllDialogBody", { count: Object.keys(suggestions).length })}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setShowApplyAllDialog(false)}>Cancel</Button>
+          <Button onClick={() => setShowApplyAllDialog(false)}>{t("boq.cancel")}</Button>
           <Button
             variant="contained"
             onClick={() => {
@@ -750,29 +746,25 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
               setShowApplyAllDialog(false);
             }}
           >
-            Apply all
+            {t("boq.applyAll")}
           </Button>
         </DialogActions>
       </Dialog>
-      {/* Warning dialog for Fill Rates without resources */}
       <Dialog
         open={showFillRatesWarning}
         onClose={() => setShowFillRatesWarning(false)}
       >
-        <DialogTitle>No resources configured</DialogTitle>
+        <DialogTitle>{t("boq.noResourcesTitle")}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Fill Rates works best when you have resources defined in Settings →
-            Resource Library. Without resources, the system cannot match BOQ
-            items to price sources.
+            {t("boq.noResourcesBody1")}
           </DialogContentText>
           <DialogContentText sx={{ mt: 1 }}>
-            Add resources with price URLs or default rates in the Settings tab,
-            then try again.
+            {t("boq.noResourcesBody2")}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setShowFillRatesWarning(false)}>Cancel</Button>
+          <Button onClick={() => setShowFillRatesWarning(false)}>{t("boq.cancel")}</Button>
           {onNavigateToSettings && (
             <Button
               variant="outlined"
@@ -781,7 +773,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 onNavigateToSettings();
               }}
             >
-              Go to Settings
+              {t("boq.goToSettings")}
             </Button>
           )}
           <Button
@@ -791,7 +783,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
               executeFillRates();
             }}
           >
-            Fill rates anyway
+            {t("boq.fillRatesAnyway")}
           </Button>
         </DialogActions>
       </Dialog>

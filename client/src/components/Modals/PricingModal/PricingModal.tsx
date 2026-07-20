@@ -9,8 +9,10 @@ import { usePaymentContext } from "src/components/shared/Payment/store/Provider"
 import { trackEvent } from "src/shared/utils/ga4";
 import { usePricingModalContext } from "./store/Provider";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 export const PricingModal = () => {
+  const { t } = useTranslation("common");
   const {
     store: { state, handleTogglePricingModal },
   } = usePricingModalContext();
@@ -65,7 +67,7 @@ export const PricingModal = () => {
             startIcon={<Close />}
             onClick={handleCloseModal}
           >
-            Close
+            {t("close")}
           </Button>
         </DialogActions>
       </Dialog>

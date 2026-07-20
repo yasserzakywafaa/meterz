@@ -17,8 +17,11 @@ import { secondaryColor } from "src/application/shared/themes";
 import { useDashboardUsersContext } from "../store/Provider";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
+  const { t } = useTranslation("dashboard");
+  const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
   const {
     manager: { handleBlockUser, handleUnblockUser, handleDeleteUser },
@@ -97,6 +100,7 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
         size="small"
         color="secondary"
         sx={{
+          borderRadius: "0px",
           border: `1px solid ${secondaryColor}`,
         }}
         aria-haspopup="true"
@@ -124,7 +128,7 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
         <MenuItem onClick={handleOnClickViewEdit(params)}>
           <Edit fontSize="small" sx={{ mr: 1 }} />
           <Typography variant="body2" sx={{ fontSize: "14px" }}>
-            View/Edit
+            {t("projects.viewEdit")}
           </Typography>
         </MenuItem>
 
@@ -134,14 +138,14 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
           <MenuItem onClick={handleOnClickUnblock(params)}>
             <LockOpen fontSize="small" sx={{ mr: 1 }} />
             <Typography variant="body2" sx={{ fontSize: "14px" }}>
-              Unblock
+              {t("admin.users.unblock")}
             </Typography>
           </MenuItem>
         ) : (
           <MenuItem onClick={handleOnClickBlock(params)}>
             <Block fontSize="small" sx={{ mr: 1 }} />
             <Typography variant="body2" sx={{ fontSize: "14px" }}>
-              Block
+              {t("admin.users.block")}
             </Typography>
           </MenuItem>
         )}
@@ -152,7 +156,7 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
         >
           <Delete fontSize="small" sx={{ mr: 1 }} />
           <Typography variant="body2" sx={{ fontSize: "14px" }}>
-            Delete
+            {tCommon("delete")}
           </Typography>
         </MenuItem>
       </Menu>

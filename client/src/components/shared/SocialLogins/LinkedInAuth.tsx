@@ -5,6 +5,7 @@ import React from "react";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
 import { useRegisterModalContext } from "src/components/Modals/RegisterModal/store/Provider";
+import { useTranslation } from "react-i18next";
 
 interface LinkedInAuthProps {
   authType?: "login" | "register";
@@ -15,6 +16,7 @@ const LinkedInAuth: React.FC<LinkedInAuthProps> = ({
   authType = "login",
   disabled = false,
 }) => {
+  const { t } = useTranslation("auth");
   const isRegister = authType === "register";
   const { store: loginStore } = useLoginModalContext();
   const { store: registerStore } = useRegisterModalContext();
@@ -46,7 +48,7 @@ const LinkedInAuth: React.FC<LinkedInAuthProps> = ({
       }}
     >
       <LinkedInIcon />
-      {isRegister ? "Register with LinkedIn" : "Login with LinkedIn"}
+      {isRegister ? t("registerWithLinkedIn") : t("loginWithLinkedIn")}
     </Button>
   );
 };

@@ -25,6 +25,7 @@ import UserAccountMenuButton from "../../UserAccountButton";
 import { primaryColor } from "src/application/shared/themes";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useDeviceSize } from "@yasserzakywafaa/client-core/web";
+import { useTranslation } from "react-i18next";
 
 interface ApplicationBarMobileViewParams {
   auth: Authentication;
@@ -50,6 +51,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
     setIsInstallAppDialogOpen,
     handleOnMenuItemClick,
   } = props;
+  const { t } = useTranslation("common");
   const { isDesktop, isTablet, isMobile } = useDeviceSize();
 
   return (
@@ -80,7 +82,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                 variant="contained"
                 onClick={handleOnMenuItemClick("create")}
               >
-                Create Project
+                {t("nav.createProject")}
               </Button>
             )
           ) : (
@@ -90,7 +92,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
               variant="contained"
               onClick={handleOnMenuItemClick("create")}
             >
-              Create Project
+              {t("nav.createProject")}
             </Button>
           )}
 
@@ -138,7 +140,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                       pagesMatch.isFeaturesPage ? primaryColor : "text.primary"
                     }
                   >
-                    Features
+                    {t("nav.features")}
                   </Typography>
                 </MenuItem>
 
@@ -151,7 +153,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                     color="primary"
                     sx={{ mr: 1 }}
                   />
-                  <Typography variant="body1">Create Project</Typography>
+                  <Typography variant="body1">{t("nav.createProject")}</Typography>
                 </MenuItem>
 
                 <MenuItem
@@ -169,7 +171,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                       pagesMatch.isHowItWorksPage ? primaryColor : "text.primary"
                     }
                   >
-                    How It Works
+                    {t("nav.howItWorks")}
                   </Typography>
                 </MenuItem>
 
@@ -219,7 +221,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                       pagesMatch.isContactPage ? primaryColor : "text.primary"
                     }
                   >
-                    Contact Us
+                    {t("nav.contact")}
                   </Typography>
                 </MenuItem>
               </Box>
@@ -247,7 +249,9 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                         color="secondary"
                         sx={{ mr: 1 }}
                       />
-                      <Typography variant="body1">Register</Typography>
+                      <Typography variant="body1" sx={{ whiteSpace: "nowrap" }}>
+                        {t("nav.register")}
+                      </Typography>
                     </MenuItem>
 
                     <MenuItem
@@ -264,7 +268,9 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                         color="secondary"
                         sx={{ mr: 1 }}
                       />
-                      <Typography variant="body1">Log in</Typography>
+                      <Typography variant="body1" sx={{ whiteSpace: "nowrap" }}>
+                        {t("nav.login")}
+                      </Typography>
                     </MenuItem>
                   </>
                 )}
@@ -274,7 +280,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                     setIsInstallAppDialogOpen={setIsInstallAppDialogOpen}
                   >
                     <Typography variant="body1" sx={{ ml: 1 }}>
-                      Settings
+                      {t("settings.menu")}
                     </Typography>
                   </SettingsMenuButton>
                 </MenuItem>

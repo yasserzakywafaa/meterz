@@ -6,6 +6,7 @@ import { DashboardProfileStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
 import { Notify } from "src/components/shared/Notification/Notification";
 import { useApplicationContext } from "src/application/store/Provider";
+import i18n from "src/i18n/init";
 
 export interface DashboardProfileManager {
   handleIsFetching: (isFetching: boolean) => void;
@@ -116,7 +117,7 @@ export const useDashboardProfileManager = (
 
       Notify({
         type: "success",
-        content: "Subscription is canceled &#128148;",
+        content: i18n.t("dashboard:toasts.subscriptionCanceled"),
       });
 
       handleIsFetching(false);
@@ -147,7 +148,7 @@ export const useDashboardProfileManager = (
 
       Notify({
         type: "success",
-        content: "Your account has been deleted",
+        content: i18n.t("dashboard:toasts.accountDeleted"),
       });
 
       return true;

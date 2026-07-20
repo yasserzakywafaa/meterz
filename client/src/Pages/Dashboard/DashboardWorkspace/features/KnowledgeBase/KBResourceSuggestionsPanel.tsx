@@ -32,6 +32,7 @@ import { KBResourceSuggestion } from "src/shared/types/knowledgeBase";
 import { Resource } from "src/shared/types/resource";
 import axios from "src/application/shared/axiosConfig";
 import { primaryColor } from "src/application/shared/themes";
+import { useTranslation } from "react-i18next";
 
 interface KBResourceSuggestionsPanelProps {
   projectId: string;
@@ -46,6 +47,7 @@ const KBResourceSuggestionsPanel = ({
   existingResources,
   onImportResources,
 }: KBResourceSuggestionsPanelProps) => {
+  const { t } = useTranslation("dashboard");
   const [suggestions, setSuggestions] = useState<KBResourceSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -76,7 +78,7 @@ const KBResourceSuggestionsPanel = ({
       setFetched(true);
     } catch (error) {
       console.error("Failed to fetch KB resource suggestions:", error);
-      Notify({ content: "Failed to load suggestions", type: ToastTypes.Error });
+      Notify({ content: t("toasts.kbSuggestionsLoadFailed"), type: ToastTypes.Error });
     } finally {
       setLoading(false);
     }
@@ -106,7 +108,7 @@ const KBResourceSuggestionsPanel = ({
     onImportResources([...existingResources, newResource]);
     setImported((prev) => new Set(prev).add(suggestion.resourceName));
     Notify({
-      content: `Added "${suggestion.resourceName}" to resources`,
+      content: t("toasts.kbResourceAdded", { name: suggestion.resourceName }),
       type: ToastTypes.Success,
     });
   };
@@ -135,7 +137,7 @@ const KBResourceSuggestionsPanel = ({
 
     if (newResources.length === 0) {
       Notify({
-        content: "All suggestions already imported",
+        content: t("toasts.kbAllSuggestionsImported"),
         type: ToastTypes.Info,
       });
       return;
@@ -145,7 +147,7 @@ const KBResourceSuggestionsPanel = ({
     const names = new Set(newResources.map((r) => r.name));
     setImported((prev) => new Set([...prev, ...names]));
     Notify({
-      content: `Imported ${newResources.length} resources from knowledge base`,
+      content: t("toasts.kbResourcesImported", { count: newResources.length }),
       type: ToastTypes.Success,
     });
   };
@@ -193,7 +195,7 @@ const KBResourceSuggestionsPanel = ({
               textTransform: "none",
             }}
           >
-            Knowledge Base Suggestions
+            {t("knowledgeBase.suggestions.title")}
           </Typography>
           <Typography variant="caption" sx={{
             color: "text.secondary"
@@ -205,8 +207,7 @@ const KBResourceSuggestionsPanel = ({
       <AccordionDetails sx={{ pt: 0 }}>
         {suggestions.length === 0 && fetched ? (
           <Alert severity="info">
-            No resource suggestions available yet. Upload previous project files
-            to the workspace Knowledge Base to get AI-powered suggestions.
+            {t("knowledgeBase.suggestions.emptyAlert")}
           </Alert>
         ) : suggestions.length > 0 ? (
           <Paper variant="outlined" sx={{ p: 1.5 }}>
@@ -217,7 +218,7 @@ const KBResourceSuggestionsPanel = ({
                 onClick={handleImportAll}
                 sx={{ textTransform: "none" }}
               >
-                Import all new
+                {t("knowledgeBase.suggestions.importAllNew")}
               </Button>
             </Box>
             <TableContainer>
@@ -226,11 +227,11 @@ const KBResourceSuggestionsPanel = ({
                   <TableRow
                     sx={{ "& th": { fontWeight: 600, fontSize: "0.8rem" } }}
                   >
-                    <TableCell>Resource</TableCell>
-                    <TableCell>Type</TableCell>
-                    <TableCell>Unit</TableCell>
-                    <TableCell align="right">Avg. Rate</TableCell>
-                    <TableCell align="center">Seen</TableCell>
+                    <TableCell>{t("knowledgeBase.suggestions.columns.resource")}</TableCell>
+                    <TableCell>{t("knowledgeBase.suggestions.columns.type")}</TableCell>
+                    <TableCell>{t("knowledgeBase.suggestions.columns.unit")}</TableCell>
+                    <TableCell align="right">{t("knowledgeBase.suggestions.columns.avgRate")}</TableCell>
+                    <TableCell align="center">{t("knowledgeBase.suggestions.columns.seen")}</TableCell>
                     <TableCell width={80} align="center" />
                   </TableRow>
                 </TableHead>
@@ -276,7 +277,9 @@ const KBResourceSuggestionsPanel = ({
                         </TableCell>
                         <TableCell align="center">
                           <Tooltip
-                            title={`Found in ${s.occurrences} knowledge base entries`}
+                            title={t("knowledgeBase.suggestions.foundInEntries", {
+                              count: s.occurrences,
+                            })}
                           >
                             <Chip
                               label={`${s.occurrences}x`}
@@ -299,7 +302,7 @@ const KBResourceSuggestionsPanel = ({
                               onClick={() => handleImport(s)}
                               sx={{ textTransform: "none", minWidth: 60 }}
                             >
-                              Add
+                              {t("knowledgeBase.suggestions.add")}
                             </Button>
                           )}
                         </TableCell>
@@ -319,9 +322,13 @@ const KBResourceSuggestionsPanel = ({
                   setPage(0);
                 }}
                 rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-                labelRowsPerPage="Rows per page:"
+                labelRowsPerPage={t("knowledgeBase.suggestions.rowsPerPage")}
                 labelDisplayedRows={({ from, to, count }) =>
-                  `${from}–${to} of ${count !== -1 ? count : `more than ${to}`}`
+                  t("knowledgeBase.suggestions.displayedRows", {
+                    from,
+                    to,
+                    count: count !== -1 ? count : `more than ${to}`,
+                  })
                 }
               />
             </TableContainer>

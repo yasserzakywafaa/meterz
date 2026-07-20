@@ -8,6 +8,7 @@ import {
 } from "@mui/material";
 
 import { Payment as PaymentIcon } from "@mui/icons-material";
+import { Trans, useTranslation } from "react-i18next";
 import { User } from "src/shared/types/user";
 
 interface IsPaidUserToggleProps {
@@ -17,6 +18,7 @@ interface IsPaidUserToggleProps {
 }
 
 const IsPaidUserToggle = ({ user, value, onChange }: IsPaidUserToggleProps) => {
+  const { t } = useTranslation("dashboard");
   if (!user) {
     return null;
   }
@@ -35,13 +37,13 @@ const IsPaidUserToggle = ({ user, value, onChange }: IsPaidUserToggleProps) => {
             mb: 2
           }}>
           <PaymentIcon color="primary" sx={{ mr: 1 }} />
-          <Typography variant="h6">Paid User Status</Typography>
+          <Typography variant="h6">{t("admin.user.paidUserStatus")}</Typography>
         </Box>
         <FormControlLabel
           control={
             <Switch checked={value} onChange={handleToggle} color="primary" />
           }
-          label={value ? "Paid User" : "Free User"}
+          label={value ? t("admin.user.paidUser") : t("admin.user.freeUser")}
         />
         <Typography
           variant="body2"
@@ -49,8 +51,11 @@ const IsPaidUserToggle = ({ user, value, onChange }: IsPaidUserToggleProps) => {
             color: "text.secondary",
             mt: 1
           }}>
-          Whether this user is a paid user or not <br />
-          (should be used with Subscription Type)
+          <Trans
+            t={t}
+            i18nKey="admin.user.paidUserHelp"
+            components={{ br: <br /> }}
+          />
         </Typography>
       </CardContent>
     </Card>

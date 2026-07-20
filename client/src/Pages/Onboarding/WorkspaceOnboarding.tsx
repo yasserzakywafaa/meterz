@@ -20,8 +20,10 @@ import {
   Notify,
   ToastTypes,
 } from "src/components/shared/Notification/Notification";
+import { useTranslation } from "react-i18next";
 
 const WorkspaceOnboarding = () => {
+  const { t } = useTranslation("page");
   const navigate = useNavigate();
   const {
     manager: { handleInitialAuthentication },
@@ -40,12 +42,12 @@ const WorkspaceOnboarding = () => {
         { name: createName.trim() },
         { withCredentials: true },
       );
-      Notify({ content: "Workspace created!", type: ToastTypes.Success });
+      Notify({ content: t("onboarding.toasts.created"), type: ToastTypes.Success });
       await handleInitialAuthentication();
       navigate(routes.dashboard.projects.base, { replace: true });
     } catch (error: any) {
       const msg =
-        error.response?.data?.message || "Failed to create workspace";
+        error.response?.data?.message || t("onboarding.toasts.createFailed");
       Notify({ content: msg, type: ToastTypes.Error });
     } finally {
       setLoading(false);
@@ -61,12 +63,12 @@ const WorkspaceOnboarding = () => {
         { joinCode: joinCode.trim().toUpperCase() },
         { withCredentials: true },
       );
-      Notify({ content: "Joined workspace!", type: ToastTypes.Success });
+      Notify({ content: t("onboarding.toasts.joined"), type: ToastTypes.Success });
       await handleInitialAuthentication();
       navigate(routes.dashboard.projects.base, { replace: true });
     } catch (error: any) {
       const msg =
-        error.response?.data?.message || "Invalid join code";
+        error.response?.data?.message || t("onboarding.toasts.invalidJoinCode");
       Notify({ content: msg, type: ToastTypes.Error });
     } finally {
       setLoading(false);
@@ -74,7 +76,7 @@ const WorkspaceOnboarding = () => {
   };
 
   return (
-    <Page title="Set up workspace | Meterz">
+    <Page title={t("onboarding.pageTitle")}>
       <Container
         maxWidth="sm"
         sx={{
@@ -86,29 +88,28 @@ const WorkspaceOnboarding = () => {
           gap: 3,
         }}
       >
-        <Typography variant="h4" sx={{
-          fontWeight: 600
-        }}>
-          Welcome to Meterz
+        <Typography variant="h4" sx={{ fontWeight: 600 }}>
+          {t("onboarding.welcome")}
         </Typography>
         <Typography
           variant="body1"
           sx={{
             color: "text.secondary",
-            textAlign: "center"
-          }}>
-          Create a workspace for your team, or join an existing one with a code.
+            textAlign: "center",
+          }}
+        >
+          {t("onboarding.subtitle")}
         </Typography>
 
         <Card variant="outlined" sx={{ width: "100%", mt: 2 }}>
           <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
               <Add color="primary" />
-              <Typography variant="h6">Create a workspace</Typography>
+              <Typography variant="h6">{t("onboarding.createTitle")}</Typography>
             </Box>
             <TextField
-              label="Workspace name"
-              placeholder="e.g. Acme Corp"
+              label={t("onboarding.workspaceName")}
+              placeholder={t("onboarding.workspaceNamePlaceholder")}
               value={createName}
               onChange={(e) => setCreateName(e.target.value)}
               size="small"
@@ -120,22 +121,22 @@ const WorkspaceOnboarding = () => {
               onClick={handleCreate}
               disabled={loading || !createName.trim()}
             >
-              Create workspace
+              {t("onboarding.createButton")}
             </Button>
           </CardContent>
         </Card>
 
-        <Divider sx={{ width: "100%" }}>or</Divider>
+        <Divider sx={{ width: "100%" }}>{t("onboarding.or")}</Divider>
 
         <Card variant="outlined" sx={{ width: "100%" }}>
           <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
               <GroupAdd color="primary" />
-              <Typography variant="h6">Join a workspace</Typography>
+              <Typography variant="h6">{t("onboarding.joinTitle")}</Typography>
             </Box>
             <TextField
-              label="Join code"
-              placeholder="e.g. A3X9K2M7"
+              label={t("onboarding.joinCode")}
+              placeholder={t("onboarding.joinCodePlaceholder")}
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               size="small"
@@ -148,7 +149,7 @@ const WorkspaceOnboarding = () => {
               onClick={handleJoin}
               disabled={loading || !joinCode.trim()}
             >
-              Join workspace
+              {t("onboarding.joinButton")}
             </Button>
           </CardContent>
         </Card>

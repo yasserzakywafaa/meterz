@@ -7,8 +7,12 @@ import { routes } from "src/application/routes";
 import { useDashboardProjectsContext } from "./store/Provider";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { localeFromLanguage } from "@yasserzakywafaa/client-core";
 
 const DashboardProjects = () => {
+  const { t, i18n } = useTranslation("dashboard");
+  const locale = localeFromLanguage(i18n.language);
   const navigate = useNavigate();
   const {
     store: {
@@ -17,7 +21,7 @@ const DashboardProjects = () => {
     manager: { setUp, handleGetProjectsByPage },
   } = useDashboardProjectsContext();
 
-  const config = getDashboardProjectsDataGridConfig(projects);
+  const config = getDashboardProjectsDataGridConfig(projects, t, locale);
 
   const handlePaginationModelChange = (model: GridPaginationModel) => {
     const pageNumber = model.page + 1;
@@ -38,7 +42,7 @@ const DashboardProjects = () => {
       <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
         <Stack spacing={2}>
           <Typography variant="h4" component="h1" color="primary" gutterBottom>
-            Projects
+            {t("projects.title")}
           </Typography>
           <Typography
             variant="body1"
@@ -47,8 +51,8 @@ const DashboardProjects = () => {
               mb: 3
             }}>
             {paging.totalCount
-              ? `${paging.totalCount} total`
-              : "Manage projects, roles, and permissions from here."}
+              ? t("projects.totalCount", { count: paging.totalCount })
+              : t("projects.subtitle")}
           </Typography>
         </Stack>
 
@@ -61,7 +65,7 @@ const DashboardProjects = () => {
             size="large"
             onClick={handleCreateProjectClick}
           >
-            Create Project
+            {t("projects.createProject")}
           </Button>
         </Box>
       </Box>

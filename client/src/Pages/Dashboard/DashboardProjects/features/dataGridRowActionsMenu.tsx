@@ -7,6 +7,7 @@ import {
   Typography,
 } from "@mui/material";
 import { Delete, Edit, MoreVert } from "@mui/icons-material";
+import { useTranslation } from "react-i18next";
 
 import { DashboardProjectsGridFields } from "./dataGridConfig";
 import DeleteProjectDialog from "./deleteProjectDialog";
@@ -18,6 +19,8 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
+  const { t } = useTranslation("dashboard");
+  const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
   const {
     manager: { handleDeleteProject },
@@ -107,7 +110,7 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
         <MenuItem onClick={handleOnClickViewEdit(params)}>
           <Edit fontSize="small" sx={{ mr: 1 }} />
           <Typography variant="body2" sx={{ fontSize: "14px" }}>
-            View/Edit
+            {t("projects.viewEdit")}
           </Typography>
         </MenuItem>
 
@@ -119,7 +122,7 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
         >
           <Delete fontSize="small" sx={{ mr: 1 }} />
           <Typography variant="body2" sx={{ fontSize: "14px" }}>
-            Delete
+            {tCommon("delete")}
           </Typography>
         </MenuItem>
       </Menu>

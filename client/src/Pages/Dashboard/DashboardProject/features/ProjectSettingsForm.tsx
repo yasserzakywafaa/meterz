@@ -12,6 +12,7 @@ import {
 import SaveIcon from "@mui/icons-material/Save";
 import { ProjectSettingsEmbedded } from "src/shared/types/project";
 import { DisciplineTrade, DISCIPLINE_OPTIONS } from "src/shared/types/bulkUpload";
+import { useTranslation } from "react-i18next";
 
 export const PROJECT_TYPES = [
   { value: "", label: "—" },
@@ -68,6 +69,7 @@ export default function ProjectSettingsForm({
   onSave,
   saving,
 }: ProjectSettingsFormProps) {
+  const { t } = useTranslation("dashboard");
   const s = settings ?? {};
   const location = s.location ?? {};
   const tender = tenderInfo ?? {};
@@ -107,48 +109,49 @@ export default function ProjectSettingsForm({
           fontWeight: 600,
           mb: 2
         }}>
-        Project settings
+        {t("projectSettings.title")}
       </Typography>
       <Typography
         variant="body2"
         sx={{
           color: "text.secondary",
-          mb: 2
-        }}>
-        Location, budget, and risk profile used for AI and pricing.
+          mb: 2,
+        }}
+      >
+        {t("projectSettings.subtitle")}
       </Typography>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 4 }}>
           <TextField
             size="small"
             fullWidth
-            label="Country"
+            label={t("projectSettings.country")}
             value={location.country ?? ""}
             onChange={(e) => updateLocation({ country: e.target.value || undefined })}
-            placeholder="e.g. Egypt"
+            placeholder={t("projectSettings.countryPlaceholder")}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
           <TextField
             size="small"
             fullWidth
-            label="Region"
+            label={t("projectSettings.region")}
             value={location.region ?? ""}
             onChange={(e) => updateLocation({ region: e.target.value || undefined })}
-            placeholder="e.g. Cairo"
+            placeholder={t("projectSettings.regionPlaceholder")}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
           <FormControl size="small" fullWidth>
-            <InputLabel>Currency</InputLabel>
+            <InputLabel>{t("projectSettings.currency")}</InputLabel>
             <Select
               value={location.currency ?? ""}
-              label="Currency"
+              label={t("projectSettings.currency")}
               onChange={(e) => updateLocation({ currency: e.target.value || undefined })}
             >
               {CURRENCIES.map((o) => (
                 <MenuItem key={o.value || "blank"} value={o.value}>
-                  {o.label}
+                  {o.value ? o.label : t("projectSettings.blank")}
                 </MenuItem>
               ))}
             </Select>
@@ -157,15 +160,17 @@ export default function ProjectSettingsForm({
 
         <Grid size={{ xs: 12, sm: 6 }}>
           <FormControl size="small" fullWidth>
-            <InputLabel>Project type</InputLabel>
+            <InputLabel>{t("projectSettings.projectType")}</InputLabel>
             <Select
               value={s.projectType ?? ""}
-              label="Project type"
+              label={t("projectSettings.projectType")}
               onChange={(e) => update({ projectType: e.target.value || undefined })}
             >
               {PROJECT_TYPES.map((o) => (
                 <MenuItem key={o.value || "blank"} value={o.value}>
-                  {o.label}
+                  {o.value
+                    ? t(`projectSettings.projectTypes.${o.value}`)
+                    : t("projectSettings.blank")}
                 </MenuItem>
               ))}
             </Select>
@@ -176,7 +181,7 @@ export default function ProjectSettingsForm({
             size="small"
             fullWidth
             type="number"
-            label="Budget (target cost)"
+            label={t("projectSettings.budget")}
             value={s.budget ?? ""}
             onChange={(e) =>
               update({ budget: e.target.value === "" ? undefined : Number(e.target.value) })
@@ -187,10 +192,10 @@ export default function ProjectSettingsForm({
 
         <Grid size={{ xs: 12, sm: 6 }}>
           <FormControl size="small" fullWidth>
-            <InputLabel>Risk profile</InputLabel>
+            <InputLabel>{t("projectSettings.riskProfile")}</InputLabel>
             <Select
               value={s.riskProfile ?? ""}
-              label="Risk profile"
+              label={t("projectSettings.riskProfile")}
               onChange={(e) =>
                 update({
                   riskProfile: (e.target.value as "" | "low" | "medium" | "high") || undefined,
@@ -199,7 +204,9 @@ export default function ProjectSettingsForm({
             >
               {RISK_PROFILES.map((o) => (
                 <MenuItem key={o.value || "blank"} value={o.value}>
-                  {o.label}
+                  {o.value
+                    ? t(`projectSettings.riskProfiles.${o.value}`)
+                    : t("projectSettings.blank")}
                 </MenuItem>
               ))}
             </Select>
@@ -210,7 +217,7 @@ export default function ProjectSettingsForm({
             size="small"
             fullWidth
             type="number"
-            label="Contingency % (optional override)"
+            label={t("projectSettings.contingency")}
             value={s.contingencyPercent ?? ""}
             onChange={(e) =>
               update({
@@ -224,15 +231,17 @@ export default function ProjectSettingsForm({
 
         <Grid size={{ xs: 12 }}>
           <FormControl size="small" fullWidth>
-            <InputLabel>SMM (Standard Method of Measurement)</InputLabel>
+            <InputLabel>{t("projectSettings.smm")}</InputLabel>
             <Select
               value={s.smm ?? ""}
-              label="SMM (Standard Method of Measurement)"
+              label={t("projectSettings.smm")}
               onChange={(e) => update({ smm: e.target.value || undefined })}
             >
               {SMM_OPTIONS.map((o) => (
                 <MenuItem key={o.value || "blank"} value={o.value}>
-                  {o.label}
+                  {o.value
+                    ? t(`projectSettings.smmOptions.${o.value}`)
+                    : t("projectSettings.blank")}
                 </MenuItem>
               ))}
             </Select>
@@ -250,17 +259,17 @@ export default function ProjectSettingsForm({
                   color: "text.secondary",
                   mt: 1
                 }}>
-                Tender information
+                {t("projectSettings.tenderInfo")}
               </Typography>
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
               <TextField
                 size="small"
                 fullWidth
-                label="Tender Reference ID"
+                label={t("projectSettings.tenderReferenceId")}
                 value={tender.referenceId ?? ""}
                 onChange={(e) => updateTender({ referenceId: e.target.value || undefined })}
-                placeholder="e.g. TND-2024-001"
+                placeholder={t("projectSettings.tenderReferencePlaceholder")}
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
@@ -268,7 +277,7 @@ export default function ProjectSettingsForm({
                 size="small"
                 fullWidth
                 type="date"
-                label="Submission Deadline"
+                label={t("projectSettings.submissionDeadline")}
                 value={tender.submissionDeadline ?? ""}
                 onChange={(e) => updateTender({ submissionDeadline: e.target.value || undefined })}
                 InputLabelProps={{ shrink: true }}
@@ -276,10 +285,10 @@ export default function ProjectSettingsForm({
             </Grid>
             <Grid size={{ xs: 12, sm: 4 }}>
               <FormControl size="small" fullWidth>
-                <InputLabel>Discipline / Trade</InputLabel>
+                <InputLabel>{t("projectSettings.discipline")}</InputLabel>
                 <Select
                   value={tender.discipline ?? DisciplineTrade.ALL}
-                  label="Discipline / Trade"
+                  label={t("projectSettings.discipline")}
                   onChange={(e) =>
                     updateTender({
                       discipline: (e.target.value as DisciplineTrade) || undefined,
@@ -305,7 +314,7 @@ export default function ProjectSettingsForm({
             disabled={saving}
             sx={{ borderRadius: 1.5 }}
           >
-            {saving ? "Saving…" : "Save settings"}
+            {saving ? t("projectSettings.saving") : t("projectSettings.saveSettings")}
           </Button>
         </Grid>
       </Grid>

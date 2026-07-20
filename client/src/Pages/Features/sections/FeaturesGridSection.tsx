@@ -13,6 +13,7 @@ import GroupsIcon from "@mui/icons-material/Groups";
 import PriceCheckIcon from "@mui/icons-material/PriceCheck";
 import { ReactNode } from "react";
 import TableChartIcon from "@mui/icons-material/TableChart";
+import { useTranslation } from "react-i18next";
 
 interface FeatureRowProps {
   index: number;
@@ -35,7 +36,6 @@ const FeatureRow = ({ index, icon, title, description }: FeatureRowProps) => {
         "&:last-of-type": { mb: 0 },
       }}
     >
-      {/* Timeline node */}
       <Box
         sx={{
           flex: { md: "0 0 120px" },
@@ -65,7 +65,6 @@ const FeatureRow = ({ index, icon, title, description }: FeatureRowProps) => {
           {String(index + 1).padStart(2, "0")}
         </Box>
       </Box>
-      {/* Content */}
       <Box
         sx={{
           flex: 1,
@@ -107,8 +106,9 @@ const FeatureRow = ({ index, icon, title, description }: FeatureRowProps) => {
             sx={{
               color: "text.secondary",
               lineHeight: 1.6,
-              fontSize: { xs: "0.875rem", sm: "0.9375rem" }
-            }}>
+              fontSize: { xs: "0.875rem", sm: "0.9375rem" },
+            }}
+          >
             {description}
           </Typography>
         </Box>
@@ -117,63 +117,34 @@ const FeatureRow = ({ index, icon, title, description }: FeatureRowProps) => {
   );
 };
 
+const FEATURE_ICONS = [
+  <DescriptionIcon />,
+  <AutoAwesomeIcon />,
+  <PriceCheckIcon />,
+  <DynamicFeedIcon />,
+  <GroupsIcon />,
+  <TableChartIcon />,
+  <CurrencyExchangeIcon />,
+  <FileDownloadIcon />,
+];
+
 const FeaturesGridSection = () => {
-  const features = [
-    {
-      icon: <DescriptionIcon />,
-      title: "DWG & DXF Support",
-      description:
-        "Upload AutoCAD DWG and DXF files directly. Process single files or ZIP archives containing multiple drawings for bulk extraction.",
-    },
-    {
-      icon: <AutoAwesomeIcon />,
-      title: "AI-Generated Descriptions",
-      description:
-        "AI writes SMM-compliant descriptions for every BOQ line item using your project context — location, discipline, and measurement standard.",
-    },
-    {
-      icon: <PriceCheckIcon />,
-      title: "AI Rate Filling",
-      description:
-        "Automatically fill unit rates for your BOQ items using your configured price sources and resource library. Review and adjust before finalizing.",
-    },
-    {
-      icon: <DynamicFeedIcon />,
-      title: "Bulk Processing",
-      description:
-        "Process hundreds of drawings at once. Upload a ZIP archive and Meterz aggregates quantities across all files into one comprehensive BOQ.",
-    },
-    {
-      icon: <GroupsIcon />,
-      title: "Team Workspaces",
-      description:
-        "Create a workspace for your company. Invite colleagues with a simple join code. Everyone sees and works on the same projects.",
-    },
-    {
-      icon: <TableChartIcon />,
-      title: "Editable BOQ Table",
-      description:
-        "Edit quantities, descriptions, and rates directly in the table. Add or remove rows. Track unsaved changes with real-time budget and variance indicators.",
-    },
-    {
-      icon: <CurrencyExchangeIcon />,
-      title: "Multi-Currency & Budget Tracking",
-      description:
-        "Set your project currency (EGP, USD, EUR, GBP). Define budgets and track variance with Pareto analysis of top cost items.",
-    },
-    {
-      icon: <FileDownloadIcon />,
-      title: "Professional Exports",
-      description:
-        "Export as Excel spreadsheet, detailed Tender Pack, or PDF. Every format is ready for tender submission or client review.",
-    },
-  ];
+  const { t } = useTranslation("page");
+  const features = (
+    t("features.grid.items", { returnObjects: true }) as Array<{
+      title: string;
+      description: string;
+    }>
+  ).map((feature, index) => ({
+    ...feature,
+    icon: FEATURE_ICONS[index],
+  }));
 
   return (
     <SectionWrapper id="features">
       <SectionTitle
-        title="Everything You Need for Faster Tendering"
-        subtitle="Powerful features designed for quantity surveyors and construction teams"
+        title={t("features.grid.title")}
+        subtitle={t("features.grid.subtitle")}
       />
 
       <Box

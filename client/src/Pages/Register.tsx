@@ -8,8 +8,10 @@ import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const RegisterPage = () => {
+  const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const {
     store: {
@@ -28,7 +30,7 @@ const RegisterPage = () => {
   }
 
   return (
-    <Page title="Register | Meterz" noIndex>
+    <Page title={t("registerPageTitle")} noIndex>
       <Container
         sx={{
           display: "flex",
@@ -49,7 +51,7 @@ const RegisterPage = () => {
           <LockOutlined color="primary" sx={{ m: 1 }} />
 
           <Typography component="h1" variant="h5">
-            Create a new account
+            {t("registerHeading")}
           </Typography>
         </Box>
 

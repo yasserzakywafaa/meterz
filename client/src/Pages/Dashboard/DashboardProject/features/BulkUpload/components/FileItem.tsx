@@ -14,6 +14,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import { primaryColor } from "src/application/shared/themes";
+import { useTranslation } from "react-i18next";
 
 interface FileItemProps {
   file: StagedFile;
@@ -22,46 +23,49 @@ interface FileItemProps {
   formatFileSize: (bytes: number) => string;
 }
 
-const getStatusConfig = (status: FileUploadStatus) => {
+const getStatusConfig = (
+  status: FileUploadStatus,
+  t: (key: string) => string,
+) => {
   switch (status) {
     case FileUploadStatus.PENDING:
       return {
-        label: "Pending",
+        label: t("bulkUpload.fileStatus.pending"),
         color: "default" as const,
         icon: <HourglassEmptyIcon sx={{ fontSize: 14 }} />,
         bgcolor: "#e0e0e0",
       };
     case FileUploadStatus.UPLOADING:
       return {
-        label: "Uploading",
+        label: t("bulkUpload.fileStatus.uploading"),
         color: "info" as const,
         icon: null,
         bgcolor: "#2196f3",
       };
     case FileUploadStatus.PARSING:
       return {
-        label: "Parsing",
+        label: t("bulkUpload.fileStatus.parsing"),
         color: "warning" as const,
         icon: null,
         bgcolor: primaryColor,
       };
     case FileUploadStatus.PARSED:
       return {
-        label: "Parsed",
+        label: t("bulkUpload.fileStatus.parsed"),
         color: "success" as const,
         icon: <CheckCircleIcon sx={{ fontSize: 14 }} />,
         bgcolor: "#4caf50",
       };
     case FileUploadStatus.ERROR:
       return {
-        label: "Error",
+        label: t("bulkUpload.fileStatus.error"),
         color: "error" as const,
         icon: <ErrorIcon sx={{ fontSize: 14 }} />,
         bgcolor: "#f44336",
       };
     default:
       return {
-        label: "Unknown",
+        label: t("bulkUpload.fileStatus.unknown"),
         color: "default" as const,
         icon: null,
         bgcolor: "#9e9e9e",
@@ -75,7 +79,8 @@ const FileItem = ({
   disabled,
   formatFileSize,
 }: FileItemProps) => {
-  const statusConfig = getStatusConfig(file.status);
+  const { t } = useTranslation("dashboard");
+  const statusConfig = getStatusConfig(file.status, t);
   const showProgress =
     file.status === FileUploadStatus.UPLOADING ||
     file.status === FileUploadStatus.PARSING;
@@ -195,7 +200,11 @@ const FileItem = ({
       />
       {/* Delete Button */}
       <Tooltip
-        title={disabled ? "Cannot remove while processing" : "Remove file"}
+        title={
+          disabled
+            ? t("bulkUpload.fileStatus.cannotRemoveWhileProcessing")
+            : t("bulkUpload.fileStatus.removeFile")
+        }
       >
         <span>
           <IconButton

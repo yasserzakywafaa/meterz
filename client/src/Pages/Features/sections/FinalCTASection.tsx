@@ -4,8 +4,10 @@ import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
 import { primaryColor } from "src/application/shared/themes";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
+import { useTranslation } from "react-i18next";
 
 const FinalCTASection = () => {
+  const { t } = useTranslation("page");
   const {
     store: { handleToggleLoginModal },
   } = useLoginModalContext();
@@ -30,7 +32,6 @@ const FinalCTASection = () => {
             gap: 3,
           }}
         >
-          {/* Icon */}
           <Box
             sx={{
               width: 80,
@@ -45,7 +46,6 @@ const FinalCTASection = () => {
             <RocketLaunchIcon sx={{ fontSize: 40, color: primaryColor }} />
           </Box>
 
-          {/* Headline */}
           <Typography
             variant="h3"
             component="h2"
@@ -54,23 +54,21 @@ const FinalCTASection = () => {
               fontSize: { xs: "1.75rem", md: "2.5rem" },
             }}
           >
-            Ready to Streamline Your Tendering?
+            {t("features.finalCta.title")}
           </Typography>
 
-          {/* Subheadline */}
           <Typography
             variant="h6"
             sx={{
               color: "text.secondary",
               maxWidth: 600,
               fontWeight: 400,
-              lineHeight: 1.6
-            }}>
-            Create a workspace, invite your team, and let AI handle the heavy
-            lifting — from quantity extraction to tender-ready BOQs.
+              lineHeight: 1.6,
+            }}
+          >
+            {t("features.finalCta.subtitle")}
           </Typography>
 
-          {/* CTA Buttons */}
           <Box
             sx={{
               display: "flex",
@@ -95,7 +93,7 @@ const FinalCTASection = () => {
               }}
               sx={{ color: "white" }}
             >
-              Get Started Free
+              {t("features.getStartedFree")}
             </Button>
             <Button
               variant="outlined"
@@ -109,25 +107,25 @@ const FinalCTASection = () => {
                 element?.scrollIntoView({ behavior: "smooth" });
               }}
             >
-              See How It Works
+              {t("features.seeHowItWorks")}
             </Button>
           </Box>
 
-          {/* Trust indicator */}
           <Typography
             variant="body2"
             sx={{
               color: "text.secondary",
               mt: 1,
-              mr: 1
-            }}>
-            No credit card required.
+              mr: 1,
+            }}
+          >
+            {t("features.finalCta.noCreditCard")}
             <Typography
               variant="body2"
               component="span"
               sx={{ ml: 1, color: primaryColor }}
             >
-              Free to start, invite your whole team
+              {t("features.finalCta.freeToStart")}
             </Typography>
           </Typography>
         </Box>

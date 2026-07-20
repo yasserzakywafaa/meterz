@@ -5,8 +5,10 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { primaryColor } from "src/application/shared/themes";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
+import { Trans, useTranslation } from "react-i18next";
 
 const HeroSection = () => {
+  const { t } = useTranslation("page");
   const {
     store: { handleToggleLoginModal },
   } = useLoginModalContext();
@@ -45,7 +47,6 @@ const HeroSection = () => {
             mx: "auto",
           }}
         >
-          {/* Badge */}
           <Box
             sx={{
               display: "inline-flex",
@@ -78,11 +79,10 @@ const HeroSection = () => {
               variant="caption"
               sx={{ fontWeight: 600, color: primaryColor }}
             >
-              AI-Powered Tendering Platform
+              {t("features.badge")}
             </Typography>
           </Box>
 
-          {/* Main Headline */}
           <Typography
             variant="h1"
             component="h1"
@@ -93,29 +93,32 @@ const HeroSection = () => {
               mb: 3,
             }}
           >
-            From Drawings to{" "}
-            <Box
-              component="span"
-              sx={{
-                color: primaryColor,
-                position: "relative",
-                "&::after": {
-                  content: '""',
-                  position: "absolute",
-                  bottom: 4,
-                  left: 0,
-                  right: 0,
-                  height: 4,
-                  bgcolor: `${primaryColor}30`,
-                },
+            <Trans
+              i18nKey="features.heroHeadline"
+              ns="page"
+              components={{
+                highlight: (
+                  <Box
+                    component="span"
+                    sx={{
+                      color: primaryColor,
+                      position: "relative",
+                      "&::after": {
+                        content: '""',
+                        position: "absolute",
+                        bottom: 4,
+                        left: 0,
+                        right: 0,
+                        height: 4,
+                        bgcolor: `${primaryColor}30`,
+                      },
+                    }}
+                  />
+                ),
               }}
-            >
-              Tender-Ready BOQ
-            </Box>{" "}
-            with Your Team
+            />
           </Typography>
 
-          {/* Subheadline */}
           <Typography
             variant="h2"
             component="p"
@@ -124,14 +127,12 @@ const HeroSection = () => {
               fontSize: { xs: "1.1rem", sm: "1.25rem", md: "1.5rem" },
               lineHeight: 1.6,
               mb: 4,
-              maxWidth: 700
-            }}>
-            Upload DWG drawings, let AI extract quantities and generate
-            descriptions, then export professional BOQs. All in one workspace
-            your whole team can access.
+              maxWidth: 700,
+            }}
+          >
+            {t("features.heroSubheadline")}
           </Typography>
 
-          {/* CTA Buttons */}
           <Box
             sx={{
               display: "flex",
@@ -148,7 +149,7 @@ const HeroSection = () => {
               startIcon={<ArrowForwardIcon />}
               sx={{ color: "white" }}
             >
-              Get Started Free
+              {t("features.getStartedFree")}
             </Button>
 
             <Button
@@ -158,19 +159,23 @@ const HeroSection = () => {
               onClick={handleSeeHowItWorksClick}
               startIcon={<PlayArrowIcon />}
             >
-              See How It Works
+              {t("features.seeHowItWorks")}
             </Button>
           </Box>
 
-          {/* Trust Indicator */}
-          <Typography variant="body2" sx={{
-            color: "text.secondary"
-          }}>
-            No credit card required. Invite your team with a{" "}
-            <Box component="span" sx={{ fontWeight: 600, color: primaryColor }}>
-              simple join code
-            </Box>
-            .
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            <Trans
+              i18nKey="features.heroTrustNote"
+              ns="page"
+              components={{
+                joinCode: (
+                  <Box
+                    component="span"
+                    sx={{ fontWeight: 600, color: primaryColor }}
+                  />
+                ),
+              }}
+            />
           </Typography>
         </Box>
       </Container>

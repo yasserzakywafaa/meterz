@@ -35,8 +35,12 @@ import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardProfileContext } from "./store/Provider";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
-import { WORKSPACE_OWNER_DELETE_BLOCKED_MESSAGE } from "src/shared/utils/deleteAccount";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import {
+  formatLocalizedDate,
+  localeFromLanguage,
+} from "@yasserzakywafaa/client-core";
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -58,6 +62,8 @@ const TabPanel = ({ children, value, index }: TabPanelProps) => {
 };
 
 const DashboardProfilePage = () => {
+  const { t, i18n } = useTranslation("dashboard");
+  const locale = localeFromLanguage(i18n.language);
   const navigate = useNavigate();
   const { store } = useApplicationContext();
   const [activeTab, setActiveTab] = useState(0);
@@ -190,7 +196,7 @@ const DashboardProfilePage = () => {
           }}
         >
           <Typography variant="h4" component="h1" color="primary">
-            Hi {user?.name.givenName} 👋🏻
+            {t("profile.greeting", { name: user?.name.givenName })}
           </Typography>
           <Box
             sx={{
@@ -237,17 +243,17 @@ const DashboardProfilePage = () => {
         <Tabs
           value={activeTab}
           onChange={handleTabChange}
-          aria-label="profile tabs"
+          aria-label={t("profile.tabsAriaLabel")}
           variant="scrollable"
           scrollButtons="auto"
         >
           <Tab
-            label="Profile"
+            label={t("profile.tabProfile")}
             id="profile-tab-0"
             aria-controls="profile-tabpanel-0"
           />
           <Tab
-            label="Subscription"
+            label={t("profile.tabSubscription")}
             id="profile-tab-1"
             aria-controls="profile-tabpanel-1"
           />
@@ -268,7 +274,7 @@ const DashboardProfilePage = () => {
                     mb: 2
                   }}>
                   <ArticleOutlined color="primary" sx={{ mr: 1 }} />
-                  <Typography variant="h6">Total Projects</Typography>
+                  <Typography variant="h6">{t("overview.totalProjects")}</Typography>
                 </Box>
                 <Typography variant="h4" color="primary">
                   {user.projectsCount}
@@ -276,7 +282,7 @@ const DashboardProfilePage = () => {
                 <Typography variant="body2" sx={{
                   color: "text.secondary"
                 }}>
-                  Projects created
+                  {t("overview.projectsCreated")}
                 </Typography>
               </CardContent>
               <CardActions>
@@ -286,7 +292,7 @@ const DashboardProfilePage = () => {
                   startIcon={<VisibilityOutlined />}
                   onClick={() => navigate(routes.dashboard.projects.base)}
                 >
-                  View My Projects
+                  {t("profile.viewMyProjects")}
                 </Button>
               </CardActions>
             </Card>
@@ -305,13 +311,13 @@ const DashboardProfilePage = () => {
               }}
             >
               <Typography variant="h5" sx={{ mb: 2 }}>
-                Profile Information
+                {t("profile.profileInformation")}
               </Typography>
 
               <Grid container spacing={2} sx={{ marginTop: 2 }}>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <Typography variant="h6" className="text-underline">
-                    Full Name
+                    {t("profile.fullName")}
                   </Typography>
                   <Typography component="span" sx={{
                     color: "text.secondary"
@@ -322,7 +328,7 @@ const DashboardProfilePage = () => {
 
                 <Grid size={{ xs: 12, md: 6 }}>
                   <Typography variant="h6" className="text-underline">
-                    Email
+                    {t("profile.email")}
                   </Typography>
                   <Typography
                     component="a"
@@ -337,12 +343,12 @@ const DashboardProfilePage = () => {
 
                 <Grid size={{ xs: 12, md: 6 }}>
                   <Typography variant="h6" className="text-underline">
-                    Date joined
+                    {t("profile.dateJoined")}
                   </Typography>
                   <Typography component="span" sx={{
                     color: "text.secondary"
                   }}>
-                    {new Date(user.createdAt).toLocaleString("en-GB", {
+                    {formatLocalizedDate(user.createdAt, locale, {
                       year: "numeric",
                       month: "short",
                       day: "numeric",
@@ -352,7 +358,7 @@ const DashboardProfilePage = () => {
 
                 <Grid size={{ xs: 12, md: 6 }}>
                   <Typography variant="h6" className="text-underline">
-                    Appearance
+                    {t("profile.appearance")}
                   </Typography>
                   <Box
                     onClick={handleOnDarkModeSwitchChange}
@@ -376,7 +382,7 @@ const DashboardProfilePage = () => {
                       <Typography variant="body2" sx={{
                         color: "text.secondary"
                       }}>
-                        LIGHT
+                        {t("profile.themeLight")}
                       </Typography>
                     </Box>
 
@@ -398,7 +404,7 @@ const DashboardProfilePage = () => {
                       <Typography variant="body2" sx={{
                         color: "text.secondary"
                       }}>
-                        DARK
+                        {t("profile.themeDark")}
                       </Typography>
                       <ModeNightOutlined
                         fontSize="small"
@@ -411,12 +417,14 @@ const DashboardProfilePage = () => {
 
                 <Grid size={{ xs: 12, md: 6 }}>
                   <Typography variant="h6" className="text-underline">
-                    Account Age
+                    {t("profile.accountAge")}
                   </Typography>
                   <Typography variant="body2" sx={{
                     color: "text.secondary"
                   }}>
-                    {calculateAccountAge()} days since joined Meterz
+                    {t("profile.daysSinceJoined", {
+                      count: calculateAccountAge(),
+                    })}
                   </Typography>
                 </Grid>
 
@@ -426,24 +434,23 @@ const DashboardProfilePage = () => {
                     component="p"
                     className="text-underline"
                   >
-                    Last Login
+                    {t("profile.lastLogin")}
                   </Typography>
                   <Typography variant="body2" sx={{
                     color: "text.secondary"
                   }}>
                     {user.lastLogin
-                      ? new Date(user.lastLogin).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
+                      ? t("profile.lastLoginAt", {
+                          date: formatLocalizedDate(user.lastLogin, locale, {
+                            day: "numeric",
+                            month: "short",
+                          }),
+                          time: formatLocalizedDate(user.lastLogin, locale, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }),
                         })
-                      : "Never"}{" "}
-                    {""}at{" "}
-                    {user.lastLogin
-                      ? new Date(user.lastLogin).toLocaleTimeString("en-GB", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
-                      : "Never"}
+                      : t("profile.never")}
                   </Typography>
                 </Grid>
               </Grid>
@@ -461,7 +468,7 @@ const DashboardProfilePage = () => {
                 }}
               >
                 <Typography variant="h5" color="error" sx={{ mb: 1 }}>
-                  Danger Zone
+                  {t("profile.dangerZone")}
                 </Typography>
                 {isDeleteBlockedByWorkspace ? (
                   <Typography
@@ -470,7 +477,7 @@ const DashboardProfilePage = () => {
                       color: "text.secondary",
                       mb: 2
                     }}>
-                    {WORKSPACE_OWNER_DELETE_BLOCKED_MESSAGE}
+                    {t("profile.workspaceOwnerDeleteBlocked")}
                   </Typography>
                 ) : (
                   <>
@@ -480,12 +487,11 @@ const DashboardProfilePage = () => {
                         color: "text.secondary",
                         mb: 2
                       }}>
-                      Permanently delete your account
                       {isWorkspaceOwner && workspace
-                        ? ` and the entire "${workspace.name}" workspace`
-                        : ""}
-                      , including all projects, knowledge base documents, and
-                      subscription data.
+                        ? t("profile.dangerZoneDescriptionWithWorkspace", {
+                            name: workspace.name,
+                          })
+                        : t("profile.dangerZoneDescriptionDefault")}
                     </Typography>
                     <Button
                       variant="outlined"
@@ -493,7 +499,7 @@ const DashboardProfilePage = () => {
                       startIcon={<DeleteOutlined />}
                       onClick={() => setIsDeleteAccountDialogOpen(true)}
                     >
-                      Delete Account
+                      {t("profile.deleteAccount")}
                     </Button>
                   </>
                 )}
@@ -513,14 +519,17 @@ const DashboardProfilePage = () => {
         isDeleting={isDeletingAccount}
         impactItems={[
           workspace
-            ? `Workspace "${workspace.name}" and ${user.projectsCount} project${user.projectsCount === 1 ? "" : "s"}`
-            : `${user.projectsCount} project${user.projectsCount === 1 ? "" : "s"}`,
-          "Knowledge base documents",
-          "Subscription and billing data",
+            ? t("profile.impactWorkspaceAndProjects", {
+                workspaceName: workspace.name,
+                count: user.projectsCount,
+              })
+            : t("profile.impactProjects", { count: user.projectsCount }),
+          t("profile.impactKnowledgeBase"),
+          t("profile.impactSubscription"),
         ]}
         warningMessage={
           isWorkspaceOwner
-            ? "Deleting your account as workspace owner will remove the workspace and all shared data for remaining members."
+            ? t("profile.ownerDeleteWarning")
             : undefined
         }
         onClose={() => setIsDeleteAccountDialogOpen(false)}

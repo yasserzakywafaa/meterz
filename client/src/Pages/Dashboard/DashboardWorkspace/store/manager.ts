@@ -9,6 +9,7 @@ import END_POINTS from "src/application/shared/endpoints";
 import { Resource } from "src/shared/types/resource";
 import { Workspace, WorkspaceMember } from "src/shared/types/workspace";
 import { useApplicationContext } from "src/application/store/Provider";
+import i18n from "src/i18n/init";
 
 export interface DashboardWorkspaceManager {
   setUp: () => Promise<void>;
@@ -53,10 +54,10 @@ export const useDashboardWorkspaceManager = (
         withCredentials: true,
       });
       store.setWorkspace(res.data.results as Workspace);
-      Notify({ content: "Workspace updated", type: ToastTypes.Success });
+      Notify({ content: i18n.t("dashboard:toasts.workspaceUpdated"), type: ToastTypes.Success });
     } catch (error) {
       console.error("Failed to update workspace:", error);
-      Notify({ content: "Failed to update workspace", type: ToastTypes.Error });
+      Notify({ content: i18n.t("dashboard:toasts.workspaceUpdateFailed"), type: ToastTypes.Error });
     }
   };
 
@@ -68,9 +69,9 @@ export const useDashboardWorkspaceManager = (
       store.setMembers(
         store.state.members.filter((m) => m._id !== memberId),
       );
-      Notify({ content: "Member removed", type: ToastTypes.Success });
+      Notify({ content: i18n.t("dashboard:toasts.memberRemoved"), type: ToastTypes.Success });
     } catch (error: any) {
-      const msg = error.response?.data?.message || "Failed to remove member";
+      const msg = error.response?.data?.message || i18n.t("dashboard:toasts.memberRemoveFailed");
       Notify({ content: msg, type: ToastTypes.Error });
     }
   };
@@ -86,10 +87,10 @@ export const useDashboardWorkspaceManager = (
       if (store.state.workspace) {
         store.setWorkspace({ ...store.state.workspace, joinCode: newCode });
       }
-      Notify({ content: "Join code regenerated", type: ToastTypes.Success });
+      Notify({ content: i18n.t("dashboard:toasts.joinCodeRegenerated"), type: ToastTypes.Success });
     } catch (error: any) {
       const msg =
-        error.response?.data?.message || "Failed to regenerate join code";
+        error.response?.data?.message || i18n.t("dashboard:toasts.joinCodeRegenerateFailed");
       Notify({ content: msg, type: ToastTypes.Error });
     }
   };
@@ -102,10 +103,10 @@ export const useDashboardWorkspaceManager = (
         { withCredentials: true },
       );
       store.setWorkspace(res.data.results as Workspace);
-      Notify({ content: "Resource library saved", type: ToastTypes.Success });
+      Notify({ content: i18n.t("dashboard:toasts.resourceLibrarySaved"), type: ToastTypes.Success });
     } catch (error) {
       console.error("Failed to save resources:", error);
-      Notify({ content: "Failed to save resources", type: ToastTypes.Error });
+      Notify({ content: i18n.t("dashboard:toasts.resourceLibrarySaveFailed"), type: ToastTypes.Error });
     }
   };
 
@@ -121,10 +122,10 @@ export const useDashboardWorkspaceManager = (
       if (store.state.workspace) {
         store.setWorkspace({ ...store.state.workspace, logo: logoUrl });
       }
-      Notify({ content: "Logo uploaded", type: ToastTypes.Success });
+      Notify({ content: i18n.t("dashboard:toasts.logoUploaded"), type: ToastTypes.Success });
     } catch (error) {
       console.error("Failed to upload logo:", error);
-      Notify({ content: "Failed to upload logo", type: ToastTypes.Error });
+      Notify({ content: i18n.t("dashboard:toasts.logoUploadFailed"), type: ToastTypes.Error });
     }
   };
 

@@ -1,4 +1,5 @@
 import "./DashboardLayout.scss";
+import { useTranslation } from "react-i18next";
 
 import {
   AdminPanelSettings,
@@ -39,6 +40,7 @@ import { UserRole } from "src/shared/types/user";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import { routes } from "../../../application/routes";
 import { useApplicationContext } from "../../../application/store/Provider";
+import { useIsRtl } from "@yasserzakywafaa/client-core/web/i18n";
 
 const DRAWER_WIDTH = 240;
 const APP_BAR_HEIGHT = 64; // Material-UI default Toolbar height
@@ -54,6 +56,8 @@ interface DashboardMenuItem {
 }
 
 const DashboardLayout = () => {
+  const { t } = useTranslation("dashboard");
+  const isRtl = useIsRtl();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -81,38 +85,38 @@ const DashboardLayout = () => {
 
   const menuItems: DashboardMenuItem[] = [
     {
-      label: "Overview",
+      label: t("nav.overview"),
       path: routes.dashboard.base,
       icon: <DashboardIcon />,
     },
     {
-      label: "Workspace",
+      label: t("nav.workspace"),
       path: routes.dashboard.workspace,
       icon: <BusinessIcon />,
     },
     {
-      label: "Projects",
+      label: t("nav.projects"),
       path: routes.dashboard.projects.base,
       icon: <ArticleIcon />,
     },
     {
-      label: "How It Works",
+      label: t("nav.howItWorks"),
       path: routes.dashboard.howItWorks,
       icon: <HelpOutlineIcon />,
     },
     {
-      label: "Admin",
+      label: t("nav.admin"),
       path: routes.dashboard.admin.base,
       icon: <AdminPanelSettings />,
       requiresRole: UserRole.admin,
       subItems: [
         {
-          label: "Users",
+          label: t("nav.users"),
           path: routes.dashboard.admin.users.base,
           icon: <PeopleIcon />,
         },
         {
-          label: "Projects",
+          label: t("nav.projects"),
           path: routes.dashboard.admin.projects.base,
           icon: <ArticleIcon />,
         },
@@ -272,13 +276,20 @@ const DashboardLayout = () => {
 
   return (
     <>
-      <Box sx={{ display: "flex", minHeight: "100vh", position: "relative" }}>
+      <Box
+        sx={{
+          display: "flex",
+          minHeight: "100vh",
+          position: "relative",
+          direction: isRtl ? "rtl" : "ltr",
+        }}
+      >
         {/* AppBar for mobile */}
         <AppBar
           position="fixed"
           sx={{
             width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
-            ml: { md: `${DRAWER_WIDTH}px` },
+            marginInlineStart: { md: `${DRAWER_WIDTH}px` },
             backgroundColor: "background.default",
             color: "text.primary",
           }}
@@ -307,7 +318,7 @@ const DashboardLayout = () => {
         >
           {/* Mobile drawer */}
           <Drawer
-            anchor="right"
+            anchor={isRtl ? "right" : "left"}
             open={mobileOpen}
             onClose={handleDrawerToggle}
             sx={{
@@ -323,6 +334,7 @@ const DashboardLayout = () => {
           {/* Desktop drawer */}
           <Drawer
             variant="permanent"
+            anchor={isRtl ? "right" : "left"}
             sx={{
               display: { xs: "none", md: "block" },
               "& .MuiDrawer-paper": {

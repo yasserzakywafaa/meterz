@@ -10,11 +10,14 @@ import {
   WbSunnyOutlined,
 } from "@mui/icons-material";
 
+import { LanguageSwitcher } from "@yasserzakywafaa/client-core/web/i18n";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
+import { SupportedLang } from "@yasserzakywafaa/client-core";
 import { primaryColor } from "src/application/shared/themes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useDetectBrowserType } from "@yasserzakywafaa/client-core/web";
+import { useTranslation } from "react-i18next";
 
 export interface SettingsMenuButtonProps {
   children?: JSX.Element;
@@ -22,11 +25,12 @@ export interface SettingsMenuButtonProps {
 }
 
 const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
+  const { t } = useTranslation("common");
   const {
     store: {
-      state: { themeMode },
+      state: { themeMode, auth },
     },
-    manager: { handleToggleThemeMode },
+    manager: { handleToggleThemeMode, handleUpdateUserInfoInApplication },
   } = useApplicationContext();
   const { isInStandaloneMode } = useDetectBrowserType();
   const [element, setElement] = React.useState<null | HTMLElement>(null);
@@ -45,6 +49,15 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
 
   const handleOnRefreshClick = () => {
     window.location.reload();
+  };
+
+  const handleOnLanguageChange = async (lang: SupportedLang) => {
+    const user = auth.user;
+    if (user) {
+      await handleUpdateUserInfoInApplication({
+        preferences: { ...user.preferences, languagePreference: lang },
+      });
+    }
   };
 
   const buttonHoverStylePrimary = {
@@ -82,12 +95,15 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
         anchorEl={element}
         disableScrollLock
         id="settings-menu"
-        MenuListProps={{
-          "aria-labelledby": "settings-button",
-        }}
+        slotProps={{ list: { "aria-labelledby": "settings-button" } }}
         variant="menu"
         onClose={handleCloseMenu}
       >
+        <LanguageSwitcher
+          styles={{ ...buttonHoverStylePrimary }}
+          onLanguageChange={handleOnLanguageChange}
+        />
+
         <MenuItem
           sx={{ ...buttonHoverStylePrimary }}
           onClick={handleToggleThemeMode}
@@ -108,7 +124,7 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
             )}
           </ListItemIcon>
 
-          <Typography variant="body1">Theme</Typography>
+          <Typography variant="body1">{t("settings.theme")}</Typography>
         </MenuItem>
 
         {!isInStandaloneMode && (
@@ -124,7 +140,7 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
               />
             </ListItemIcon>
 
-            <Typography variant="body1">Install </Typography>
+            <Typography variant="body1">{t("settings.install")}</Typography>
           </MenuItem>
         )}
 
@@ -133,7 +149,7 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
           onClick={handleOnRefreshClick}
         >
           <RefreshOutlined fontSize="medium" color="secondary" sx={{ mr: 1 }} />
-          <Typography variant="body1">Refresh App</Typography>
+          <Typography variant="body1">{t("settings.refreshApp")}</Typography>
         </MenuItem>
       </Menu>
     </>

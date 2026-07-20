@@ -3,28 +3,23 @@ import { Box, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { SectionWrapper, SectionTitle } from "src/components/shared/LandingSections";
 import { InfoCallout, ConceptExplainer } from "../components";
 import { primaryColor } from "src/application/shared/themes";
-
-const usageSteps = [
-  "Go to the BOQ tab after Quantity Takeoff data has been saved",
-  'Click "Generate Descriptions"',
-  "AI processes each line item using your project's SMM standard and context (location, discipline, project type)",
-  "Review the suggestion table showing Current Description vs. Suggested Description",
-  "Accept, edit, or decline each suggestion individually — or use Apply All",
-  "Descriptions are updated and saved to your project BOQ",
-];
+import { Trans, useTranslation } from "react-i18next";
 
 const SmartMapperSection = () => {
+  const { t } = useTranslation("page");
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const usageSteps = t("howItWorks.smartMapper.usageSteps", {
+    returnObjects: true,
+  }) as string[];
 
   return (
     <SectionWrapper id="smart-mapper" background="alternate" spacing="compact">
       <SectionTitle
-        title="Smart Mapper: AI-Generated Descriptions"
-        subtitle="Turn raw extraction data into professional, SMM-compliant BOQ descriptions"
+        title={t("howItWorks.smartMapper.title")}
+        subtitle={t("howItWorks.smartMapper.subtitle")}
         titleVariant="h3"
       />
-      {/* Before/After Comparison */}
       <Box
         sx={{
           display: "flex",
@@ -48,10 +43,10 @@ const SmartMapperSection = () => {
             variant="overline"
             sx={{ color: "text.secondary", fontWeight: 700, letterSpacing: 1 }}
           >
-            Before — Raw QTO
+            {t("howItWorks.smartMapper.beforeLabel")}
           </Typography>
           <Typography variant="body2" sx={{ mt: 1, fontFamily: "monospace" }}>
-            Concrete Works (Walls, Slabs, Foundations) — m³ — 245.50
+            {t("howItWorks.smartMapper.beforeExample")}
           </Typography>
         </Box>
 
@@ -85,16 +80,15 @@ const SmartMapperSection = () => {
             variant="overline"
             sx={{ color: primaryColor, fontWeight: 700, letterSpacing: 1 }}
           >
-            After — Smart Mapper
+            {t("howItWorks.smartMapper.afterLabel")}
           </Typography>
           <Typography variant="body2" sx={{ mt: 1 }}>
-            Reinforced in-situ concrete; grade C30/37; in walls; thickness
-            200–350mm; including formwork, both sides — m³ — 245.50
+            {t("howItWorks.smartMapper.afterExample")}
           </Typography>
         </Box>
       </Box>
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-        How to Use It
+        {t("howItWorks.smartMapper.howToUse")}
       </Typography>
       <Box component="ol" sx={{ pl: 2.5, mb: 4 }}>
         {usageSteps.map((step, i) => (
@@ -103,30 +97,26 @@ const SmartMapperSection = () => {
               variant="body2"
               sx={{
                 color: "text.secondary",
-                lineHeight: 1.7
-              }}>
+                lineHeight: 1.7,
+              }}
+            >
               {step}
             </Typography>
           </Box>
         ))}
       </Box>
-      <ConceptExplainer title="NRM2 vs CESMM4 — Which should I choose?">
-        <strong>NRM2</strong> (New Rules of Measurement 2) is the UK standard for
-        detailed measurement of building works. Use it for building projects
-        (residential, commercial, high-rise).{" "}
-        <strong>CESMM4</strong> (Civil Engineering Standard Method of Measurement 4)
-        is for civil engineering works (roads, bridges, tunnels). Choose based on your
-        project type. If unsure, NRM2 is the most common choice.
+      <ConceptExplainer title={t("howItWorks.smartMapper.nrmVsCesmm.title")}>
+        <Trans
+          i18nKey="howItWorks.smartMapper.nrmVsCesmm.body"
+          ns="page"
+          components={{ strong: <strong /> }}
+        />
       </ConceptExplainer>
       <InfoCallout variant="pro-tip">
-        The AI uses your project's country, region, discipline, and SMM standard to
-        generate descriptions. The more complete your project settings, the better the
-        descriptions will be.
+        {t("howItWorks.smartMapper.proTip")}
       </InfoCallout>
       <InfoCallout variant="note">
-        You always have the final say. Every AI suggestion must be reviewed and accepted
-        before it is applied to your BOQ. You can edit suggestions inline before
-        accepting them.
+        {t("howItWorks.smartMapper.note")}
       </InfoCallout>
     </SectionWrapper>
   );

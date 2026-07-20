@@ -3,15 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { SectionWrapper, SectionTitle } from "src/components/shared/LandingSections";
 import { routes } from "src/application/routes";
 import { InfoCallout, WorkflowStepper } from "../components";
+import { useTranslation } from "react-i18next";
 
 const OverviewSection = () => {
+  const { t } = useTranslation("page");
   const navigate = useNavigate();
 
   return (
     <SectionWrapper id="overview" spacing="compact">
       <SectionTitle
-        title="How Meterz Works"
-        subtitle="From drawings to tender-ready BOQ in 8 steps"
+        title={t("howItWorks.overview.title")}
+        subtitle={t("howItWorks.overview.subtitle")}
         titleVariant="h3"
       />
       <Typography
@@ -21,18 +23,15 @@ const OverviewSection = () => {
           textAlign: "center",
           maxWidth: 800,
           mx: "auto",
-          mb: 5
-        }}>
-        Meterz automates the Bill of Quantities workflow. Upload your CAD drawings,
-        and AI handles descriptions, pricing, and analysis — giving you a tender-ready
-        BOQ in minutes instead of days.
+          mb: 5,
+        }}
+      >
+        {t("howItWorks.overview.description")}
       </Typography>
       <WorkflowStepper />
       <Box sx={{ mt: 4 }}>
         <InfoCallout variant="pro-tip">
-          Traditional BOQ creation takes 3–5 days of manual measurement and data entry.
-          With Meterz, a typical project goes from DWG files to a priced, exportable
-          tender pack in under 30 minutes.
+          {t("howItWorks.overview.proTip")}
         </InfoCallout>
       </Box>
       <Box sx={{ textAlign: "center", mt: 4 }}>
@@ -42,7 +41,7 @@ const OverviewSection = () => {
           onClick={() => navigate(routes.dashboard.projects.create)}
           sx={{ textTransform: "none", fontWeight: 600, px: 4 }}
         >
-          Start Your First Project
+          {t("howItWorks.overview.startFirstProject")}
         </Button>
       </Box>
     </SectionWrapper>

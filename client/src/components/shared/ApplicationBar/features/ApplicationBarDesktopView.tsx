@@ -17,6 +17,7 @@ import SettingsMenuButton from "../../SettingsMenuButton";
 import { User } from "src/shared/types/user";
 import UserAccountMenuButton from "../../UserAccountButton";
 import { useDeviceSize } from "@yasserzakywafaa/client-core/web";
+import { useTranslation } from "react-i18next";
 import { trackEvent } from "src/shared/utils/ga4";
 
 interface ApplicationBarDesktopViewParams {
@@ -36,6 +37,7 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
     setIsInstallAppDialogOpen,
     handleOnMenuItemClick,
   } = props;
+  const { t } = useTranslation("common");
   const { isDesktop } = useDeviceSize();
 
   const buttonHoverStylePrimary = {
@@ -58,6 +60,18 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
         color: primaryColor,
       },
     },
+  };
+
+  const authNavButtonSx = {
+    ...buttonHoverStyleSecondary,
+    whiteSpace: "nowrap",
+    flexShrink: 0,
+    minWidth: "auto",
+  };
+
+  const authNavLabelSx = {
+    color: "text.primary",
+    whiteSpace: "nowrap",
   };
 
   return (
@@ -110,7 +124,7 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                   color="primary"
                   sx={{ mr: 0.5 }}
                 />
-                <Typography variant="body2">Create Project</Typography>
+                <Typography variant="body2">{t("nav.createProject")}</Typography>
               </MenuItem>
 
               <MenuItem
@@ -127,7 +141,7 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                   color="primary"
                   sx={{ mr: 0.5 }}
                 />
-                <Typography variant="body2">How It Works</Typography>
+                <Typography variant="body2">{t("nav.howItWorks")}</Typography>
               </MenuItem>
             </MenuList>
           </Box>
@@ -137,6 +151,7 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
               gap: 0.5,
               alignItems: "center",
               display: { xs: "none", md: "flex" },
+              flexShrink: 0,
             }}
           >
             {auth.isAuthenticated ? (
@@ -145,7 +160,7 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
               <>
                 <Button
                   variant="text"
-                  sx={{ ...buttonHoverStyleSecondary }}
+                  sx={authNavButtonSx}
                   onClick={() => {
                     trackEvent("sign_up", {
                       method: "modal_open",
@@ -157,17 +172,17 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                   <LockOpenOutlined
                     fontSize="small"
                     color="secondary"
-                    sx={{ mr: 0.5 }}
+                    sx={{ mr: 0.5, flexShrink: 0 }}
                   />
 
-                  <Typography variant="body2" sx={{ color: "text.primary" }}>
-                    Register
+                  <Typography variant="body2" sx={authNavLabelSx}>
+                    {t("nav.register")}
                   </Typography>
                 </Button>
 
                 <Button
                   variant="text"
-                  sx={{ ...buttonHoverStyleSecondary }}
+                  sx={authNavButtonSx}
                   onClick={() => {
                     trackEvent("login", {
                       method: "modal_open",
@@ -179,11 +194,11 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                   <VpnKeyOutlined
                     fontSize="small"
                     color="secondary"
-                    sx={{ mr: 0.5 }}
+                    sx={{ mr: 0.5, flexShrink: 0 }}
                   />
 
-                  <Typography variant="body2" sx={{ color: "text.primary" }}>
-                    Login
+                  <Typography variant="body2" sx={authNavLabelSx}>
+                    {t("nav.login")}
                   </Typography>
                 </Button>
               </>

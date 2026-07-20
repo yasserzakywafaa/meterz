@@ -5,6 +5,7 @@ import FileItem from "./FileItem";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { StagedFile } from "src/shared/types/bulkUpload";
 import { primaryColor } from "src/application/shared/themes";
+import { useTranslation } from "react-i18next";
 
 interface FileStagingAreaProps {
   files: StagedFile[];
@@ -23,6 +24,7 @@ const FileStagingArea = ({
   onStartProcessing,
   formatFileSize,
 }: FileStagingAreaProps) => {
+  const { t } = useTranslation("dashboard");
   if (files.length === 0) {
     return null;
   }
@@ -53,13 +55,11 @@ const FileStagingArea = ({
           <Typography variant="subtitle1" sx={{
             fontWeight: 600
           }}>
-            Staged Files ({files.length})
+            {t("bulkUpload.staging.stagedFiles", { count: files.length })}
           </Typography>
-          <Typography variant="caption" sx={{
-            color: "text.secondary"
-          }}>
-            Total size: {formatFileSize(totalSize)}
-            {hasZipFile && " (ZIP archive)"}
+          <Typography variant="caption" sx={{ color: "text.secondary" }}>
+            {t("bulkUpload.staging.totalSize", { size: formatFileSize(totalSize) })}
+            {hasZipFile && t("bulkUpload.staging.zipArchive")}
           </Typography>
         </Box>
 
@@ -72,7 +72,7 @@ const FileStagingArea = ({
             onClick={onClearAll}
             disabled={isProcessing}
           >
-            Clear All
+            {t("bulkUpload.staging.clearAll")}
           </Button>
         </Box>
       </Box>
@@ -123,10 +123,10 @@ const FileStagingArea = ({
           }}
         >
           {isProcessing
-            ? "Processing..."
+            ? t("bulkUpload.staging.processing")
             : hasZipFile
-              ? "Process ZIP Archive"
-              : `Process ${files.length} File${files.length > 1 ? "s" : ""}`}
+              ? t("bulkUpload.staging.processZip")
+              : t("bulkUpload.staging.processFiles", { count: files.length })}
         </Button>
       </Box>
     </Paper>

@@ -13,13 +13,20 @@ import { useNavigate, useParams } from "react-router-dom";
 // import PaymentImage from "src/assets/images/bot_with_money.webp";
 import Confetti from "src/assets/images/confetti.gif";
 import Page from "src/components/shared/Page/Page";
-import { getCurrencySymbol } from "@yasserzakywafaa/client-core";
+import {
+  formatLocalizedDate,
+  getCurrencySymbol,
+  localeFromLanguage,
+} from "@yasserzakywafaa/client-core";
+import { Trans, useTranslation } from "react-i18next";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useEffect } from "react";
 import { usePaymentStatusContext } from "./store/Provider";
 
 const PaymentStatusPage = () => {
+  const { t, i18n } = useTranslation("page");
+  const locale = localeFromLanguage(i18n.language);
   const navigate = useNavigate();
   const { sessionId } = useParams();
   const {
@@ -78,7 +85,7 @@ const PaymentStatusPage = () => {
 
   return (
     <Page
-      title="Payment Success | Meterz"
+      title={t("paymentStatus.pageTitle")}
       className={`payment-status-page ${
         showPaymentSuccess ? "payment-success" : ""
       }`}
@@ -98,7 +105,7 @@ const PaymentStatusPage = () => {
               <Typography variant="h4" sx={{
                 marginTop: 8
               }}>
-                Please wait while we securely process your payment...
+                {t("paymentStatus.processing")}
               </Typography>
             </Box>
           </Container>
@@ -143,7 +150,7 @@ const PaymentStatusPage = () => {
                 <Typography variant="h4" component="h2" sx={{
                   color: "#2e7d32"
                 }}>
-                  Payment Successful
+                  {t("paymentStatus.successTitle")}
                 </Typography>
               </Box>
             </Box>
@@ -163,11 +170,18 @@ const PaymentStatusPage = () => {
                   marginY: 1,
                   textAlign: "center"
                 }}>
-                Hooray, {auth.user.name.givenName}! 🎉 <br />
-                Your payment process of{" "}
-                {/* <span className="bold">{totalAmount}</span> has been completed */}
-                <span className="bold">{getTotalAmount()}</span> has been
-                completed successfully!
+                <Trans
+                  t={t}
+                  i18nKey="paymentStatus.successMessage"
+                  values={{
+                    name: auth.user.name.givenName,
+                    amount: getTotalAmount(),
+                  }}
+                  components={{
+                    br: <br />,
+                    bold: <span className="bold" />,
+                  }}
+                />
               </Typography>
 
               <Typography
@@ -176,17 +190,18 @@ const PaymentStatusPage = () => {
                   marginY: 1,
                   textAlign: "center"
                 }}>
-                Your subscription will end on{" "}
-                <b>
-                  {new Date(
-                    auth.user.subscription.endDate || "",
-                  ).toLocaleString("en-GB", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </b>
-                .
+                <Trans
+                  t={t}
+                  i18nKey="paymentStatus.subscriptionEnd"
+                  values={{
+                    date: formatLocalizedDate(
+                      new Date(auth.user.subscription.endDate || ""),
+                      locale,
+                      { year: "numeric", month: "short", day: "numeric" },
+                    ),
+                  }}
+                  components={{ b: <b /> }}
+                />
               </Typography>
 
               <Box
@@ -206,7 +221,7 @@ const PaymentStatusPage = () => {
                   endIcon={<PersonOutlined />}
                   onClick={handleOnMyProfileClick}
                 >
-                  Go to Profile
+                  {t("paymentStatus.goToProfile")}
                 </Button>
 
                 <Button
@@ -217,12 +232,10 @@ const PaymentStatusPage = () => {
                   endIcon={<AutoFixHighOutlined />}
                   onClick={handleOnCreateClick}
                 >
-                  Create{" "}
-                  {
-                    sessionData.invoice.subscription_details.metadata
-                      .subscriptionPlan
-                  }{" "}
-                  Projects
+                  {t("paymentStatus.createPlanProjects", {
+                    plan: sessionData.invoice.subscription_details.metadata
+                      .subscriptionPlan,
+                  })}
                 </Button>
               </Box>
             </Box>

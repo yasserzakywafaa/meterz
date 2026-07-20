@@ -9,6 +9,7 @@ import { DisciplineTrade } from "src/shared/types/bulkUpload";
 import { useBulkUploadContext } from "./store/Provider";
 import { useDashboardProjectContext } from "../../store/Provider";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 interface BulkUploadFeatureProps {
   projectId?: string;
@@ -16,6 +17,7 @@ interface BulkUploadFeatureProps {
 }
 
 const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) => {
+  const { t } = useTranslation("dashboard");
   const { store, manager } = useBulkUploadContext();
   const { state } = store;
   const {
@@ -65,17 +67,17 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
             fontWeight: 600,
             letterSpacing: "-0.01em"
           }}>
-          Quantity Takeoff
+          {t("bulkUpload.title")}
         </Typography>
         <Typography
           variant="body2"
           sx={{
             color: "text.secondary",
             maxWidth: 560,
-            mb: 3
-          }}>
-          Upload one or more DWG/DXF files, or a ZIP archive, to extract
-          quantities and build your Bill of Quantities.
+            mb: 3,
+          }}
+        >
+          {t("bulkUpload.subtitle")}
         </Typography>
 
         {/* File Drop Zone */}

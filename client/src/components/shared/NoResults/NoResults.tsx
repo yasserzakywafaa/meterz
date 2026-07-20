@@ -1,10 +1,12 @@
 import { Box, Typography } from "@mui/material";
 
 import BotExclamationMarks from "../../../assets/images/bot_exclamation_marks.webp";
+import { useTranslation } from "react-i18next";
 
-const NoResultsFound: React.FC<{ text: string }> = ({
-  text = "No Results Found",
-}) => {
+const NoResultsFound: React.FC<{ text?: string }> = ({ text }) => {
+  const { t } = useTranslation("common");
+  const displayText = text ?? t("noResults");
+
   return (
     <>
       <Box component="div" className="no-results-container" sx={{
@@ -33,7 +35,7 @@ const NoResultsFound: React.FC<{ text: string }> = ({
               flexDirection: "column",
               justifyContent: "center"
             }}>
-            <Typography variant="h5">{text}</Typography>
+            <Typography variant="h5">{displayText}</Typography>
           </Box>
         </Box>
       </Box>

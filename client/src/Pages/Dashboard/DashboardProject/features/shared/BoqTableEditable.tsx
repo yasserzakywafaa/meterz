@@ -20,6 +20,7 @@ import AddIcon from "@mui/icons-material/Add";
 import { BoqItem } from "src/shared/types/boq";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { primaryColor } from "src/application/shared/themes";
+import { useTranslation } from "react-i18next";
 
 /** Common BOQ/construction measurement units for the Unit dropdown. */
 const MEASUREMENT_UNITS = [
@@ -52,6 +53,8 @@ const BoqTableEditable = ({
   disabled = false,
   currency = "",
 }: BoqTableEditableProps) => {
+  const { t } = useTranslation("dashboard");
+
   const updateItem = (index: number, updates: Partial<BoqItem>) => {
     const next = items.map((item, i) =>
       i === index ? { ...item, ...updates } : item,
@@ -126,17 +129,17 @@ const BoqTableEditable = ({
                 "& th": { color: "white", fontWeight: 600, border: 0 },
               }}
             >
-              <TableCell sx={{ width: 100 }}>Item No.</TableCell>
-              <TableCell>Description</TableCell>
-              <TableCell sx={{ width: 100 }}>Quantity</TableCell>
-              <TableCell sx={{ width: 80 }}>Unit</TableCell>
+              <TableCell sx={{ width: 100 }}>{t("boq.table.itemNo")}</TableCell>
+              <TableCell>{t("boq.table.description")}</TableCell>
+              <TableCell sx={{ width: 100 }}>{t("boq.table.quantity")}</TableCell>
+              <TableCell sx={{ width: 80 }}>{t("boq.table.unit")}</TableCell>
               <TableCell sx={{ width: 150 }}>
-                Rate{currency && ` (${currency})`}
+                {t("boq.table.rate")}{currency && ` (${currency})`}
               </TableCell>
               <TableCell sx={{ width: 150 }}>
-                Amount{currency && ` (${currency})`}
+                {t("boq.table.amount")}{currency && ` (${currency})`}
               </TableCell>
-              <TableCell>Notes</TableCell>
+              <TableCell>{t("boq.table.notes")}</TableCell>
               {!disabled && <TableCell sx={{ width: 56 }} align="center" />}
             </TableRow>
           </TableHead>
@@ -159,7 +162,7 @@ const BoqTableEditable = ({
                     }
                     disabled={disabled}
                     variant="outlined"
-                    inputProps={{ "aria-label": "Description" }}
+                    inputProps={{ "aria-label": t("boq.table.description") }}
                     sx={inputSx}
                   />
                 </TableCell>
@@ -176,7 +179,7 @@ const BoqTableEditable = ({
                     disabled={disabled}
                     variant="outlined"
                     inputProps={{
-                      "aria-label": "Quantity",
+                      "aria-label": t("boq.table.quantity"),
                       min: 0,
                       step: 0.01,
                     }}
@@ -196,7 +199,7 @@ const BoqTableEditable = ({
                       }
                       disabled={disabled}
                       displayEmpty
-                      inputProps={{ "aria-label": "Unit" }}
+                      inputProps={{ "aria-label": t("boq.table.unit") }}
                       sx={{
                         backgroundColor: "action.hover",
                         "&.Mui-focused": {
@@ -205,7 +208,7 @@ const BoqTableEditable = ({
                       }}
                     >
                       <MenuItem value="">
-                        <em>Select unit</em>
+                        <em>{t("boq.table.selectUnit")}</em>
                       </MenuItem>
                       {[
                         ...(item.unit && !MEASUREMENT_UNITS.includes(item.unit)
@@ -234,7 +237,7 @@ const BoqTableEditable = ({
                     disabled={disabled}
                     variant="outlined"
                     inputProps={{
-                      "aria-label": "Rate",
+                      "aria-label": t("boq.table.rate"),
                       min: 0,
                       step: 0.01,
                     }}
@@ -258,7 +261,7 @@ const BoqTableEditable = ({
                     }
                     disabled={disabled}
                     variant="outlined"
-                    inputProps={{ "aria-label": "Notes" }}
+                    inputProps={{ "aria-label": t("boq.table.notes") }}
                     sx={inputSx}
                   />
                 </TableCell>
@@ -267,7 +270,7 @@ const BoqTableEditable = ({
                     <IconButton
                       size="small"
                       onClick={() => removeRow(index)}
-                      aria-label="Delete row"
+                      aria-label={t("boq.table.deleteRow")}
                       color="error"
                       sx={{
                         "&:hover": { bgcolor: "error.main", color: "white" },
@@ -289,7 +292,7 @@ const BoqTableEditable = ({
               size="medium"
               sx={{ color: primaryColor, fontWeight: 600 }}
             >
-              Add row
+              {t("boq.table.addRow")}
             </Button>
           </Box>
         )}

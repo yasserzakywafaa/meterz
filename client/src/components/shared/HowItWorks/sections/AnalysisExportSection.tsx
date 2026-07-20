@@ -6,85 +6,89 @@ import {
   FeatureCard,
 } from "src/components/shared/LandingSections";
 import { InfoCallout, ConceptExplainer } from "../components";
+import { useTranslation } from "react-i18next";
 
 const AnalysisExportSection = () => {
+  const { t } = useTranslation("page");
+
   return (
     <SectionWrapper id="analysis-export" background="alternate" spacing="compact">
       <SectionTitle
-        title="Analysis & Export"
-        subtitle="Analyze your BOQ against budget targets and export professional tender documents"
+        title={t("howItWorks.analysisExport.title")}
+        subtitle={t("howItWorks.analysisExport.subtitle")}
         titleVariant="h3"
       />
-      {/* Financial Advisor Sub-section */}
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-        Financial Advisor
+        {t("howItWorks.analysisExport.financialAdvisor")}
       </Typography>
       <Typography
         variant="body2"
         sx={{
           color: "text.secondary",
           mb: 2,
-          lineHeight: 1.7
-        }}>
-        Once your BOQ is priced, the Financial Advisor gives you instant budget
-        intelligence:
+          lineHeight: 1.7,
+        }}
+      >
+        {t("howItWorks.analysisExport.financialAdvisorIntro")}
       </Typography>
       <Box component="ul" sx={{ pl: 2.5, mb: 3 }}>
-        {[
-          "Financial Summary — Total cost, budget target, variance (amount and percentage), and a clear Within Budget / Over Budget indicator.",
-          "Pareto Analysis — A ranked table of your top cost-driving items with cumulative percentages, showing which 20% of items make up 80% of cost.",
-        ].map((item, i) => (
-          <Box component="li" key={i} sx={{ mb: 1.5 }}>
-            <Typography
-              variant="body2"
-              sx={{
-                color: "text.secondary",
-                lineHeight: 1.7
-              }}>
-              <strong>{item.split(" — ")[0]}</strong> —{" "}
-              {item.split(" — ").slice(1).join(" — ")}
-            </Typography>
-          </Box>
-        ))}
+        <Box component="li" sx={{ mb: 1.5 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              lineHeight: 1.7,
+            }}
+          >
+            <strong>{t("howItWorks.analysisExport.financialSummary")}</strong> —{" "}
+            {t("howItWorks.analysisExport.financialSummaryDesc")}
+          </Typography>
+        </Box>
+        <Box component="li" sx={{ mb: 1.5 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              lineHeight: 1.7,
+            }}
+          >
+            <strong>{t("howItWorks.analysisExport.paretoAnalysis")}</strong> —{" "}
+            {t("howItWorks.analysisExport.paretoAnalysisDesc")}
+          </Typography>
+        </Box>
       </Box>
-      <ConceptExplainer title="What is Pareto Analysis (80/20 Rule)?">
-        Pareto analysis identifies the vital few items that account for the majority
-        of cost. Typically, 20% of BOQ items represent 80% of the total cost.
-        Understanding this distribution helps you focus review efforts on the items
-        that matter most to your budget.
+      <ConceptExplainer title={t("howItWorks.analysisExport.paretoExplainer.title")}>
+        {t("howItWorks.analysisExport.paretoExplainer.body")}
       </ConceptExplainer>
-      {/* Export Formats Sub-section */}
       <Typography variant="h6" sx={{ fontWeight: 600, mt: 5, mb: 2 }}>
-        Export Formats
+        {t("howItWorks.analysisExport.exportFormats")}
       </Typography>
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
           <FeatureCard
             icon={<TableChart />}
-            title="Excel (Standard)"
-            description="Single-sheet Excel spreadsheet with all BOQ items: item number, description, quantity, unit, rate, and amount. Ready for further editing or sharing."
+            title={t("howItWorks.analysisExport.excelTitle")}
+            description={t("howItWorks.analysisExport.excelDescription")}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
           <FeatureCard
             icon={<Description />}
-            title="Tender Pack"
-            description="Multi-sheet XLSX with professional formatting: Cover Sheet, Summary Sheet, and detailed BOQ Sheet. Ready for formal tender submission."
+            title={t("howItWorks.analysisExport.tenderPackTitle")}
+            description={t("howItWorks.analysisExport.tenderPackDescription")}
             variant="highlighted"
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
           <FeatureCard
             icon={<PictureAsPdf />}
-            title="PDF"
-            description="Single-document PDF with formatted BOQ table. Ideal for client review, printing, or archiving completed estimates."
+            title={t("howItWorks.analysisExport.pdfTitle")}
+            description={t("howItWorks.analysisExport.pdfDescription")}
           />
         </Grid>
       </Grid>
       <InfoCallout variant="pro-tip">
-        Use the Tender Pack export for formal submissions. It includes a cover sheet
-        with your project details and tender reference, saving you the time of
-        formatting a presentation document.
+        {t("howItWorks.analysisExport.proTip")}
       </InfoCallout>
     </SectionWrapper>
   );

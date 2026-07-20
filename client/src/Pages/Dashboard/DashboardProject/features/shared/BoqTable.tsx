@@ -10,6 +10,7 @@ import {
 
 import { BoqItem } from "src/shared/types/boq";
 import { primaryColorOpaqueThirty } from "src/application/shared/themes";
+import { useTranslation } from "react-i18next";
 
 interface BoqTableProps {
   items: BoqItem[];
@@ -17,35 +18,37 @@ interface BoqTableProps {
 }
 
 const BoqTable = ({ items, showRateAmount = false }: BoqTableProps) => {
+  const { t } = useTranslation("dashboard");
+
   return (
     <TableContainer component={Paper} variant="outlined">
       <Table>
         <TableHead sx={{ bgcolor: primaryColorOpaqueThirty }}>
           <TableRow sx={{ bgcolor: primaryColorOpaqueThirty }}>
             <TableCell>
-              <strong>Item No.</strong>
+              <strong>{t("boq.table.itemNo")}</strong>
             </TableCell>
             <TableCell>
-              <strong>Description</strong>
+              <strong>{t("boq.table.description")}</strong>
             </TableCell>
             <TableCell>
-              <strong>Quantity</strong>
+              <strong>{t("boq.table.quantity")}</strong>
             </TableCell>
             <TableCell>
-              <strong>Unit</strong>
+              <strong>{t("boq.table.unit")}</strong>
             </TableCell>
             {showRateAmount && (
               <>
                 <TableCell align="right">
-                  <strong>Rate</strong>
+                  <strong>{t("boq.table.rate")}</strong>
                 </TableCell>
                 <TableCell align="right">
-                  <strong>Amount</strong>
+                  <strong>{t("boq.table.amount")}</strong>
                 </TableCell>
               </>
             )}
             <TableCell>
-              <strong>Notes</strong>
+              <strong>{t("boq.table.notes")}</strong>
             </TableCell>
           </TableRow>
         </TableHead>

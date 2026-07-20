@@ -1,4 +1,5 @@
 import { Box, Card, CardContent, Grid, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 
 import { Dashboard as DashboardIcon, Group as GroupIcon } from "@mui/icons-material";
 import { routes } from "src/application/routes";
@@ -8,6 +9,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 const DashboardOverview = () => {
+  const { t } = useTranslation("dashboard");
   const navigate = useNavigate();
   const {
     store: {
@@ -35,7 +37,9 @@ const DashboardOverview = () => {
     <Box>
       <Box>
         <Typography variant="h4" component="h1" color="primary" gutterBottom>
-          Welcome back, {user?.name.givenName} {user?.name.familyName}!
+          {t("overview.welcomeBack", {
+            name: `${user?.name.givenName} ${user?.name.familyName}`,
+          })}
         </Typography>
       </Box>
       <Grid container spacing={3}>
@@ -52,7 +56,7 @@ const DashboardOverview = () => {
                   mb: 2
                 }}>
                 <DashboardIcon color="primary" sx={{ mr: 1 }} />
-                <Typography variant="h6">Total Projects</Typography>
+                <Typography variant="h6">{t("overview.totalProjects")}</Typography>
               </Box>
               <Typography variant="h4" color="primary">
                 {projectsCount !== null ? projectsCount : "--"}
@@ -60,7 +64,7 @@ const DashboardOverview = () => {
               <Typography variant="body2" sx={{
                 color: "text.secondary"
               }}>
-                Projects in this workspace
+                {t("overview.projectsInWorkspace")}
               </Typography>
             </CardContent>
           </Card>
@@ -78,7 +82,7 @@ const DashboardOverview = () => {
                   mb: 2
                 }}>
                 <GroupIcon color="primary" sx={{ mr: 1 }} />
-                <Typography variant="h6">Workspace Members</Typography>
+                <Typography variant="h6">{t("overview.workspaceMembers")}</Typography>
               </Box>
               <Typography variant="h4" color="primary">
                 {workspaceMembersCount !== null ? workspaceMembersCount : "--"}
@@ -86,7 +90,7 @@ const DashboardOverview = () => {
               <Typography variant="body2" sx={{
                 color: "text.secondary"
               }}>
-                Members in current workspace
+                {t("overview.workspaceMembersSubtitle")}
               </Typography>
             </CardContent>
           </Card>

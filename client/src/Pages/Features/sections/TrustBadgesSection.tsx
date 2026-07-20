@@ -5,6 +5,7 @@ import SpeedIcon from "@mui/icons-material/Speed";
 import { SectionWrapper } from "src/components/shared/LandingSections";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import { primaryColor } from "src/application/shared/themes";
+import { useTranslation } from "react-i18next";
 
 interface StatItemProps {
   icon: React.ReactNode;
@@ -44,29 +45,32 @@ const StatItem = ({ icon, value, label }: StatItemProps) => (
       variant="body2"
       sx={{
         color: "text.secondary",
-        textAlign: "center"
-      }}>
+        textAlign: "center",
+      }}
+    >
       {label}
     </Typography>
   </Box>
 );
 
 const TrustBadgesSection = () => {
+  const { t } = useTranslation("page");
+
   const stats = [
     {
       icon: <UploadFileIcon />,
-      value: "DWG & DXF",
-      label: "Drawing Formats Supported",
+      value: t("features.trustBadges.dwgDxf"),
+      label: t("features.trustBadges.drawingFormats"),
     },
     {
       icon: <GroupsIcon />,
-      value: "Teams",
-      label: "Shared Workspace Collaboration",
+      value: t("features.trustBadges.teams"),
+      label: t("features.trustBadges.workspaceCollaboration"),
     },
     {
       icon: <SpeedIcon />,
-      value: "Minutes",
-      label: "From Upload to Tender-Ready BOQ",
+      value: t("features.trustBadges.minutes"),
+      label: t("features.trustBadges.uploadToBoq"),
     },
   ];
 

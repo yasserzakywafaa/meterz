@@ -9,6 +9,7 @@ import { DashboardProjectsStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
 import { Project } from "src/shared/types/project";
 import { useApplicationContext } from "src/application/store/Provider";
+import i18n from "src/i18n/init";
 
 export interface DashboardProjectsManager {
   setUp: () => Promise<void>;
@@ -81,7 +82,7 @@ export const useDashboardProjectsManager = (
       );
 
       Notify({
-        content: "Project deleted successfully",
+        content: i18n.t("dashboard:toasts.projectDeleted"),
         type: ToastTypes.Success,
       });
 

@@ -1,0 +1,41 @@
+{
+  "close": "Close",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "emailSentSuccess": "Email sent successfully",
+  "noResults": "No Results Found",
+  "loggedOut": "Logged out",
+  "nav": {
+    "features": "Features",
+    "howItWorks": "How It Works",
+    "pricing": "Pricing",
+    "contact": "Contact Us",
+    "register": "Register",
+    "login": "Log in",
+    "createProject": "Create Project"
+  },
+  "settings": {
+    "menu": "Settings",
+    "profile": "Profile",
+    "dashboard": "Dashboard",
+    "logout": "Logout",
+    "theme": "Theme",
+    "themeToggle": "Theme toggle button",
+    "install": "Install",
+    "refreshApp": "Refresh App"
+  },
+  "footer": {
+    "taglineIntro": "At <brand>meterz.ai</brand>, we help quantity surveyors and construction teams go from CAD drawings to tender-ready Bill of Quantities (BOQ) — with AI-assisted descriptions, live pricing, and team workspaces.",
+    "taglineAudience": "Built for QS professionals, estimators, and procurement teams who need accurate BOQs from DWG/DXF uploads, resource libraries, and SMM-compliant outputs.",
+    "taglineScale": "Collaborate in shared workspaces, reuse knowledge from past projects, and export tender packs in minutes instead of days.",
+    "product": "Product",
+    "company": "Company",
+    "privacyPolicy": "Privacy Policy",
+    "termsAndConditions": "Terms and Conditions",
+    "copyright": "Copyright ©"
+  },
+  "cookiePolicy": {
+    "message": "By continuing to use this website, you agree to our use of cookies to improve your experience and analyze site traffic. See our <privacyLink>Privacy Policy</privacyLink> for more information.",
+    "ok": "OK"
+  }
+}
