@@ -11,6 +11,7 @@ import { createWebPageSchema, useSchemaOrg } from "src/shared/utils/schemaOrg";
 
 import Page from "src/components/shared/Page/Page";
 import { routes } from "src/application/routes";
+import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -23,12 +24,13 @@ const TermsAndConditions = () => {
   const { t, i18n } = useTranslation("page");
   const locale = localeFromLanguage(i18n.language);
   const navigate = useNavigate();
+  const localizedPath = useLocalizedPath();
 
   const handleLinkClick =
     (route: string) =>
     (event: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
       event.preventDefault();
-      navigate(route);
+      navigate(localizedPath(route));
     };
 
   // Generate WebPage schema for SEO
@@ -36,10 +38,10 @@ const TermsAndConditions = () => {
     return createWebPageSchema(
       "Terms and Conditions",
       "Please read these terms and conditions carefully before using Our Service. These Terms and Conditions set out the rights and obligations of all users regarding the use of the Service.",
-      routes.termsAndConditions,
+      localizedPath(routes.termsAndConditions),
       new Date("01/01/2025"),
     );
-  }, []);
+  }, [localizedPath]);
 
   // Inject Schema.org structured data
   useSchemaOrg(webPageSchema, "terms-and-conditions-webpage-schema");
@@ -50,6 +52,11 @@ const TermsAndConditions = () => {
       className="terms-and-conditions-page"
       isLoading={false}
       noIndex
+      seo={{
+        description:
+          "Please read these terms and conditions carefully before using Our Service.",
+        segment: routes.termsAndConditions,
+      }}
     >
       <Container sx={{ mt: 3 }}>
         <Typography variant="h4" gutterBottom>
@@ -167,7 +174,7 @@ const TermsAndConditions = () => {
             acceptance of and compliance with the{" "}
             <Link
               component="a"
-              href={routes.privacyPolicy}
+              href={localizedPath(routes.privacyPolicy)}
               onClick={handleLinkClick(routes.privacyPolicy)}
             >
               Privacy Policy
@@ -191,7 +198,7 @@ const TermsAndConditions = () => {
             and this{" "}
             <Link
               component="a"
-              href={routes.privacyPolicy}
+              href={localizedPath(routes.privacyPolicy)}
               onClick={handleLinkClick(routes.privacyPolicy)}
             >
               Privacy Policy
@@ -364,7 +371,7 @@ const TermsAndConditions = () => {
             first try to resolve the dispute informally by{" "}
             <Link
               component="a"
-              href={routes.contact}
+              href={localizedPath(routes.contact)}
               onClick={handleLinkClick(routes.contact)}
             >
               contacting the Company
@@ -482,7 +489,7 @@ const TermsAndConditions = () => {
                 secondary={
                   <Link
                     component="a"
-                    href={routes.contact}
+                    href={localizedPath(routes.contact)}
                     onClick={handleLinkClick(routes.contact)}
                   >
                     {`${window.location.origin}/contact`}

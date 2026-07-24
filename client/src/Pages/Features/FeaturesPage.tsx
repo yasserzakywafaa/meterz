@@ -25,9 +25,11 @@ import { testimonials } from "src/shared/mockedData/Testimonials";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 
 const FeaturesPage = () => {
   const { t } = useTranslation("page");
+  const localizedPath = useLocalizedPath();
   const {
     store: {
       state: { isFetching },
@@ -70,8 +72,8 @@ const FeaturesPage = () => {
   }, [t]);
 
   const faqSchema = useMemo(() => {
-    return createFAQPageSchema(faqData, routes.features);
-  }, [faqData]);
+    return createFAQPageSchema(faqData, localizedPath(routes.features));
+  }, [faqData, localizedPath]);
 
   useSchemaOrg(organizationSchema, "organization-schema");
   useSchemaOrg(softwareApplicationSchema, "software-application-schema");
@@ -82,6 +84,10 @@ const FeaturesPage = () => {
       title={t("features.pageTitle")}
       className="features-page"
       isLoading={isFetching}
+      seo={{
+        description: t("features.heroSubheadline"),
+        segment: routes.features,
+      }}
     >
       <HeroSection />
       <TrustBadgesSection />

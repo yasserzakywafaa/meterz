@@ -11,17 +11,19 @@ import { Trans, useTranslation } from "react-i18next";
 
 import { defaultBackDropFilterBlur } from "src/application/shared/themes";
 import { routes } from "src/application/routes";
+import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useNavigate } from "react-router-dom";
 
 const Footer = () => {
   const { t } = useTranslation("common");
   const navigate = useNavigate();
+  const localizedPath = useLocalizedPath();
 
   const handleFooterLinkItemClick =
     (route: string) =>
     (event: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
       event.preventDefault();
-      navigate(route);
+      navigate(localizedPath(route));
     };
 
   return (
@@ -103,7 +105,7 @@ const Footer = () => {
 
                 <Typography variant="subtitle2">
                   <Link
-                    href={routes.features}
+                    href={localizedPath(routes.features)}
                     onClick={handleFooterLinkItemClick(routes.features)}
                   >
                     {t("nav.features")}
@@ -112,7 +114,7 @@ const Footer = () => {
 
                 <Typography variant="subtitle2">
                   <Link
-                    href={routes.howItWorks}
+                    href={localizedPath(routes.howItWorks)}
                     onClick={handleFooterLinkItemClick(routes.howItWorks)}
                   >
                     {t("nav.howItWorks")}
@@ -121,7 +123,7 @@ const Footer = () => {
 
                 <Typography variant="subtitle2">
                   <Link
-                    href={routes.pricing}
+                    href={localizedPath(routes.pricing)}
                     onClick={handleFooterLinkItemClick(routes.pricing)}
                   >
                     {t("nav.pricing")}
@@ -143,7 +145,7 @@ const Footer = () => {
 
                 <Typography variant="subtitle2">
                   <Link
-                    href={routes.contact}
+                    href={localizedPath(routes.contact)}
                     onClick={handleFooterLinkItemClick(routes.contact)}
                   >
                     {t("nav.contact")}
@@ -152,7 +154,7 @@ const Footer = () => {
 
                 <Typography variant="subtitle2">
                   <Link
-                    href={routes.privacyPolicy}
+                    href={localizedPath(routes.privacyPolicy)}
                     onClick={handleFooterLinkItemClick(routes.privacyPolicy)}
                   >
                     {t("footer.privacyPolicy")}
@@ -161,7 +163,7 @@ const Footer = () => {
 
                 <Typography variant="subtitle2">
                   <Link
-                    href={routes.termsAndConditions}
+                    href={localizedPath(routes.termsAndConditions)}
                     onClick={handleFooterLinkItemClick(
                       routes.termsAndConditions,
                     )}
@@ -190,7 +192,7 @@ const Footer = () => {
             alignContent: "center"
           }}>
           <Link
-            href={routes.privacyPolicy}
+            href={localizedPath(routes.privacyPolicy)}
             onClick={handleFooterLinkItemClick(routes.privacyPolicy)}
             sx={{
               color: "text.secondary",
@@ -206,7 +208,7 @@ const Footer = () => {
           />
 
           <Link
-            href={routes.termsAndConditions}
+            href={localizedPath(routes.termsAndConditions)}
             onClick={handleFooterLinkItemClick(routes.termsAndConditions)}
             sx={{
               color: "text.secondary",
@@ -231,7 +233,7 @@ const Footer = () => {
               mx: 1
             }}>
             {`${t("footer.copyright")} `}
-            <Link href={routes.features}>Meterz</Link>&nbsp;
+            <Link href={localizedPath(routes.features)}>Meterz</Link>&nbsp;
             {new Date().getFullYear()}
           </Typography>
         </Box>

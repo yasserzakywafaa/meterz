@@ -1,34 +1,46 @@
-import APP_CONSTANTS from "./shared/app_constants";
+import { getPrerenderPaths } from "@yasserzakywafaa/client-core/web/i18n";
+
+/** Docs base URLs (no import.meta.env — safe for vite config Node load). */
+const DOCS_BASE_PROD = "https://docs.meterz.yasserzaky.com";
+const DOCS_BASE_DEV = "https://docs-dev.meterz.yasserzaky.com";
 
 export const externalLinks = {
-  docs: APP_CONSTANTS.APP_DOCS_LINK,
+  docs: DOCS_BASE_PROD,
+  docsDev: DOCS_BASE_DEV,
 };
 
-export const routes = {
-  features: `/`,
-  pricing: `/pricing`,
-  howItWorks: `/how-it-works`,
+/**
+ * Public marketing pages as URL segments (no locale, no leading slash).
+ * Build navigable paths with localizedPath()/useLocalizedPath().
+ */
+const publicPages = {
+  features: "",
+  pricing: "pricing",
+  howItWorks: "how-it-works",
+  contact: "contact",
+  privacyPolicy: "privacy-policy",
+  termsAndConditions: "terms-and-conditions",
+} as const;
 
-  contact: `/contact`,
-  privacyPolicy: `/privacy-policy`,
-  termsAndConditions: `/terms-and-conditions`,
+export type PublicPageSegment = (typeof publicPages)[keyof typeof publicPages];
+
+export const routes = {
+  /** Root path redirects to the active locale via LocaleRedirect. */
+  root: "/",
+  ...publicPages,
   unauthorized: `/unauthorized`,
   notfound: `/notfound`,
-  // Auth
   auth: {
     login: "/login",
     register: "/register",
     logout: `/logout`,
   },
-  // Documentation
   documentation: {
-    base: `${externalLinks.docs}`,
+    base: externalLinks.docs,
   },
-  // Onboarding
   onboarding: {
     workspace: "/onboarding/workspace",
   },
-  // Dashboard
   dashboard: {
     base: "/dashboard",
     howItWorks: "/dashboard/how-it-works",
@@ -70,3 +82,16 @@ export const routes = {
     },
   },
 };
+
+export const ALL_PUBLIC_SEGMENTS: PublicPageSegment[] =
+  Object.values(publicPages);
+
+export const INDEXABLE_SEGMENTS: PublicPageSegment[] = [
+  routes.features,
+  routes.pricing,
+  routes.howItWorks,
+  routes.contact,
+];
+
+export const prerenderPaths: string[] = getPrerenderPaths(ALL_PUBLIC_SEGMENTS);
+export const sitemapPaths: string[] = getPrerenderPaths(INDEXABLE_SEGMENTS);

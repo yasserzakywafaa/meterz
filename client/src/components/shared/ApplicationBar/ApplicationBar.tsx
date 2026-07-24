@@ -9,6 +9,7 @@ import { PricingModal } from "src/components/Modals/PricingModal/PricingModal";
 import { RegisterModal } from "src/components/Modals/RegisterModal/RegisterModal";
 import { routes } from "src/application/routes";
 import { scrollToSection, useDetectScroll, useDeviceSize } from "@yasserzakywafaa/client-core/web";
+import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
@@ -33,6 +34,7 @@ const ApplicationBar = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const localizedPath = useLocalizedPath();
   const { isDesktop } = useDeviceSize();
   const { isScrolledFromTop } = useDetectScroll();
 
@@ -52,12 +54,12 @@ const ApplicationBar = () => {
 
   const isAppBarVisible = true;
   const pagesMatch: PagesMatch = {
-    isFeaturesPage: !!useMatch(routes.features),
-    isPricingPage: !!useMatch(routes.pricing),
-    isContactPage: !!useMatch(routes.contact),
-    isHowItWorksPage: !!useMatch(routes.howItWorks),
-    isPrivacyPolicy: !!useMatch(routes.privacyPolicy),
-    isTermsOfService: !!useMatch(routes.termsAndConditions),
+    isFeaturesPage: !!useMatch({ path: "/:locale", end: true }),
+    isPricingPage: !!useMatch(`/:locale/${routes.pricing}`),
+    isContactPage: !!useMatch(`/:locale/${routes.contact}`),
+    isHowItWorksPage: !!useMatch(`/:locale/${routes.howItWorks}`),
+    isPrivacyPolicy: !!useMatch(`/:locale/${routes.privacyPolicy}`),
+    isTermsOfService: !!useMatch(`/:locale/${routes.termsAndConditions}`),
     isProjectsPage: !!useMatch(routes.dashboard.projects.base),
     isDashboardPage: location.pathname.startsWith(routes.dashboard.base),
   };
@@ -70,7 +72,7 @@ const ApplicationBar = () => {
     switch (sectionId) {
       case "features":
         trackEvent("nav_click", { section: "features", source: "app_bar" });
-        navigate(routes.features);
+        navigate(localizedPath(routes.features));
         break;
       case "create":
         trackEvent("nav_click", { section: "create", source: "app_bar" });
@@ -84,15 +86,15 @@ const ApplicationBar = () => {
         break;
       case "pricing":
         trackEvent("nav_click", { section: "pricing", source: "app_bar" });
-        navigate(routes.pricing);
+        navigate(localizedPath(routes.pricing));
         break;
       case "contact":
         trackEvent("nav_click", { section: "contact", source: "app_bar" });
-        navigate(routes.contact);
+        navigate(localizedPath(routes.contact));
         break;
       case "how-it-works":
         trackEvent("nav_click", { section: "how_it_works", source: "app_bar" });
-        navigate(routes.howItWorks);
+        navigate(localizedPath(routes.howItWorks));
         break;
       case "install":
         trackEvent("cta_click", { cta: "install_app", source: "app_bar" });

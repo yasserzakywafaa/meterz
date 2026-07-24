@@ -20,6 +20,7 @@ import ScrollToTopButton from "../ScrollToTopButton";
 import classNames from "classnames";
 import { routes } from "src/application/routes";
 import { scrollToTop } from "@yasserzakywafaa/client-core/web";
+import { PageSeoConfig, usePageSeo } from "@yasserzakywafaa/client-core/web/seo";
 import { useApplicationContext } from "src/application/store/Provider";
 
 export interface PageProps {
@@ -28,6 +29,7 @@ export interface PageProps {
   className?: string;
   isLoading?: boolean;
   noIndex?: boolean;
+  seo?: PageSeoConfig;
   style?: CSSProperties;
   children?: React.ReactNode;
   containerProps?: OverridableComponent<ContainerTypeMap<{}, "div">>;
@@ -41,6 +43,7 @@ const Page = (params: PageProps) => {
     children,
     isLoading,
     noIndex = false,
+    seo,
     className = "",
     containerProps = {},
   } = params;
@@ -135,24 +138,12 @@ const Page = (params: PageProps) => {
     }
   }, [location.hash]);
 
-  useEffect(() => {
-    document.title = title;
-  }, [title]);
-
-  useEffect(() => {
-    let robotsMeta = document.querySelector(
-      "meta[name='robots']",
-    ) as HTMLMetaElement | null;
-    if (!robotsMeta) {
-      robotsMeta = document.createElement("meta");
-      robotsMeta.setAttribute("name", "robots");
-      document.head.appendChild(robotsMeta);
-    }
-    robotsMeta.setAttribute(
-      "content",
-      noIndex ? "noindex, follow" : "index, follow",
-    );
-  }, [noIndex]);
+  usePageSeo({
+    title,
+    noIndex,
+    seo,
+    getAppUrl: () => APP_CONSTANTS.APP_URL,
+  });
 
   useEffect(() => {
     // Prevent scrolling while page is loading

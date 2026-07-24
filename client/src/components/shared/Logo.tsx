@@ -2,6 +2,7 @@ import * as React from "react";
 
 import LogoImage from "src/assets/images/meterz_logo.webp";
 import { routes } from "src/application/routes";
+import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useNavigate } from "react-router-dom";
 
 export interface LogoProps {
@@ -20,6 +21,7 @@ export type LogoVariant = "small" | "full";
 
 const Logo = (props: LogoProps) => {
   const navigate = useNavigate();
+  const localizedPath = useLocalizedPath();
   const {
     variant = "full",
     component = LogoComponentEnum.IMAGE,
@@ -31,7 +33,7 @@ const Logo = (props: LogoProps) => {
     if (onClick) {
       onClick();
     } else if (component === LogoComponentEnum.ANCHOR) {
-      navigate(routes.features);
+      navigate(localizedPath(routes.features));
     }
   };
 
