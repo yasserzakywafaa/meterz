@@ -1,14 +1,50 @@
-import { defineConfig, loadEnv } from "vite";
+import { Plugin, defineConfig, loadEnv } from "vite";
 
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "path";
 import prerender from "vite-plugin-prerender";
+import { prerenderPaths, sitemapPaths } from "./src/application/routes";
 import react from "@vitejs/plugin-react";
-import { prerenderPaths } from "./src/application/prerender-paths";
 
 const require = createRequire(import.meta.url);
 const { sanitizePrerenderedHtml } = require("./scripts/sanitize-prerender-html.js");
+
+const resolveAppUrl = (env: Record<string, string>): string => {
+  const isDev =
+    env.REACT_APP_ENV === "local" || env.REACT_APP_ENV === "development";
+  return isDev
+    ? "https://dev.meterz.yasserzaky.com"
+    : "https://meterz.yasserzaky.com";
+};
+
+function sitemapPlugin(siteUrl: string): Plugin {
+  const origin = siteUrl.replace(/\/$/, "");
+
+  return {
+    name: "generate-sitemap",
+    apply: "build",
+    closeBundle() {
+      const lastmod = new Date().toISOString();
+      const urls = sitemapPaths
+        .map((pathname) => {
+          const priority = /^\/[a-z]{2}$/.test(pathname) ? "1.0" : "0.7";
+          return `  <url>\n    <loc>${origin}${pathname}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <priority>${priority}</priority>\n  </url>`;
+        })
+        .join("\n");
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+
+      const outputPath = path.join(__dirname, "dist", "sitemap.xml");
+      fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+      fs.writeFileSync(outputPath, xml, "utf8");
+
+      console.log(
+        `[sitemap] Wrote ${sitemapPaths.length} URLs to ${outputPath}`,
+      );
+    },
+  };
+}
 
 /**
  * vite-plugin-prerender depends on puppeteer@1.x; we override puppeteer to
@@ -77,12 +113,14 @@ async function getPuppeteerOptions(): Promise<Record<string, unknown>> {
 export default defineConfig(async ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "REACT_APP_");
   const puppeteerOptions = await getPuppeteerOptions();
+  const siteUrl = resolveAppUrl(env);
 
   return {
     plugins: [
       react({
         jsxImportSource: "@emotion/react",
       }),
+      sitemapPlugin(siteUrl),
       prerender({
         staticDir: path.join(__dirname, "dist"),
         routes: prerenderPaths,
@@ -99,6 +137,17 @@ export default defineConfig(async ({ mode }) => {
             /http:\/\/localhost:\d+\//g,
             "/",
           );
+
+          const localeMatch = renderedRoute.route.match(/^\/([a-z]{2})(?:\/|$)/);
+          if (localeMatch) {
+            const locale = localeMatch[1];
+            const dir = locale === "ar" ? "rtl" : "ltr";
+            renderedRoute.html = renderedRoute.html.replace(
+              /<html lang="[^"]*">/,
+              `<html lang="${locale}" dir="${dir}">`,
+            );
+          }
+
           renderedRoute.html = sanitizePrerenderedHtml(renderedRoute.html);
           return renderedRoute;
         },

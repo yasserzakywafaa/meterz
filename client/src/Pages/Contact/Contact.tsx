@@ -12,12 +12,14 @@ import ContactForm from "./features/ContactForm";
 import ContactMap from "./features/ContactMap";
 import Page from "src/components/shared/Page/Page";
 import { routes } from "src/application/routes";
+import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useContactContext } from "./store/Provider";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 const ContactPage = () => {
   const { t } = useTranslation("page");
+  const localizedPath = useLocalizedPath();
   const {
     store: {
       state: { isFetching },
@@ -36,11 +38,11 @@ const ContactPage = () => {
   // Generate Breadcrumb schema
   const breadcrumbSchema = useMemo(() => {
     const breadcrumbs = [
-      { name: t("contact.breadcrumbHome"), url: routes.features },
-      { name: t("contact.breadcrumbContact"), url: routes.contact },
+      { name: t("contact.breadcrumbHome"), url: localizedPath(routes.features) },
+      { name: t("contact.breadcrumbContact"), url: localizedPath(routes.contact) },
     ];
     return createBreadcrumbSchema(breadcrumbs);
-  }, [t]);
+  }, [t, localizedPath]);
 
   // Inject Schema.org structured data
   useSchemaOrg(contactPageSchema, "contact-page-schema");
@@ -52,6 +54,10 @@ const ContactPage = () => {
       title={t("contact.pageTitle")}
       className="contact-page"
       isLoading={isFetching}
+      seo={{
+        description: t("contact.title"),
+        segment: routes.contact,
+      }}
     >
       <Container
         className="contact-container"

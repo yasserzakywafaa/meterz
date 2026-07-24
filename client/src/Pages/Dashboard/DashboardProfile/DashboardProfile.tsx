@@ -32,6 +32,7 @@ import ProfileAvatar from "src/components/shared/ProfileAvatar";
 import DeleteAccountDialog from "./features/DeleteAccountDialog";
 import SubscriptionSection from "./features/Subscription";
 import { routes } from "src/application/routes";
+import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardProfileContext } from "./store/Provider";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
@@ -65,6 +66,7 @@ const DashboardProfilePage = () => {
   const { t, i18n } = useTranslation("dashboard");
   const locale = localeFromLanguage(i18n.language);
   const navigate = useNavigate();
+  const localizedPath = useLocalizedPath();
   const { store } = useApplicationContext();
   const [activeTab, setActiveTab] = useState(0);
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] =
@@ -537,7 +539,7 @@ const DashboardProfilePage = () => {
           const deleted = await handleDeleteAccount(confirmationPhrase);
           if (deleted) {
             setIsDeleteAccountDialogOpen(false);
-            navigate(routes.features);
+            navigate(localizedPath(routes.features));
           }
         }}
       />

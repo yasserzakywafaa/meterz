@@ -13,6 +13,7 @@ import { createWebPageSchema, useSchemaOrg } from "src/shared/utils/schemaOrg";
 
 import Page from "src/components/shared/Page/Page";
 import { routes } from "src/application/routes";
+import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -25,12 +26,13 @@ const PrivacyPolicyPage = () => {
   const { t, i18n } = useTranslation("page");
   const locale = localeFromLanguage(i18n.language);
   const navigate = useNavigate();
+  const localizedPath = useLocalizedPath();
 
   const handleLinkClick =
     (route: string) =>
     (event: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
       event.preventDefault();
-      navigate(route);
+      navigate(localizedPath(route));
     };
 
   // Generate WebPage schema for SEO
@@ -38,10 +40,10 @@ const PrivacyPolicyPage = () => {
     return createWebPageSchema(
       "Privacy Policy",
       "This Privacy Policy describes Our policies and procedures on the collection, use, and disclosure of your information when you use the Service and tells you about your privacy rights and how the law protects you.",
-      routes.privacyPolicy,
+      localizedPath(routes.privacyPolicy),
       new Date("01/07/2024"),
     );
-  }, []);
+  }, [localizedPath]);
 
   // Inject Schema.org structured data
   useSchemaOrg(webPageSchema, "privacy-policy-webpage-schema");
@@ -52,6 +54,11 @@ const PrivacyPolicyPage = () => {
       className="privacy-policy-page"
       isLoading={false}
       noIndex
+      seo={{
+        description:
+          "This Privacy Policy describes Our policies and procedures on the collection, use, and disclosure of your information when you use the Service.",
+        segment: routes.privacyPolicy,
+      }}
     >
       <Container sx={{ mt: 3 }}>
         <Typography variant="h4" gutterBottom>
@@ -157,7 +164,7 @@ const PrivacyPolicyPage = () => {
                 primary="Website"
                 secondary={
                   <Link
-                    href={routes.features}
+                    href={localizedPath(routes.features)}
                     onClick={handleLinkClick(routes.features)}
                   >
                     {window.location.origin}

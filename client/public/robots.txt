@@ -10,6 +10,3 @@ Disallow: /
 User-agent: *
 Disallow: /dashboard/
 Allow: /
-Allow: /contact/
-Allow: /privacy-policy/
-Allow: /terms-and-conditions/

@@ -1,5 +1,24 @@
 {
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/pricing", "destination": "/en/pricing", "permanent": true },
+    {
+      "source": "/how-it-works",
+      "destination": "/en/how-it-works",
+      "permanent": true
+    },
+    { "source": "/contact", "destination": "/en/contact", "permanent": true },
+    {
+      "source": "/privacy-policy",
+      "destination": "/en/privacy-policy",
+      "permanent": true
+    },
+    {
+      "source": "/terms-and-conditions",
+      "destination": "/en/terms-and-conditions",
+      "permanent": true
+    }
+  ],
   "routes": [
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/index.html" }
