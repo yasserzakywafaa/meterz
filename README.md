@@ -6,7 +6,7 @@ React PWA + Node.js + Python application for quantity surveying and automated Bi
 
 ## Quick start
 
-- **Client:** `cd client && yarn install && yarn start`
+- **Client:** `cd web && yarn install && yarn start`
 - **Server:** `cd server && yarn install && yarn start:watch`
 - **Python dependencies:** `pip3 install -r server/python/requirements.txt`
 

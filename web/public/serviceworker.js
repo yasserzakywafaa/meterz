@@ -1,5 +1,5 @@
 const _this = this;
-const version = "20260724-075309"; // Increment this on every deploy
+const version = "20260727-073241"; // Increment this on every deploy
 const host = _this.location.origin;
 const CACHE_NAME = `meterz-v${version}`;
 const urlsToCache = ["/", "/settings", "/index.html"];

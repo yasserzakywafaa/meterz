@@ -1,7 +1,7 @@
 # Project Folder Structure
 
     meterz
-    │── client                              # React PWA frontend
+    │── web                              # React PWA frontend
     │   ├── public/
     │   │   ├── icons/                      # Favicon and PWA app icons (multiple sizes)
     │   │   ├── sitemaps/                   # XML sitemaps for SEO
