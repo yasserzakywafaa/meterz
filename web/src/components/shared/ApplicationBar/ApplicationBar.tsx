@@ -11,6 +11,7 @@ import { routes } from "src/application/routes";
 import { scrollToSection, useDetectScroll, useDeviceSize } from "@yasserzakywafaa/client-core/web";
 import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { trackEvent } from "src/shared/utils/ga4";
+import { useAppResolvedThemeMode } from "src/application/hooks/useAppResolvedThemeMode";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
 import { useRegisterModalContext } from "src/components/Modals/RegisterModal/store/Provider";
@@ -40,9 +41,10 @@ const ApplicationBar = () => {
 
   const {
     store: {
-      state: { themeMode, auth },
+      state: { auth },
     },
   } = useApplicationContext();
+  const resolvedThemeMode = useAppResolvedThemeMode();
 
   const {
     store: { handleToggleLoginModal },
@@ -135,7 +137,7 @@ const ApplicationBar = () => {
                 borderColor: "divider",
                 boxShadow: isDesktop
                   ? (theme: Theme) =>
-                      themeMode === "light"
+                      resolvedThemeMode === "light"
                         ? `0 0 1px ${theme.palette.primary.light}`
                         : `0 0 1px ${theme.palette.primary.dark}`
                   : undefined,

@@ -20,7 +20,9 @@ import { ThemeProvider } from "@mui/material/styles";
 import { getThemedTheme } from "./shared/themes";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import { ALL_PUBLIC_SEGMENTS, routes } from "./routes";
+import { useAppResolvedThemeMode } from "./hooks/useAppResolvedThemeMode";
 import { useApplicationContext } from "./store/Provider";
+import { applyThemeToDOM } from "./store/store";
 import {
   LocaleLayout,
   LocaleProvider,
@@ -97,11 +99,16 @@ const AppContent = () => {
     manager: { handleInitialAuthentication },
   } = useApplicationContext();
   const direction = useAppDirection();
-  const theme = getThemedTheme(state.themeMode, direction);
+  const resolvedThemeMode = useAppResolvedThemeMode();
+  const theme = getThemedTheme(resolvedThemeMode, direction);
 
   useEffect(() => {
     handleInitialAuthentication();
   }, []);
+
+  useEffect(() => {
+    applyThemeToDOM(resolvedThemeMode);
+  }, [resolvedThemeMode]);
 
   return (
     <ThemeProvider theme={theme}>
