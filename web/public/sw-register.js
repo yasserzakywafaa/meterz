@@ -14,10 +14,16 @@
       .then((registration) => {
         console.log("ServiceWorker:>>> Registered successfully");
 
-        // Check for updates every 60 seconds
-        setInterval(() => {
+        // Check for updates when the tab becomes visible, at most once per hour
+        const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+        let lastUpdateCheck = Date.now();
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState !== "visible") return;
+          const now = Date.now();
+          if (now - lastUpdateCheck < UPDATE_CHECK_INTERVAL_MS) return;
+          lastUpdateCheck = now;
           registration.update();
-        }, 60000);
+        });
 
         // Handle updates
         registration.addEventListener("updatefound", () => {
