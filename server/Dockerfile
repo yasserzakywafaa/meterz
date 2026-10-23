@@ -5,7 +5,8 @@
 # -----------------------------------------------------------------------------
 # Stage 1: Build LibreDWG (dwg2dxf) from source.
 # Debian does not ship libredwg in its repos, so we build it.
-# Same base as node:20-slim (Debian Bookworm) for glibc compatibility.
+# Same Debian Bookworm as the Node 22 runtime for glibc compatibility with
+# copied LibreDWG libs.
 # -----------------------------------------------------------------------------
 FROM debian:bookworm-slim AS libredwg-builder
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -27,8 +28,11 @@ RUN mkdir build && cd build && cmake .. && make -j$(nproc) && make install
 
 # -----------------------------------------------------------------------------
 # Stage 2: Runtime image with Node, Python, and dwg2dxf
+# Pin Node 22.23.4 (21 Oct 2026 security release: CVE-2026-111497 Brotli RCE,
+# plus TLS/dns fixes). Node 20 is EOL and unpatched. Digest pin prevents a
+# cached older tag from being reused.
 # -----------------------------------------------------------------------------
-FROM node:20-slim
+FROM node:22.23.4-bookworm-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d
 
 # Install Python 3 and pip (DWG parser runs as child process)
 RUN apt-get update && apt-get install -y --no-install-recommends \

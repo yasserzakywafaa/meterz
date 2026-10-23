@@ -7,7 +7,7 @@ Meterz is a full-stack **Quantity Surveying (QS) and Bill of Quantities (BOQ) au
 ## Tech stack
 
 - **Client:** React 18 + TypeScript + MUI + SCSS + PWA (`web/`)
-- **Server:** Node.js 20 + Express 4 + TypeScript + MongoDB (`server/src/`)
+- **Server:** Node.js 22 (22.23.4+) + Express 4 + TypeScript + MongoDB (`server/src/`)
 - **CAD parser:** Python 3.11+ with ezdxf + LibreDWG (`server/python/dwg_parser/`)
 - **AI:** OpenRouter API (configurable model via `OPENROUTER_DEFAULT_MODEL_NAME`)
 - **Payments:** Stripe (subscriptions)
