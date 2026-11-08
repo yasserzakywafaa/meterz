@@ -61,6 +61,7 @@ const ConfidenceRow = ({ label, level, detail, tooltip }: ConfidenceRowProps) =>
 
 const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
   const [open, setOpen] = useState(false);
+  const isPdf = meta.source === "pdf-ai";
 
   const unitLevel: ConfidenceLevel =
     meta.unit_confidence === "high" ? "high" : meta.unit_confidence === "medium" ? "warn" : "warn";
@@ -85,7 +86,9 @@ const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
 
   const textLevel: ConfidenceLevel = meta.text_steel_pending_review ? "warn" : "off";
 
-  const hasWarnings = [thickLevel, diaLevel, reclassLevel, overlapLevel].some((l) => l === "warn");
+  const hasWarnings = [isPdf ? unitLevel : "high", thickLevel, diaLevel, reclassLevel, overlapLevel].some(
+    (l) => l === "warn",
+  );
 
   return (
     <Paper
@@ -118,25 +121,37 @@ const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
       <Collapse in={open}>
         <Box sx={{ px: 2.5, pb: 2, pt: 1, borderTop: "1px solid", borderColor: "divider" }}>
           <ConfidenceRow
-            label="Unit Detection"
+            label={isPdf ? "Drawing Scale" : "Unit Detection"}
             level={unitLevel}
             detail={`${meta.unit_confidence?.toUpperCase() ?? "unknown"}`}
+            tooltip={
+              isPdf
+                ? "HIGH = stated scale matches a written dimension or was confirmed by you."
+                : undefined
+            }
           />
           <ConfidenceRow
-            label="Layer Classification"
+            label={isPdf ? "Element Labelling" : "Layer Classification"}
             level={layerLevel}
-            detail={`${meta.user_mapped_layers ?? 0} user-mapped, ${meta.auto_detected_layers ?? 0} auto-detected`}
+            detail={
+              isPdf
+                ? `${meta.user_mapped_layers ?? 0} reviewed/edited, ${meta.auto_detected_layers ?? 0} labelled by AI`
+                : `${meta.user_mapped_layers ?? 0} user-mapped, ${meta.auto_detected_layers ?? 0} auto-detected`
+            }
           />
           <ConfidenceRow
             label="Concrete Thickness"
             level={thickLevel}
-            detail={`${meta.thickness_from_user_override ?? 0} confirmed, ${meta.thickness_from_layer_name ?? 0} from layer name, ${meta.thickness_from_default ?? 0} default`}
+            detail={`${meta.thickness_from_user_override ?? 0} confirmed, ${meta.thickness_from_layer_name ?? 0} from ${isPdf ? "drawing notes" : "layer name"}, ${meta.thickness_from_default ?? 0} default`}
             tooltip={
               (meta.thickness_from_default ?? 0) > 0
-                ? "Some elements used default thickness. Confirm via layer mapping."
+                ? isPdf
+                  ? "Some elements used a default thickness. Enter it in the review step."
+                  : "Some elements used default thickness. Confirm via layer mapping."
                 : undefined
             }
           />
+          {!isPdf && (<>
           <ConfidenceRow
             label="Steel Diameter"
             level={diaLevel}
@@ -153,6 +168,7 @@ const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
             detail={`${meta.reclassified_count ?? 0} entities`}
             tooltip="Linear entities on unknown/concrete layers reclassified as steel based on length range."
           />
+          </>)}
           <ConfidenceRow
             label="Overlap Warnings"
             level={overlapLevel}
@@ -171,6 +187,7 @@ const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
                 : "None applied"
             }
           />
+          {!isPdf && (
           <ConfidenceRow
             label="Text Mining"
             level={textLevel}
@@ -180,6 +197,7 @@ const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
                 : "Disabled"
             }
           />
+          )}
         </Box>
       </Collapse>
     </Paper>
@@ -191,6 +209,8 @@ const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
 interface AggregatedResultsProps {
   result: AggregatedBoqResult;
   onReset: () => void;
+  /** PDF flow: go back to the review step. */
+  onBack?: () => void;
   projectId?: string;
   onSaveToProject?: (projectId: string) => void;
   onBoqSaved?: () => Promise<void>;
@@ -199,6 +219,7 @@ interface AggregatedResultsProps {
 const AggregatedResults = ({
   result,
   onReset,
+  onBack,
   projectId,
   onSaveToProject,
   onBoqSaved,
@@ -285,6 +306,11 @@ const AggregatedResults = ({
               </Button>
             )}
 
+            {onBack && (
+              <Button variant="outlined" onClick={onBack} disabled={saved}>
+                Back to review
+              </Button>
+            )}
             <Button
               variant="contained"
               color="secondary"
@@ -371,7 +397,11 @@ const AggregatedResults = ({
         if (metas.length === 0) return null;
 
         const merged: QtoConfidenceMeta = {
-          unit_confidence: metas[0].unit_confidence,
+          source: metas.every((m) => m.source === "pdf-ai") ? "pdf-ai" : undefined,
+          // worst unit/scale confidence across files
+          unit_confidence: (["low", "medium", "high"] as const).find((lvl) =>
+            metas.some((m) => m.unit_confidence === lvl),
+          ) ?? metas[0].unit_confidence,
           thickness_from_layer_name: metas.reduce((s, m) => s + (m.thickness_from_layer_name ?? 0), 0),
           thickness_from_user_override: metas.reduce((s, m) => s + (m.thickness_from_user_override ?? 0), 0),
           thickness_from_default: metas.reduce((s, m) => s + (m.thickness_from_default ?? 0), 0),

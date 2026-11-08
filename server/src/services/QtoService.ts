@@ -6,7 +6,7 @@ import AdmZip from "adm-zip";
 import type { LayerInfo, LayerMapping, UpliftMapping } from "../models/types/qto";
 
 // Types for bulk processing
-interface QtoSummary {
+export interface QtoSummary {
   concrete: {
     volume_m3: number;
     weight_tonnes: number;
@@ -18,7 +18,7 @@ interface QtoSummary {
   };
 }
 
-interface QtoResult {
+export interface QtoResult {
   success: boolean;
   qto: {
     summary: QtoSummary;
@@ -30,7 +30,7 @@ interface QtoResult {
   error?: string;
 }
 
-interface BoqItem {
+export interface BoqItem {
   item_no: string;
   description: string;
   quantity: number;
@@ -38,12 +38,12 @@ interface BoqItem {
   notes: string;
 }
 
-interface FileResult {
+export interface FileResult {
   fileName: string;
   qtoResult: QtoResult;
 }
 
-interface AggregatedBoqResult {
+export interface AggregatedBoqResult {
   totalConcrete: {
     volume_m3: number;
     weight_tonnes: number;
@@ -62,7 +62,7 @@ interface AggregatedBoqResult {
   mergedBoq: { items: BoqItem[] };
 }
 
-interface TenderMetadata {
+export interface TenderMetadata {
   tenderReferenceId?: string;
   submissionDeadline?: string;
   discipline?: string;
@@ -246,7 +246,7 @@ function mergeBoqItems(fileResults: FileResult[]): BoqItem[] {
 /**
  * Aggregate results from multiple file processing, including merged BOQ.
  */
-const aggregateResults = (
+export const aggregateResults = (
   fileResults: FileResult[],
   metadata: TenderMetadata,
 ): AggregatedBoqResult => {
@@ -545,6 +545,7 @@ export const processZipFile = async (
 
 const QtoService = {
   processMultipleFiles,
+  aggregateResults,
   processZipFile,
   prescanMultipleFiles,
 };

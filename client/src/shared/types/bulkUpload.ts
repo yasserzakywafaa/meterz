@@ -133,6 +133,8 @@ export interface QtoOverrides {
 
 // ── Confidence metadata returned with QTO results ────────────────────────
 export interface QtoConfidenceMeta {
+  /** "pdf-ai" for the PDF + AI takeoff pipeline; absent for DWG/DXF. */
+  source?: string;
   unit_confidence?: "high" | "medium" | "low";
   thickness_from_layer_name?: number;
   thickness_from_user_override?: number;

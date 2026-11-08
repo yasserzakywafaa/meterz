@@ -93,7 +93,7 @@ const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
         ref={fileInputRef}
         type="file"
         multiple
-        accept=".dwg,.dxf,.zip"
+        accept=".dwg,.dxf,.zip,.pdf"
         style={{ display: "none" }}
         onChange={handleFileInputChange}
         disabled={disabled}
@@ -125,7 +125,7 @@ const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
       <Typography variant="body2" color="text.secondary" gutterBottom>
         {disabled
           ? "Please wait until processing is complete"
-          : "DWG/DXF files or a ZIP archive · Click or drag and drop"}
+          : "DWG/DXF files, a ZIP archive, or vector PDF drawings · Click or drag and drop"}
       </Typography>
 
       <Typography
@@ -133,7 +133,7 @@ const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
         color="text.disabled"
         sx={{ display: "block" }}
       >
-        .dwg, .dxf or .zip · Max 50MB per file · Max 20 files
+        .dwg, .dxf, .zip or .pdf · Max 50MB per file · Max 10 PDFs (AI takeoff)
       </Typography>
     </Paper>
   );

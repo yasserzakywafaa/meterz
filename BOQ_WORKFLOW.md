@@ -108,6 +108,18 @@ Assign any layer as `Deduction` in the Layer Mapping table. Closed polylines on 
 **Steel Uplift Factors:**
 Configure per-element steel uplift percentages in **Project Settings → Steel uplift factors** (Slab, Beam, Column, Wall, Foundation, Default). These replace the old flat 27.5% uplift and are automatically included in QTO requests as `upliftMap`.
 
+### Alternative: PDF drawings with AI takeoff
+
+Upload **vector PDF** drawings instead of DWG/DXF (they cannot be mixed in one run). The flow becomes **Stage Files → Review AI Takeoff → Results**:
+
+1. **Run AI Takeoff:** the server extracts closed shapes, text and scale text from each sheet (Python + PyMuPDF), then a vision model labels the numbered shapes (slab, wall, column, opening, …) and reads the scale, written thicknesses/heights, bar schedules and mesh callouts. The model never measures; areas and volumes are computed from the PDF geometry.
+2. **Review AI Takeoff:** one card per sheet with the drawing (coloured = measured, dashed = unused), the scale status (verified against a written dimension / not cross-checked / mismatch / missing) and an editable element table. Fix types, enter missing thicknesses/heights, untick elements, click an unused outline to add it, change the scale, then **Recalculate** (no AI call) and **Confirm & view BOQ**.
+3. **Results:** same Confidence Report (scale, labelling, thickness sources, overlaps, deductions), merged BOQ and **Save to project**.
+
+Sheets without a scale are not measured; defaults (slab 200 mm, storey height 3000 mm, beam depth 500 mm, foundation 500 mm) are flagged low-confidence. Steel comes from bar schedules (no uplift) and mesh callouts (with the project's uplift factors).
+
+**Technical:** `POST .../qto/pdf-takeoff` (multipart `pdfFiles`, optional `options` JSON) → `PdfTakeoffService.processPdfFiles()` → `pdfTakeoff/pdfExtractor.ts` (spawns `python/pdf_takeoff/pdf_extractor.py`) → `pdfTakeoff/sheetLabeller.ts` (OpenRouter, `OPENROUTER_VISION_MODEL_NAME`) → `pdfTakeoff/PdfQuantityCalculator.ts`. Review edits go to `POST .../qto/pdf-takeoff/recompute`. Details: `server/python/docs/PDF_TAKEOFF.md`.
+
 ---
 
 ## 4. Smart Mapper (AI descriptions)
@@ -174,8 +186,9 @@ Configure per-element steel uplift percentages in **Project Settings → Steel u
 2. **Settings:** location, type, budget, risk, contingency %, SMM, optional steel uplift factors → Save.
 3. **Resources:** add materials/labor/plant with units and optional price URLs/default rates → Save.
 4. **Quantity Takeoff:**
-   a. Upload DWG/DXF (or ZIP) → optional tender form → **Start processing**.
+   a. Upload DWG/DXF (or ZIP) → optional tender form → **Start processing**; or upload vector PDFs → **Run AI Takeoff**.
    b. *(DWG/DXF only)* **Map Layers**: confirm each layer's material, thickness/diameter, and element type → **Run QTO**.
+      *(PDF only)* **Review AI Takeoff**: check scale, element types, thicknesses/heights → **Recalculate** → **Confirm & view BOQ**.
    c. Review **Confidence Report** + aggregated BOQ and summary → **Save to project**.
 5. **BOQ:** **Generate descriptions** → review → **Apply all**.
 6. **BOQ:** **Fill rates from prices** → rates/amounts updated.
@@ -189,9 +202,9 @@ Configure per-element steel uplift percentages in **Project Settings → Steel u
 | Area        | Files |
 |------------|--------|
 | Types      | `server/src/models/types/project.ts` (`Project`, `ProjectSettingsEmbedded`), `resource.ts` (`Resource`), `boq.ts` (`BoqItem`, `BoqDocument`, `QtoSummaryEmbedded`, `TenderInfoEmbedded`) |
-| Services   | `QtoService` (DWG processing, `mergeBoqItems`, `aggregateResults`), `BoqDescriptionService`, `PriceFetchService`, `BoqPricingService`, `FinancialAdvisorService`, `BoqExportService` (tender pack), `projectService` |
+| Services   | `QtoService` (DWG processing, `mergeBoqItems`, `aggregateResults`), `PdfTakeoffService` + `pdfTakeoff/` (PDF + AI takeoff), `BoqDescriptionService`, `PriceFetchService`, `BoqPricingService`, `FinancialAdvisorService`, `BoqExportService` (tender pack), `projectService` |
 | Client     | **Quantity Takeoff** tab + `BulkUploadFeature` (file drop, staging, tender form, aggregated results, Save to project); Settings tab + `ProjectSettingsForm`, `ProjectResourcesForm`; BOQ tab + `ProjectBoqView` (descriptions, pricing, financial summary, Pareto, value engineering, export buttons) |
-| Python QTO | `server/python/dwg_parser` (ezdxf, LibreDWG); `server/python/docs/README.md` |
+| Python QTO | `server/python/dwg_parser` (ezdxf, LibreDWG); `server/python/docs/README.md`; `server/python/pdf_takeoff` (PyMuPDF); `server/python/docs/PDF_TAKEOFF.md` |
 
 ## API endpoints (BOQ workflow)
 
@@ -200,6 +213,8 @@ Configure per-element steel uplift percentages in **Project Settings → Steel u
 | POST | `/api/v1/qto/pre-scan` | Fast layer inventory (multipart, `dwgFiles`) — returns layer names, entity counts, auto-detected materials, hints |
 | POST | `/api/v1/qto/bulk-upload` | Upload DWG/DXF files (multipart, `dwgFiles` + optional `overrides` JSON field) |
 | POST | `/api/v1/qto/process-zip` | Upload ZIP archive of CAD files (multipart, `zipFile` + optional `overrides` JSON field) |
+| POST | `/api/v1/qto/pdf-takeoff` | AI takeoff from vector PDFs (multipart, `pdfFiles` + optional `options` JSON) — returns aggregated result + reviewable drafts |
+| POST | `/api/v1/qto/pdf-takeoff/recompute` | Recompute quantities from reviewed drafts (multipart text field `drafts`; no AI call) |
 | POST | `/api/v1/dashboard/projects/create` | Create project |
 | GET | `/api/v1/dashboard/projects/get-user-projects` | List user projects |
 | GET | `/api/v1/dashboard/projects/get-project-by-id` | Get project by ID |

@@ -3,6 +3,7 @@ import END_POINTS from "../models/endpoints";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { Router } from "express";
 import multer from "multer";
+import CONFIG from "../config";
 
 const dashboardRoutes = Router();
 
@@ -139,6 +140,43 @@ dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.PROCESS_ZIP,
   multer({ storage: multer.memoryStorage() }).single("zipFile"),
   DashboardController.processZipQto,
+);
+
+// QTO - PDF + AI takeoff (vector PDF drawings)
+const pdfUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: CONFIG.PDF_TAKEOFF.MAX_FILE_SIZE_MB * 1024 * 1024,
+    files: CONFIG.PDF_TAKEOFF.MAX_FILES,
+  },
+  fileFilter: (_req, file, cb) => {
+    const isPdf =
+      file.mimetype === "application/pdf" || file.originalname.toLowerCase().endsWith(".pdf");
+    if (isPdf) cb(null, true);
+    else cb(new Error(`Only PDF files are accepted (got ${file.originalname})`));
+  },
+});
+
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF,
+  authMiddleware,
+  (req, res, next) =>
+    pdfUpload.array("pdfFiles", CONFIG.PDF_TAKEOFF.MAX_FILES)(req, res, (err: unknown) => {
+      if (err) {
+        res.status(400).json({ message: err instanceof Error ? err.message : "Upload failed" });
+        return;
+      }
+      next();
+    }),
+  DashboardController.pdfTakeoffQto,
+);
+
+// Recompute reviewed drafts (no AI). Multipart text fields avoid the 5 MB JSON limit.
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF_RECOMPUTE,
+  authMiddleware,
+  multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
+  DashboardController.pdfTakeoffRecompute,
 );
 
 export default dashboardRoutes;

@@ -14,7 +14,16 @@ import {
   QtoOverrides,
   StagedFile,
 } from "src/shared/types/bulkUpload";
+import {
+  PdfTakeoffDraft,
+  PdfTakeoffOptions,
+  PdfTakeoffResponse,
+  previewKey,
+} from "src/shared/types/pdfTakeoff";
 import { BulkUploadStore } from "./store";
+
+const isPdf = (name: string) => name.toLowerCase().endsWith(".pdf");
+const isCad = (name: string) => /\.(dwg|dxf|zip)$/i.test(name);
 
 export interface BulkUploadManager {
   // File handling
@@ -26,6 +35,10 @@ export interface BulkUploadManager {
   startBulkProcessing: () => Promise<void>;
   startBulkProcessingWithMapping: (mapping: LayerMapping, enableTextMining: boolean) => Promise<void>;
   startZipProcessing: (zipFile: File) => Promise<void>;
+  // PDF + AI takeoff
+  startPdfTakeoff: () => Promise<void>;
+  recomputePdfTakeoff: () => Promise<void>;
+  confirmPdfReview: () => Promise<void>;
   // Save to project
   handleSaveToProject: (projectId: string) => Promise<void>;
   // Utilities
@@ -43,12 +56,12 @@ export const useBulkUploadManager = (
   // Validate a single file
   const validateFile = (file: File): { valid: boolean; error?: string } => {
     const ext = file.name.toLowerCase().split(".").pop();
-    const validExtensions = ["dwg", "dxf", "zip"];
+    const validExtensions = ["dwg", "dxf", "zip", "pdf"];
 
     if (!ext || !validExtensions.includes(ext)) {
       return {
         valid: false,
-        error: `Invalid file type: .${ext}. Accepted: .dwg, .dxf, .zip`,
+        error: `Invalid file type: .${ext}. Accepted: .dwg, .dxf, .zip, .pdf`,
       };
     }
 
@@ -107,7 +120,19 @@ export const useBulkUploadManager = (
 
     if (dwgFiles.length === 0) {
       Notify({
-        content: "No valid DWG/DXF files selected",
+        content: "No valid DWG/DXF/PDF files selected",
+        type: ToastTypes.Error,
+      });
+      return;
+    }
+
+    // PDF drawings and CAD files go through different pipelines; don't mix them.
+    const staged = store.state.stagedFiles.map((f) => f.name);
+    const all = [...staged, ...dwgFiles.map((f) => f.name)];
+    if (all.some(isPdf) && all.some(isCad)) {
+      Notify({
+        content:
+          "PDF drawings and DWG/DXF files are processed separately. Clear the staged files to switch type.",
         type: ToastTypes.Error,
       });
       return;
@@ -276,14 +301,7 @@ export const useBulkUploadManager = (
     }
 
     // Include project-level steel uplift factors if configured
-    const upliftFactors = store.state.steelUpliftFactors;
-    const upliftMap: Record<string, number> | undefined = upliftFactors
-      ? Object.fromEntries(
-          Object.entries(upliftFactors)
-            .filter(([, v]) => v != null)
-            .map(([k, v]) => [k, (v as number) / 100]),
-        )
-      : undefined;
+    const upliftMap = buildUpliftMap();
 
     const overrides: QtoOverrides = {
       layerMap: mapping,
@@ -320,12 +338,138 @@ export const useBulkUploadManager = (
     }
   };
 
+  // Project steel uplift factors (percent in settings) -> 0-1 factors
+  const buildUpliftMap = (): Record<string, number> | undefined => {
+    const upliftFactors = store.state.steelUpliftFactors;
+    if (!upliftFactors) return undefined;
+    const map = Object.fromEntries(
+      Object.entries(upliftFactors)
+        .filter(([, v]) => v != null)
+        .map(([k, v]) => [k, (v as number) / 100]),
+    );
+    return Object.keys(map).length ? map : undefined;
+  };
+
+  const appendTenderMetadata = (body: FormData) => {
+    const { formData } = store.state;
+    if (formData.tenderReferenceId) body.append("tenderReferenceId", formData.tenderReferenceId);
+    if (formData.submissionDeadline) body.append("submissionDeadline", formData.submissionDeadline);
+    if (formData.discipline) body.append("discipline", formData.discipline);
+  };
+
+  const errorMessage = (error: unknown, fallback: string) =>
+    axios.isAxiosError(error) && error.response?.data?.message
+      ? error.response.data.message
+      : error instanceof Error
+        ? error.message
+        : fallback;
+
+  // Store a PDF takeoff response; preview images are moved out of the drafts so
+  // they are not re-uploaded on every recompute.
+  const applyPdfTakeoffResponse = (data: PdfTakeoffResponse, keepPreviews = false) => {
+    const previews: Record<string, string> = keepPreviews ? { ...store.state.pdfPreviews } : {};
+    const files = (data.pdfTakeoff?.files || []).map((f) => ({
+      ...f,
+      draft: {
+        ...f.draft,
+        pages: f.draft.pages.map((p) => {
+          if (p.previewImage) previews[previewKey(f.fileName, p.pageIndex)] = p.previewImage;
+          const { previewImage, ...rest } = p;
+          return rest;
+        }),
+      },
+    }));
+    const { pdfTakeoff, ...aggregated } = data;
+    store.setPdfPreviews(previews);
+    store.setPdfTakeoff(pdfTakeoff ? { ...pdfTakeoff, files } : null);
+    store.setPdfDirty(false);
+    processResult(aggregated);
+  };
+
+  const pdfOptions = (): PdfTakeoffOptions => {
+    const upliftMap = buildUpliftMap();
+    return upliftMap ? { upliftMap } : {};
+  };
+
+  // Run AI takeoff on staged PDF drawings -> review step
+  const startPdfTakeoff = async (): Promise<void> => {
+    const { stagedFiles } = store.state;
+    store.setIsProcessing(true);
+    store.setAggregatedResult(null);
+    stagedFiles.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.UPLOADING));
+
+    const body = new FormData();
+    stagedFiles.forEach((sf) => body.append("pdfFiles", sf.file));
+    appendTenderMetadata(body);
+    body.append("options", JSON.stringify(pdfOptions()));
+
+    try {
+      const response = await axios.post<PdfTakeoffResponse>(END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF, body, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 15 * 60 * 1000, // AI reads every sheet; large sets take minutes
+      });
+      applyPdfTakeoffResponse(response.data);
+      const anySuccess = response.data.fileResults.some((f) => f.qtoResult.success);
+      if (anySuccess) {
+        store.setCurrentStep("review-pdf");
+      } else {
+        Notify({
+          content: response.data.fileResults[0]?.qtoResult.error || "AI takeoff failed for all files",
+          type: ToastTypes.Error,
+        });
+      }
+    } catch (error) {
+      console.error("PDF takeoff error:", error);
+      stagedFiles.forEach((f) => store.updateFileError(f.id, "AI takeoff failed"));
+      Notify({ content: errorMessage(error, "AI takeoff failed"), type: ToastTypes.Error });
+    } finally {
+      store.setIsProcessing(false);
+    }
+  };
+
+  // Recompute quantities from the reviewed drafts (no AI call)
+  const recomputePdfTakeoff = async (): Promise<void> => {
+    const block = store.state.pdfTakeoff;
+    if (!block) return;
+    store.setIsProcessing(true);
+    const drafts: PdfTakeoffDraft[] = block.files.map((f) => f.draft);
+    const body = new FormData();
+    body.append("drafts", JSON.stringify(drafts));
+    appendTenderMetadata(body);
+    body.append("options", JSON.stringify(pdfOptions()));
+    try {
+      const response = await axios.post<PdfTakeoffResponse>(
+        END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF_RECOMPUTE,
+        body,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+      applyPdfTakeoffResponse(response.data, true);
+    } catch (error) {
+      console.error("PDF takeoff recompute error:", error);
+      Notify({ content: errorMessage(error, "Recalculation failed"), type: ToastTypes.Error });
+    } finally {
+      store.setIsProcessing(false);
+    }
+  };
+
+  // Accept the reviewed takeoff and show the BOQ results
+  const confirmPdfReview = async (): Promise<void> => {
+    if (store.state.pdfDirty) await recomputePdfTakeoff();
+    store.setCurrentStep("results");
+  };
+
   // Start bulk processing — triggers pre-scan (layer mapping step) first
   const startBulkProcessing = async (): Promise<void> => {
     const { stagedFiles } = store.state;
 
     if (stagedFiles.length === 0) {
       Notify({ content: "No files to process", type: ToastTypes.Error });
+      return;
+    }
+
+    // PDF drawings: AI takeoff -> review step (no layer mapping)
+    if (stagedFiles.every((f) => isPdf(f.name))) {
+      await startPdfTakeoff();
       return;
     }
 
@@ -444,6 +588,9 @@ export const useBulkUploadManager = (
     startBulkProcessing,
     startBulkProcessingWithMapping,
     startZipProcessing,
+    startPdfTakeoff,
+    recomputePdfTakeoff,
+    confirmPdfReview,
     handleSaveToProject,
     formatFileSize,
   };

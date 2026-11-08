@@ -71,7 +71,20 @@ const CONFIG = {
   // Vision-capable model for PDF/drawing takeoff (images + files).
   // Verify the exact slug on OpenRouter before changing the default.
   OPENROUTER_VISION_MODEL_NAME:
-    process.env.OPENROUTER_VISION_MODEL_NAME || "openai/gpt-5-mini",
+    process.env.OPENROUTER_VISION_MODEL_NAME || "anthropic/claude-opus-5.5",
+
+  // PDF + AI takeoff (vector PDF drawings -> labelled geometry -> BOQ)
+  PDF_TAKEOFF: {
+    ENABLED: process.env.PDF_TAKEOFF_ENABLED !== "false",
+    MAX_FILES: Number(process.env.PDF_TAKEOFF_MAX_FILES) || 10,
+    MAX_FILE_SIZE_MB: Number(process.env.PDF_TAKEOFF_MAX_FILE_SIZE_MB) || 50,
+    MAX_PAGES_PER_FILE: Number(process.env.PDF_TAKEOFF_MAX_PAGES) || 30,
+    MAX_POLYGONS_PER_PAGE: Number(process.env.PDF_TAKEOFF_MAX_POLYGONS) || 200,
+    /** Parallel AI calls (one per sheet). */
+    CONCURRENCY: Number(process.env.PDF_TAKEOFF_CONCURRENCY) || 3,
+    /** Max characters of drawing text sent per sheet. */
+    MAX_TEXT_CHARS: Number(process.env.PDF_TAKEOFF_MAX_TEXT_CHARS) || 24000,
+  },
 
   // Legacy OpenAI API key (kept for backward compatibility with externalOpenAiApiKey)
   OPENAI_API_KEY: process.env.OPENAI_API_KEY,

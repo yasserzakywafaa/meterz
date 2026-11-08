@@ -1,5 +1,9 @@
 ezdxf>=1.1.0
 
+# PDF + AI takeoff: vector geometry/text extraction and page rendering.
+# Pinned below 2.x, which pulls in onnxruntime/numpy and other heavy extras.
+pymupdf>=1.24,<2
+
 # For automatic DWG to DXF conversion, install LibreDWG:
 # macOS: brew install libredwg
 # Ubuntu/Debian: sudo apt-get install libredwg-dev

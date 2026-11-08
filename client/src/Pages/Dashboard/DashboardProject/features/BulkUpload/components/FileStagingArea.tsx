@@ -29,6 +29,7 @@ const FileStagingArea = ({
 
   const totalSize = files.reduce((acc, f) => acc + f.size, 0);
   const hasZipFile = files.some((f) => f.name.toLowerCase().endsWith(".zip"));
+  const allPdf = files.every((f) => f.name.toLowerCase().endsWith(".pdf"));
 
   return (
     <Paper
@@ -121,8 +122,12 @@ const FileStagingArea = ({
           }}
         >
           {isProcessing
-            ? "Processing..."
-            : hasZipFile
+            ? allPdf
+              ? "AI is reading the drawings…"
+              : "Processing..."
+            : allPdf
+              ? `Run AI Takeoff on ${files.length} PDF${files.length > 1 ? "s" : ""}`
+              : hasZipFile
               ? "Process ZIP Archive"
               : `Process ${files.length} File${files.length > 1 ? "s" : ""}`}
         </Button>

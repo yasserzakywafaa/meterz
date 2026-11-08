@@ -134,6 +134,8 @@ const END_POINTS = {
       BULK_UPLOAD: "/api/v1/qto/bulk-upload",
       PROCESS_ZIP: "/api/v1/qto/process-zip",
       PRE_SCAN: "/api/v1/qto/pre-scan",
+      PDF_TAKEOFF: "/api/v1/qto/pdf-takeoff",
+      PDF_TAKEOFF_RECOMPUTE: "/api/v1/qto/pdf-takeoff/recompute",
     },
   },
 };

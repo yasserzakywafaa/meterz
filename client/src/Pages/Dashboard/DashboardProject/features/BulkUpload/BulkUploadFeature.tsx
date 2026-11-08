@@ -10,13 +10,15 @@ import { useBulkUploadContext } from "./store/Provider";
 import { useDashboardProjectContext } from "../../store/Provider";
 import { useEffect } from "react";
 import LayerMappingStep from "./LayerMappingStep/LayerMappingStep";
+import PdfReviewStep from "./PdfReviewStep/PdfReviewStep";
 
 interface BulkUploadFeatureProps {
   projectId?: string;
   onBoqSaved?: () => Promise<void>;
 }
 
-const STEPS = ["Stage Files", "Map Layers", "Results"];
+const CAD_STEPS = ["Stage Files", "Map Layers", "Results"];
+const PDF_STEPS = ["Stage Files", "Review AI Takeoff", "Results"];
 
 const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) => {
   const { store, manager } = useBulkUploadContext();
@@ -40,6 +42,12 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
     store.setSteelUpliftFactors(project?.settings?.steelUpliftFactors);
   }, [project?.settings?.steelUpliftFactors]);
 
+  const isPdfFlow =
+    state.pdfTakeoff !== null ||
+    (state.stagedFiles.length > 0 &&
+      state.stagedFiles.every((f) => f.name.toLowerCase().endsWith(".pdf")));
+  const STEPS = isPdfFlow ? PDF_STEPS : CAD_STEPS;
+
   // Results step
   if (state.currentStep === "results" && state.aggregatedResult) {
     return (
@@ -54,10 +62,27 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
         <AggregatedResults
           result={state.aggregatedResult}
           onReset={store.reset}
+          onBack={state.pdfTakeoff ? () => store.setCurrentStep("review-pdf") : undefined}
           projectId={projectId}
           onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
           onBoqSaved={onBoqSaved}
         />
+      </>
+    );
+  }
+
+  // PDF review step
+  if (state.currentStep === "review-pdf" && state.pdfTakeoff) {
+    return (
+      <>
+        <Stepper activeStep={1} sx={{ mb: 3 }}>
+          {STEPS.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
+          ))}
+        </Stepper>
+        <PdfReviewStep />
       </>
     );
   }
@@ -113,8 +138,9 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
           color="text.secondary"
           sx={{ maxWidth: 560, mb: 3 }}
         >
-          Upload one or more DWG/DXF files, or a ZIP archive. You&apos;ll
-          confirm layer assignments before quantities are calculated.
+          Upload DWG/DXF files (or a ZIP) to map CAD layers before quantities are
+          calculated, or upload vector PDF drawings and let AI read the sheets —
+          you&apos;ll review what it found before the BOQ is built.
         </Typography>
 
         <FileDropZone

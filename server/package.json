@@ -14,7 +14,8 @@
     "start": "ts-node src/server.ts",
     "start:watch": "nodemon src/server.ts",
     "start:prod": "NODE_ENV=production node build/server.js",
-    "build": "tsc"
+    "build": "tsc",
+    "test:pdf-takeoff": "ts-node src/services/pdfTakeoff/tests/pdfTakeoff.fixture.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.591.0",

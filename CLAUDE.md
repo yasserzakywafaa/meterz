@@ -38,12 +38,15 @@ cd server && docker build -t meterz-server .
 | `client/src/Pages/Dashboard/DashboardProject/` | Main project editor (3 tabs: Settings, QTO, BOQ) |
 | `client/src/Pages/Dashboard/DashboardProject/features/` | ProjectSettingsForm (incl. steel uplift factors), ProjectResourcesForm, ProjectBoqView, BulkUpload/ |
 | `client/src/Pages/Dashboard/DashboardProject/features/BulkUpload/LayerMappingStep/` | Layer Mapping UI (LayerMappingStep.tsx, LayerMappingTable.tsx) |
+| `client/src/Pages/Dashboard/DashboardProject/features/BulkUpload/PdfReviewStep/` | PDF + AI takeoff review UI (sheet preview with outlines, editable element table) |
 | `client/src/Pages/Dashboard/DashboardWorkspace/features/KnowledgeBase/` | KB document management UI, resource suggestions panel |
 | `server/src/controllers/DashboardController.ts` | Projects CRUD, BOQ operations, QTO upload, export |
 | `server/src/controllers/AuthController.ts` | Auth, OAuth callbacks |
 | `server/src/controllers/PaymentsController.ts` | Stripe checkout, subscriptions |
 | `server/src/controllers/WorkspaceController.ts` | Workspace CRUD, members |
 | `server/src/services/QtoService.ts` | Spawns Python parser, merges BOQ items, aggregates results |
+| `server/src/services/PdfTakeoffService.ts` | PDF + AI takeoff: extract (Python/PyMuPDF) → label sheets (vision LLM) → compute; recompute from reviewed drafts |
+| `server/src/services/pdfTakeoff/` | `pdfExtractor.ts`, `sheetLabeller.ts` (OpenRouter vision, JSON schema, sanitiser), `PdfQuantityCalculator.ts` (deterministic maths), fixture test |
 | `server/src/services/BoqDescriptionService.ts` | AI SMM-compliant description suggestions |
 | `server/src/services/PriceFetchService.ts` | Fetches resource URLs, AI extracts prices |
 | `server/src/services/BoqPricingService.ts` | Rate buildup (resource match + contingency), persists BOQ |
@@ -59,6 +62,7 @@ cd server && docker build -t meterz-server .
 | `server/src/models/endpoints.ts` | API endpoint path constants |
 | `server/src/config.ts` | Environment config, subscription tiers, project limits |
 | `server/python/dwg_parser/` | Python DWG/DXF parser (ezdxf + LibreDWG) |
+| `server/python/pdf_takeoff/` | Vector PDF extractor (PyMuPDF): polygons, text, scale, numbered sheet images |
 | `server/Dockerfile` | Multi-stage Docker build |
 
 ## Core data model
@@ -79,6 +83,7 @@ cd server && docker build -t meterz-server .
    a. **Stage Files** -- User uploads DWG/DXF files (or ZIP)
    b. **Map Layers** -- Pre-scan returns layer inventory; user confirms each layer's material, thickness, diameter, element type in the Layer Mapping UI
    c. **Run QTO** -- Python parser runs with user-confirmed overrides; extracts concrete/steel quantities; results shown with Confidence Report
+   - **PDF alternative** -- Upload vector PDFs instead: Stage Files → **Review AI Takeoff** → Results. A vision LLM labels shapes and reads scale/thicknesses/schedules; `PdfQuantityCalculator` measures everything from PDF geometry; the QS reviews and recomputes before saving
 4. **AI Descriptions** -- `suggestBoqDescriptions` calls OpenRouter to convert raw QTO descriptions to SMM-compliant wording
 5. **Pricing** -- `runBoqPricing` fetches live prices from resource URLs (AI extracts prices from page text), matches BOQ items to resources, applies contingency, calculates rate & amount
 6. **Financial Advisor** -- Budget vs total, Pareto analysis, AI value engineering suggestions
@@ -109,6 +114,8 @@ The Knowledge Base (KB) feature allows workspace members to upload previous proj
 | POST | `/api/v1/qto/pre-scan` | QtoService.prescanMultipleFiles (layer-only fast scan) |
 | POST | `/api/v1/qto/bulk-upload` | QtoService.processMultipleFiles (accepts `overrides` JSON field) |
 | POST | `/api/v1/qto/process-zip` | QtoService.processZipFile (accepts `overrides` JSON field) |
+| POST | `/api/v1/qto/pdf-takeoff` | PdfTakeoffService.processPdfFiles (multipart `pdfFiles`, optional `options` JSON; auth) |
+| POST | `/api/v1/qto/pdf-takeoff/recompute` | PdfTakeoffService.recomputeFromDrafts (multipart field `drafts`; no AI; auth) |
 | PUT | `/api/v1/dashboard/projects/:projectId/boq` | projectService.updateProjectBoq |
 | POST | `/api/v1/dashboard/projects/:projectId/boq/suggest-descriptions` | BoqDescriptionService |
 | POST | `/api/v1/dashboard/projects/:projectId/boq/price` | BoqPricingService.runBoqPricing |
@@ -139,7 +146,8 @@ Free, Lite, Basic, Essential, Premium -- each has a project limit defined in `se
 - TypeScript throughout (client and server)
 - Server services encapsulate business logic; controllers delegate to services
 - Python parser is invoked as a child process by QtoService (spawns `python3` with JSON output delimited by `QTO_JSON_START`/`QTO_JSON_END` markers)
-- All AI calls go through `openRouterClient.ts` wrapper
+- All AI calls go through `openRouterClient.ts` wrapper (supports text, image and PDF file content parts, `json_schema` output, OpenRouter plugins/provider options)
+- PDF takeoff: the LLM only labels and reads; all quantities are computed deterministically from PDF geometry. Vision model: `OPENROUTER_VISION_MODEL_NAME` (default `anthropic/claude-opus-5.5`). Test: `cd server && yarn test:pdf-takeoff`
 - Resources define price URLs per-resource (not project-level); pricing fetches from `Resource.defaultPriceUrl` and falls back to `Resource.defaultRate`, then to KB historical prices
 - KB services are workspace-scoped; all KB entries belong to a workspace (not a user or project)
 - KB document processing uses `pdf-parse`, `mammoth`, `csv-parser` for text extraction + OpenRouter for AI extraction
@@ -153,6 +161,7 @@ Free, Lite, Basic, Essential, Premium -- each has a project limit defined in `se
 | `STRUCTURE.md` | Complete folder structure |
 | `CLAUDE.md` | This file |
 | `server/python/docs/README.md` | Python QTO module docs |
+| `server/python/docs/PDF_TAKEOFF.md` | PDF + AI takeoff pipeline, API, config, tests, limitations |
 | `server/python/docs/DEVELOPMENT.md` | Extension guide |
 | `server/python/docs/DWG_CONVERSION_SETUP.md` | LibreDWG setup |
 | `server/python/docs/RAILWAY_DEPLOYMENT.md` | Railway deployment |

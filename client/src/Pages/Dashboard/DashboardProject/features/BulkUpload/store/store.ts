@@ -10,6 +10,7 @@ import {
   TenderFormData,
 } from "src/shared/types/bulkUpload";
 import { SteelUpliftFactors } from "src/shared/types/project";
+import { PdfTakeoffBlock, PdfTakeoffDraft } from "src/shared/types/pdfTakeoff";
 
 export interface BulkUploadStore {
   state: BulkUploadState;
@@ -34,6 +35,11 @@ export interface BulkUploadStore {
   setLayerMapping: (mapping: LayerMapping) => void;
   setEnableTextMining: (enabled: boolean) => void;
   setSteelUpliftFactors: (factors: SteelUpliftFactors | undefined) => void;
+  // PDF + AI takeoff
+  setPdfTakeoff: (block: PdfTakeoffBlock | null) => void;
+  setPdfPreviews: (previews: Record<string, string>) => void;
+  updatePdfDraft: (fileName: string, update: (draft: PdfTakeoffDraft) => PdfTakeoffDraft) => void;
+  setPdfDirty: (dirty: boolean) => void;
   // Reset
   reset: () => void;
 }
@@ -156,6 +162,38 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setState((prev) => ({ ...prev, steelUpliftFactors: factors }));
   };
 
+  // PDF + AI takeoff
+  const setPdfTakeoff = (block: PdfTakeoffBlock | null) => {
+    setState((prev) => ({ ...prev, pdfTakeoff: block }));
+  };
+
+  const setPdfPreviews = (previews: Record<string, string>) => {
+    setState((prev) => ({ ...prev, pdfPreviews: previews }));
+  };
+
+  const updatePdfDraft = (
+    fileName: string,
+    update: (draft: PdfTakeoffDraft) => PdfTakeoffDraft,
+  ) => {
+    setState((prev) => {
+      if (!prev.pdfTakeoff) return prev;
+      return {
+        ...prev,
+        pdfDirty: true,
+        pdfTakeoff: {
+          ...prev.pdfTakeoff,
+          files: prev.pdfTakeoff.files.map((f) =>
+            f.fileName === fileName ? { ...f, draft: update(f.draft) } : f,
+          ),
+        },
+      };
+    });
+  };
+
+  const setPdfDirty = (dirty: boolean) => {
+    setState((prev) => ({ ...prev, pdfDirty: dirty }));
+  };
+
   // Reset
   const reset = () => {
     setState(getBulkUploadInitialState());
@@ -179,6 +217,10 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setLayerMapping,
     setEnableTextMining,
     setSteelUpliftFactors,
+    setPdfTakeoff,
+    setPdfPreviews,
+    updatePdfDraft,
+    setPdfDirty,
     reset,
   };
 };
