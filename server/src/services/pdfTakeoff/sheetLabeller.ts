@@ -876,6 +876,7 @@ export const labelViews = async (
   if (skipped > 0) warnings.push(`${skipped} more plan view(s) were not labelled (limit per sheet).`);
 
   const viewResults: Array<{ viewId: string } & ReturnType<typeof sanitizeViewPass>> = [];
+  let pending: PendingAnswerError | undefined;
   for (const view of toLabel) {
     try {
       const tiles = await Promise.all(view.tiles.map((t) => fs.promises.readFile(t.path)));
@@ -892,10 +893,15 @@ export const labelViews = async (
       );
       viewResults.push({ viewId: view.id, ...sanitizeViewPass(raw, page, view.id) });
     } catch (err) {
-      if (err instanceof PendingAnswerError) throw err;
+      // replay mode: write every view's request before stopping
+      if (err instanceof PendingAnswerError) {
+        pending = pending ?? err;
+        continue;
+      }
       warnings.push(`AI could not label view ${view.title || view.id}: ${err instanceof Error ? err.message : "unknown error"}`);
     }
   }
+  if (pending) throw pending;
   return combineLabels({ ...sheet, warnings }, viewResults);
 };
 
