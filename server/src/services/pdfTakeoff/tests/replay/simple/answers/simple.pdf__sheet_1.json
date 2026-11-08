@@ -1,0 +1,66 @@
+{
+  "sheetType": "plan",
+  "title": "GROUND FLOOR SLAB - GENERAL ARRANGEMENT",
+  "views": [
+    {
+      "viewId": "v1",
+      "kind": "plan",
+      "title": "GROUND FLOOR SLAB",
+      "measure": true,
+      "repeat": 1,
+      "scale": {
+        "ratio": 100,
+        "sourceText": "SCALE 1:100 @ A3",
+        "confidence": "high"
+      }
+    }
+  ],
+  "rebarSchedule": [
+    {
+      "barMark": "01",
+      "diameterMm": 16,
+      "numberOfBars": 24,
+      "lengthMm": 3200,
+      "member": "C1 COLUMNS",
+      "elementType": "column"
+    }
+  ],
+  "tagDimensions": [
+    {
+      "tag": "PF1",
+      "elementType": "footing",
+      "thicknessMm": 500,
+      "depthMm": null,
+      "widthMm": 1000,
+      "lengthMm": 1000,
+      "heightMm": null,
+      "count": null,
+      "evidence": "PF1 1000x1000x500"
+    }
+  ],
+  "projectData": {
+    "levels": [
+      {
+        "name": "GROUND FLOOR",
+        "elevationMm": 0,
+        "evidence": null
+      },
+      {
+        "name": "LEVEL 1",
+        "elevationMm": 3000,
+        "evidence": null
+      }
+    ],
+    "storeyHeights": [],
+    "generalNotes": {
+      "slabThicknessMm": null,
+      "footingDepthMm": null,
+      "foundingDepthMm": null,
+      "blindingMm": null,
+      "concreteGrade": null,
+      "coverMm": null,
+      "evidence": null
+    }
+  },
+  "warnings": []
+}

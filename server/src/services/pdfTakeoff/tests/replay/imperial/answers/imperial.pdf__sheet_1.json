@@ -1,0 +1,58 @@
+{
+  "sheetType": "plan",
+  "title": "FOUNDATION PLAN",
+  "views": [
+    {
+      "viewId": "v1",
+      "kind": "plan",
+      "title": "FOUNDATION PLAN",
+      "measure": true,
+      "repeat": 1,
+      "scale": {
+        "ratio": 96,
+        "sourceText": "SCALE: 1/8\" = 1'-0\"",
+        "confidence": "high"
+      }
+    },
+    {
+      "viewId": "v2",
+      "kind": "detail",
+      "title": "DETAIL 1",
+      "measure": false,
+      "repeat": 1,
+      "scale": {
+        "ratio": 16,
+        "sourceText": "SCALE: 3/4\" = 1'-0\"",
+        "confidence": "high"
+      }
+    }
+  ],
+  "rebarSchedule": [],
+  "tagDimensions": [
+    {
+      "tag": "GB1",
+      "elementType": "beam",
+      "thicknessMm": null,
+      "depthMm": 609.6,
+      "widthMm": 304.8,
+      "lengthMm": null,
+      "heightMm": null,
+      "count": null,
+      "evidence": "GB1 24\" DEEP x 12\" WIDE"
+    }
+  ],
+  "projectData": {
+    "levels": [],
+    "storeyHeights": [],
+    "generalNotes": {
+      "slabThicknessMm": null,
+      "footingDepthMm": null,
+      "foundingDepthMm": null,
+      "blindingMm": null,
+      "concreteGrade": null,
+      "coverMm": null,
+      "evidence": null
+    }
+  },
+  "warnings": []
+}

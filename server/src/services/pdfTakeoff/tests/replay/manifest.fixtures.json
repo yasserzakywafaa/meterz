@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "name": "Synthetic A3 GA plan, 1:100 (metric)",
+      "generate": { "simple.pdf": "make_fixture.py" },
+      "files": ["simple.pdf"],
+      "replay": "simple",
+      "expected": {
+        "concrete_m3": 24.98,
+        "by_type": { "slab": 18.0, "column": 2.88, "wall": 3.6, "footing": 0.5 },
+        "boq": { "Formwork to columns": 28.8, "Plain concrete blinding": 0.05 }
+      },
+      "tolerance_pct": 1
+    },
+    {
+      "name": "Synthetic US foundation plan, 1/8\" = 1'-0\" (imperial)",
+      "generate": { "imperial.pdf": "make_imperial_fixture.py" },
+      "files": ["imperial.pdf"],
+      "replay": "imperial",
+      "expected": {
+        "by_type": { "slab": 60.410, "beam": 3.021 },
+        "boq": { "Reinforced concrete in slabs": 79.01, "Reinforced concrete in beams": 3.95 }
+      },
+      "tolerance_pct": 1
+    }
+  ]
+}

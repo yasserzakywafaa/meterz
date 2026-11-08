@@ -1,0 +1,142 @@
+{
+  "scaleChecks": [
+    {
+      "polygonId": "p1-1",
+      "edge": "width",
+      "dimensionMm": 12000,
+      "evidence": "12000"
+    },
+    {
+      "polygonId": "p1-1",
+      "edge": "height",
+      "dimensionMm": 8000,
+      "evidence": "8000"
+    }
+  ],
+  "storeyHeight": {
+    "heightMm": 3000,
+    "evidence": "GROUND FLOOR 0.000 to LEVEL 1 3.000"
+  },
+  "elements": [
+    {
+      "polygonId": "p1-1",
+      "elementType": "slab",
+      "tag": "S1",
+      "thicknessMm": 200,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "SLAB S1 THICKNESS 200mm"
+    },
+    {
+      "polygonId": "p1-2",
+      "elementType": "opening",
+      "tag": null,
+      "thicknessMm": null,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "STAIR VOID"
+    },
+    {
+      "polygonId": "p1-3",
+      "elementType": "wall",
+      "tag": "W1",
+      "thicknessMm": null,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "WALL W1"
+    },
+    {
+      "polygonId": "p1-4",
+      "elementType": "column",
+      "tag": "C1",
+      "thicknessMm": null,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "C1"
+    },
+    {
+      "polygonId": "p1-5",
+      "elementType": "column",
+      "tag": "C1",
+      "thicknessMm": null,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "C1"
+    },
+    {
+      "polygonId": "p1-6",
+      "elementType": "column",
+      "tag": "C1",
+      "thicknessMm": null,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "C1"
+    },
+    {
+      "polygonId": "p1-7",
+      "elementType": "column",
+      "tag": "C1",
+      "thicknessMm": null,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "C1"
+    },
+    {
+      "polygonId": "p1-8",
+      "elementType": "column",
+      "tag": "C1",
+      "thicknessMm": null,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "C1"
+    },
+    {
+      "polygonId": "p1-9",
+      "elementType": "column",
+      "tag": "C1",
+      "thicknessMm": null,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "C1"
+    }
+  ],
+  "meshReinforcement": [
+    {
+      "polygonId": "p1-1",
+      "diameterMm": 12,
+      "spacingMm": 200,
+      "layers": 2,
+      "directions": 2,
+      "evidence": "T12@200 B1 & T1 BOTH WAYS"
+    }
+  ],
+  "missedElements": [
+    {
+      "elementType": "footing",
+      "tag": "PF1",
+      "shape": "point",
+      "tile": 0,
+      "points": [
+        [
+          51.57,
+          88.65
+        ]
+      ],
+      "count": 1,
+      "widthMm": null,
+      "lengthMm": null,
+      "thicknessMm": null,
+      "evidence": "pad PF1 under C1"
+    }
+  ],
+  "warnings": []
+}

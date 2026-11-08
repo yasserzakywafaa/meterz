@@ -19,7 +19,8 @@
     "start:prod": "NODE_ENV=production node build/server.js",
     "build": "tsc",
     "test:pdf-takeoff": "ts-node src/services/pdfTakeoff/tests/pdfTakeoff.fixture.test.ts",
-    "pdf-takeoff:benchmark": "ts-node src/services/pdfTakeoff/tests/benchmark.ts"
+    "pdf-takeoff:benchmark": "ts-node src/services/pdfTakeoff/tests/benchmark.ts",
+    "pdf-takeoff:score": "ts-node src/services/pdfTakeoff/tests/score.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1079.0",

@@ -1,0 +1,45 @@
+name: PDF takeoff
+
+on:
+  pull_request:
+    paths:
+      - "server/python/pdf_takeoff/**"
+      - "server/src/services/pdfTakeoff/**"
+      - "server/src/services/PdfTakeoffService.ts"
+      - "server/src/models/types/pdfTakeoff.ts"
+      - ".github/workflows/pdf-takeoff.yml"
+  push:
+    branches: [master]
+    paths:
+      - "server/python/pdf_takeoff/**"
+      - "server/src/services/pdfTakeoff/**"
+      - "server/src/services/PdfTakeoffService.ts"
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    env:
+      # private @yasserzakywafaa packages on GitHub Packages (see server/.npmrc)
+      GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r python/requirements.txt
+      - run: yarn install --frozen-lockfile
+      - run: npx tsc --noEmit
+      # synthetic drawings with hand-calculated quantities
+      - run: yarn test:pdf-takeoff
+      # same drawings through the whole pipeline with recorded AI answers (±1%)
+      - run: yarn pdf-takeoff:score src/services/pdfTakeoff/tests/replay/manifest.fixtures.json

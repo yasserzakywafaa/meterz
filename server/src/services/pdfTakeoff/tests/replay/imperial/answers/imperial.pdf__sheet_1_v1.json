@@ -1,0 +1,42 @@
+{
+  "scaleChecks": [],
+  "storeyHeight": {
+    "heightMm": null,
+    "evidence": null
+  },
+  "elements": [
+    {
+      "polygonId": "p1-1",
+      "elementType": "slab",
+      "tag": null,
+      "thicknessMm": 203.2,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "SLAB ON GRADE: 8\" THICK"
+    },
+    {
+      "polygonId": "p1-L3",
+      "elementType": "beam",
+      "tag": "GB1",
+      "thicknessMm": null,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "GB1"
+    },
+    {
+      "polygonId": "p1-L4",
+      "elementType": "beam",
+      "tag": "GB1",
+      "thicknessMm": null,
+      "heightMm": null,
+      "widthMm": null,
+      "confidence": "high",
+      "evidence": "GB1"
+    }
+  ],
+  "meshReinforcement": [],
+  "missedElements": [],
+  "warnings": []
+}
