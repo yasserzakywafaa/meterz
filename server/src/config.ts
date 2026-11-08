@@ -68,6 +68,10 @@ const CONFIG = {
   OPENROUTER_DEFAULT_MODEL_NAME: "openai/gpt-5-mini",
   OPENROUTER_WEB_BROWSE_MODEL:
     process.env.OPENROUTER_WEB_BROWSE_MODEL || "openai/gpt-5-mini:online",
+  // Vision-capable model for PDF/drawing takeoff (images + files).
+  // Verify the exact slug on OpenRouter before changing the default.
+  OPENROUTER_VISION_MODEL_NAME:
+    process.env.OPENROUTER_VISION_MODEL_NAME || "openai/gpt-5-mini",
 
   // Legacy OpenAI API key (kept for backward compatibility with externalOpenAiApiKey)
   OPENAI_API_KEY: process.env.OPENAI_API_KEY,
@@ -133,6 +137,7 @@ const CONFIG = {
     URL_FETCH: 2000, // URL data fetching
     DEFAULT: 4000, // Default for general content
     KB_EXTRACTION: 16384, // Knowledge base document extraction (large JSON output; avoid truncation)
+    PDF_TAKEOFF: 16384, // PDF drawing takeoff (per-sheet structured JSON)
   },
 
   // Knowledge Base
