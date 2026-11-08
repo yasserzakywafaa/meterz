@@ -33,10 +33,12 @@ import {
   SHEET_SCHEMA,
   VIEW_SCHEMA,
 } from "../sheetLabeller";
-import { barKgPerM, computePdfTakeoff, resolveViewScale } from "../PdfQuantityCalculator";
+import { barKgPerM, computePdfTakeoff, DEFAULT_STEEL_RATES_KG_M3, polygonPerimeter, resolveViewScale } from "../PdfQuantityCalculator";
+import { buildSetContext, setContextFromDrafts } from "../setContext";
+import { sanitizeProjectData } from "../sheetLabeller";
 import { M3_TO_CY, parseScales, usBarDiameterMm } from "../units";
 import { sanitizeScale } from "../sheetLabeller";
-import { buildDraft, recomputeFromDrafts } from "../../PdfTakeoffService";
+import { buildDraft, processPdfFiles, recomputeFromDrafts } from "../../PdfTakeoffService";
 import type { PdfPageExtraction, PdfSheetLabels, PdfTakeoffDraft } from "../../../models/types/pdfTakeoff";
 
 const PY_TESTS = path.resolve(__dirname, "../../../../python/pdf_takeoff/tests");
@@ -73,7 +75,7 @@ const simpleSheet = async (dir: string) => {
   assert.strictEqual(page.polygons.length, 9, "slab (joined from 4 lines) + void + wall + 6 columns");
   assert.ok(page.views[0].tiles.every((t) => fs.existsSync(t.path)), "tiles rendered");
   assert.ok(buildSheetContext(page, 24000).includes("SCALE 1:100"), "sheet context includes scale text");
-  assert.ok(SHEET_SCHEMA.required.length === 6 && VIEW_SCHEMA.required.length === 5);
+  assert.ok(SHEET_SCHEMA.required.length === 7 && VIEW_SCHEMA.required.length === 6);
   console.log("✓ simple: extraction");
 
   const [slab] = idsByArea(page, 96);
@@ -149,6 +151,7 @@ const simpleSheet = async (dir: string) => {
   const noScale: PdfTakeoffDraft = JSON.parse(JSON.stringify(edited));
   view0(noScale).scale.ratio = null;
   view0(noScale).scaleCheck = null;
+  view0(noScale).scaleChecks = [];
   const ns = computePdfTakeoff(noScale);
   assert.strictEqual(ns.pageScales[0].status, "missing");
   assert.strictEqual(ns.qtoResult.qto.summary.concrete.volume_m3, 0, "unscaled view not measured");
@@ -393,8 +396,239 @@ const imperialSheet = async (dir: string) => {
   near(conc.reduce((s, i) => s + i.quantity, 0), 82.963, 0.1, "total CY");
   assert.strictEqual((result.qtoResult.metadata as any).unit_system, "imperial");
   const metric = computePdfTakeoff(draft, { unitSystem: "metric" });
-  assert.ok(metric.qtoResult.boq.items.every((i) => i.unit === "m³"), "metric override");
+  assert.ok(metric.qtoResult.boq.items.filter((i) => i.item_no.startsWith("C-")).every((i) => i.unit === "m³"), "metric override");
   console.log("✓ imperial: quantities", conc.map((i) => `${i.quantity} ${i.unit}`).join(" + "));
+};
+
+
+// ---------------------------------------------------------------------------
+// Heights, whole-set context, AI placement, self-checks, full BOQ
+// ---------------------------------------------------------------------------
+
+const roadmapFeatures = async (dir: string) => {
+  const pdfPath = path.join(dir, "fixture_r.pdf");
+  execFileSync("python3", [path.join(PY_TESTS, "make_fixture.py"), pdfPath]);
+  const extraction = await extractPdf(pdfPath, path.join(dir, "out_r"));
+  const page = extraction.pages[0];
+  const v = page.views[0];
+  const [slab] = idsByArea(page, 96);
+  const [voidId] = idsByArea(page, 6);
+  const [wall] = idsByArea(page, 1.2);
+  const columns = idsByArea(page, 0.16);
+  const poly = (id: string) => page.polygons.find((p) => p.id === id)!;
+  const clip = v.tiles[0].clip;
+  const pct = (pt: number[]) => [((pt[0] - clip[0]) / (clip[2] - clip[0])) * 100, ((pt[1] - clip[1]) / (clip[3] - clip[1])) * 100];
+  const slabPts = poly(slab).points;
+  const xs = slabPts.map((p) => p[0]);
+  const ys = slabPts.map((p) => p[1]);
+  const [x0, y0, x1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs)];
+  const sheetRaw = {
+    sheetType: "plan",
+    title: "GROUND FLOOR SLAB",
+    views: [{ viewId: v.id, kind: "plan", title: "GROUND FLOOR SLAB", measure: true, repeat: 1, scale: { ratio: 100, sourceText: "SCALE 1:100", confidence: "high" } }],
+    rebarSchedule: [],
+    tagDimensions: [
+      { tag: "PF1", elementType: "footing", thicknessMm: 500, depthMm: null, widthMm: 1000, lengthMm: 1000, heightMm: null, count: 2, evidence: "PF1 1000x1000x500 No. 2" },
+    ],
+    projectData: { levels: [], storeyHeights: [], generalNotes: { slabThicknessMm: null, footingDepthMm: null, foundingDepthMm: null, blindingMm: null, concreteGrade: "N32", coverMm: null, evidence: null } },
+    warnings: [],
+  };
+  const viewRaw = {
+    scaleChecks: [
+      { polygonId: slab, edge: "width", dimensionMm: 12000, evidence: "12000" },
+      { polygonId: slab, edge: "height", dimensionMm: 8000, evidence: "8000" },
+    ],
+    storeyHeight: { heightMm: null, evidence: null },
+    elements: [
+      { polygonId: slab, elementType: "slab", tag: "S1", thicknessMm: 200, heightMm: null, widthMm: null, confidence: "high", evidence: "200 THK" },
+      { polygonId: voidId, elementType: "opening", tag: null, thicknessMm: null, heightMm: null, widthMm: null, confidence: "high", evidence: null },
+      { polygonId: wall, elementType: "wall", tag: "W1", thicknessMm: null, heightMm: null, widthMm: null, confidence: "high", evidence: "W1" },
+      ...columns.map((id) => ({ polygonId: id, elementType: "column", tag: "C1", thicknessMm: null, heightMm: null, widthMm: null, confidence: "high", evidence: "C1" })),
+    ],
+    meshReinforcement: [{ polygonId: slab, diameterMm: 12, spacingMm: 200, layers: 2, directions: 2, evidence: "T12@200" }],
+    missedElements: [
+      // pad under the first column, size from the PF1 schedule
+      { elementType: "footing", tag: "PF1", shape: "point", tile: 0, points: [pct(poly(columns[0]).centroid)], count: 1, widthMm: null, lengthMm: null, thicknessMm: null, evidence: "PF1 under C1" },
+      // strip footing along the top slab edge, ends a little off the corners (snapped)
+      { elementType: "footing", tag: "SF1", shape: "line", tile: 0, points: [pct([x0 + 2, y0 + 1.5]), pct([x1 - 1.5, y0 - 2])], count: 1, widthMm: 600, lengthMm: null, thicknessMm: 400, evidence: "SF1 600x400 solid line" },
+      // a pier with no size anywhere
+      { elementType: "footing", tag: "P9", shape: "point", tile: 0, points: [pct([x0 + 30, y0 + 30])], count: 1, widthMm: null, lengthMm: null, thicknessMm: 600, evidence: "pier P9" },
+      // too many to place
+      { elementType: "pile", tag: "BP1", shape: "point", tile: null, points: [], count: 24, widthMm: null, lengthMm: null, thicknessMm: null, evidence: "24 bored piles" },
+      "old-style text answer",
+    ],
+    warnings: [],
+  };
+  const labels = label(page, sheetRaw, { [v.id]: viewRaw });
+  assert.strictEqual(labels.placements!.length, 3, "three placeable elements");
+  assert.ok(labels.warnings.some((w) => w.includes("24 x pile BP1")), "unplaceable group goes to warnings");
+  assert.ok(labels.warnings.some((w) => w.includes("old-style text answer")), "older string answers still accepted");
+  assert.strictEqual(labels.views[0].scaleChecks!.length, 2);
+
+  const set = buildSetContext([{ fileName: "a.pdf", pageIndex: 0, title: null, tagDimensions: labels.tagDimensions, projectData: labels.projectData }]);
+  const draft = await buildDraft(extraction, [labels], "stub-model", false, set);
+  draft.fileName = "a.pdf";
+  const placed = draft.pages[0].polygons.filter((p) => p.origin === "ai-placed");
+  assert.strictEqual(placed.length, 3, "AI positions became geometry");
+  const pf1 = draft.pages[0].elements.find((e) => e.tag === "PF1")!;
+  const pf1Poly = draft.pages[0].polygons.find((p) => p.id === pf1.polygonId)!;
+  near(pf1Poly.centroid[0], poly(columns[0]).centroid[0], 0.01, "pad centred on the column");
+  near(pf1Poly.area_pt2 / (M100 * M100), 1.0, 0.001, "pad sized from the schedule (1 m x 1 m)");
+  const sf1Poly = draft.pages[0].polygons.find((p) => p.id === draft.pages[0].elements.find((e) => e.tag === "SF1")!.polygonId)!;
+  near(sf1Poly.lengthPt! / M100, 12, 0.001, "strip footing ends snapped to the slab corners");
+  assert.strictEqual(draft.pages[0].elements.find((e) => e.tag === "P9")!.needs, "size");
+  assert.ok(draft.pages[0].viewTagCounts, "tag counts recorded");
+  console.log("✓ placement: point -> schedule-sized pad on column, line snapped, unsized marker");
+
+  const r = computePdfTakeoff(draft);
+  const by = (pred: (e: (typeof r.elements)[number]) => boolean) => r.elements.filter(pred);
+  // 1. no invented heights
+  const cols = by((e) => e.elementType === "column");
+  assert.ok(cols.every((c) => !c.included && c.needs === "height" && c.volumeM3 === 0), "columns without height not counted");
+  assert.ok(r.warnings.some((w) => w.includes("need a height")), "needs-height warning");
+  assert.strictEqual((r.qtoResult.metadata as any).pdf_takeoff.needs_height, 7);
+  assert.strictEqual(r.pageScales[0].status, "verified");
+  assert.ok(r.pageScales[0].message!.includes("2 written dimension"), "two scale checks agree");
+  const counted = r.qtoResult.qto.summary.concrete.volume_m3;
+  near(counted, 18 + 0.5 + 12 * 0.6 * 0.4, 0.02, "slab + pad + strip (columns, wall and unsized pier excluded)");
+  assert.ok(by((e) => e.tag === "P9")[0].needs === "size");
+  assert.ok(r.warnings.some((w) => w.includes("schedule says 2 x PF1, 1 measured")), "schedule count check");
+  console.log("✓ heights: default heights kept out of totals; scale checks; schedule count check");
+
+  // heights from the AI (view) and from sections elsewhere in the set
+  const withView: PdfTakeoffDraft = JSON.parse(JSON.stringify(draft));
+  withView.pages[0].views[0].storeyHeight = { heightMm: 3000, evidence: "GF RL 0.000 / L1 RL 3.000" };
+  const rv = computePdfTakeoff(withView);
+  near(rv.qtoResult.qto.summary.concrete.volume_m3, counted + 2.88 + 3.6, 0.02, "view height applies to columns and wall");
+  assert.ok(rv.elements.filter((e) => e.elementType === "column").every((c) => c.dimensionSource === "section"));
+  const sections: PdfTakeoffDraft = JSON.parse(JSON.stringify(draft));
+  sections.fileName = "sections.pdf";
+  sections.pages[0].elements = [];
+  sections.pages[0].tagDimensions = [{ tag: "W1", elementType: "wall", thicknessMm: 200, depthMm: null, widthMm: null, heightMm: 2500, evidence: "W1 2500 HIGH" }];
+  sections.pages[0].projectData = sanitizeProjectData({ storeyHeights: [{ appliesTo: "column", fromLevel: "GF", toLevel: "L1", heightMm: 3000, evidence: "SECTION 1" }], generalNotes: { blindingMm: 75, foundingDepthMm: 1200 } });
+  const both = recomputeFromDrafts([draft, sections], {});
+  const a = both.pdfTakeoff.files[0];
+  assert.ok(a.elements.filter((e) => e.elementType === "column").every((c) => c.included && c.dimensionMm === 3000), "column height from another file's section");
+  assert.strictEqual(a.elements.find((e) => e.elementType === "wall")!.dimensionMm, 2500, "wall schedule from another file");
+  const boqA = both.fileResults[0].qtoResult.boq.items;
+  assert.ok(boqA.find((i) => i.description.startsWith("Plain concrete blinding"))!.description.includes("75 mm"), "blinding from notes of another file");
+  console.log("✓ set context: heights/schedules/notes from other files apply");
+
+  // duplicate plan in another file counted once; repeat floors
+  const copy: PdfTakeoffDraft = JSON.parse(JSON.stringify(withView));
+  copy.fileName = "copy.pdf";
+  const dup = recomputeFromDrafts([withView, copy], {});
+  near(dup.fileResults[1].qtoResult.qto.summary.concrete.volume_m3, 0, 0.001, "duplicate plan not counted twice");
+  assert.ok(setContextFromDrafts([withView, copy]).excludedViews.length === 1);
+  const rep: PdfTakeoffDraft = JSON.parse(JSON.stringify(withView));
+  rep.pages[0].views[0].repeat = 3;
+  near(computePdfTakeoff(rep).qtoResult.qto.summary.concrete.volume_m3, rv.qtoResult.qto.summary.concrete.volume_m3 * 3, 0.05, "typical floor x3");
+  console.log("✓ duplicates counted once; typical floors repeated");
+
+  // QS completes the unsized pier
+  const sized: PdfTakeoffDraft = JSON.parse(JSON.stringify(withView));
+  const p9 = sized.pages[0].elements.find((e) => e.tag === "P9")!;
+  p9.widthMm = 800;
+  p9.source = "user";
+  near(computePdfTakeoff(sized).qtoResult.qto.summary.concrete.volume_m3, rv.qtoResult.qto.summary.concrete.volume_m3 + 0.8 * 0.8 * 0.6, 0.01, "pier counted once sized");
+
+  // 4. self-checks: disagreeing dimensions, tag counts, AI review issues
+  const bad: PdfTakeoffDraft = JSON.parse(JSON.stringify(withView));
+  bad.pages[0].views[0].scaleChecks = [
+    { polygonId: slab, edge: "width", dimensionMm: 12000 },
+    { polygonId: slab, edge: "height", dimensionMm: 16000 },
+    { polygonId: wall, edge: "width", dimensionMm: 99000 },
+  ];
+  assert.strictEqual(resolveViewScale(bad.pages[0], bad.pages[0].views[0]).status, "mismatch", "most dimensions disagree");
+  bad.pages[0].viewTagCounts = { [v.id]: { C1: 9 } };
+  bad.pages[0].reviewIssues = [{ polygonId: slab, severity: "error", message: "slab overlaps the raft" }];
+  const rb = computePdfTakeoff(bad);
+  assert.ok(rb.warnings.some((w) => w.includes("C1 written 9 times on the plan but 6 measured")), "tag count check");
+  assert.strictEqual(rb.elements.find((e) => e.polygonId === slab)!.confidence, "low", "review error lowers confidence");
+  assert.ok(rb.warnings.some((w) => w.includes("AI review (error)")));
+  console.log("✓ self-checks: scale dimensions, tag counts, AI review issues");
+
+  // 5. full BOQ on the version with heights
+  const items = rv.qtoResult.boq.items;
+  const q = (start: string) => items.find((i) => i.description.startsWith(start))!.quantity;
+  const slabPerim = polygonPerimeter(slabPts) / M100;
+  near(q("Formwork to slabs"), 90 + slabPerim * 0.2, 0.05, "slab soffit + edges");
+  near(q("Formwork to columns"), 6 * 1.6 * 3, 0.05, "column formwork");
+  near(q("Formwork to walls"), (polygonPerimeter(poly(wall).points) / M100) * 3, 0.05, "wall formwork");
+  near(q("Formwork to foundations"), 4 * 1 * 0.5 + 2 * 12 * 0.4, 0.05, "pad sides + strip sides");
+  near(q("Plain concrete blinding"), (1 + 12 * 0.6) * 0.05, 0.005, "blinding 50 mm (assumed, flagged)");
+  const exc = (1 + 4 * 0.3 + Math.PI * 0.09) * 0.55 + 12 * 1.2 * 0.45;
+  near(q("Excavation for foundations"), exc, 0.02, "excavation with working space");
+  near(q("Backfill"), exc - (0.5 + 2.88) - (8.2 * 0.05), 0.02, "backfill");
+  near(q("Reinforcement in walls — PROVISIONAL"), (3.6 * DEFAULT_STEEL_RATES_KG_M3.wall) / 1000, 0.002, "provisional wall steel");
+  assert.ok(!items.some((i) => i.description.startsWith("Reinforcement in slabs — PROVISIONAL")), "slab has mesh steel: no provisional line");
+  near(rv.qtoResult.qto.summary.steel.weight_tonnes, (90 * 5 * 4 * barKgPerM(12) * 1.195) / 1000, 0.002, "provisional steel not in measured tonnage");
+  assert.ok(computePdfTakeoff(withView, { fullBoq: false }).qtoResult.boq.items.every((i) => i.item_no.startsWith("C-") || i.item_no.startsWith("S-")));
+  console.log("✓ full BOQ: formwork, blinding, excavation, backfill, provisional steel");
+};
+
+/** The whole pipeline with stub AI steps: two files read as one set, review pass on the overlay. */
+const wholeSet = async (dir: string) => {
+  const plan = path.join(dir, "set_plan.pdf");
+  execFileSync("python3", [path.join(PY_TESTS, "make_fixture.py"), plan]);
+  const seen: { viewContext: string[]; reviewImage?: string; reviewTable?: string } = { viewContext: [] };
+  const result = await processPdfFiles(
+    [
+      { buffer: fs.readFileSync(plan), originalname: "plan.pdf" } as Express.Multer.File,
+      { buffer: fs.readFileSync(plan), originalname: "sections.pdf" } as Express.Multer.File,
+    ],
+    {},
+    {},
+    {
+      readSheet: async (page, fileName) =>
+        sanitizeSheetPass(
+          fileName === "sections.pdf"
+            ? {
+                sheetType: "section", title: "SECTIONS", views: [{ viewId: page.views[0].id, kind: "section", title: "SECTION 1", measure: false, repeat: 1, scale: { ratio: 50, sourceText: "1:50", confidence: "high" } }],
+                rebarSchedule: [], warnings: [],
+                tagDimensions: [{ tag: "C1", elementType: "column", thicknessMm: null, depthMm: null, widthMm: null, lengthMm: null, heightMm: 3200, count: null, evidence: "C1 3200" }],
+                projectData: { levels: [{ name: "GF", elevationMm: 0, evidence: null }, { name: "L1", elevationMm: 3200, evidence: null }], storeyHeights: [], generalNotes: {} },
+              }
+            : {
+                sheetType: "plan", title: "GA", views: [{ viewId: page.views[0].id, kind: "plan", title: "GROUND FLOOR SLAB", measure: true, repeat: 1, scale: { ratio: 100, sourceText: "SCALE 1:100", confidence: "high" } }],
+                rebarSchedule: [], tagDimensions: [], projectData: null, warnings: [],
+              },
+          page,
+        ),
+      labelViews: async (page, sheet, set) => {
+        const ctx = buildViewContext(page, page.views[0], { ...sheet, elements: [], meshReinforcement: [] }, 24000, set);
+        seen.viewContext.push(ctx);
+        const views = sheet.views[0].measure
+          ? [{
+              viewId: page.views[0].id,
+              ...sanitizeViewPass(
+                {
+                  scaleChecks: [], storeyHeight: { heightMm: null, evidence: null }, meshReinforcement: [], missedElements: [], warnings: [],
+                  elements: idsByArea(page, 0.16).map((id) => ({ polygonId: id, elementType: "column", tag: "C1", thicknessMm: null, heightMm: null, widthMm: null, confidence: "high", evidence: "C1" })),
+                },
+                page,
+                page.views[0].id,
+              ),
+            }]
+          : [];
+        return combineLabels(sheet, views);
+      },
+      review: async (img, table) => {
+        seen.reviewImage = img;
+        seen.reviewTable = table;
+        assert.ok(fs.existsSync(img) && fs.statSync(img).size > 10000, "overlay image rendered");
+        return [{ polygonId: null, severity: "warning", message: "check column C1 at grid B2" }];
+      },
+    },
+  );
+  assert.ok(seen.viewContext.some((c) => c.includes("Tag dimensions from other sheets") && c.includes("3200")), "view pass sees the other file's schedule");
+  assert.ok(seen.viewContext.some((c) => c.includes("Levels from sections")), "view pass sees levels from another file");
+  assert.ok(seen.reviewTable!.includes("column") && seen.reviewTable!.includes("3200 mm (schedule)"), "review gets the computed table");
+  const plan0 = result.pdfTakeoff.files.find((f) => f.fileName === "plan.pdf")!;
+  near(plan0.elements.filter((e) => e.included).reduce((s2, e) => s2 + e.volumeM3, 0), 6 * 0.16 * 3.2, 0.01, "column height from the sections file");
+  assert.ok(plan0.warnings.some((w) => w.includes("AI review") && w.includes("grid B2")), "review issue reaches the QS");
+  assert.strictEqual(plan0.draft.pages[0].reviewIssues!.length, 1, "review issues stored on the draft for recompute");
+  console.log("✓ whole set: two files share schedules and levels; review pass on the overlay");
 };
 
 const run = async () => {
@@ -404,6 +638,8 @@ const run = async () => {
     await simpleSheet(dir);
     await denseSheet(dir);
     await imperialSheet(dir);
+    await roadmapFeatures(dir);
+    await wholeSet(dir);
     console.log("\nAll PDF takeoff fixture tests passed.");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

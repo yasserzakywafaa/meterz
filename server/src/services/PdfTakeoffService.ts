@@ -1,9 +1,12 @@
 /**
  * PDF + AI quantity takeoff.
  *
- *   vector PDF ──(Python/PyMuPDF)──> polygons, text, scale candidates, labelled images
- *              ──(vision LLM via OpenRouter)──> element labels, scale, thicknesses, schedules
- *              ──(PdfQuantityCalculator)──> quantities, BOQ items, confidence
+ *   vector PDFs ──(Python/PyMuPDF)──> polygons, text, scale candidates, labelled images
+ *     ──(AI pass 1, every sheet of every file)──> views, scales, schedules, levels, notes
+ *     ──(set context: the whole drawing set)──> schedules/heights/notes shared by all sheets
+ *     ──(AI pass 2, each plan view)──> element labels + positions of unoutlined elements
+ *     ──(placement + PdfQuantityCalculator)──> quantities, BOQ items, confidence
+ *     ──(AI pass 3, takeoff drawn over each sheet)──> review issues ──> recompute
  *
  * The result has the same AggregatedBoqResult shape as the DWG pipeline, plus a
  * `pdfTakeoff` block with the reviewable drafts so the QS can correct labels
@@ -16,14 +19,20 @@ import path from "path";
 import CONFIG from "../config";
 import { aggregateResults, AggregatedBoqResult, FileResult, TenderMetadata } from "./QtoService";
 import { extractPdf } from "./pdfTakeoff/pdfExtractor";
-import { labelSheet } from "./pdfTakeoff/sheetLabeller";
+import { execFile } from "child_process";
+import { labelViews, PendingAnswerError, readSheet, reviewSheet, SheetReading } from "./pdfTakeoff/sheetLabeller";
 import { computePdfTakeoff, PdfComputation } from "./pdfTakeoff/PdfQuantityCalculator";
+import { buildSetContext, setContextFromDrafts } from "./pdfTakeoff/setContext";
+import { countViewTags, placeElements } from "./pdfTakeoff/placement";
 import type {
   PdfDraftPage,
   PdfDraftView,
   PdfElementResult,
   PdfExtractionResult,
+  PdfPageExtraction,
   PdfPageScaleResult,
+  PdfReviewIssue,
+  PdfSetContext,
   PdfSheetLabels,
   PdfTakeoffDraft,
   PdfTakeoffOptions,
@@ -44,7 +53,12 @@ export interface PdfTakeoffResponse extends AggregatedBoqResult {
   };
 }
 
-export type SheetLabelFn = (page: PdfExtractionResult["pages"][number], fileName?: string) => Promise<PdfSheetLabels>;
+/** The AI steps, injectable for tests. */
+export interface PdfAiSteps {
+  readSheet: (page: PdfPageExtraction, fileName: string) => Promise<SheetReading>;
+  labelViews: (page: PdfPageExtraction, sheet: SheetReading, set: PdfSetContext, fileName: string) => Promise<PdfSheetLabels>;
+  review?: (imagePath: string, table: string, pageNumber: number, validIds: Set<string>, fileName: string) => Promise<PdfReviewIssue[]>;
+}
 
 /** Run async tasks with a concurrency limit, preserving order. */
 const mapLimit = async <T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> => {
@@ -103,6 +117,9 @@ const draftViews = (page: PdfExtractionResult["pages"][number], l: PdfSheetLabel
       bbox: v.bbox,
       scale,
       scaleCheck: lv?.scaleCheck ?? null,
+      ...(lv?.scaleChecks?.length ? { scaleChecks: lv.scaleChecks } : {}),
+      ...(lv?.repeat && lv.repeat > 1 ? { repeat: lv.repeat } : {}),
+      ...(lv?.storeyHeight ? { storeyHeight: lv.storeyHeight } : {}),
     };
   });
 
@@ -124,11 +141,35 @@ export const buildDraft = async (
   labels: PdfSheetLabels[],
   model: string | null,
   includePreviews = true,
+  set?: PdfSetContext,
 ): Promise<PdfTakeoffDraft> => {
   const pages: PdfDraftPage[] = [];
   for (const page of extraction.pages) {
     const l = labels.find((x) => x.pageIndex === page.index) || emptyLabels(page.index, "Not labelled.");
-    const hasContent = l.elements.length > 0 || l.rebarSchedule.length > 0;
+    const hasContent = l.elements.length > 0 || l.rebarSchedule.length > 0 || (l.placements?.length ?? 0) > 0;
+    const views = draftViews(page, l);
+    const polygons: PdfDraftPage["polygons"] = page.polygons.map((p) => ({
+      id: p.id,
+      label: p.label,
+      points: p.points,
+      area_pt2: p.area_pt2,
+      bbox: p.bbox,
+      centroid: p.centroid,
+      layer: p.layer ?? null,
+      viewId: p.view_id ?? null,
+      hatched: p.hatched || undefined,
+      ...(p.kind === "line" ? { kind: "line" as const, lengthPt: p.length_pt ?? p.perimeter_pt } : {}),
+    }));
+    const elements: PdfDraftPage["elements"] = l.elements.map((e) => ({
+      ...e,
+      viewId: e.viewId ?? page.polygons.find((p) => p.id === e.polygonId)?.view_id ?? null,
+      include: e.elementType !== "other",
+      source: "ai" as const,
+    }));
+    // Elements the AI pointed at but the code had not outlined.
+    const placed = placeElements(page, views, polygons, elements, l.placements || [], set?.tagDimensions ?? l.tagDimensions);
+    polygons.push(...placed.polygons);
+    elements.push(...placed.elements);
     pages.push({
       pageIndex: page.index,
       pageNumber: page.page_number,
@@ -138,80 +179,89 @@ export const buildDraft = async (
       isVector: page.is_vector,
       sheetType: l.sheetType,
       title: l.title,
-      views: draftViews(page, l),
+      views,
       previewImage: includePreviews && hasContent ? await toDataUrl(page.preview_path, "image/jpeg") : undefined,
       previewPxPerPt: page.preview_px_per_pt,
-      polygons: page.polygons.map((p) => ({
-        id: p.id,
-        label: p.label,
-        points: p.points,
-        area_pt2: p.area_pt2,
-        bbox: p.bbox,
-        centroid: p.centroid,
-        layer: p.layer ?? null,
-        viewId: p.view_id ?? null,
-        hatched: p.hatched || undefined,
-        ...(p.kind === "line" ? { kind: "line" as const, lengthPt: p.length_pt ?? p.perimeter_pt } : {}),
-      })),
-      elements: l.elements.map((e) => ({
-        ...e,
-        viewId: e.viewId ?? page.polygons.find((p) => p.id === e.polygonId)?.view_id ?? null,
-        include: e.elementType !== "other",
-        source: "ai" as const,
-      })),
+      polygons,
+      elements,
       meshReinforcement: l.meshReinforcement,
       rebarSchedule: l.rebarSchedule,
       tagDimensions: l.tagDimensions,
+      ...(l.projectData ? { projectData: l.projectData } : {}),
+      viewTagCounts: countViewTags(page),
       warnings: [
         ...(page.is_vector ? [] : ["Scanned/raster sheet: shapes cannot be measured, only text was read."]),
         ...l.warnings,
+        ...placed.warnings,
       ],
     });
   }
   return { fileName: extraction.file, model, pages, warnings: extraction.warnings || [] };
 };
 
-/** Process one PDF file end to end. */
-export const takeoffSinglePdf = async (
-  filePath: string,
-  fileName: string,
-  options: PdfTakeoffOptions,
-  labelFn: SheetLabelFn,
-  model: string | null,
-): Promise<{ computation: PdfComputation; draft: PdfTakeoffDraft }> => {
-  // Replay mode (testing without an API key) keeps rendered images, because
-  // the written requests point at them.
-  const replayDir = process.env.PDF_TAKEOFF_REPLAY_DIR;
-  const outDir = replayDir
-    ? path.join(replayDir, "img", fileName.replace(/[^A-Za-z0-9_.-]+/g, "_"))
-    : await fs.promises.mkdtemp(path.join(os.tmpdir(), "pdf_takeoff_"));
-  if (replayDir) await fs.promises.mkdir(outDir, { recursive: true });
-  try {
-    const extraction = await extractPdf(filePath, outDir);
-    extraction.file = fileName;
-    if (extraction.pages.length === 0) throw new Error("PDF has no readable pages");
+const OVERLAY_SCRIPT = path.resolve(__dirname, "../../python/pdf_takeoff/review_overlay.py");
+const TYPE_RGB: Record<string, number[]> = {
+  slab: [0.1, 0.45, 0.9],
+  wall: [0.85, 0.2, 0.2],
+  beam: [0.95, 0.55, 0.0],
+  column: [0.55, 0.2, 0.75],
+  foundation: [0.1, 0.6, 0.3],
+  footing: [0.1, 0.6, 0.3],
+  raft: [0.1, 0.5, 0.45],
+  pile: [0.45, 0.3, 0.15],
+};
 
-    const labels = await mapLimit(extraction.pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async (page) => {
-      // Skip near-empty sheets (cover pages etc.) to save AI calls.
-      if (page.polygons.length === 0 && page.text_chars < 20) {
-        return emptyLabels(page.index, "Blank sheet skipped.");
-      }
-      try {
-        return await labelFn(page, fileName);
-      } catch (err) {
-        return emptyLabels(
-          page.index,
-          `AI could not read this sheet: ${err instanceof Error ? err.message : "unknown error"}`,
-        );
-      }
-    });
+const run = (cmd: string, args: string[]) =>
+  new Promise<void>((resolve, reject) =>
+    execFile(cmd, args, { timeout: 120000 }, (err, _o, stderr) => (err ? reject(new Error(stderr || err.message)) : resolve())),
+  );
 
-    const draft = await buildDraft(extraction, labels, model);
-    const computation = computePdfTakeoff(draft, options);
-    return { computation, draft };
-  } finally {
-    if (!replayDir) fs.promises.rm(outDir, { recursive: true, force: true }).catch(() => undefined);
-  }
+/** Render the computed takeoff over the sheet and ask the AI to check it. */
+const reviewPage = async (
+  pdfPath: string,
+  outDir: string,
+  draft: PdfTakeoffDraft,
+  page: PdfDraftPage,
+  computation: PdfComputation,
+  review: NonNullable<PdfAiSteps["review"]>,
+): Promise<PdfReviewIssue[] | null> => {
+  const rows = computation.elements.filter((e) => e.pageIndex === page.pageIndex && (e.included || e.needs));
+  if (!rows.some((r) => r.included)) return null;
+  const polys = new Map(page.polygons.map((p) => [p.id, p]));
+  const viewIds = new Set(rows.map((r) => r.viewId));
+  const boxes = page.views.filter((v) => viewIds.has(v.id)).map((v) => v.bbox);
+  const clip = boxes.length
+    ? [
+        Math.min(...boxes.map((b) => b[0])),
+        Math.min(...boxes.map((b) => b[1])),
+        Math.max(...boxes.map((b) => b[2])),
+        Math.max(...boxes.map((b) => b[3])),
+      ]
+    : null;
+  const spec = {
+    clip,
+    items: rows.flatMap((r) => {
+      const p = polys.get(r.polygonId);
+      if (!p) return [];
+      return [{ points: p.points, kind: p.kind === "line" ? "line" : "shape", color: TYPE_RGB[r.elementType] || [0.4, 0.4, 0.4], label: `${p.label} ${r.tag || r.elementType}` }];
+    }),
+  };
+  const base = path.join(outDir, `review_p${page.pageNumber}`);
+  await fs.promises.writeFile(`${base}.json`, JSON.stringify(spec));
+  await run("python3", [OVERLAY_SCRIPT, pdfPath, String(page.pageIndex), `${base}.json`, `${base}.jpg`]);
+  const fmt = (n: number) => Math.round(n * 100) / 100;
+  const table = [
+    `Sheet ${page.pageNumber}${page.title ? ` "${page.title}"` : ""}. Measured elements (id label | type | tag | plan size | dimension used (source) | volume | note):`,
+    ...rows.map((r) => {
+      const p = polys.get(r.polygonId);
+      const size = r.lengthM ? `${fmt(r.lengthM)} m long x ${r.widthMm} mm` : `${fmt(r.netAreaM2)} m²`;
+      return `${r.polygonId} ${p?.label ?? ""} | ${r.elementType} | ${r.tag ?? "-"} | ${size} | ${r.dimensionMm ?? "?"} mm (${r.dimensionSource}) | ${fmt(r.volumeM3)} m³${r.included ? "" : " NOT COUNTED"} | ${r.note ?? ""}`;
+    }),
+    "",
+    "Warnings already raised:",
+    ...computation.warnings.filter((w) => w.includes(`p.${page.pageNumber}`)).slice(0, 25),
+  ].join("\n");
+  return review(`${base}.jpg`, table, page.pageNumber, new Set(page.polygons.map((p) => p.id)), draft.fileName);
 };
 
 const failedFileResult = (fileName: string, error: string): FileResult => ({
@@ -224,48 +274,162 @@ const failedFileResult = (fileName: string, error: string): FileResult => ({
   },
 });
 
+const emptyReading = (pageIndex: number, warning: string): SheetReading => {
+  const { elements: _e, meshReinforcement: _m, ...rest } = emptyLabels(pageIndex, warning);
+  return rest;
+};
+
+const errText = (err: unknown) => (err instanceof Error ? err.message : "unknown error");
+
 /**
- * Run AI takeoff on uploaded PDF files.
+ * Run AI takeoff on uploaded PDF files, reading them as one drawing set.
  */
 export const processPdfFiles = async (
   files: Express.Multer.File[],
   metadata: TenderMetadata,
   options: PdfTakeoffOptions = {},
-  labelFn?: SheetLabelFn,
+  ai?: PdfAiSteps,
 ): Promise<PdfTakeoffResponse> => {
   if (!files?.length) throw new Error("No files uploaded");
   const model = CONFIG.OPENROUTER_VISION_MODEL_NAME;
-  const label: SheetLabelFn = labelFn || ((page, fileName) => labelSheet(page, model, fileName ? `${fileName}__` : ""));
+  const steps: PdfAiSteps = ai || {
+    readSheet: (page, fileName) => readSheet(page, model, `${fileName}__`),
+    labelViews: (page, sheet, set, fileName) => labelViews(page, sheet, set, model, `${fileName}__`),
+    review: (img, table, n, ids, fileName) => reviewSheet(img, table, n, ids, model, `${fileName}__`),
+  };
+  const replayDir = process.env.PDF_TAKEOFF_REPLAY_DIR;
 
-  const fileResults: FileResult[] = [];
-  const details: PdfTakeoffFileDetail[] = [];
+  interface Job {
+    name: string;
+    pdfPath: string;
+    outDir: string;
+    extraction?: PdfExtractionResult;
+    error?: string;
+  }
+  const jobs: Job[] = [];
+  try {
+    // 1. Extract every file
+    for (const file of files) {
+      const pdfPath = path.join(os.tmpdir(), `pdf_takeoff_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.pdf`);
+      const outDir = replayDir
+        ? path.join(replayDir, "img", file.originalname.replace(/[^A-Za-z0-9_.-]+/g, "_"))
+        : await fs.promises.mkdtemp(path.join(os.tmpdir(), "pdf_takeoff_"));
+      const job: Job = { name: file.originalname, pdfPath, outDir };
+      jobs.push(job);
+      try {
+        await fs.promises.mkdir(outDir, { recursive: true });
+        await fs.promises.writeFile(pdfPath, file.buffer);
+        const extraction = await extractPdf(pdfPath, outDir);
+        extraction.file = file.originalname;
+        if (extraction.pages.length === 0) throw new Error("PDF has no readable pages");
+        job.extraction = extraction;
+      } catch (err) {
+        console.error(`[PDF takeoff] ${file.originalname} failed:`, err);
+        job.error = errText(err);
+      }
+    }
+    const pages = jobs.flatMap((j) => (j.extraction ? j.extraction.pages.map((p) => ({ j, p })) : []));
+    const isBlank = (p: PdfPageExtraction) => p.polygons.length === 0 && p.text_chars < 20;
 
-  for (const file of files) {
-    const tmpPath = path.join(
-      os.tmpdir(),
-      `pdf_takeoff_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.pdf`,
+    // 2. AI pass 1 on every sheet of every file
+    const readings = await mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }) => {
+      if (isBlank(p)) return null;
+      try {
+        return await steps.readSheet(p, j.name);
+      } catch (err) {
+        return emptyReading(p.index, `AI could not read this sheet: ${errText(err)}`);
+      }
+    });
+
+    // 3. The drawing set as a whole
+    const set = buildSetContext(
+      pages.map(({ j, p }, i) => ({
+        fileName: j.name,
+        pageIndex: p.index,
+        title: readings[i]?.title ?? null,
+        tagDimensions: readings[i]?.tagDimensions,
+        projectData: readings[i]?.projectData,
+      })),
     );
-    try {
-      await fs.promises.writeFile(tmpPath, file.buffer);
-      const { computation, draft } = await takeoffSinglePdf(tmpPath, file.originalname, options, label, model);
-      fileResults.push({ fileName: file.originalname, qtoResult: computation.qtoResult });
+
+    // 4. AI pass 2 on every plan view, with the context of the whole set
+    const labels = await mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }, i) => {
+      const reading = readings[i];
+      if (!reading) return emptyLabels(p.index, "Blank sheet skipped.");
+      try {
+        return await steps.labelViews(p, reading, set, j.name);
+      } catch (err) {
+        const why = err instanceof PendingAnswerError ? err.message : `AI could not label this sheet: ${errText(err)}`;
+        return { ...reading, elements: [], meshReinforcement: [], warnings: [...reading.warnings, why] };
+      }
+    });
+
+    // 5. Drafts, then quantities with the context of all files
+    const drafts: Array<PdfTakeoffDraft | null> = [];
+    for (const job of jobs) {
+      if (!job.extraction) {
+        drafts.push(null);
+        continue;
+      }
+      const mine = labels.filter((_, i) => pages[i].j === job);
+      drafts.push(await buildDraft(job.extraction, mine, model, true, set));
+    }
+    const ok = drafts.filter((d): d is PdfTakeoffDraft => !!d);
+    let ctx = setContextFromDrafts(ok);
+    let computations = new Map(ok.map((d) => [d, computePdfTakeoff(d, options, ctx)]));
+
+    // 6. AI pass 3: review each measured sheet, then recompute with the issues
+    if (CONFIG.PDF_TAKEOFF.REVIEW_PASS && steps.review) {
+      let reviewed = 0;
+      for (const [k, draft] of drafts.entries()) {
+        if (!draft) continue;
+        const job = jobs[k];
+        for (const page of draft.pages) {
+          try {
+            const issues = await reviewPage(job.pdfPath, job.outDir, draft, page, computations.get(draft)!, steps.review);
+            if (issues) {
+              page.reviewIssues = issues;
+              reviewed++;
+            }
+          } catch (err) {
+            page.warnings.push(
+              err instanceof PendingAnswerError ? err.message : `AI review of this sheet failed: ${errText(err)}`,
+            );
+          }
+        }
+      }
+      if (reviewed) {
+        ctx = setContextFromDrafts(ok);
+        computations = new Map(ok.map((d) => [d, computePdfTakeoff(d, options, ctx)]));
+      }
+    }
+
+    const fileResults: FileResult[] = [];
+    const details: PdfTakeoffFileDetail[] = [];
+    for (const [k, job] of jobs.entries()) {
+      const draft = drafts[k];
+      if (!draft) {
+        fileResults.push(failedFileResult(job.name, job.error || "Unknown error"));
+        continue;
+      }
+      const computation = computations.get(draft)!;
+      fileResults.push({ fileName: job.name, qtoResult: computation.qtoResult });
       details.push({
-        fileName: file.originalname,
+        fileName: job.name,
         draft,
         elements: computation.elements,
         pageScales: computation.pageScales,
         warnings: computation.warnings,
       });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Unknown error";
-      console.error(`[PDF takeoff] ${file.originalname} failed:`, err);
-      fileResults.push(failedFileResult(file.originalname, message));
-    } finally {
-      fs.promises.unlink(tmpPath).catch(() => undefined);
+    }
+    return { ...aggregateResults(fileResults, metadata), pdfTakeoff: { model, files: details } };
+  } finally {
+    for (const job of jobs) {
+      fs.promises.unlink(job.pdfPath).catch(() => undefined);
+      // Replay mode keeps rendered images: the written requests point at them.
+      if (!replayDir) fs.promises.rm(job.outDir, { recursive: true, force: true }).catch(() => undefined);
     }
   }
-
-  return { ...aggregateResults(fileResults, metadata), pdfTakeoff: { model, files: details } };
 };
 
 /**
@@ -279,9 +443,11 @@ export const recomputeFromDrafts = (
 ): PdfTakeoffResponse => {
   const fileResults: FileResult[] = [];
   const details: PdfTakeoffFileDetail[] = [];
+  // Schedules, levels and notes from every file apply to all of them.
+  const ctx = setContextFromDrafts(drafts);
   for (const draft of drafts) {
     try {
-      const computation = computePdfTakeoff(draft, options);
+      const computation = computePdfTakeoff(draft, options, ctx);
       fileResults.push({ fileName: draft.fileName, qtoResult: computation.qtoResult });
       details.push({
         fileName: draft.fileName,
