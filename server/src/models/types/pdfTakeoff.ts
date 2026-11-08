@@ -72,6 +72,13 @@ export interface PdfPolygon {
   view_id?: string | null;
   /** Where the number label was drawn (PDF points). */
   label_pos?: number[];
+  /**
+   * "line" = a dashed run (hidden beam, strip footing, ground beam) labelled
+   * L1, L2...: 2 points, no area, measured as length x section.
+   */
+  kind?: "shape" | "line";
+  length_pt?: number;
+  grid_like?: boolean;
 }
 
 export interface PdfTextLine {
@@ -97,6 +104,8 @@ export interface PdfViewExtraction {
   scale_candidates: PdfScaleCandidate[];
   kind_hint: string | null;
   polygon_count: number;
+  /** Dashed runs in the view. */
+  line_count?: number;
   tiles: PdfTile[];
 }
 
@@ -112,6 +121,9 @@ export interface PdfScaleCandidate {
   ratio: number;
   stated_paper: string | null;
   has_scale_word: boolean;
+  /** Clearly a drawing scale (SCALE word, imperial x" = 1'-0", or the line is just the scale). */
+  strong?: boolean;
+  system?: "metric" | "imperial";
   bbox: number[];
 }
 
@@ -172,6 +184,8 @@ export interface PdfLabelledElement {
   thicknessMm: number | null;
   /** Wall/column/pile height (mm). */
   heightMm: number | null;
+  /** Width of a linear element (beam/strip footing/wall) measured along a line (mm). */
+  widthMm?: number | null;
   confidence: ConfidenceLevel;
   /** Short quote of the note/text the value came from. */
   evidence: string | null;
@@ -222,6 +236,8 @@ export interface PdfScaleLabel {
   ratio: number | null;
   sourceText: string | null;
   confidence: ConfidenceLevel;
+  /** Imperial (1/8" = 1'-0") or metric (1:100) scale. */
+  system?: "metric" | "imperial" | null;
 }
 
 export interface PdfViewLabels {
@@ -272,6 +288,8 @@ export interface PdfDraftPolygon
   extends Pick<PdfPolygon, "id" | "label" | "points" | "area_pt2" | "bbox" | "centroid" | "layer"> {
   viewId: string | null;
   hatched?: boolean;
+  kind?: "shape" | "line";
+  lengthPt?: number;
 }
 
 export interface PdfDraftPage {
@@ -307,12 +325,21 @@ export interface PdfTakeoffDefaults {
   storeyHeightMm: number;
   beamDepthMm: number;
   foundationThicknessMm: number;
+  /** Width of beams/strip footings measured along a line when none is written. */
+  beamWidthMm: number;
 }
+
+export type PdfUnitSystem = "metric" | "imperial" | "auto";
 
 export interface PdfTakeoffOptions {
   /** Element type -> uplift factor (0-1), e.g. { slab: 0.195 }. */
   upliftMap?: Record<string, number>;
   defaults?: Partial<PdfTakeoffDefaults>;
+  /**
+   * BOQ units. "auto" (default) = imperial (CY / SF / LF / tons) when the
+   * measured views use imperial scales, metric otherwise.
+   */
+  unitSystem?: PdfUnitSystem;
 }
 
 // ---------------------------------------------------------------------------
@@ -330,6 +357,9 @@ export interface PdfElementResult {
   netAreaM2: number;
   /** Thickness or height used (mm). */
   dimensionMm: number | null;
+  /** Line elements: run length (m) and section width (mm). */
+  lengthM?: number;
+  widthMm?: number | null;
   dimensionSource: "drawing" | "schedule" | "user" | "default" | "none";
   volumeM3: number;
   steelKg: number;
@@ -344,6 +374,7 @@ export interface PdfPageScaleResult {
   ratioUsed: number | null;
   mmPerPt: number | null;
   status: "verified" | "stated" | "from-dimension" | "mismatch" | "missing";
+  system?: "metric" | "imperial" | null;
   impliedRatio: number | null;
   message: string | null;
 }

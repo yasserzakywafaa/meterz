@@ -45,6 +45,9 @@ export interface PdfDraftPolygon {
   layer?: string | null;
   viewId: string | null;
   hatched?: boolean;
+  /** "line" = dashed run (beam / strip footing) measured as length x section. */
+  kind?: "shape" | "line";
+  lengthPt?: number;
 }
 
 export interface PdfReviewElement {
@@ -54,6 +57,7 @@ export interface PdfReviewElement {
   tag: string | null;
   thicknessMm: number | null;
   heightMm: number | null;
+  widthMm?: number | null;
   confidence: ConfidenceLevel;
   evidence: string | null;
   include: boolean;
@@ -99,6 +103,7 @@ export interface PdfDraftView {
     sourceText: string | null;
     confidence: ConfidenceLevel;
     source: "ai" | "user" | "parser";
+    system?: "metric" | "imperial" | null;
   };
   scaleCheck: { polygonId: string; edge: "width" | "height"; dimensionMm: number } | null;
 }
@@ -140,6 +145,8 @@ export interface PdfElementResult {
   deductedAreaM2: number;
   netAreaM2: number;
   dimensionMm: number | null;
+  lengthM?: number;
+  widthMm?: number | null;
   dimensionSource: "drawing" | "schedule" | "user" | "default" | "none";
   volumeM3: number;
   steelKg: number;
@@ -154,6 +161,7 @@ export interface PdfPageScaleResult {
   ratioUsed: number | null;
   mmPerPt: number | null;
   status: "verified" | "stated" | "from-dimension" | "mismatch" | "missing";
+  system?: "metric" | "imperial" | null;
   impliedRatio: number | null;
   message: string | null;
 }
@@ -177,6 +185,7 @@ export interface PdfTakeoffResponse extends AggregatedBoqResult {
 
 export interface PdfTakeoffOptions {
   upliftMap?: Record<string, number>;
+  unitSystem?: "metric" | "imperial" | "auto";
   defaults?: {
     slabThicknessMm?: number;
     storeyHeightMm?: number;

@@ -25,6 +25,7 @@ import type {
   PdfTakeoffDraft,
   PdfTakeoffOptions,
 } from "../../models/types/pdfTakeoff";
+import { M2_TO_SF, M3_TO_CY, M_TO_LF, TONNE_TO_US_TON } from "./units";
 
 export const PT_TO_MM = 25.4 / 72;
 export const CONCRETE_DENSITY_KG_M3 = 2400;
@@ -37,6 +38,7 @@ export const DEFAULT_PDF_TAKEOFF_DEFAULTS: PdfTakeoffDefaults = {
   storeyHeightMm: 3000,
   beamDepthMm: 500,
   foundationThicknessMm: 500,
+  beamWidthMm: 300,
 };
 
 /** Same defaults as the DWG parser (server/python/dwg_parser/config.py). */
@@ -132,7 +134,7 @@ export const resolveViewScale = (page: PdfDraftPage, view: PdfDraftView): PdfPag
   const printFactor = page.printScaleFactor && page.printScaleFactor > 0 ? page.printScaleFactor : 1;
   const paperMmPerPt = PT_TO_MM / printFactor;
   const stated = view.scale?.ratio && view.scale.ratio > 0 ? view.scale.ratio : null;
-  const base = { pageIndex: page.pageIndex, viewId: view.id };
+  const base = { pageIndex: page.pageIndex, viewId: view.id, system: view.scale?.system ?? null };
   const name = view.title ? `"${view.title}"` : `view ${view.id}`;
 
   let implied: number | null = null;
@@ -237,6 +239,11 @@ const upliftFor = (elementType: string, upliftMap?: Record<string, number>): num
 
 const normTag = (t: string | null | undefined) => (t || "").toUpperCase().replace(/\s+/g, "");
 
+const FAMILY: Record<string, string> = { footing: "foundation", foundation: "foundation", raft: "foundation" };
+/** A schedule entry applies when its type matches the element (footing = foundation = raft). */
+const typeMatches = (tagType: PdfElementType | null, elType: PdfElementType) =>
+  !tagType || tagType === "other" || tagType === elType || (FAMILY[tagType] && FAMILY[tagType] === FAMILY[elType]);
+
 /** Dimension for an element from schedules/notes, matched by tag. */
 const tagDimensionFor = (
   el: PdfReviewElement,
@@ -245,13 +252,45 @@ const tagDimensionFor = (
 ): { value: number; evidence: string | null } | null => {
   const t = tags.get(normTag(el.tag));
   if (!t) return null;
-  if (t.elementType && t.elementType !== el.elementType && t.elementType !== "other") return null;
+  if (!typeMatches(t.elementType, el.elementType)) return null;
   const value = usesThickness
     ? el.elementType === "beam"
       ? t.depthMm ?? t.thicknessMm
       : t.thicknessMm ?? t.depthMm
     : t.heightMm;
   return value && value > 0 ? { value, evidence: t.evidence } : null;
+};
+
+/** Width of a linear element from its schedule entry (walls: thickness). */
+const tagWidthFor = (el: PdfReviewElement, tags: Map<string, PdfTagDimension>): number | null => {
+  const t = tags.get(normTag(el.tag));
+  if (!t) return null;
+  if (!typeMatches(t.elementType, el.elementType)) return null;
+  const v = el.elementType === "wall" ? t.thicknessMm ?? t.widthMm : t.widthMm;
+  return v && v > 0 ? v : null;
+};
+
+const isLine = (p: { kind?: string } | undefined) => p?.kind === "line";
+
+/** Angle (deg, 0-180) and perpendicular distance helpers for line de-duplication. */
+const lineAngle = (pts: number[][]) =>
+  ((Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) * 180) / Math.PI + 180) % 180;
+
+const sameRun = (a: number[][], b: number[][], maxGapPt: number): boolean => {
+  const da = Math.abs(lineAngle(a) - lineAngle(b));
+  if (Math.min(da, 180 - da) > 3) return false;
+  const [ax, ay] = a[0];
+  const dx = a[1][0] - ax;
+  const dy = a[1][1] - ay;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const perp = (p: number[]) => Math.abs(-(p[0] - ax) * uy + (p[1] - ay) * ux);
+  if ((perp(b[0]) + perp(b[1])) / 2 > maxGapPt) return false;
+  const proj = (p: number[]) => (p[0] - ax) * ux + (p[1] - ay) * uy;
+  const [b0, b1] = [proj(b[0]), proj(b[1])].sort((x, y) => x - y);
+  const overlap = Math.min(len, b1) - Math.max(0, b0);
+  return overlap > 0.5 * Math.min(len, b1 - b0);
 };
 
 /** The views of a page; a page without views is treated as one view. */
@@ -368,7 +407,9 @@ export const computePdfTakeoff = (
       const areaFactor = Math.pow(scale.mmPerPt, 2) / 1e6; // pt^2 -> m^2
 
       // Opening deduction: centroid of opening inside host polygon (same view).
-      const hosts = viewElements.filter((e) => CONCRETE_TYPES.includes(e.elementType));
+      const concrete = viewElements.filter((e) => CONCRETE_TYPES.includes(e.elementType));
+      const hosts = concrete.filter((e) => !isLine(polyById.get(e.polygonId)));
+      const lineEls = concrete.filter((e) => isLine(polyById.get(e.polygonId)));
       const deductions = new Map<string, number>(); // host polygonId -> pt^2
       for (const opening of viewElements.filter((e) => e.elementType === "opening")) {
         const op = polyById.get(opening.polygonId)!;
@@ -445,6 +486,115 @@ export const computePdfTakeoff = (
         });
       }
 
+      // Linear elements measured along a dashed run: length x width x depth.
+      const keptLines: Array<{ el: PdfReviewElement; pts: number[][]; widthMm: number }> = [];
+      for (const el of lineEls) {
+        const poly = polyById.get(el.polygonId)!;
+        const lengthPt = poly.lengthPt ?? Math.hypot(poly.points[1][0] - poly.points[0][0], poly.points[1][1] - poly.points[0][1]);
+        const lengthM = (lengthPt * scale.mmPerPt) / 1000;
+        const isWall = el.elementType === "wall";
+        // depth (beam/footing) or height (wall)
+        const drawnDepth = isWall ? el.heightMm : el.thicknessMm;
+        const tagDepth = drawnDepth && drawnDepth > 0 ? null : tagDimensionFor(el, tagDims, !isWall);
+        let depthMm: number;
+        let dimensionSource: PdfElementResult["dimensionSource"];
+        if (drawnDepth && drawnDepth > 0) {
+          depthMm = drawnDepth;
+          dimensionSource = el.source === "user" ? "user" : "drawing";
+          if (el.source === "user") thicknessFromUser++;
+          else thicknessFromDrawing++;
+        } else if (tagDepth) {
+          depthMm = tagDepth.value;
+          dimensionSource = "schedule";
+          thicknessFromSchedule++;
+        } else {
+          depthMm = isWall
+            ? defaults.storeyHeightMm
+            : el.elementType === "beam"
+              ? defaults.beamDepthMm
+              : defaults.foundationThicknessMm;
+          dimensionSource = "default";
+          thicknessFromDefault++;
+        }
+        const drawnWidth = el.widthMm ?? (isWall ? el.thicknessMm : null);
+        const widthFromTag = drawnWidth && drawnWidth > 0 ? null : tagWidthFor(el, tagDims);
+        const widthMm = drawnWidth && drawnWidth > 0 ? drawnWidth : widthFromTag ?? defaults.beamWidthMm;
+        const widthDefaulted = !(drawnWidth && drawnWidth > 0) && !widthFromTag;
+        const notes: string[] = [];
+
+        // A beam drawn on two parallel dashed lines, both labelled: count once.
+        const mmPerPt = scale.mmPerPt;
+        const widthPt = widthMm / mmPerPt;
+        const dup = keptLines.find(
+          (k) =>
+            k.el.elementType === el.elementType &&
+            normTag(k.el.tag) === normTag(el.tag) &&
+            sameRun(k.pts, poly.points, Math.max(widthPt, k.widthMm / mmPerPt) + 1),
+        );
+        if (dup) {
+          viewResults.push({
+            pageIndex: page.pageIndex,
+            viewId: view.id,
+            polygonId: el.polygonId,
+            elementType: el.elementType,
+            tag: el.tag,
+            grossAreaM2: 0,
+            deductedAreaM2: 0,
+            netAreaM2: 0,
+            dimensionMm: depthMm,
+            dimensionSource,
+            volumeM3: 0,
+            steelKg: 0,
+            confidence: el.confidence,
+            included: false,
+            lengthM: round(lengthM),
+            widthMm,
+            note: `Same beam/footing as ${dup.el.polygonId} (other edge line); counted once.`,
+          });
+          continue;
+        }
+
+        // Downstand: a beam under a slab is measured below the slab only.
+        let effectiveDepth = depthMm;
+        if (el.elementType === "beam") {
+          const mid = [(poly.points[0][0] + poly.points[1][0]) / 2, (poly.points[0][1] + poly.points[1][1]) / 2];
+          const slab = viewResults
+            .filter((r) => r.elementType === "slab" && r.included && r.dimensionMm)
+            .map((r) => ({ r, p: polyById.get(r.polygonId)! }))
+            .filter(({ p }) => p.points.length >= 3 && pointInPolygon(mid, p.points))
+            .sort((a, b) => a.p.area_pt2 - b.p.area_pt2)[0];
+          if (slab && slab.r.dimensionMm! < depthMm) {
+            effectiveDepth = depthMm - slab.r.dimensionMm!;
+            notes.push(`Downstand below ${slab.r.dimensionMm} mm slab (${depthMm} - ${slab.r.dimensionMm})`);
+          }
+        }
+        if (widthDefaulted) notes.push(`Width ${widthMm} mm assumed`);
+        keptLines.push({ el, pts: poly.points, widthMm });
+
+        let confidence = lowerConfidence(el.source === "user" ? "high" : el.confidence, scaleConfidence(scale.status));
+        if (dimensionSource === "default" || widthDefaulted) confidence = lowerConfidence(confidence, "low");
+        const planArea = lengthM * (widthMm / 1000);
+        viewResults.push({
+          pageIndex: page.pageIndex,
+          viewId: view.id,
+          polygonId: el.polygonId,
+          elementType: el.elementType,
+          tag: el.tag,
+          grossAreaM2: round(planArea),
+          deductedAreaM2: 0,
+          netAreaM2: round(planArea),
+          dimensionMm: effectiveDepth,
+          dimensionSource,
+          volumeM3: round(planArea * (effectiveDepth / 1000)),
+          steelKg: 0,
+          confidence,
+          included: true,
+          lengthM: round(lengthM),
+          widthMm,
+          ...(notes.length ? { note: notes.join("; ") } : {}),
+        });
+      }
+
       // Mesh reinforcement callouts (estimated; uplift for laps/chairs/waste)
       for (const mesh of page.meshReinforcement || []) {
         const res = viewResults.find((r) => r.polygonId === mesh.polygonId);
@@ -492,6 +642,19 @@ export const computePdfTakeoff = (
     byType.get(key)!.push(r);
   }
 
+  // Units follow the drawings unless the project says otherwise.
+  const imperial =
+    options.unitSystem === "imperial" ||
+    ((options.unitSystem ?? "auto") === "auto" &&
+      pageScales.length > 0 &&
+      pageScales.filter((s) => s.mmPerPt).every((s) => s.system === "imperial"));
+  const vol = (m3: number) => (imperial ? { q: round(m3 * M3_TO_CY, 2), u: "CY" } : { q: round(m3, 2), u: "m³" });
+  const area = (m2: number) => (imperial ? `${round(m2 * M2_TO_SF, 1)} SF` : `${round(m2, 2)} m²`);
+  const len = (m: number) => (imperial ? `${round(m * M_TO_LF, 1)} LF` : `${round(m, 2)} m`);
+  const dim = (mm: number) => (imperial ? `${round(mm / 25.4, 1)}"` : `${mm} mm`);
+  const steel = (t: number) =>
+    imperial ? { q: round(t * TONNE_TO_US_TON, 3), u: "tons" } : { q: round(t, 3), u: "tonnes" };
+
   const items: PdfBoqItem[] = [];
   let n = 1;
   let totalVolume = 0;
@@ -502,40 +665,47 @@ export const computePdfTakeoff = (
     totalVolume += volume;
     totalPlanArea += rows.reduce((s, r) => s + r.netAreaM2, 0);
     const low = rows.filter((r) => r.confidence === "low").length;
-    const dims = Array.from(new Set(rows.map((r) => r.dimensionMm))).join("/");
+    const dims = Array.from(new Set(rows.map((r) => r.dimensionMm).filter((d): d is number => d != null)))
+      .map(dim)
+      .join("/");
     const tags = Array.from(new Set(rows.map((r) => r.tag).filter(Boolean))).join(", ");
+    const runLength = rows.reduce((s, r) => s + (r.lengthM || 0), 0);
+    const v = vol(volume);
     items.push({
       item_no: `C-${n++}`,
       description,
-      quantity: round(volume, 2),
-      unit: "m³",
+      quantity: v.q,
+      unit: v.u,
       notes:
-        `${rows.length} element(s)${tags ? ` [${tags}]` : ""}, net plan area ${round(
+        `${rows.length} element(s)${tags ? ` [${tags}]` : ""}, net plan area ${area(
           rows.reduce((s, r) => s + r.netAreaM2, 0),
-          2,
-        )} m², ${dims} mm` + (low ? `; ${low} low-confidence — review` : "") + " (AI PDF takeoff)",
+        )}${runLength > 0 ? `, ${len(runLength)} run` : ""}, ${dims}` +
+        (low ? `; ${low} low-confidence — review` : "") +
+        " (AI PDF takeoff)",
     });
   }
 
   let steelKg = scheduleSteelKg;
   let steelLengthM = scheduleSteelLengthM;
   if (scheduleSteelKg > 0) {
+    const st = steel(scheduleSteelKg / 1000);
     items.push({
       item_no: `S-${n++}`,
       description: "Reinforcement steel bars (from bar schedules)",
-      quantity: round(scheduleSteelKg / 1000, 3),
-      unit: "tonnes",
+      quantity: st.q,
+      unit: st.u,
       notes: `${scheduleNotes.slice(0, 6).join("; ")}${scheduleNotes.length > 6 ? "; …" : ""}`.slice(0, 200),
     });
   }
   for (const [elementType, bucket] of Object.entries(meshSteel)) {
     steelKg += bucket.kg;
     steelLengthM += bucket.lengthM;
+    const st = steel(bucket.kg / 1000);
     items.push({
       item_no: `S-${n++}`,
       description: `Reinforcement steel in ${elementType}s (estimated from callouts)`,
-      quantity: round(bucket.kg / 1000, 3),
-      unit: "tonnes",
+      quantity: st.q,
+      unit: st.u,
       notes: `Incl. ${round(upliftFor(elementType, options.upliftMap) * 100, 1)}% uplift; ${bucket.notes
         .slice(0, 4)
         .join("; ")}`.slice(0, 200),
@@ -572,6 +742,7 @@ export const computePdfTakeoff = (
       boq: { items },
       metadata: {
         source: "pdf-ai",
+        unit_system: imperial ? "imperial" : "metric",
         unit_confidence: worstScale,
         thickness_from_layer_name: thicknessFromDrawing + thicknessFromSchedule, // "from drawing" for PDFs
         thickness_from_user_override: thicknessFromUser,

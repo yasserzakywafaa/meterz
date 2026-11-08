@@ -15,6 +15,7 @@
  */
 
 import fs from "fs";
+import path from "path";
 import { jsonrepair } from "jsonrepair";
 import CONFIG from "../../config";
 import {
@@ -38,6 +39,7 @@ import {
   PdfViewLabels,
 } from "../../models/types/pdfTakeoff";
 import { PT_TO_MM } from "./PdfQuantityCalculator";
+import { parseScales } from "./units";
 
 const SHEET_TYPES: PdfSheetType[] = ["plan", "section", "elevation", "schedule", "detail", "title", "other"];
 const CONFIDENCES: ConfidenceLevel[] = ["high", "medium", "low"];
@@ -117,7 +119,7 @@ export const SHEET_SCHEMA = {
 export const VIEW_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["scaleCheck", "elements", "meshReinforcement", "warnings"],
+  required: ["scaleCheck", "elements", "meshReinforcement", "missedElements", "warnings"],
   properties: {
     // Plain object with nullable fields (widely supported by strict structured
     // output); null polygonId = no check.
@@ -136,13 +138,14 @@ export const VIEW_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["polygonId", "elementType", "tag", "thicknessMm", "heightMm", "confidence", "evidence"],
+        required: ["polygonId", "elementType", "tag", "thicknessMm", "heightMm", "widthMm", "confidence", "evidence"],
         properties: {
           polygonId: { type: "string" },
           elementType: { type: "string", enum: PDF_ELEMENT_TYPES },
           tag: nullable("string"),
           thicknessMm: nullable("number"),
           heightMm: nullable("number"),
+          widthMm: nullable("number"),
           confidence: { type: "string", enum: CONFIDENCES },
           evidence: nullable("string"),
         },
@@ -164,9 +167,12 @@ export const VIEW_SCHEMA = {
         },
       },
     },
+    missedElements: { type: "array", items: { type: "string" } },
     warnings: { type: "array", items: { type: "string" } },
   },
 } as const;
+
+const UNITS_NOTE = `Drawings may be metric or imperial (US). All dimensions you return are in millimetres: convert feet and inches (8" = 203.2 mm, 1'-6" = 457.2 mm, 12" = 304.8 mm). US bar sizes: #3 = 9.525 mm, #4 = 12.7, #5 = 15.875, #6 = 19.05, #7 = 22.225, #8 = 25.4, #9 = 28.65, #10 = 32.26, #11 = 35.81 diameter. For scales copy the scale text exactly as written into sourceText (software parses it); ratio examples: 1/8" = 1'-0" -> 96, 1/4" = 1'-0" -> 48, 3/16" = 1'-0" -> 64, 1" = 20' -> 240.`;
 
 export const SHEET_PROMPT = `You are an experienced quantity surveyor reading one sheet of a structural/architectural drawing set exported to PDF. Real sheets are dense: several drawing views, notes, schedules and a title block.
 
@@ -179,20 +185,24 @@ Your job is to READ and CLASSIFY, never to measure or calculate.
 - rebarSchedule: rows of bar bending schedules only: diameter, number of bars, length of ONE bar in mm. Do not compute weights.
 - tagDimensions: element dimensions from schedules or notes, by tag, e.g. wall schedule "W1 RC WALL 200 3000" -> tag W1, elementType wall, thicknessMm 200, heightMm 3000; "ALL SLABS S1 200mm THICK" -> tag S1, slab, thicknessMm 200; beam "B1 300x500" -> depthMm 500, widthMm 300. Only values written on the sheet. evidence = short quote.
 - warnings: anything a QS must check (unclear or conflicting scales, revision notes, "do not scale" notes, missing information).
+${UNITS_NOTE}
 Return only JSON matching the schema.`;
 
 export const VIEW_PROMPT = `You are an experienced quantity surveyor labelling ONE plan view of a structural drawing.
 
-You receive image tile(s) of the view (closed shapes outlined in red with red number labels), the list of those shapes (id, label, paper size, layer, filled/hatched flags), the text in and around the view, and context from the rest of the sheet (notes, tag dimensions).
+You receive image tile(s) of the view: closed shapes outlined in red with red number labels, and dashed lines traced in blue with blue labels L1, L2... You also get the list of shapes and lines (id, label, paper size/length, flags), the text in and around the view, and context from the rest of the sheet (notes, schedules, tag dimensions).
 
 Your job is to LABEL and READ, never to measure or calculate. Software computes all areas and volumes from the vector geometry.
 - elements: only shapes that are structural concrete in this plan: slab, wall, beam, column, foundation, footing, raft, pile, plus "opening" for voids/holes/shafts/stair voids inside them. Ignore grid bubbles, symbols, text boxes, dimension marks, furniture, doors swings, rooms and anything outside the structure. Hatched or filled thin shapes are usually walls; small filled squares/rectangles at grid intersections are usually columns. Use polygon ids exactly as given; never invent ids. Do not label the same physical element twice.
-- tag: the element's tag if written next to it (S1, W1, C1, B1).
-- thicknessMm (slab/raft/footing/foundation thickness, or beam depth) and heightMm (wall/column/pile height): ONLY if written on the drawing or in the sheet context for that element. Otherwise null - software looks the tag up in schedules or applies a flagged default.
+- Linear elements drawn as dashed or hidden lines (downstand/edge beams under a slab, strip footings and ground beams under walls, grade beams) are measured along a blue line: label ONE line per run (for a beam drawn as two parallel dashed lines pick one of them), with its width and depth. Ignore lines that are grid lines, outlines of shapes you already labelled, setting-out or hidden edges of other things.
+- tag: the element's tag if written next to it (S1, W1, C1, B1, PF1, SF1).
+- thicknessMm (slab/raft/footing/foundation thickness, or beam depth), heightMm (wall/column/pile height) and widthMm (width of a beam/strip footing/wall labelled on a line): ONLY if written on the drawing or in the sheet context for that element (e.g. "450 D x 500 W" -> thicknessMm 450, widthMm 500; footing schedule "PF1 600 x 600 x 450 deep" -> thicknessMm 450). Otherwise null - software looks the tag up in schedules or applies a flagged default.
 - evidence: quote the short text you relied on. confidence: high = tag/legend/note identifies it; medium = clear from drawing conventions; low = a guess.
 - meshReinforcement: bar callouts over an element area, e.g. "T12@200 B1 & T1 BOTH WAYS" -> diameter 12, spacing 200, layers 2, directions 2, linked to the element's polygon id. A general note applying to all slabs applies to each slab element.
 - scaleCheck: if a written dimension (e.g. "20000") clearly spans the full width or height of one labelled polygon, give that polygon id, edge ("width" = horizontal, "height" = vertical) and the dimension in mm. Otherwise polygonId and dimensionMm null. Only when you are sure - it verifies the scale.
+- missedElements: structural elements you can see in the view that have NO red outline or blue line to label (e.g. "12 pad footings PF1 along grid 7 not outlined", "ground beam GB1 on grid A drawn solid, no line"). Short, specific; the QS adds them by hand.
 - warnings: anything a QS must check in this view.
+${UNITS_NOTE}
 Return only JSON matching the schema.`;
 
 // ---------------------------------------------------------------------------
@@ -234,6 +244,7 @@ export const buildSheetContext = (page: PdfPageExtraction, maxTextChars: number)
     scale_text_near: v.scale_candidates.map((c) => c.text),
     kind_hint: v.kind_hint,
     shapes: v.polygon_count,
+    dashed_lines: v.line_count || 0,
   }));
   const budget = Math.max(2000, maxTextChars);
   const viewText = page.views.flatMap((v) => [`-- text in/near ${v.id} --`, ...regionTexts(page, v.id).slice(0, 60)]);
@@ -262,8 +273,19 @@ export const buildViewContext = (
   const mm = (pt: number) => Math.round(pt * PT_TO_MM);
   const vw = view.bbox[2] - view.bbox[0];
   const vh = view.bbox[3] - view.bbox[1];
-  const polygons = page.polygons
-    .filter((p) => p.view_id === view.id)
+  const inView = page.polygons.filter((p) => p.view_id === view.id);
+  const lines = inView
+    .filter((p) => p.kind === "line")
+    .map((p) => ({
+      id: p.id,
+      label: p.label,
+      paper_length_mm: mm(p.length_pt ?? p.perimeter_pt),
+      from_pct: `${pct(p.points[0][0] - view.bbox[0], vw)},${pct(p.points[0][1] - view.bbox[1], vh)}`,
+      to_pct: `${pct(p.points[1][0] - view.bbox[0], vw)},${pct(p.points[1][1] - view.bbox[1], vh)}`,
+      grid_like: p.grid_like || undefined,
+    }));
+  const polygons = inView
+    .filter((p) => p.kind !== "line")
     .map((p) => ({
       id: p.id,
       label: p.label,
@@ -283,6 +305,8 @@ export const buildViewContext = (
       vl?.scale.ratio ? `1:${vl.scale.ratio}` : "unknown"
     }. ${view.tiles.length > 1 ? `Shown as ${view.tiles.length} overlapping tiles (left-to-right, top-to-bottom).` : ""}`,
     `Shapes in this view (pos_pct = x%,y% within the view):\n${JSON.stringify(polygons)}`,
+    lines.length ? `Dashed lines in this view (blue L labels):\n${JSON.stringify(lines)}` : "",
+    page.tables.length ? `Tables on this sheet:\n${tableText(page, budget * 0.2)}` : "",
     `Text in and around this view (x%,y% within the view):\n${takeText(viewText, budget * 0.5).join("\n")}`,
     sheet.tagDimensions.length
       ? `Tag dimensions from schedules/notes on this sheet:\n${JSON.stringify(sheet.tagDimensions)}`
@@ -306,12 +330,28 @@ const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T)
   allowed.includes(v as T) ? (v as T) : fallback;
 const inRange = (v: number | null, lo: number, hi: number) => (v != null && v >= lo && v <= hi ? v : null);
 
-const sanitizeScale = (raw: any) => {
-  const ratio = num(raw?.ratio);
+/**
+ * The AI copies the scale text; software turns it into the ratio (1/8" = 1'-0"
+ * -> 96). The AI's own ratio is used only when the text can't be parsed.
+ */
+export const sanitizeScale = (raw: any) => {
+  const sourceText = str(raw?.sourceText);
+  const aiRatio = num(raw?.ratio);
+  const parsed = parseScales(sourceText);
+  const pick = parsed.find((p) => p.system === "imperial") || parsed[0];
+  if (pick) {
+    return {
+      ratio: pick.ratio,
+      sourceText,
+      confidence: oneOf<ConfidenceLevel>(raw?.confidence, CONFIDENCES, "low"),
+      system: pick.system,
+    };
+  }
   return {
-    ratio: ratio && ratio <= 5000 ? ratio : null,
-    sourceText: str(raw?.sourceText),
+    ratio: aiRatio && aiRatio <= 20000 ? aiRatio : null,
+    sourceText,
     confidence: oneOf<ConfidenceLevel>(raw?.confidence, CONFIDENCES, "low"),
+    system: null,
   };
 };
 
@@ -412,9 +452,14 @@ export const sanitizeViewPass = (
       tag: str(e.tag),
       thicknessMm: inRange(num(e.thicknessMm), 50, 5000),
       heightMm: inRange(num(e.heightMm), 300, 30000),
+      widthMm: inRange(num(e.widthMm), 50, 10000),
       confidence: oneOf<ConfidenceLevel>(e.confidence, CONFIDENCES, "low"),
       evidence: str(e.evidence),
     });
+  }
+  for (const m of Array.isArray(r.missedElements) ? r.missedElements : []) {
+    const text = str(m);
+    if (text) warnings.push(`Not outlined, add by hand if needed: ${text}`);
   }
 
   const meshReinforcement: PdfSheetLabels["meshReinforcement"] = [];
@@ -473,6 +518,38 @@ const parseModelJson = (text: string): unknown => {
 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Thrown in replay mode when a request has been written but not answered yet. */
+export class PendingAnswerError extends Error {}
+
+/**
+ * Replay mode (testing without an API key): with PDF_TAKEOFF_REPLAY_DIR set,
+ * each model call is written to <dir>/requests/<key>.json (prompt, schema,
+ * context text, image paths) and answered from <dir>/answers/<key>.json, which
+ * a person or another model writes. Nothing is sent to OpenRouter.
+ */
+const replayCall = async (
+  dir: string,
+  key: string,
+  system: string,
+  content: ContentPart[],
+  schema: unknown,
+  imagePaths: string[],
+): Promise<unknown> => {
+  const safe = key.replace(/[^A-Za-z0-9_.-]+/g, "_");
+  const answer = path.join(dir, "answers", `${safe}.json`);
+  if (fs.existsSync(answer)) return parseModelJson(await fs.promises.readFile(answer, "utf8"));
+  await fs.promises.mkdir(path.join(dir, "requests"), { recursive: true });
+  const text = content
+    .filter((c: any) => c.type === "text")
+    .map((c: any) => c.text)
+    .join("\n\n");
+  await fs.promises.writeFile(
+    path.join(dir, "requests", `${safe}.json`),
+    JSON.stringify({ key: safe, system, images: imagePaths, text, schema }, null, 2),
+  );
+  throw new PendingAnswerError(`answer pending (${safe})`);
+};
 
 /**
  * Call the vision model with a JSON schema. Retries transient failures and
@@ -538,36 +615,43 @@ const callModelJson = async (
 export const labelSheet = async (
   page: PdfPageExtraction,
   model: string = CONFIG.OPENROUTER_VISION_MODEL_NAME,
+  fileKey = "",
 ): Promise<PdfSheetLabels> => {
   const maxText = CONFIG.PDF_TAKEOFF.MAX_TEXT_CHARS;
+  const replayDir = process.env.PDF_TAKEOFF_REPLAY_DIR;
+  const ask = async (system: string, content: ContentPart[], name: string, schema: unknown, label: string, images: string[]) =>
+    replayDir
+      ? replayCall(replayDir, `${fileKey}${label}`, system, content, schema, images)
+      : callModelJson(model, system, content, name, schema, label);
   const preview = await fs.promises.readFile(page.preview_path);
-  const sheetRaw = await callModelJson(
-    model,
+  const sheetRaw = await ask(
     SHEET_PROMPT,
     [imagePart(preview, "image/jpeg", "high"), textPart(buildSheetContext(page, maxText))],
     "sheet_reading",
     SHEET_SCHEMA,
     `sheet ${page.page_number}`,
+    [page.preview_path],
   );
   const sheet = sanitizeSheetPass(sheetRaw, page);
 
-  const toLabel = page.views
-    .filter((v) => v.polygon_count > 0 && sheet.views.find((x) => x.viewId === v.id)?.measure)
-    .slice(0, CONFIG.PDF_TAKEOFF.MAX_VIEWS_PER_SHEET);
-  const skipped = page.views.filter((v) => v.polygon_count > 0 && sheet.views.find((x) => x.viewId === v.id)?.measure).length - toLabel.length;
+  const measurable = page.views.filter(
+    (v) => v.polygon_count + (v.line_count || 0) > 0 && sheet.views.find((x) => x.viewId === v.id)?.measure,
+  );
+  const toLabel = measurable.slice(0, CONFIG.PDF_TAKEOFF.MAX_VIEWS_PER_SHEET);
+  const skipped = measurable.length - toLabel.length;
   if (skipped > 0) sheet.warnings.push(`${skipped} more plan view(s) were not labelled (limit per sheet).`);
 
   const viewResults: Array<{ viewId: string } & ReturnType<typeof sanitizeViewPass>> = [];
   for (const view of toLabel) {
     try {
       const tiles = await Promise.all(view.tiles.map((t) => fs.promises.readFile(t.path)));
-      const raw = await callModelJson(
-        model,
+      const raw = await ask(
         VIEW_PROMPT,
         [...tiles.map((b) => imagePart(b, "image/png", "high")), textPart(buildViewContext(page, view, { ...sheet, elements: [], meshReinforcement: [] }, maxText))],
         "view_labels",
         VIEW_SCHEMA,
         `sheet ${page.page_number} ${view.id}`,
+        view.tiles.map((t) => t.path),
       );
       viewResults.push({ viewId: view.id, ...sanitizeViewPass(raw, page, view.id) });
     } catch (err) {

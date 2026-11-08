@@ -72,7 +72,57 @@ PAPER_SIZES_MM = {
     "A4": (210, 297),
 }
 
-SCALE_RE = re.compile(r"(?<![\d.])1\s*[:/]\s*(\d{1,4})(?![\d.])")
+# Metric ratio "1:100" / "1 : 50". The slash form "1/100" (French, Spanish...)
+# is accepted only for n >= 10 so inch fractions like 1/4 are not read as 1:4.
+SCALE_RE = re.compile(r"(?<![\d./])1\s*:\s*(\d{1,4})(?![\d.])")
+SCALE_SLASH_RE = re.compile(r"(?<![\d./])(?<!\d\s)1\s*/\s*(\d{2,4})(?![\d.\"'”″/])")
+# Imperial: 1/8" = 1'-0", 3/16"=1'0", 1 1/2" = 1'-0", 1" = 20' (engineering),
+# 1" = 10'-0". Inches on paper = feet(+inches) real.
+_INCH = r"(?:\"|''|”|″|\s*in\.?|\s*inch(?:es)?)"
+_FOOT = r"(?:'|’|′|\s*ft\.?|\s*feet|\s*foot)"
+IMPERIAL_SCALE_RE = re.compile(
+    r"(?<![\d/])(\d+\s+\d+\s*/\s*\d+|\d+\s*/\s*\d+|\d+(?:\.\d+)?)\s*" + _INCH +
+    r"\s*=\s*(\d+(?:\.\d+)?)\s*" + _FOOT + r"(?:\s*-?\s*(\d+(?:\s+\d+/\d+|/\d+)?)\s*" + _INCH + r")?",
+    re.IGNORECASE,
+)
+NTS_RE = re.compile(r"\b(N\.?T\.?S\.?|NOT\s+TO\s+SCALE)\b", re.IGNORECASE)
+
+
+def _fraction(text: str) -> float:
+    """'1 1/2' -> 1.5, '3/16' -> 0.1875, '2' -> 2.0."""
+    total = 0.0
+    for part in text.split():
+        if "/" in part:
+            a, b = part.split("/", 1)
+            total += float(a) / float(b) if float(b) else 0.0
+        else:
+            total += float(part)
+    return total
+
+
+def parse_scales(text: str) -> List[dict]:
+    """All drawing scales written in a text line: metric and imperial."""
+    t = text.replace("⁄", "/")
+    found = []
+    taken = []
+    for m in IMPERIAL_SCALE_RE.finditer(t):
+        paper_in = _fraction(re.sub(r"\s*/\s*", "/", m.group(1)))
+        real_in = float(m.group(2)) * 12.0 + (_fraction(m.group(3)) if m.group(3) else 0.0)
+        if paper_in <= 0 or real_in <= 0:
+            continue
+        ratio = real_in / paper_in
+        if 1 <= ratio <= 20000:
+            found.append({"ratio": round(ratio, 3), "system": "imperial", "match": m.group(0).strip()})
+            taken.append(m.span())
+    stripped = t
+    for a, b in reversed(taken):
+        stripped = stripped[:a] + " " * (b - a) + stripped[b:]
+    for rx in (SCALE_RE, SCALE_SLASH_RE):
+        for m in rx.finditer(stripped):
+            ratio = int(m.group(1))
+            if 1 <= ratio <= 5000:
+                found.append({"ratio": ratio, "system": "metric", "match": m.group(0).strip()})
+    return found
 PAPER_RE = re.compile(r"(?:@|\bat\b|\bon\b)\s*(A[0-4])\b", re.IGNORECASE)
 VIEW_TITLE_RE = re.compile(
     r"\b(PLAN|SECTION|SECT\.?|DETAIL|DET\.?|ELEVATION|ELEV\.?|LAYOUT|ARRANGEMENT|"
@@ -97,7 +147,7 @@ LAYER_EXCLUDE_KEYWORDS = sorted(
 )
 
 DEFAULT_MAX_POLYGONS = 600       # per sheet
-DEFAULT_MAX_PER_VIEW = 120       # per view
+DEFAULT_MAX_PER_VIEW = 200       # per view
 DEFAULT_MAX_TEXT_LINES = 3000
 MIN_POLYGON_AREA_PT2 = 6.0       # drops hatch specks and glyph-like shapes
 MIN_POLYGON_WIDTH_PT = 0.8       # drops slivers from overlapping lines
@@ -231,6 +281,13 @@ def _is_hatch_family(segments, page_diag: float) -> bool:
     med = angles[len(angles) // 2]
     parallel = sum(1 for x in angles if min(abs(x - med), 180 - abs(x - med)) < 3.0)
     if parallel / len(segments) < 0.8:
+        return False
+    # Exploded dashed lines are short parallel strokes too, but collinear: many
+    # strokes share one line. Hatch strokes each sit on their own line.
+    th = math.radians(med)
+    offsets = {round((-math.sin(th) * (a[0] + b[0]) + math.cos(th) * (a[1] + b[1])) / 2.0 / 0.5)
+               for a, b in segments}
+    if len(offsets) < 0.5 * len(segments):
         return False
     # disconnected: few endpoints shared
     ends = {}
@@ -426,6 +483,102 @@ def polygonize_groups(groups: Dict[str, dict], closed: List[dict], warnings: Lis
     return faces
 
 
+RUN_MAX_GAP_PT = 12.0            # gap between dashes still treated as one line
+RUN_MIN_LENGTH_PT = 25.0
+MAX_RUNS_PER_VIEW = 80
+
+
+def find_line_runs(groups: Dict[str, dict]) -> List[dict]:
+    """
+    Join collinear pieces of the same style into runs. Dashed or dash-dot
+    lines (hidden beams under a slab, strip footings under walls, grids) are
+    exported as many short strokes; a run with several gaps is a dashed line.
+    """
+    buckets: Dict[tuple, List[tuple]] = {}
+    for style, g in groups.items():
+        for a, b in g["segments"]:
+            L = math.dist(a, b)
+            if L < 0.3:
+                continue
+            ang = _angle(a, b)
+            th = math.radians(ang)
+            ux, uy = math.cos(th), math.sin(th)
+            off = -uy * a[0] + ux * a[1]
+            t0, t1 = sorted((ux * a[0] + uy * a[1], ux * b[0] + uy * b[1]))
+            key = (style, round(ang * 2) % 360, round(off / 0.5))
+            buckets.setdefault(key, []).append((t0, t1, off, g["layer"]))
+    runs = []
+    for (style, angk, _), pieces in buckets.items():
+        pieces.sort()
+        cur = None
+        for t0, t1, off, layer in pieces:
+            if cur and t0 - cur["t1"] <= RUN_MAX_GAP_PT:
+                if t0 > cur["t1"] + 0.3:
+                    cur["gaps"] += 1
+                cur["t1"] = max(cur["t1"], t1)
+                cur["n"] += 1
+                cur["offs"].append(off)
+            else:
+                if cur:
+                    runs.append(cur)
+                cur = {"style": style, "ang": angk / 2.0, "t0": t0, "t1": t1, "n": 1, "gaps": 0,
+                       "offs": [off], "layer": layer}
+        if cur:
+            runs.append(cur)
+    out = []
+    for r in runs:
+        length = r["t1"] - r["t0"]
+        if r["gaps"] < 2 or r["n"] < 3 or length < RUN_MIN_LENGTH_PT:
+            continue
+        th = math.radians(r["ang"])
+        ux, uy = math.cos(th), math.sin(th)
+        off = sum(r["offs"]) / len(r["offs"])
+        p0 = (ux * r["t0"] - uy * off, uy * r["t0"] + ux * off)
+        p1 = (ux * r["t1"] - uy * off, uy * r["t1"] + ux * off)
+        out.append({"a": p0, "b": p1, "length": length, "style": r["style"], "layer": r["layer"],
+                    "ang": r["ang"]})
+    return out
+
+
+def mark_grid_runs(runs: List[dict]) -> List[dict]:
+    """Grid lines cross other long dashed lines mid-span; beams meet at their ends."""
+    if not runs:
+        return runs
+    cand = sorted(runs, key=lambda r: -r["length"])[:2500]
+    tol = 3.0
+
+    def interior(r, p):
+        d0, d1 = math.dist(r["a"], p), math.dist(r["b"], p)
+        return d0 > tol and d1 > tol
+
+    def cross(r, s):
+        (x1, y1), (x2, y2) = r["a"], r["b"]
+        (x3, y3), (x4, y4) = s["a"], s["b"]
+        den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+        if abs(den) < 1e-9:
+            return None
+        t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / den
+        u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / den
+        if 0 <= t <= 1 and 0 <= u <= 1:
+            return (x1 + t * (x2 - x1), y1 + t * (y2 - y1))
+        return None
+
+    crossings = {id(r): 0 for r in cand}
+    for i, r in enumerate(cand):
+        for s in cand[i + 1:]:
+            if abs(((r["ang"] - s["ang"]) + 90) % 180 - 90) < 30:
+                continue
+            p = cross(r, s)
+            if p and interior(r, p) and interior(s, p):
+                crossings[id(r)] += 1
+                crossings[id(s)] += 1
+    # Not dropped: continuous beams also cross other beams. Grid-like runs are
+    # sent last (and are usually cut by the per-view cap); the AI ignores grids.
+    for r in runs:
+        r["grid_like"] = crossings.get(id(r), 0) >= 2
+    return runs
+
+
 # ---------------------------------------------------------------------------
 # Text, tables, scale, title block, views
 # ---------------------------------------------------------------------------
@@ -445,18 +598,28 @@ def extract_text_lines(page, max_lines: int) -> List[dict]:
 
 
 def find_scale_candidates(lines: List[dict]) -> List[dict]:
+    """
+    Scales written in text lines. `strong` = clearly a drawing scale: the word
+    SCALE is on the line, it is an imperial "x" = 1'-0"" scale, or the line is
+    little more than the scale itself (e.g. "1 : 100"). Weak matches (slopes
+    like "1:6 MAX", fractions in notes) are kept for the AI but never used as a
+    software fallback.
+    """
     out = []
     for line in lines:
         text = line["text"]
-        for m in SCALE_RE.finditer(text):
-            ratio = int(m.group(1))
-            if not 1 <= ratio <= 5000:
-                continue
-            paper = PAPER_RE.search(text)
-            out.append({"text": text, "ratio": ratio,
+        scales = parse_scales(text)
+        if not scales:
+            continue
+        paper = PAPER_RE.search(text)
+        has_word = "scale" in text.lower()
+        for s in scales:
+            rest = text.replace(s["match"], "").strip(" :-,;()")
+            strong = has_word or s["system"] == "imperial" or not rest
+            out.append({"text": text, "ratio": s["ratio"], "system": s["system"],
                         "stated_paper": paper.group(1).upper() if paper else None,
-                        "has_scale_word": "scale" in text.lower(), "bbox": line["bbox"]})
-    out.sort(key=lambda c: (not c["has_scale_word"], c["ratio"]))
+                        "has_scale_word": has_word, "strong": strong, "bbox": line["bbox"]})
+    out.sort(key=lambda c: (not c["strong"], not c["has_scale_word"], c["ratio"]))
     return out
 
 
@@ -488,9 +651,17 @@ def extract_tables(page, max_rows: int = 200) -> List[dict]:
         cells = sum(len(r) for r in rows)
         filled = sum(1 for r in rows for c in r if c)
         header_filled = sum(1 for c in rows[0] if c)
-        if ncols < 2 or filled / max(1, cells) < 0.6 or header_filled < max(2, int(0.6 * len(rows[0]))):
+        # Schedules are often sparse (blank REMARKS / REINFORCEMENT columns) and
+        # have two-row headers; they still name their columns and list marks.
+        header_text = " ".join(c for r in rows[:3] for c in r).upper()
+        schedule_words = bool(re.search(r"\b(MARK|TYPE|SIZE|WIDTH|DEPTH|THICK|LENGTH|DIA|BAR|REMARKS|SCHEDULE)\b",
+                                        header_text))
+        marks = sum(1 for r in rows[1:] if r and re.match(r"^[A-Z]{1,4}-?\d{1,3}[A-Z]?$", r[0].replace(" ", "")))
+        dense = filled / max(1, cells) >= 0.6 and header_filled >= max(2, int(0.6 * len(rows[0])))
+        sparse_schedule = schedule_words and marks >= 1 and filled / max(1, cells) >= 0.25
+        if ncols < 2 or not (dense or sparse_schedule):
             continue
-        if any("\n" in c for c in rows[0]):  # merged plan labels, not headers
+        if not schedule_words and any("\n" in c for c in rows[0]):  # merged plan labels, not headers
             continue
         tables.append({"id": f"t{i + 1}", "bbox": [round(v, 1) for v in t.bbox],
                        "rows": rows[:max_rows], "truncated": len(rows) > max_rows})
@@ -590,6 +761,129 @@ def cluster_views(rect, items: List[List[float]], exclusions: List[List[float]])
     return regions
 
 
+def _frames_text(bb, area: float, lines: List[dict]) -> bool:
+    """A small shape drawn around a label: thickness tag [200], grid bubble (A), mark box."""
+    for l in lines:
+        tb = l["bbox"]
+        c = ((tb[0] + tb[2]) / 2, (tb[1] + tb[3]) / 2)
+        if not point_in_bbox(c, bb):
+            continue
+        t_area = max(0.0, tb[2] - tb[0]) * max(0.0, tb[3] - tb[1])
+        if t_area >= 0.12 * area and len(l["text"].strip()) <= 8:
+            return True
+    return False
+
+
+def _rect_distance(a, b) -> float:
+    dx = max(0.0, max(a[0], b[0]) - min(a[2], b[2]))
+    dy = max(0.0, max(a[1], b[1]) - min(a[3], b[3]))
+    return math.hypot(dx, dy)
+
+
+def _union(boxes) -> List[float]:
+    return [min(b[0] for b in boxes), min(b[1] for b in boxes),
+            max(b[2] for b in boxes), max(b[3] for b in boxes)]
+
+
+def find_view_anchors(lines: List[dict], exclusions: List[List[float]]) -> List[dict]:
+    """
+    View labels: a title (PLAN / SECTION A-A / FOOTING PLAN...) with its scale
+    line ("SCALE 1:100", "1/8" = 1'-0"") just below or on the same line, or a
+    large stand-alone title. Drawing content is grouped around these, which is
+    how a person reads a sheet.
+    """
+    def excluded(l):
+        c = ((l["bbox"][0] + l["bbox"][2]) / 2, (l["bbox"][1] + l["bbox"][3]) / 2)
+        return any(point_in_bbox(c, ex) for ex in exclusions)
+
+    usable = [l for l in lines if not excluded(l)]
+    if not usable:
+        return []
+    sizes = sorted(l["size"] for l in usable)
+    median = sizes[len(sizes) // 2] or 1.0
+    anchors: List[dict] = []
+    used = set()
+
+    def title_like(l) -> bool:
+        t = l["text"].strip()
+        return (bool(VIEW_TITLE_RE.search(t)) and len(t) <= 70 and not t.endswith(".")
+                and not re.search(r"\b(SEE|REFER|REF\.|TYP\.?|NOTE)\b", t, re.IGNORECASE))
+
+    for i, l in enumerate(usable):
+        cands = [c for c in find_scale_candidates([l]) if c["strong"]]
+        if not cands:
+            continue
+        lb = l["bbox"]
+        h = max(1.0, lb[3] - lb[1])
+        title = None
+        if title_like(l) and len(VIEW_TITLE_RE.sub("", l["text"])) < len(l["text"]):
+            title = l
+        else:
+            above = [t for j, t in enumerate(usable)
+                     if j != i and t["bbox"][1] < lb[1] - 0.3 * h and lb[1] - t["bbox"][3] <= 4.5 * h
+                     and t["bbox"][0] <= lb[2] + 4 * h and t["bbox"][2] >= lb[0] - 4 * h
+                     and title_like(t)]
+            if above:
+                title = max(above, key=lambda t: (t["size"], t["bbox"][3]))
+        boxes = [lb] + ([title["bbox"]] if title is not None and title is not l else [])
+        anchors.append({"bbox": _union(boxes), "title": title["text"].strip() if title is not None else None,
+                        "scale_candidates": cands})
+        used.add(id(l))
+        if title is not None:
+            used.add(id(title))
+    for l in usable:
+        if id(l) in used or not title_like(l) or l["size"] < 1.4 * median:
+            continue
+        anchors.append({"bbox": list(l["bbox"]), "title": l["text"].strip(), "scale_candidates": []})
+    return anchors
+
+
+def group_regions(regions: List[List[float]], anchors: List[dict], rect) -> List[dict]:
+    """
+    Attach each content region to the nearest view label (titles normally sit
+    just below their view). Regions far from any label stay separate, untitled.
+    """
+    reach = 0.1 * max(rect.width, rect.height)
+    groups: Dict[int, List[List[float]]] = {}
+    loose: List[List[float]] = []
+    for r in regions:
+        best = None
+        for ai, a in enumerate(anchors):
+            d = _rect_distance(r, a["bbox"])
+            below = a["bbox"][1] >= r[3] - 0.25 * (r[3] - r[1])
+            score = d if below else d * 1.6
+            if best is None or score < best[0]:
+                best = (score, ai)
+        if best is not None and best[0] <= reach:
+            groups.setdefault(best[1], []).append(r)
+        else:
+            loose.append(r)
+    # Small untitled pieces near a titled view (a pad or two drawn apart from the
+    # rest of a footing plan) belong to that view.
+    page_area = rect.width * rect.height
+    still_loose = []
+    for r in loose:
+        small = (r[2] - r[0]) * (r[3] - r[1]) < 0.02 * page_area
+        best = None
+        if small:
+            for ai, members in groups.items():
+                d = _rect_distance(r, _union(members + [anchors[ai]["bbox"]]))
+                if best is None or d < best[0]:
+                    best = (d, ai)
+        if best is not None and best[0] <= 1.5 * reach:
+            groups[best[1]].append(r)
+        else:
+            still_loose.append(r)
+    loose = still_loose
+    views = []
+    for ai, members in groups.items():
+        views.append({"bbox": _union(members + [anchors[ai]["bbox"]]), "members": members,
+                      "anchor": anchors[ai]})
+    for r in loose:
+        views.append({"bbox": list(r), "members": [r], "anchor": None})
+    return views
+
+
 def assign_view_metadata(views: List[dict], lines: List[dict], rect) -> None:
     """Attach title and scale text near each view (inside or just below/above)."""
     margin = max(rect.width, rect.height) / 40.0
@@ -602,10 +896,17 @@ def assign_view_metadata(views: List[dict], lines: List[dict], rect) -> None:
                 if l["bbox"][2] >= bb[0] and l["bbox"][0] <= bb[2]
                 and (bb[1] - 3 * margin) <= l["bbox"][1] <= (bb[3] + 3 * margin)]
         near = near + [l for l in band if l not in near]
-        titles = [l for l in near if VIEW_TITLE_RE.search(l["text"]) and not TITLE_BLOCK_RE.search(l["text"])]
-        titles.sort(key=lambda l: (-l["size"], l["bbox"][1]))
-        v["title"] = titles[0]["text"] if titles else None
-        v["scale_candidates"] = find_scale_candidates(near)[:5]
+        anchor = v.get("anchor")
+        if anchor:
+            v["title"] = anchor["title"]
+            own = anchor["scale_candidates"]
+            others = [c for c in find_scale_candidates(near) if c["ratio"] not in {o["ratio"] for o in own}]
+            v["scale_candidates"] = (own + others)[:5]
+        else:
+            titles = [l for l in near if VIEW_TITLE_RE.search(l["text"]) and not TITLE_BLOCK_RE.search(l["text"])]
+            titles.sort(key=lambda l: (-l["size"], l["bbox"][1]))
+            v["title"] = titles[0]["text"] if titles else None
+            v["scale_candidates"] = find_scale_candidates(near)[:5]
         t = (v["title"] or "").lower()
         if "section" in t or "sect" in t:
             v["kind_hint"] = "section"
@@ -625,13 +926,24 @@ def assign_view_metadata(views: List[dict], lines: List[dict], rect) -> None:
 # Rendering
 # ---------------------------------------------------------------------------
 
-def _label_position(poly: dict, w: float, h: float, placed) -> Tuple[float, float]:
-    """Centroid, or the nearest free spot inside the outline if the centroid is taken."""
+def _line_label_position(run: dict, w: float, h: float, taken) -> Tuple[float, float]:
+    """Along the run (mid, then quarter points), nudged off text and other labels."""
+    (ax, ay), (bx, by) = run["points"]
+    for t in (0.5, 0.35, 0.65, 0.2, 0.8):
+        x, y = ax + (bx - ax) * t, ay + (by - ay) * t
+        r = fitz.Rect(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+        if not any(r.intersects(p) for p in taken):
+            return x, y
+    return ax + (bx - ax) * 0.5, ay + (by - ay) * 0.5
+
+
+def _label_position(poly: dict, w: float, h: float, placed, blocked=()) -> Tuple[float, float]:
+    """Centroid, or the nearest free spot inside the outline (off text) if the centroid is taken."""
     cx, cy = poly["centroid"]
 
     def free(x, y):
         r = fitz.Rect(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
-        return not any(r.intersects(p) for p in placed)
+        return not any(r.intersects(p) for p in placed) and not any(r.intersects(b) for b in blocked)
 
     if free(cx, cy):
         return cx, cy
@@ -649,31 +961,50 @@ def _label_position(poly: dict, w: float, h: float, placed) -> Tuple[float, floa
     return cx, cy
 
 
+RED = (0.85, 0.1, 0.1)
+BLUE = (0.05, 0.35, 0.85)
+
+
 def render_tiles(doc_path: str, page_index: int, polygons: List[dict], views: List[dict],
-                 out_dir: str) -> None:
-    """Draw numbered outlines once, then render each view as one or more tiles."""
+                 out_dir: str, texts: Optional[List[dict]] = None) -> None:
+    """
+    Draw numbered outlines (red) and numbered dashed-line runs (blue, L1...)
+    once, then render each view as one or more tiles. Labels avoid the
+    drawing's own text so tags like "200" stay readable.
+    """
     doc = fitz.open(doc_path)
     page = doc[page_index]
     font_pt = 13.0 / TILE_ZOOM
+    shapes = [p for p in polygons if p.get("kind") != "line"]
+    runs = [p for p in polygons if p.get("kind") == "line"]
     shape = page.new_shape()
-    for poly in polygons:
+    for poly in shapes:
         pts = [fitz.Point(x, y) for x, y in poly["points"]]
         if len(pts) >= 3:
             shape.draw_polyline(pts + [pts[0]])
-    shape.finish(color=(0.85, 0.1, 0.1), width=max(0.3, 1.0 / TILE_ZOOM), stroke_opacity=0.75)
+    shape.finish(color=RED, width=max(0.3, 1.0 / TILE_ZOOM), stroke_opacity=0.75)
+    if runs:
+        for r in runs:
+            shape.draw_line(fitz.Point(*r["points"][0]), fitz.Point(*r["points"][1]))
+        shape.finish(color=BLUE, width=max(0.4, 1.4 / TILE_ZOOM), stroke_opacity=0.6)
     shape.commit(overlay=True)
     placed: List[fitz.Rect] = []
-    for poly in sorted(polygons, key=lambda q: q["area_pt2"]):
+    blocked = [fitz.Rect(*t["bbox"]) for t in (texts or [])]
+    for poly in sorted(shapes, key=lambda q: q["area_pt2"]) + runs:
         label = poly["label"]
+        color = BLUE if poly.get("kind") == "line" else RED
         w = font_pt * 0.62 * len(label) + font_pt * 0.4
         h = font_pt * 1.2
-        cx, cy = _label_position(poly, w, h, placed)
+        if poly.get("kind") == "line":
+            cx, cy = _line_label_position(poly, w, h, placed + blocked)
+        else:
+            cx, cy = _label_position(poly, w, h, placed, blocked)
         poly["label_pos"] = [round(cx, 2), round(cy, 2)]
         box = fitz.Rect(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
         placed.append(box)
-        page.draw_rect(box, color=(0.85, 0.1, 0.1), fill=(1, 1, 1), width=0.3, overlay=True)
+        page.draw_rect(box, color=color, fill=(1, 1, 1), width=0.3, overlay=True)
         page.insert_text(fitz.Point(box.x0 + font_pt * 0.2, box.y1 - font_pt * 0.3), label,
-                         fontsize=font_pt, color=(0.85, 0.1, 0.1), overlay=True)
+                         fontsize=font_pt, color=color, overlay=True)
 
     for v in views:
         x0, y0, x1, y1 = v["bbox"]
@@ -720,7 +1051,17 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
     page_number = i + 1
 
     closed, groups, hatch, stats = collect_geometry(page)
+    runs = find_line_runs(groups)
+    # Dashed outlines (hidden footings, beams under slabs) close once their
+    # dashes are joined: add the joined runs as their own line groups.
+    run_groups: Dict[str, dict] = {}
+    for r in runs:
+        g = run_groups.setdefault("run|" + r["style"], {"segments": [], "layer": r["layer"]})
+        g["segments"].append((r["a"], r["b"]))
     faces = polygonize_groups(groups, closed, warnings, page_number)
+    for f in polygonize_groups(run_groups, [], warnings, page_number):
+        f["source"] = "dashed-face"
+        faces.append(f)
     lines = extract_text_lines(page, max_text_lines)
     tables = extract_tables(page)
 
@@ -756,6 +1097,8 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
         key = (round(bb[0]), round(bb[1]), round(bb[2]), round(bb[3]), round(area))
         if key in seen:
             continue
+        if area < 0.002 * page_area and _frames_text(bb, area, lines):
+            continue  # tag box / grid bubble around a label, not an element
         seen.add(key)
         candidates.append({"poly": poly, "area": area, "bbox": bb, "perimeter": per,
                            "centroid": polygon_centroid(pts)})
@@ -790,23 +1133,35 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
     # border lines themselves span the sheet; drop very long thin items
     items = [bb for bb in items if not ((bb[2] - bb[0]) > 0.85 * rect.width or (bb[3] - bb[1]) > 0.85 * rect.height)]
     regions = cluster_views(rect, items, exclusions)
+    anchors = find_view_anchors(lines, exclusions)
+    grouped = group_regions(regions, anchors, rect)
     views = []
-    for n, bb in enumerate(sorted(regions, key=lambda r: (round(r[1] / 50), r[0])), start=1):
-        views.append({"id": f"v{n}", "bbox": [round(max(rect.x0, bb[0]), 1), round(max(rect.y0, bb[1]), 1),
-                                              round(min(rect.x1, bb[2]), 1), round(min(rect.y1, bb[3]), 1)]})
+    for n, g in enumerate(sorted(grouped, key=lambda g: (round(g["bbox"][1] / 50), g["bbox"][0])), start=1):
+        bb = g["bbox"]
+        views.append({"id": f"v{n}", "anchor": g["anchor"], "members": g["members"],
+                      "bbox": [round(max(rect.x0, bb[0]), 1), round(max(rect.y0, bb[1]), 1),
+                               round(min(rect.x1, bb[2]), 1), round(min(rect.y1, bb[3]), 1)]})
     if not views and candidates:
-        views = [{"id": "v1", "bbox": [0, 0, round(rect.width, 1), round(rect.height, 1)]}]
+        whole = [0, 0, round(rect.width, 1), round(rect.height, 1)]
+        views = [{"id": "v1", "bbox": whole, "members": [whole], "anchor": None}]
     assign_view_metadata(views, lines, rect)
 
     # assign candidates to views and cap per view (largest first)
     def view_of(pt):
+        # a point belongs to the view whose own content region contains it
         best = None
         for v in views:
+            for m in v["members"]:
+                if point_in_bbox(pt, m, 2.0):
+                    a = (m[2] - m[0]) * (m[3] - m[1])
+                    if best is None or a < best[1]:
+                        best = (v["id"], a)
+        if best:
+            return best[0]
+        for v in views:  # e.g. text in a view's title area
             if point_in_bbox(pt, v["bbox"]):
-                a = (v["bbox"][2] - v["bbox"][0]) * (v["bbox"][3] - v["bbox"][1])
-                if best is None or a < best[1]:
-                    best = (v["id"], a)
-        return best[0] if best else None
+                return v["id"]
+        return None
 
     by_view: Dict[str, List[dict]] = {}
     for c in candidates:
@@ -814,7 +1169,7 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
         if vid is None:
             continue
         # a shape covering most of its view is a viewport frame, not an element
-        vb = next(v["bbox"] for v in views if v["id"] == vid)
+        vb = _union(next(v["members"] for v in views if v["id"] == vid))
         if c["area"] > 0.85 * (vb[2] - vb[0]) * (vb[3] - vb[1]) and c["poly"].get("fill") is None:
             continue
         by_view.setdefault(vid, []).append(c)
@@ -846,8 +1201,47 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
             "source": c["poly"].get("source"),
             "view_id": c["view_id"],
         })
+    # dashed runs: numbered L1, L2... per sheet, longest first, grid-like last
+    mark_grid_runs(runs)
+    runs_by_view: Dict[str, List[dict]] = {}
+    for r in runs:
+        mid = ((r["a"][0] + r["b"][0]) / 2, (r["a"][1] + r["b"][1]) / 2)
+        if any(point_in_bbox(mid, ex) for ex in exclusions):
+            continue
+        vid = view_of(mid)
+        if vid:
+            runs_by_view.setdefault(vid, []).append(r)
+    kept_runs = []
+    for vid, rs in runs_by_view.items():
+        rs.sort(key=lambda r: (r.get("grid_like", False), -r["length"]))
+        for r in rs[:MAX_RUNS_PER_VIEW]:
+            r["view_id"] = vid
+            kept_runs.append(r)
+    kept_runs.sort(key=lambda r: -r["length"])
+    for n, r in enumerate(kept_runs, start=1):
+        a, b = r["a"], r["b"]
+        polygons.append({
+            "id": f"p{page_number}-L{n}",
+            "label": f"L{n}",
+            "kind": "line",
+            "points": [[round(a[0], 2), round(a[1], 2)], [round(b[0], 2), round(b[1], 2)]],
+            "area_pt2": 0.0,
+            "perimeter_pt": round(r["length"], 3),
+            "length_pt": round(r["length"], 3),
+            "bbox": [round(min(a[0], b[0]), 2), round(min(a[1], b[1]), 2),
+                     round(max(a[0], b[0]), 2), round(max(a[1], b[1]), 2)],
+            "centroid": [round((a[0] + b[0]) / 2, 2), round((a[1] + b[1]) / 2, 2)],
+            "vertex_count": 2,
+            "layer": r.get("layer"),
+            "filled": False,
+            "hatched": False,
+            "source": "dashed-run",
+            "grid_like": bool(r.get("grid_like")),
+            "view_id": r["view_id"],
+        })
     for v in views:
-        v["polygon_count"] = sum(1 for p in polygons if p["view_id"] == v["id"])
+        v["polygon_count"] = sum(1 for p in polygons if p["view_id"] == v["id"] and p.get("kind") != "line")
+        v["line_count"] = sum(1 for p in polygons if p["view_id"] == v["id"] and p.get("kind") == "line")
 
     # text: tag with view (or title block / table / sheet notes)
     for l in lines:
@@ -878,7 +1272,10 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
     preview_path = os.path.join(out_dir, f"page_{page_number}.jpg")
     pw, ph, ppp = render_preview(doc, i, preview_path)
     if views and polygons is not None:
-        render_tiles(path, i, polygons, views, out_dir)
+        render_tiles(path, i, polygons, views, out_dir, lines)
+    for v in views:  # internal grouping data, not part of the output
+        v.pop("anchor", None)
+        v.pop("members", None)
 
     return {
         "index": i,

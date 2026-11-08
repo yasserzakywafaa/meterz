@@ -1,7 +1,7 @@
 /**
  * Benchmark the PDF takeoff on real drawing sets.
  *
- *   yarn pdf-takeoff:benchmark <folder> [--ai] [--out report.json]
+ *   yarn pdf-takeoff:benchmark <folder> [--ai] [--replay <dir>] [--out report.json]
  *
  * For every *.pdf in <folder>:
  *   - always: runs the extractor and prints per sheet the views found (title,
@@ -9,6 +9,11 @@
  *   - with --ai (needs OPENROUTER_API_KEY_DEV/PROD): runs the full pipeline with
  *     the configured vision model and prints per-view scale status, elements
  *     labelled and the quantities
+ *
+ *   - with --replay <dir> (implies --ai, no API key needed): model calls are
+ *     written to <dir>/requests and answered from <dir>/answers, so another
+ *     model (e.g. Claude in a coding session) can play the vision model. Run
+ *     again after answering: sheet passes first, then view passes, then results.
  *
  * Optional <folder>/expected.json gives known quantities to compare against:
  *   { "S-101.pdf": { "concrete_m3": 59.04, "steel_t": 5.06 } }
@@ -33,15 +38,18 @@ const pctErr = (actual: number, expected?: number) =>
 
 const main = async () => {
   const args = process.argv.slice(2);
-  const folder = args.find((a) => !a.startsWith("--"));
-  const useAi = args.includes("--ai");
+  const folder = args.find((a, i) => !a.startsWith("--") && !["--replay", "--out"].includes(args[i - 1]));
+  const replayIdx = args.indexOf("--replay");
+  const replayDir = replayIdx >= 0 ? path.resolve(args[replayIdx + 1]) : null;
+  if (replayDir) process.env.PDF_TAKEOFF_REPLAY_DIR = replayDir;
+  const useAi = args.includes("--ai") || !!replayDir;
   const outIdx = args.indexOf("--out");
   const outPath = outIdx >= 0 ? args[outIdx + 1] : null;
   if (!folder || !fs.existsSync(folder)) {
     console.error("Usage: yarn pdf-takeoff:benchmark <folder> [--ai] [--out report.json]");
     process.exit(2);
   }
-  if (useAi && !CONFIG.OPENROUTER_API_KEY) {
+  if (useAi && !replayDir && !CONFIG.OPENROUTER_API_KEY) {
     console.error("--ai needs OPENROUTER_API_KEY_DEV (development) or OPENROUTER_API_KEY_PROD.");
     process.exit(2);
   }
@@ -97,8 +105,11 @@ const main = async () => {
         console.log(`  AI pipeline: ${((Date.now() - t0) / 1000).toFixed(1)} s, model ${result.pdfTakeoff.model}`);
         if (!fr.qtoResult.success) console.log(`  ✗ ${fr.qtoResult.error}`);
         for (const s of detail?.pageScales || []) {
-          console.log(`    p${s.pageIndex + 1} ${s.viewId}: scale ${s.status} 1:${s.ratioUsed ?? "?"}`);
+          console.log(`    p${s.pageIndex + 1} ${s.viewId}: scale ${s.status} 1:${s.ratioUsed ?? "?"} ${s.system ?? ""}`);
         }
+        const pending = (detail?.draft.pages || []).flatMap((p) => p.warnings.filter((w) => /answer pending/.test(w)));
+        if (pending.length) console.log(`    ${pending.length} AI answer(s) pending in ${replayDir}/requests`);
+        for (const item of fr.qtoResult.boq.items) console.log(`    BOQ ${item.item_no} ${item.description}: ${item.quantity} ${item.unit} — ${item.notes}`);
         const els = detail?.elements || [];
         const byType: Record<string, number> = {};
         for (const e of els.filter((x) => x.included)) byType[e.elementType] = (byType[e.elementType] || 0) + 1;
@@ -114,6 +125,8 @@ const main = async () => {
           expected: exp,
           scales: detail?.pageScales,
           elements: byType,
+          boq: fr.qtoResult.boq.items,
+          details: detail?.elements,
           warnings: detail?.warnings,
         };
       }

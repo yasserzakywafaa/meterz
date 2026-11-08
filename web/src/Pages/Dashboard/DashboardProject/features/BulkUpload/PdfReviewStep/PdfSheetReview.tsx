@@ -107,6 +107,7 @@ const PdfSheetReview = ({
   const guessElementType = (polygonId: string): PdfElementType => {
     const poly = page.polygons.find((p) => p.id === polygonId);
     if (!poly) return "slab";
+    if (poly.kind === "line") return "beam";
     const w = poly.bbox[2] - poly.bbox[0];
     const h = poly.bbox[3] - poly.bbox[1];
     const aspect = Math.max(w, h) / Math.max(1e-6, Math.min(w, h));
@@ -296,6 +297,35 @@ const PdfSheetReview = ({
                 const active = el && el.include && el.elementType !== "other";
                 const color = active ? TYPE_COLORS[el!.elementType] : "#9e9e9e";
                 const isSel = selected === poly.id;
+                if (poly.kind === "line") {
+                  // Dashed run (beam / strip footing): a wide invisible stroke makes it clickable.
+                  const [[x1, y1], [x2, y2]] = poly.points;
+                  return (
+                    <g
+                      key={poly.id}
+                      style={{ cursor: disabled ? "default" : "pointer" }}
+                      onClick={() => handlePolygonClick(poly.id)}
+                    >
+                      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={10} vectorEffect="non-scaling-stroke" pointerEvents="stroke" />
+                      <line
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke={active ? color : "#64b5f6"}
+                        strokeWidth={isSel ? 4 : active ? 3 : 1}
+                        strokeOpacity={active || isSel ? 0.9 : 0.6}
+                        strokeDasharray={active ? undefined : "4 3"}
+                        vectorEffect="non-scaling-stroke"
+                        pointerEvents="none"
+                      />
+                      <title>
+                        {poly.label}
+                        {el ? ` · ${el.elementType}${el.tag ? ` ${el.tag}` : ""}` : " · dashed line, click to add as beam/footing"}
+                      </title>
+                    </g>
+                  );
+                }
                 return (
                   <polygon
                     key={poly.id}
@@ -320,7 +350,7 @@ const PdfSheetReview = ({
           </Box>
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 0.5 }}>
             <Typography variant="caption" color="text.secondary">
-              Coloured = measured · dashed grey = not used (click to add)
+              Coloured = measured · dashed grey shapes / blue lines = not used (click to add)
             </Typography>
             <Typography
               variant="caption"
@@ -359,6 +389,11 @@ const PdfSheetReview = ({
                     <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
                       <Tooltip title="Wall/column/pile height, mm">
                         <span>Ht (mm)</span>
+                      </Tooltip>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                      <Tooltip title="Width of a beam, strip footing or wall measured along a line (L…), mm">
+                        <span>W (mm)</span>
                       </Tooltip>
                     </TableCell>
                     <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }} align="right">Net m²</TableCell>
@@ -462,9 +497,36 @@ const PdfSheetReview = ({
                             "—"
                           )}
                         </TableCell>
+                        <TableCell>
+                          {polygonsById.get(el.polygonId)?.kind === "line" ? (
+                            <TextField
+                              size="small"
+                              variant="standard"
+                              sx={fieldSx}
+                              type="number"
+                              value={el.widthMm ?? ""}
+                              placeholder={r?.widthMm ? String(r.widthMm) : ""}
+                              disabled={disabled}
+                              error={el.widthMm == null && !!r?.note?.includes("assumed")}
+                              helperText={el.widthMm == null && r?.note?.includes("assumed") ? "default" : undefined}
+                              onChange={(e) => updateElement(el.polygonId, { widthMm: numOrNull(e.target.value) })}
+                              slotProps={{ htmlInput: { style: { width: 52 } } }}
+                            />
+                          ) : (
+                            "—"
+                          )}
+                        </TableCell>
                         <TableCell align="right">
                           {r ? (
-                            <Tooltip title={r.deductedAreaM2 > 0 ? `Gross ${r.grossAreaM2} m², openings −${r.deductedAreaM2} m²` : ""}>
+                            <Tooltip
+                              title={
+                                r.lengthM
+                                  ? `${r.lengthM} m long × ${r.widthMm} mm wide`
+                                  : r.deductedAreaM2 > 0
+                                    ? `Gross ${r.grossAreaM2} m², openings −${r.deductedAreaM2} m²`
+                                    : ""
+                              }
+                            >
                               <span>{r.netAreaM2.toFixed(2)}</span>
                             </Tooltip>
                           ) : (

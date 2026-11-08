@@ -44,7 +44,7 @@ export interface PdfTakeoffResponse extends AggregatedBoqResult {
   };
 }
 
-export type SheetLabelFn = (page: PdfExtractionResult["pages"][number]) => Promise<PdfSheetLabels>;
+export type SheetLabelFn = (page: PdfExtractionResult["pages"][number], fileName?: string) => Promise<PdfSheetLabels>;
 
 /** Run async tasks with a concurrency limit, preserving order. */
 const mapLimit = async <T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> => {
@@ -80,15 +80,18 @@ const draftViews = (page: PdfExtractionResult["pages"][number], l: PdfSheetLabel
       ? { ...lv.scale, source: "ai" }
       : { ratio: null, sourceText: null, confidence: "low", source: "ai" };
     if (!scale.ratio) {
-      // Parser fallback: a single scale written near the view, else a single
-      // explicit "SCALE 1:n" on the whole sheet.
-      const near = Array.from(new Set(v.scale_candidates.map((c) => c.ratio)));
-      const sheetWide = page.scale_candidates.filter((c) => c.has_scale_word);
+      // Parser fallback: a single clear scale written for the view, else a
+      // single explicit "SCALE ..." on the whole sheet. Weak matches (slopes
+      // like "1:6 MAX", inch fractions in notes) are never used.
+      const strong = (c: { strong?: boolean; has_scale_word: boolean }) => c.strong ?? c.has_scale_word;
+      const nearC = v.scale_candidates.filter(strong);
+      const near = Array.from(new Set(nearC.map((c) => c.ratio)));
+      const sheetWide = page.scale_candidates.filter((c) => c.has_scale_word && strong(c));
       const sheetRatios = Array.from(new Set(sheetWide.map((c) => c.ratio)));
       if (near.length === 1) {
-        scale = { ratio: near[0], sourceText: v.scale_candidates[0].text, confidence: "medium", source: "parser" };
+        scale = { ratio: near[0], sourceText: nearC[0].text, confidence: "medium", source: "parser", system: nearC[0].system ?? null };
       } else if (near.length === 0 && sheetRatios.length === 1) {
-        scale = { ratio: sheetRatios[0], sourceText: sheetWide[0].text, confidence: "medium", source: "parser" };
+        scale = { ratio: sheetRatios[0], sourceText: sheetWide[0].text, confidence: "medium", source: "parser", system: sheetWide[0].system ?? null };
       }
     }
     const kind = lv?.kind ?? ((v.kind_hint as PdfDraftView["kind"]) || "other");
@@ -148,6 +151,7 @@ export const buildDraft = async (
         layer: p.layer ?? null,
         viewId: p.view_id ?? null,
         hatched: p.hatched || undefined,
+        ...(p.kind === "line" ? { kind: "line" as const, lengthPt: p.length_pt ?? p.perimeter_pt } : {}),
       })),
       elements: l.elements.map((e) => ({
         ...e,
@@ -175,7 +179,13 @@ export const takeoffSinglePdf = async (
   labelFn: SheetLabelFn,
   model: string | null,
 ): Promise<{ computation: PdfComputation; draft: PdfTakeoffDraft }> => {
-  const outDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "pdf_takeoff_"));
+  // Replay mode (testing without an API key) keeps rendered images, because
+  // the written requests point at them.
+  const replayDir = process.env.PDF_TAKEOFF_REPLAY_DIR;
+  const outDir = replayDir
+    ? path.join(replayDir, "img", fileName.replace(/[^A-Za-z0-9_.-]+/g, "_"))
+    : await fs.promises.mkdtemp(path.join(os.tmpdir(), "pdf_takeoff_"));
+  if (replayDir) await fs.promises.mkdir(outDir, { recursive: true });
   try {
     const extraction = await extractPdf(filePath, outDir);
     extraction.file = fileName;
@@ -187,7 +197,7 @@ export const takeoffSinglePdf = async (
         return emptyLabels(page.index, "Blank sheet skipped.");
       }
       try {
-        return await labelFn(page);
+        return await labelFn(page, fileName);
       } catch (err) {
         return emptyLabels(
           page.index,
@@ -200,7 +210,7 @@ export const takeoffSinglePdf = async (
     const computation = computePdfTakeoff(draft, options);
     return { computation, draft };
   } finally {
-    fs.promises.rm(outDir, { recursive: true, force: true }).catch(() => undefined);
+    if (!replayDir) fs.promises.rm(outDir, { recursive: true, force: true }).catch(() => undefined);
   }
 };
 
@@ -225,7 +235,7 @@ export const processPdfFiles = async (
 ): Promise<PdfTakeoffResponse> => {
   if (!files?.length) throw new Error("No files uploaded");
   const model = CONFIG.OPENROUTER_VISION_MODEL_NAME;
-  const label: SheetLabelFn = labelFn || ((page) => labelSheet(page, model));
+  const label: SheetLabelFn = labelFn || ((page, fileName) => labelSheet(page, model, fileName ? `${fileName}__` : ""));
 
   const fileResults: FileResult[] = [];
   const details: PdfTakeoffFileDetail[] = [];

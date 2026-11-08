@@ -7,6 +7,9 @@
  *                 border, title block, plan + section + detail at 1:100/1:50/1:20,
  *                 walls drawn as hatched line pairs, dashed grids, dimension
  *                 chains, notes, wall/column and bar schedules as tables)
+ *      - imperial: python/pdf_takeoff/tests/make_imperial_fixture.py (US sheet
+ *                 at 1/8" = 1'-0", slab on grade, grade beam drawn as two
+ *                 exploded dashed lines, dash-dot grids, a 3/4" detail)
  *   2. Runs the real Python extractor
  *   3. Replaces the AI with stub answers in the real response format, passed
  *      through the same sanitisers as real model output
@@ -31,6 +34,8 @@ import {
   VIEW_SCHEMA,
 } from "../sheetLabeller";
 import { barKgPerM, computePdfTakeoff, resolveViewScale } from "../PdfQuantityCalculator";
+import { M3_TO_CY, parseScales, usBarDiameterMm } from "../units";
+import { sanitizeScale } from "../sheetLabeller";
 import { buildDraft, recomputeFromDrafts } from "../../PdfTakeoffService";
 import type { PdfPageExtraction, PdfSheetLabels, PdfTakeoffDraft } from "../../../models/types/pdfTakeoff";
 
@@ -68,7 +73,7 @@ const simpleSheet = async (dir: string) => {
   assert.strictEqual(page.polygons.length, 9, "slab (joined from 4 lines) + void + wall + 6 columns");
   assert.ok(page.views[0].tiles.every((t) => fs.existsSync(t.path)), "tiles rendered");
   assert.ok(buildSheetContext(page, 24000).includes("SCALE 1:100"), "sheet context includes scale text");
-  assert.ok(SHEET_SCHEMA.required.length === 6 && VIEW_SCHEMA.required.length === 4);
+  assert.ok(SHEET_SCHEMA.required.length === 6 && VIEW_SCHEMA.required.length === 5);
   console.log("✓ simple: extraction");
 
   const [slab] = idsByArea(page, 96);
@@ -300,11 +305,105 @@ const denseSheet = async (dir: string) => {
   console.log("✓ dense: per-view scale, tag dimensions, review override");
 };
 
+const scaleParsing = () => {
+  const r = (t: string) => parseScales(t).map((s) => [s.ratio, s.system]);
+  assert.deepStrictEqual(r(`SCALE: 1/8" = 1'-0"`), [[96, "imperial"]]);
+  assert.deepStrictEqual(r(`3/16"=1'-0"`), [[64, "imperial"]]);
+  assert.deepStrictEqual(r(`1 1/2" = 1'-0"`), [[8, "imperial"]]);
+  assert.deepStrictEqual(r(`SCALE: 1/4”=1’-0”`), [[48, "imperial"]]);
+  assert.deepStrictEqual(r(`1" = 20'`), [[240, "imperial"]]);
+  assert.deepStrictEqual(r(`1"=10'-0"`), [[120, "imperial"]]);
+  assert.deepStrictEqual(r("SCALE 1:100 @ A1"), [[100, "metric"]]);
+  assert.deepStrictEqual(r("ÉCHELLE 1/50"), [[50, "metric"]]);
+  assert.deepStrictEqual(r(`#5 @ 12" O.C.`), []);
+  assert.deepStrictEqual(r(`FOR 1/2" GAP`), []);
+  assert.deepStrictEqual(r("1/4 POINTS"), []);
+  // The AI copies the text; code computes the ratio (a wrong AI ratio is ignored).
+  const s = sanitizeScale({ ratio: 8, sourceText: `SCALE: 1/8" = 1'-0"`, confidence: "high" });
+  assert.strictEqual(s.ratio, 96);
+  assert.strictEqual(s.system, "imperial");
+  assert.strictEqual(usBarDiameterMm("#5"), 15.88);
+  console.log("✓ scale text: metric + imperial, false positives rejected");
+};
+
+const imperialSheet = async (dir: string) => {
+  const pdfPath = path.join(dir, "imperial.pdf");
+  execFileSync("python3", [path.join(PY_TESTS, "make_imperial_fixture.py"), pdfPath]);
+  const extraction = await extractPdf(pdfPath, path.join(dir, "imperial_out"));
+  const page = extraction.pages[0];
+  const FT = 9; // pt per foot at 1/8" = 1'-0"
+  const plan = page.views.find((v) => v.title === "FOUNDATION PLAN");
+  const detail = page.views.find((v) => v.title === "DETAIL 1");
+  assert.ok(plan && detail, `views titled from their labels: ${page.views.map((v) => v.title).join(" | ")}`);
+  assert.strictEqual(page.views.length, 2, "grids, bubbles and notes do not create extra views");
+  assert.deepStrictEqual([plan!.scale_candidates[0].ratio, plan!.scale_candidates[0].system], [96, "imperial"]);
+  assert.ok(plan!.scale_candidates.filter((c) => c.ratio === 6).every((c) => !c.strong), "1 : 6 slope is not a scale");
+  assert.strictEqual(detail!.scale_candidates[0].ratio, 16);
+  const slab = page.polygons.find((p) => p.kind !== "line" && Math.abs(p.area_pt2 / (FT * FT) - 3200) < 1);
+  assert.ok(slab, "slab 80' x 40' found");
+  const beamLines = page.polygons.filter(
+    (p) => p.kind === "line" && Math.abs((p.length_pt ?? 0) / FT - 80) < 1 && Math.abs(p.points[0][1] - p.points[1][1]) < 0.5,
+  );
+  assert.strictEqual(beamLines.length, 2, "both dashed edge lines of GB1 joined into runs");
+  assert.ok(!page.polygons.some((p) => p.kind !== "line" && Math.abs(p.area_pt2 - Math.PI * 100) < 30), "grid bubbles are not shapes");
+  console.log("✓ imperial: extraction (1:96 plan, 1:16 detail, dashed runs)");
+
+  const labels = label(
+    page,
+    {
+      sheetType: "plan",
+      title: "FOUNDATION PLAN",
+      views: [
+        { viewId: plan!.id, kind: "plan", title: "FOUNDATION PLAN", measure: true, scale: { ratio: 8, sourceText: `SCALE: 1/8" = 1'-0"`, confidence: "high" } },
+        { viewId: detail!.id, kind: "detail", title: "DETAIL 1", measure: false, scale: { ratio: 16, sourceText: `SCALE: 3/4" = 1'-0"`, confidence: "high" } },
+      ],
+      rebarSchedule: [],
+      tagDimensions: [],
+      warnings: [],
+    },
+    {
+      [plan!.id]: {
+        scaleCheck: { polygonId: null, edge: "width", dimensionMm: null },
+        elements: [
+          { polygonId: slab!.id, elementType: "slab", tag: null, thicknessMm: 203.2, heightMm: null, widthMm: null, confidence: "high", evidence: `8" THICK` },
+          ...beamLines.map((l) => ({
+            polygonId: l.id, elementType: "beam", tag: "GB1", thicknessMm: 609.6, heightMm: null, widthMm: 304.8, confidence: "high", evidence: `GB1 24" DEEP x 12" WIDE`,
+          })),
+        ],
+        meshReinforcement: [],
+        missedElements: ["thickened slab edge at grid 1 not outlined"],
+        warnings: [],
+      },
+    },
+  );
+  assert.ok(labels.warnings.some((w) => w.includes("thickened slab edge")), "missed elements reach the QS");
+  const draft = await buildDraft(extraction, [labels], "stub-model", false);
+  assert.strictEqual(draft.pages[0].views.find((v) => v.id === plan!.id)!.scale.ratio, 96, "code-parsed scale wins");
+  const result = computePdfTakeoff(draft);
+  const els = result.elements;
+  const slabEl = els.find((e) => e.elementType === "slab")!;
+  near(slabEl.volumeM3 * M3_TO_CY, 79.012, 0.05, "slab CY");
+  const beams = els.filter((e) => e.elementType === "beam");
+  assert.strictEqual(beams.filter((b) => b.included).length, 1, "GB1 counted once");
+  const beam = beams.find((b) => b.included)!;
+  assert.ok(beam.note?.includes("Downstand"), "beam measured below the slab");
+  near(beam.volumeM3 * M3_TO_CY, 3.951, 0.04, "GB1 downstand CY");
+  const conc = result.qtoResult.boq.items.filter((i) => i.unit === "CY");
+  assert.strictEqual(conc.length, 2, "BOQ in cubic yards for an imperial drawing");
+  near(conc.reduce((s, i) => s + i.quantity, 0), 82.963, 0.1, "total CY");
+  assert.strictEqual((result.qtoResult.metadata as any).unit_system, "imperial");
+  const metric = computePdfTakeoff(draft, { unitSystem: "metric" });
+  assert.ok(metric.qtoResult.boq.items.every((i) => i.unit === "m³"), "metric override");
+  console.log("✓ imperial: quantities", conc.map((i) => `${i.quantity} ${i.unit}`).join(" + "));
+};
+
 const run = async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pdf_takeoff_test_"));
   try {
+    scaleParsing();
     await simpleSheet(dir);
     await denseSheet(dir);
+    await imperialSheet(dir);
     console.log("\nAll PDF takeoff fixture tests passed.");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

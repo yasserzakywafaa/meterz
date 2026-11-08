@@ -80,7 +80,7 @@ const CONFIG = {
     MAX_FILE_SIZE_MB: Number(process.env.PDF_TAKEOFF_MAX_FILE_SIZE_MB) || 50,
     MAX_PAGES_PER_FILE: Number(process.env.PDF_TAKEOFF_MAX_PAGES) || 30,
     MAX_POLYGONS_PER_PAGE: Number(process.env.PDF_TAKEOFF_MAX_POLYGONS) || 600,
-    MAX_POLYGONS_PER_VIEW: Number(process.env.PDF_TAKEOFF_MAX_POLYGONS_PER_VIEW) || 120,
+    MAX_POLYGONS_PER_VIEW: Number(process.env.PDF_TAKEOFF_MAX_POLYGONS_PER_VIEW) || 200,
     /** Plan views labelled per sheet (one AI call each, plus one per sheet). */
     MAX_VIEWS_PER_SHEET: Number(process.env.PDF_TAKEOFF_MAX_VIEWS_PER_SHEET) || 6,
     /** Parallel AI calls (one per sheet). */
