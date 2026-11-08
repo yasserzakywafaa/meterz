@@ -819,7 +819,8 @@ export const computePdfTakeoff = (
       }
       for (const r of viewResults) {
         if (!r.included || !r.formworkM2) continue;
-        const b = (formwork[r.elementType] ||= { m2: 0, n: 0 });
+        // footings, foundations and rafts share one formwork line
+        const b = (formwork[FAMILY[r.elementType] || r.elementType] ||= { m2: 0, n: 0 });
         b.m2 += r.formworkM2;
         b.n += 1;
       }
@@ -1042,11 +1043,12 @@ export const computePdfTakeoff = (
       const volByType = new Map<string, number>();
       for (const r of measured) {
         if (!CONCRETE_TYPES.includes(r.elementType)) continue;
-        volByType.set(r.elementType, (volByType.get(r.elementType) || 0) + r.volumeM3);
+        const key = FAMILY[r.elementType] || r.elementType;
+        volByType.set(key, (volByType.get(key) || 0) + r.volumeM3);
       }
       for (const [type, v] of volByType) {
         if (v <= 0) continue;
-        if (meshSteel[type] || scheduleTypes.has(FAMILY[type] || type)) continue;
+        if (scheduleTypes.has(type) || Object.keys(meshSteel).some((t) => (FAMILY[t] || t) === type)) continue;
         const rate = rates[type] ?? rates.foundation ?? 100;
         const st = steel((v * rate) / 1000);
         extraItems.push({
