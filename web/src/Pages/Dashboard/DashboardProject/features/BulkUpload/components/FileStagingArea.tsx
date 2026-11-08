@@ -31,6 +31,7 @@ const FileStagingArea = ({
 
   const totalSize = files.reduce((acc, f) => acc + f.size, 0);
   const hasZipFile = files.some((f) => f.name.toLowerCase().endsWith(".zip"));
+  const allPdf = files.every((f) => f.name.toLowerCase().endsWith(".pdf"));
 
   return (
     <Paper
@@ -123,10 +124,14 @@ const FileStagingArea = ({
           }}
         >
           {isProcessing
-            ? t("bulkUpload.staging.processing")
-            : hasZipFile
-              ? t("bulkUpload.staging.processZip")
-              : t("bulkUpload.staging.processFiles", { count: files.length })}
+            ? allPdf
+              ? t("bulkUpload.staging.aiReading")
+              : t("bulkUpload.staging.processing")
+            : allPdf
+              ? t("bulkUpload.staging.runAiTakeoff", { count: files.length })
+              : hasZipFile
+                ? t("bulkUpload.staging.processZip")
+                : t("bulkUpload.staging.processFiles", { count: files.length })}
         </Button>
       </Box>
     </Paper>

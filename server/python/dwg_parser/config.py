@@ -65,6 +65,21 @@ class Config:
     # Rebar length bounds for line reclassification validation (in meters)
     MIN_REBAR_LENGTH_M = 0.3   # 300mm minimum
     MAX_REBAR_LENGTH_M = 15.0  # 15m maximum (standard bar length ~12m)
+
+    # Per-element-type steel uplift factors (gross ordered weight / net geometric weight)
+    # These account for laps/splices, bends/hooks, chairs, rolling margin, waste
+    DEFAULT_UPLIFT_FACTORS_BY_ELEMENT = {
+        'slab': 0.195,        # 19.5% — flat slabs have fewer laps, less waste
+        'wall': 0.22,         # 22%
+        'beam': 0.27,         # 27% — beams have stirrups, hooks, multiple laps
+        'column': 0.30,       # 30% — columns: ties, hooks, high lap frequency
+        'col': 0.30,          # alias
+        'foundation': 0.22,   # 22%
+        'footing': 0.22,      # alias
+        'raft': 0.22,         # alias
+        'pile': 0.22,         # alias
+        'default': 0.25,      # 25% flat for unmatched element types
+    }
     
     # Material detection keywords - expanded for better coverage
     DEFAULT_CONCRETE_KEYWORDS = [
@@ -95,6 +110,7 @@ class Config:
         
         self.concrete_keywords = self.DEFAULT_CONCRETE_KEYWORDS.copy()
         self.steel_keywords = self.DEFAULT_STEEL_KEYWORDS.copy()
+        self.uplift_factors_by_element = dict(self.DEFAULT_UPLIFT_FACTORS_BY_ELEMENT)
         
         self.min_line_length = self.MIN_LINE_LENGTH_MM
         self.max_line_length = self.MAX_LINE_LENGTH_M
@@ -154,6 +170,7 @@ class Config:
             'storey_heights': self.STOREY_HEIGHTS,
             'min_rebar_length_m': self.MIN_REBAR_LENGTH_M,
             'max_rebar_length_m': self.MAX_REBAR_LENGTH_M,
+            'uplift_factors_by_element': self.uplift_factors_by_element,
         }
     
     def get_rebar_weight_per_meter(self) -> float:

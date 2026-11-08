@@ -6,19 +6,26 @@ This document explains how to extend and customize the DWG QTO system.
 
 ### Flow Diagram
 ```
-User Upload
+User Upload (Stage Files)
     ↓
-Node.js API (Express)
+Node.js API (Express) — POST /api/v1/qto/pre-scan
     ↓
-Python Parser (ezdxf)
+Python Parser — --layers-only flag (fast, no geometry math)
     ↓
-Entity Extraction
+Layer Inventory → Client Layer Mapping UI (user confirms each layer)
     ↓
-Material Detection (Rule-based)
+Node.js API — POST /api/v1/qto/bulk-upload (with overrides JSON)
     ↓
-Quantity Calculation
+Python Parser — full extraction with --layer-map, --thickness-map,
+                --diameter-map, --uplift-map, --text-mining flags
     ↓
-JSON Output → BOQ Generation
+Entity Extraction (user overrides applied first)
+    ↓
+Material Detection (user mapping → keyword fallback)
+    ↓
+Quantity Calculation + Void Deductions + Overlap Warnings
+    ↓
+JSON Output (with confidence metadata) → BOQ Generation + Confidence Report
 ```
 
 ## 🔧 Key Extension Points
@@ -27,21 +34,25 @@ JSON Output → BOQ Generation
 
 **Location:** `server/python/dwg_parser/dwg_parser.py`
 
-```python
-# Add new material categories
-ALUMINUM_KEYWORDS = ['aluminum', 'alu', 'al']
-TIMBER_KEYWORDS = ['wood', 'timber', 'lumber']
+`detect_material_from_layer(layer_name)` checks `self.layer_material_override` **first** before any keyword logic. This means user-provided layer mappings always win over auto-detection. To extend auto-detection for new materials, add keyword checks after the override check:
 
+```python
 def detect_material_from_layer(self, layer_name: str) -> str:
+    # User override always wins
+    if layer_name in self.layer_material_override:
+        return self.layer_material_override[layer_name].get('material', 'unknown')
+
     layer_lower = layer_name.lower()
-    
-    # Add your new materials
-    for keyword in self.ALUMINUM_KEYWORDS:
+
+    # Add your new materials after the existing checks
+    for keyword in ['aluminum', 'alu', 'al']:
         if keyword in layer_lower:
             return 'aluminum'
-    
+
     # ... existing code
 ```
+
+New material types must also be handled in `extract_entities()` to produce the correct quantity output.
 
 ### 2. Custom Calculation Rules
 
@@ -146,46 +157,24 @@ def calculate_mesh_volume(self, mesh):
 
 ### 5. Custom Layer Standards
 
-**New File:** `server/python/dwg_parser/layer_standards.py`
+The recommended approach for non-standard layer naming is the **Layer Mapping UI**: users explicitly assign each layer in the client before running QTO. This is persisted as a `layer-map` JSON sent to the Python process and requires no code changes.
+
+For programmatic bulk overrides (e.g. scripted batch processing), pass `--layer-map` at the CLI:
+
+```bash
+python main.py drawing.dwg --layer-map '{
+  "A-WALL": {"material": "concrete", "elementType": "wall"},
+  "S-BEAM": {"material": "steel"},
+  "E-WALL-CONC": {"material": "concrete", "elementType": "wall"}
+}'
+```
+
+To extend auto-detection keyword lists for a specific naming standard, update `config.py`:
 
 ```python
-class LayerStandard:
-    """Define custom layer naming standards"""
-    
-    # AIA Standard
-    AIA = {
-        'concrete': ['A-WALL', 'A-SLAB', 'S-CONC'],
-        'steel': ['S-BEAM', 'S-COLS', 'S-STIF']
-    }
-    
-    # ISO 13567 Standard
-    ISO = {
-        'concrete': ['E-WALL-CONC', 'E-SLAB-CONC'],
-        'steel': ['E-FRAM-STEE', 'E-REIN-STEE']
-    }
-    
-    # Custom Company Standard
-    CUSTOM = {
-        'concrete': ['CONC', 'WALL', 'SLAB', 'FOUN'],
-        'steel': ['REBAR', 'STEEL', 'BEAM', 'COL']
-    }
-    
-    @staticmethod
-    def detect_with_standard(layer_name, standard='AIA'):
-        """Detect material using specified standard"""
-        standards = {
-            'AIA': LayerStandard.AIA,
-            'ISO': LayerStandard.ISO,
-            'CUSTOM': LayerStandard.CUSTOM
-        }
-        
-        std = standards.get(standard, LayerStandard.AIA)
-        
-        for material, patterns in std.items():
-            if any(pattern in layer_name.upper() for pattern in patterns):
-                return material
-        
-        return 'unknown'
+# Add AIA-standard keywords to existing lists
+concrete_keywords = [...existing..., 'a-wall', 'a-slab', 's-conc']
+steel_keywords = [...existing..., 's-beam', 's-cols', 's-stif']
 ```
 
 ### 6. Add Database Storage

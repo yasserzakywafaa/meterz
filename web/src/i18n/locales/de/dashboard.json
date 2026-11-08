@@ -444,13 +444,13 @@
   },
   "bulkUpload": {
     "title": "Mengenermittlung",
-    "subtitle": "Laden Sie eine oder mehrere DWG/DXF-Dateien oder ein ZIP-Archiv hoch, um Mengen zu extrahieren und Ihren Bill of Quantities zu erstellen.",
+    "subtitle": "Laden Sie DWG/DXF-Dateien (oder ein ZIP) hoch, um CAD-Layer vor der Mengenberechnung zuzuordnen, oder laden Sie Vektor-PDF-Zeichnungen hoch und lassen Sie die KI die Blätter lesen. Sie prüfen die Ergebnisse, bevor das LV erstellt wird.",
     "dropZone": {
       "processing": "Wird verarbeitet…",
       "dropFiles": "Dateien hier ablegen",
       "waitForProcessing": "Bitte warten Sie, bis die Verarbeitung abgeschlossen ist",
-      "dragHint": "DWG/DXF-Dateien oder ein ZIP-Archiv · Klicken oder Drag-and-Drop",
-      "fileLimits": ".dwg, .dxf oder .zip · Max. 50 MB pro Datei · Max. 20 Dateien"
+      "dragHint": "DWG/DXF-Dateien, ein ZIP-Archiv oder Vektor-PDF-Zeichnungen · Klicken oder per Drag & Drop",
+      "fileLimits": ".dwg, .dxf, .zip oder .pdf · Max. 50 MB pro Datei · Max. 10 PDFs pro KI-Mengenermittlung"
     },
     "staging": {
       "stagedFiles": "Bereitgestellte Dateien ({{count}})",
@@ -460,7 +460,10 @@
       "processing": "Wird verarbeitet...",
       "processZip": "ZIP-Archiv verarbeiten",
       "processFiles_one": "{{count}} Datei verarbeiten",
-      "processFiles_other": "{{count}} Dateien verarbeiten"
+      "processFiles_other": "{{count}} Dateien verarbeiten",
+      "aiReading": "KI liest die Zeichnungen…",
+      "runAiTakeoff_one": "KI-Mengenermittlung für {{count}} PDF starten",
+      "runAiTakeoff_other": "KI-Mengenermittlung für {{count}} PDFs starten"
     },
     "fileStatus": {
       "pending": "Ausstehend",
@@ -500,6 +503,12 @@
       "success": "Erfolg",
       "failed": "Fehlgeschlagen",
       "total": "GESAMT"
+    },
+    "steps": {
+      "stage": "Dateien bereitstellen",
+      "mapLayers": "Layer zuordnen",
+      "reviewAi": "KI-Ergebnis prüfen",
+      "results": "Ergebnisse"
     }
   }
 }

@@ -464,13 +464,13 @@
   },
   "bulkUpload": {
     "title": "حصر الكميات",
-    "subtitle": "ارفع ملف DWG/DXF واحداً أو أكثر، أو أرشيف ZIP، لاستخراج الكميات وبناء Bill of Quantities.",
+    "subtitle": "ارفع ملفات DWG/DXF (أو أرشيف ZIP) لربط طبقات CAD قبل حساب الكميات، أو ارفع مخططات PDF متجهية ودع الذكاء الاصطناعي يقرأ اللوحات. ستراجع ما وجده قبل إنشاء Bill of Quantities.",
     "dropZone": {
       "processing": "جارٍ المعالجة…",
       "dropFiles": "أفلت الملفات هنا",
       "waitForProcessing": "يرجى الانتظار حتى اكتمال المعالجة",
-      "dragHint": "ملفات DWG/DXF أو أرشيف ZIP · انقر أو اسحب وأفلت",
-      "fileLimits": ".dwg أو .dxf أو .zip · بحد أقصى 50 ميجابايت لكل ملف · بحد أقصى 20 ملفاً"
+      "dragHint": "ملفات DWG/DXF أو أرشيف ZIP أو مخططات PDF متجهية · انقر أو اسحب وأفلت",
+      "fileLimits": ".dwg أو .dxf أو .zip أو .pdf · بحد أقصى 50 ميجابايت لكل ملف · بحد أقصى 10 ملفات PDF لكل حصر بالذكاء الاصطناعي"
     },
     "staging": {
       "stagedFiles": "الملفات المُجهَّزة ({{count}})",
@@ -480,7 +480,10 @@
       "processing": "جارٍ المعالجة...",
       "processZip": "معالجة أرشيف ZIP",
       "processFiles_one": "معالجة {{count}} ملف",
-      "processFiles_other": "معالجة {{count}} ملفات"
+      "processFiles_other": "معالجة {{count}} ملفات",
+      "aiReading": "الذكاء الاصطناعي يقرأ المخططات…",
+      "runAiTakeoff_one": "تشغيل الحصر بالذكاء الاصطناعي على {{count}} ملف PDF",
+      "runAiTakeoff_other": "تشغيل الحصر بالذكاء الاصطناعي على {{count}} ملفات PDF"
     },
     "fileStatus": {
       "pending": "قيد الانتظار",
@@ -520,6 +523,12 @@
       "success": "نجاح",
       "failed": "فشل",
       "total": "الإجمالي"
+    },
+    "steps": {
+      "stage": "تجهيز الملفات",
+      "mapLayers": "ربط الطبقات",
+      "reviewAi": "مراجعة حصر الذكاء الاصطناعي",
+      "results": "النتائج"
     }
   }
 }

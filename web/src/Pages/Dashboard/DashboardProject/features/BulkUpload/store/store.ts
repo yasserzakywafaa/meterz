@@ -1,12 +1,16 @@
 import { useState } from "react";
-import { BulkUploadState, getBulkUploadInitialState } from "./state";
+import { BulkUploadState, BulkUploadStep, getBulkUploadInitialState } from "./state";
 import {
   AggregatedBoqResult,
   FileUploadStatus,
+  LayerMapping,
+  PrescanResponse,
   QtoResult,
   StagedFile,
   TenderFormData,
 } from "src/shared/types/bulkUpload";
+import { SteelUpliftFactors } from "src/shared/types/project";
+import { PdfTakeoffBlock, PdfTakeoffDraft } from "src/shared/types/pdfTakeoff";
 
 export interface BulkUploadStore {
   state: BulkUploadState;
@@ -25,6 +29,17 @@ export interface BulkUploadStore {
   setCurrentFileIndex: (index: number | null) => void;
   // Results
   setAggregatedResult: (result: AggregatedBoqResult | null) => void;
+  // Layer mapping pipeline
+  setCurrentStep: (step: BulkUploadStep) => void;
+  setPrescanResult: (result: PrescanResponse | null) => void;
+  setLayerMapping: (mapping: LayerMapping) => void;
+  setEnableTextMining: (enabled: boolean) => void;
+  setSteelUpliftFactors: (factors: SteelUpliftFactors | undefined) => void;
+  // PDF + AI takeoff
+  setPdfTakeoff: (block: PdfTakeoffBlock | null) => void;
+  setPdfPreviews: (previews: Record<string, string>) => void;
+  updatePdfDraft: (fileName: string, update: (draft: PdfTakeoffDraft) => PdfTakeoffDraft) => void;
+  setPdfDirty: (dirty: boolean) => void;
   // Reset
   reset: () => void;
 }
@@ -126,6 +141,59 @@ const useBulkUploadStore = (): BulkUploadStore => {
     }));
   };
 
+  // Layer mapping pipeline
+  const setCurrentStep = (step: BulkUploadStep) => {
+    setState((prev) => ({ ...prev, currentStep: step }));
+  };
+
+  const setPrescanResult = (result: PrescanResponse | null) => {
+    setState((prev) => ({ ...prev, prescanResult: result }));
+  };
+
+  const setLayerMapping = (mapping: LayerMapping) => {
+    setState((prev) => ({ ...prev, layerMapping: mapping }));
+  };
+
+  const setEnableTextMining = (enabled: boolean) => {
+    setState((prev) => ({ ...prev, enableTextMining: enabled }));
+  };
+
+  const setSteelUpliftFactors = (factors: SteelUpliftFactors | undefined) => {
+    setState((prev) => ({ ...prev, steelUpliftFactors: factors }));
+  };
+
+  // PDF + AI takeoff
+  const setPdfTakeoff = (block: PdfTakeoffBlock | null) => {
+    setState((prev) => ({ ...prev, pdfTakeoff: block }));
+  };
+
+  const setPdfPreviews = (previews: Record<string, string>) => {
+    setState((prev) => ({ ...prev, pdfPreviews: previews }));
+  };
+
+  const updatePdfDraft = (
+    fileName: string,
+    update: (draft: PdfTakeoffDraft) => PdfTakeoffDraft,
+  ) => {
+    setState((prev) => {
+      if (!prev.pdfTakeoff) return prev;
+      return {
+        ...prev,
+        pdfDirty: true,
+        pdfTakeoff: {
+          ...prev.pdfTakeoff,
+          files: prev.pdfTakeoff.files.map((f) =>
+            f.fileName === fileName ? { ...f, draft: update(f.draft) } : f,
+          ),
+        },
+      };
+    });
+  };
+
+  const setPdfDirty = (dirty: boolean) => {
+    setState((prev) => ({ ...prev, pdfDirty: dirty }));
+  };
+
   // Reset
   const reset = () => {
     setState(getBulkUploadInitialState());
@@ -144,6 +212,15 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setIsProcessing,
     setCurrentFileIndex,
     setAggregatedResult,
+    setCurrentStep,
+    setPrescanResult,
+    setLayerMapping,
+    setEnableTextMining,
+    setSteelUpliftFactors,
+    setPdfTakeoff,
+    setPdfPreviews,
+    updatePdfDraft,
+    setPdfDirty,
     reset,
   };
 };

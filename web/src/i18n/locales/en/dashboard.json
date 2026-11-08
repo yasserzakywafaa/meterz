@@ -444,13 +444,13 @@
   },
   "bulkUpload": {
     "title": "Quantity Takeoff",
-    "subtitle": "Upload one or more DWG/DXF files, or a ZIP archive, to extract quantities and build your Bill of Quantities.",
+    "subtitle": "Upload DWG/DXF files (or a ZIP) to map CAD layers before quantities are calculated, or upload vector PDF drawings and let AI read the sheets. You'll review what it found before the BOQ is built.",
     "dropZone": {
       "processing": "Processing…",
       "dropFiles": "Drop files here",
       "waitForProcessing": "Please wait until processing is complete",
-      "dragHint": "DWG/DXF files or a ZIP archive · Click or drag and drop",
-      "fileLimits": ".dwg, .dxf or .zip · Max 50MB per file · Max 20 files"
+      "dragHint": "DWG/DXF files, a ZIP archive, or vector PDF drawings · Click or drag and drop",
+      "fileLimits": ".dwg, .dxf, .zip or .pdf · Max 50MB per file · Max 10 PDFs per AI takeoff"
     },
     "staging": {
       "stagedFiles": "Staged Files ({{count}})",
@@ -460,7 +460,10 @@
       "processing": "Processing...",
       "processZip": "Process ZIP Archive",
       "processFiles_one": "Process {{count}} File",
-      "processFiles_other": "Process {{count}} Files"
+      "processFiles_other": "Process {{count}} Files",
+      "aiReading": "AI is reading the drawings…",
+      "runAiTakeoff_one": "Run AI Takeoff on {{count}} PDF",
+      "runAiTakeoff_other": "Run AI Takeoff on {{count}} PDFs"
     },
     "fileStatus": {
       "pending": "Pending",
@@ -500,6 +503,12 @@
       "success": "Success",
       "failed": "Failed",
       "total": "TOTAL"
+    },
+    "steps": {
+      "stage": "Stage Files",
+      "mapLayers": "Map Layers",
+      "reviewAi": "Review AI Takeoff",
+      "results": "Results"
     }
   }
 }

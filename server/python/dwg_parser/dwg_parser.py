@@ -50,7 +50,16 @@ class DWGQuantityExtractor:
     ]
     STEEL_KEYWORDS = ["steel", "rebar", "reinf", "stl", "bar", "stirrup", "tie"]
 
-    def __init__(self, file_path: str):
+    def __init__(
+        self,
+        file_path: str,
+        config: "Config" = None,
+        layer_material_override: dict = None,
+        thickness_overrides: dict = None,
+        diameter_overrides: dict = None,
+        uplift_overrides: dict = None,
+        enable_text_mining: bool = False,
+    ):
         self.file_path = file_path
         self.original_file_path = file_path
         self.doc = None
@@ -58,8 +67,15 @@ class DWGQuantityExtractor:
         self.unit_scale = 1.0  # Will be set after unit detection
         self.unit_confidence = "high"  # Will be set to "medium" or "low" if guessed
 
+        # User-provided override maps (populated from --layer-map / --thickness-map etc.)
+        self.layer_material_override: dict = layer_material_override or {}
+        self.thickness_overrides: dict = thickness_overrides or {}   # {layer_name: mm}
+        self.diameter_overrides: dict = diameter_overrides or {}     # {layer_name: mm}
+        self.uplift_overrides: dict = uplift_overrides or {}         # {element_type: factor}
+        self._enable_text_mining: bool = enable_text_mining
+
         # Load configuration
-        self.config = Config()
+        self.config = config if config is not None else Config()
 
         # Default steel density (kg/m^3) for mass calculations
         self.steel_density_kg_per_m3 = self.config.steel_density
@@ -84,6 +100,21 @@ class DWGQuantityExtractor:
                 "unit_name": "Unknown",
                 "unit_confidence": "high",  # high, medium, or low
                 "all_layers": [],
+                # Transparency / confidence tracking
+                "thickness_from_layer_name": 0,
+                "thickness_from_user_override": 0,
+                "thickness_from_default": 0,
+                "diameter_from_layer_name": 0,
+                "diameter_from_user_override": 0,
+                "diameter_from_default_16mm": 0,
+                "reclassified_count": 0,
+                "reclassified_elements": [],
+                "deductions_applied": 0,
+                "overlap_warnings": [],
+                "text_annotations_found": [],
+                "text_steel_pending_review": None,
+                "user_mapped_layers": 0,
+                "auto_detected_layers": 0,
             },
         }
         # Debug flag to optionally print per-element breakdowns to stdout
@@ -410,14 +441,24 @@ class DWGQuantityExtractor:
         """Convert length from drawing units to meters"""
         return length * self.unit_scale
 
-    def _extract_diameter_from_layer(self, layer_name: str) -> Optional[float]:
+    def _extract_diameter_from_layer(self, layer_name: str, track: bool = False) -> Optional[float]:
         """Extract diameter (mm) from layer name using robust heuristics.
 
+        Checks user override first, then layer name patterns.
         Supports both metric (T16, D12, Ø12, 12mm) and imperial (#4, #8) rebar sizes.
         Imperial sizes are converted to metric using ASTM A615 standard.
+
+        If track=True, updates metadata counters for confidence reporting.
         """
         if not layer_name:
             return None
+
+        # 0. User override takes absolute priority
+        if layer_name in self.diameter_overrides:
+            if track:
+                self.quantities["metadata"]["diameter_from_user_override"] += 1
+            return float(self.diameter_overrides[layer_name])
+
         s = layer_name
 
         # Pattern 1: Imperial rebar sizes (#3, #4, #8, etc.)
@@ -449,6 +490,8 @@ class DWGQuantityExtractor:
                     val = float(m.group(1))
                     # Sanity check for rebar diameter (usually 5mm to 60mm)
                     if 5 <= val <= 60:
+                        if track:
+                            self.quantities["metadata"]["diameter_from_layer_name"] += 1
                         return val
                 except:
                     continue
@@ -460,15 +503,27 @@ class DWGQuantityExtractor:
         """Internal helper for consistent mass calculation"""
         return compute_steel_mass(length_m, diameter_mm, self.steel_density_kg_per_m3)
 
-    def _get_concrete_thickness(self, layer_name: str) -> float:
+    def _get_concrete_thickness(self, layer_name: str, track: bool = False) -> float:
         """Get concrete thickness in meters based on layer name.
 
-        1. First tries to extract explicit thickness from layer name (e.g., 'SLAB-150', 'WALL_200')
-        2. Falls back to element-type defaults based on keywords
-        3. Uses global default if no match found
+        Priority order:
+        1. User override from --thickness-map (highest priority)
+        2. Explicit thickness in layer name (e.g., 'SLAB-150', 'WALL_200')
+        3. Element-type defaults based on keywords
+        4. Global default (lowest priority)
+
+        If track=True, updates metadata counters for confidence reporting.
         """
         if not layer_name:
+            if track:
+                self.quantities["metadata"]["thickness_from_default"] += 1
             return self.config.CONCRETE_THICKNESS_BY_TYPE.get('default', 0.20)
+
+        # 0. User override takes absolute priority
+        if layer_name in self.thickness_overrides:
+            if track:
+                self.quantities["metadata"]["thickness_from_user_override"] += 1
+            return float(self.thickness_overrides[layer_name]) / 1000.0
 
         layer_lower = layer_name.lower()
 
@@ -486,6 +541,8 @@ class DWGQuantityExtractor:
                     thickness_mm = float(m.group(1))
                     # Sanity check: typical concrete thickness 50-2000mm
                     if 50 <= thickness_mm <= 2000:
+                        if track:
+                            self.quantities["metadata"]["thickness_from_layer_name"] += 1
                         return thickness_mm / 1000.0  # Convert to meters
                 except:
                     pass
@@ -493,9 +550,13 @@ class DWGQuantityExtractor:
         # Fall back to element-type defaults based on keywords
         for element_type, thickness in self.config.CONCRETE_THICKNESS_BY_TYPE.items():
             if element_type != 'default' and element_type in layer_lower:
+                if track:
+                    self.quantities["metadata"]["thickness_from_default"] += 1
                 return thickness
 
         # Global fallback
+        if track:
+            self.quantities["metadata"]["thickness_from_default"] += 1
         return self.config.CONCRETE_THICKNESS_BY_TYPE.get('default', 0.20)
 
     def _get_column_height(self, layer_name: str) -> float:
@@ -520,6 +581,7 @@ class DWGQuantityExtractor:
         """Detect material type from layer name.
 
         Priority-based detection:
+        0. User override from --layer-map (highest priority)
         1. Exclusions (annotations, formwork, etc.)
         2. Steel keywords (most specific)
         3. Rebar diameter patterns
@@ -532,7 +594,20 @@ class DWGQuantityExtractor:
         """
         layer_lower = layer_name.lower()
 
-        # 0. Check for explicit exclusions (annotations, formwork, non-material layers)
+        # 0. User layer override takes absolute priority
+        if layer_name in self.layer_material_override:
+            override = self.layer_material_override[layer_name]
+            mat = override.get("material", "unknown") if isinstance(override, dict) else str(override)
+            # Normalise aliases
+            if mat in ("ignore", "annotation"):
+                return "annotation"
+            if mat == "deduction":
+                return "deduction"
+            if mat in ("concrete", "steel", "unknown"):
+                return mat
+            return "unknown"
+
+        # 0b. Check for explicit exclusions (annotations, formwork, non-material layers)
         exclusion_keywords = [
             "dim", "text", "annot", "title", "border", "hatch", "patt", "leg",
             "formwork", "shutter", "fwk", "shuttering",  # Formwork layers
@@ -933,12 +1008,19 @@ class DWGQuantityExtractor:
 
     def _scan_text_for_rebar(self, msp):
         """
-        Advanced Text Mining for Rebar:
+        Advanced Text Mining for Rebar (opt-in, only runs when _enable_text_mining=True).
+
+        Results are stored in metadata["text_annotations_found"] for client-side review.
+        They are NOT automatically added to the steel totals — the client presents them
+        and only confirmed entries get merged into the final BOQ.
+
         1. Explicit Counts: "20-T16" -> 20 bars
         2. Spacing/Distribution: "T12@200" -> Implies bars distributed over a span
         3. Explicit Lengths: "L=5400" or "(5400)"
         4. Multipliers: "T&B" (Top & Bottom), "BW" (Both Ways), "EF" (Each Face) -> x2
         """
+        if not self._enable_text_mining:
+            return
         print("🔍 Deep scanning text for rebar patterns...", flush=True)
         import re
         
@@ -1096,23 +1178,185 @@ class DWGQuantityExtractor:
                                 total_text_mass += weight
                         except: pass
                         
+        print(f"   Found {len(rebar_sets)} text annotations.", flush=True)
         if total_text_mass > 0:
-            print(f"   Found {len(rebar_sets)} text annotations.", flush=True)
-            print(f"   Estimated additional mass from text: {total_text_mass/1000:.2f} tonnes", flush=True)
-            self.quantities["steel"]["weight_kg"] += total_text_mass
-            self.quantities["steel"]["text_weight_kg"] += total_text_mass  # Track text-derived separately
-            # Add to elements list
-            for rs in rebar_sets:
-                self.quantities["steel"]["length_m"] += rs["count"] * rs["length_m"]
-                self.quantities["steel"]["elements"].append({
-                    "type": rs["type"],
-                    "layer": rs["layer"],
-                    "weight_kg": rs["weight_kg"],
-                    "length_m": rs["count"] * rs["length_m"],
-                    "diameter_mm": rs["dia"],
-                    "note": rs["note"],
-                    "source": "text"  # Track source for double-counting awareness
-                })
+            print(f"   Text-derived mass (pending review): {total_text_mass/1000:.2f} tonnes", flush=True)
+
+        # Store annotations for client-side review — do NOT add to steel totals automatically
+        self.quantities["metadata"]["text_annotations_found"] = rebar_sets
+        self.quantities["metadata"]["text_steel_pending_review"] = {
+            "weight_kg": round(total_text_mass, 2),
+            "annotation_count": len(rebar_sets),
+        }
+
+    # ── Helper: point-in-polygon (ray casting) ─────────────────────────────
+    @staticmethod
+    def _point_in_polygon(px: float, py: float, polygon: list) -> bool:
+        """Return True if point (px, py) is inside the polygon defined by vertices list."""
+        n = len(polygon)
+        inside = False
+        j = n - 1
+        for i in range(n):
+            xi, yi = polygon[i]
+            xj, yj = polygon[j]
+            if ((yi > py) != (yj > py)) and (px < (xj - xi) * (py - yi) / (yj - yi + 1e-12) + xi):
+                inside = not inside
+            j = i
+        return inside
+
+    def _apply_deductions(self, concrete_polys: list, deduction_polys: list) -> None:
+        """Subtract deduction-layer polyline areas from enclosing concrete elements.
+
+        For each deduction polyline, find which concrete polyline contains its centroid
+        and subtract its area from that element's area_m2 and volume_m3.
+        """
+        if not deduction_polys:
+            return
+
+        deductions_applied = 0
+
+        for ded in deduction_polys:
+            ded_verts = ded["vertices"]
+            if len(ded_verts) < 3:
+                continue
+            # Centroid of deduction poly
+            cx = sum(v[0] for v in ded_verts) / len(ded_verts)
+            cy = sum(v[1] for v in ded_verts) / len(ded_verts)
+
+            # Find enclosing concrete polyline
+            for cp in concrete_polys:
+                cp_verts = cp["vertices"]
+                if len(cp_verts) < 3:
+                    continue
+                if self._point_in_polygon(cx, cy, cp_verts):
+                    # Deduct area from the concrete element
+                    elem = self.quantities["concrete"]["elements"][cp["elem_idx"]]
+                    ded_area = ded["area_m2"]
+                    if ded_area >= elem.get("area_m2", 0):
+                        continue  # Sanity: deduction larger than element — skip
+                    elem["area_m2"] = round(elem["area_m2"] - ded_area, 4)
+                    thick = elem.get("thickness_m", 0.20)
+                    elem["volume_m3"] = round(elem["area_m2"] * thick, 4)
+                    # Update running totals
+                    self.quantities["concrete"]["area_m2"] -= ded_area
+                    self.quantities["concrete"]["volume_m3"] -= ded_area * thick
+                    deductions_applied += 1
+                    elem.setdefault("deductions", []).append({
+                        "layer": ded["layer"],
+                        "area_deducted_m2": round(ded_area, 4),
+                    })
+                    break  # Each deduction poly is subtracted from at most one concrete poly
+
+        self.quantities["metadata"]["deductions_applied"] = deductions_applied
+        if deductions_applied:
+            print(f"   Void deductions applied: {deductions_applied}", flush=True)
+
+    def _check_concrete_overlaps(self, concrete_polys: list) -> None:
+        """Detect potential double-counting between concrete elements on different layers.
+
+        Compares bounding boxes of concrete polylines from different layers.
+        Warns if overlap area exceeds 5% of the smaller element.
+        """
+        if len(concrete_polys) < 2:
+            return
+
+        warnings: list = []
+
+        def bbox(verts):
+            xs = [v[0] for v in verts]
+            ys = [v[1] for v in verts]
+            return min(xs), min(ys), max(xs), max(ys)
+
+        def bbox_overlap_area(b1, b2):
+            ox = max(0, min(b1[2], b2[2]) - max(b1[0], b2[0]))
+            oy = max(0, min(b1[3], b2[3]) - max(b1[1], b2[1]))
+            return ox * oy
+
+        # Only compare elements from different layers
+        checked = set()
+        for i, cp1 in enumerate(concrete_polys):
+            for j, cp2 in enumerate(concrete_polys):
+                if j <= i:
+                    continue
+                if cp1["layer"] == cp2["layer"]:
+                    continue
+                pair_key = (min(i, j), max(i, j))
+                if pair_key in checked:
+                    continue
+                checked.add(pair_key)
+
+                try:
+                    b1 = bbox(cp1["vertices"])
+                    b2 = bbox(cp2["vertices"])
+                    ov = bbox_overlap_area(b1, b2)
+                    smaller_area = min(cp1["area_m2"], cp2["area_m2"])
+                    if smaller_area > 0 and (ov * (self.unit_scale ** 2)) / smaller_area > 0.05:
+                        msg = f"Potential overlap between '{cp1['layer']}' and '{cp2['layer']}' — review for double-counting"
+                        if msg not in warnings:
+                            warnings.append(msg)
+                            print(f"   ⚠ {msg}", flush=True)
+                except Exception:
+                    pass
+
+        self.quantities["metadata"]["overlap_warnings"] = warnings
+
+    def extract_layers_only(self) -> list:
+        """Fast pre-scan: return layer info without computing any quantities.
+
+        Each entry:
+        {
+            "name": str,
+            "autoDetected": "concrete" | "steel" | "annotation" | "unknown",
+            "entityTypes": {"LINE": 5, "LWPOLYLINE": 2, ...},
+            "entityCount": int,
+            "diameterHint": float | null,   // mm, from layer name
+            "thicknessHint": float | null,  // mm, from layer name
+        }
+        """
+        if not self.doc:
+            return []
+
+        msp = self.doc.modelspace()
+        layer_map: dict = {}
+
+        for entity in msp:
+            try:
+                layer_name = entity.dxf.layer if hasattr(entity.dxf, "layer") else "unknown"
+                etype = entity.dxftype()
+
+                if layer_name not in layer_map:
+                    layer_map[layer_name] = {
+                        "name": layer_name,
+                        "entityTypes": {},
+                        "entityCount": 0,
+                    }
+                layer_map[layer_name]["entityTypes"][etype] = (
+                    layer_map[layer_name]["entityTypes"].get(etype, 0) + 1
+                )
+                layer_map[layer_name]["entityCount"] += 1
+            except Exception:
+                continue
+
+        result = []
+        for layer_name, info in layer_map.items():
+            auto_detected = self.detect_material_from_layer(layer_name)
+            dia_hint = self._extract_diameter_from_layer(layer_name)
+            # For thickness hint we use the method without tracking
+            thick_hint_m = self._get_concrete_thickness(layer_name)
+            # Only surface thicknessHint when it differs from the global default
+            global_default_m = self.config.CONCRETE_THICKNESS_BY_TYPE.get("default", 0.20)
+            thick_hint = round(thick_hint_m * 1000) if thick_hint_m != global_default_m else None
+
+            result.append({
+                "name": layer_name,
+                "autoDetected": auto_detected,
+                "entityTypes": info["entityTypes"],
+                "entityCount": info["entityCount"],
+                "diameterHint": dia_hint,
+                "thicknessHint": thick_hint,
+            })
+
+        return result
 
     def extract_entities(self):
         """Extract all entities and calculate quantities"""
@@ -1126,7 +1370,7 @@ class DWGQuantityExtractor:
         self.quantities["metadata"]["layers"] = [l.dxf.name for l in self.doc.layers]
         self.quantities["metadata"]["blocks"] = [b.name for b in self.doc.blocks]
 
-        # 1. Text Mining for Rebar Multipliers
+        # 1. Text Mining for Rebar (opt-in — only runs when enable_text_mining=True)
         self._scan_text_for_rebar(msp)
 
         entity_count = 0
@@ -1134,6 +1378,11 @@ class DWGQuantityExtractor:
         concrete_entities = 0
         all_layers = set()
         ignored_layers_counts = {}
+
+        # Collect concrete polylines for void-deduction pass (Phase 2)
+        # Format: list of {"layer": str, "area_m2": float, "vertices": [(x,y),...], "entity_data": dict}
+        concrete_polylines_for_deduction: list = []
+        deduction_polylines: list = []   # closed polylines on "deduction" layers
 
         for entity in msp:
             entity_count += 1
@@ -1146,7 +1395,12 @@ class DWGQuantityExtractor:
 
             # IMPROVED: Reclassify linear entities on "concrete" OR "unknown" layers as "steel"
             # BUT with validation to avoid counting grid lines, outlines, etc.
-            if (material == "concrete" or material == "unknown") and etype in ["LINE", "ARC", "SPLINE"]:
+            # Skip reclassification if the layer has a user override (trust the override).
+            if (
+                layer_name not in self.layer_material_override
+                and (material == "concrete" or material == "unknown")
+                and etype in ["LINE", "ARC", "SPLINE"]
+            ):
                 # Calculate length first to check if it's within rebar bounds
                 tentative_length = self.calculate_entity_length(entity)
 
@@ -1164,13 +1418,23 @@ class DWGQuantityExtractor:
                     material = "steel"
                     entity_data["material"] = "steel (reclassified)"
                     entity_data["reclassified"] = True
+                    self.quantities["metadata"]["reclassified_count"] += 1
+                    self.quantities["metadata"]["reclassified_elements"].append({
+                        "layer": layer_name,
+                        "type": etype,
+                        "length_m": round(tentative_length, 3),
+                        "reason": f"Linear entity ({etype}) within rebar length range {self.config.MIN_REBAR_LENGTH_M}-{self.config.MAX_REBAR_LENGTH_M}m",
+                    })
                 # If length is outside bounds or on non-rebar layer, keep original classification
 
             # PROCESS STEEL
             if material == "steel" or entity_data.get("material", "").startswith("steel"):
                 length = self.calculate_entity_length(entity)
                 if length > 0:
-                    diameter_mm = self._extract_diameter_from_layer(layer_name)
+                    diameter_mm = self._extract_diameter_from_layer(layer_name, track=True)
+                    if diameter_mm is None:
+                        # Silent default used — track for confidence report
+                        self.quantities["metadata"]["diameter_from_default_16mm"] += 1
                     weight = self._compute_steel_mass(length, diameter_mm)
                     entity_data.update(
                         {
@@ -1198,8 +1462,8 @@ class DWGQuantityExtractor:
                 if etype in ["LWPOLYLINE", "POLYLINE"]:
                     area = self.calculate_polyline_area(entity)
                     if area > 0:
-                        # Use dynamic thickness based on layer name
-                        thick = self._get_concrete_thickness(layer_name)
+                        # Use dynamic thickness based on layer name (track source)
+                        thick = self._get_concrete_thickness(layer_name, track=True)
                         vol = area * thick
                         entity_data.update({
                             "area_m2": area,
@@ -1210,11 +1474,24 @@ class DWGQuantityExtractor:
                         self.quantities["concrete"]["area_m2"] += area
                         self.quantities["concrete"]["elements"].append(entity_data)
                         concrete_entities += 1
+                        # Collect vertices for void-deduction pass
+                        try:
+                            verts = [(v[0], v[1]) for v in entity.vertices()]
+                            concrete_polylines_for_deduction.append({
+                                "layer": layer_name,
+                                "area_m2": area,
+                                "vertices": verts,
+                                "elem_idx": len(self.quantities["concrete"]["elements"]) - 1,
+                            })
+                        except Exception:
+                            pass
                     else:
                         # Fallback: Open polyline on concrete layer -> treat as steel
                         length = self.calculate_entity_length(entity)
                         if length > 0:
-                            dia = self._extract_diameter_from_layer(layer_name)
+                            dia = self._extract_diameter_from_layer(layer_name, track=True)
+                            if dia is None:
+                                self.quantities["metadata"]["diameter_from_default_16mm"] += 1
                             weight = self._compute_steel_mass(length, dia)
                             self.quantities["steel"]["length_m"] += length
                             self.quantities["steel"]["weight_kg"] += weight
@@ -1255,7 +1532,7 @@ class DWGQuantityExtractor:
                         area = self.calculate_polyline_area(entity)
 
                         if area > 0:
-                            thick = self._get_concrete_thickness(layer_name)
+                            thick = self._get_concrete_thickness(layer_name, track=True)
                             vol = area * thick
                             entity_data.update({
                                 "area_m2": area,
@@ -1268,6 +1545,21 @@ class DWGQuantityExtractor:
                             concrete_entities += 1
                     except:
                         pass
+
+            # PROCESS DEDUCTION layers (closed polylines whose area is subtracted from concrete)
+            elif material == "deduction":
+                if etype in ["LWPOLYLINE", "POLYLINE"]:
+                    area = self.calculate_polyline_area(entity)
+                    if area > 0:
+                        try:
+                            verts = [(v[0], v[1]) for v in entity.vertices()]
+                            deduction_polylines.append({
+                                "layer": layer_name,
+                                "area_m2": area,
+                                "vertices": verts,
+                            })
+                        except Exception:
+                            pass
             
             # PROCESS INSERTS (Blocks) - The Critical Fix
             if etype == "INSERT":
@@ -1281,6 +1573,19 @@ class DWGQuantityExtractor:
         self.quantities["metadata"]["steel_entities"] = steel_entities
         self.quantities["metadata"]["concrete_entities"] = concrete_entities
         self.quantities["metadata"]["all_layers"] = list(all_layers)
+
+        # Count user-mapped vs auto-detected layers
+        user_mapped = sum(1 for l in all_layers if l in self.layer_material_override)
+        auto_detected = len(all_layers) - user_mapped
+        self.quantities["metadata"]["user_mapped_layers"] = user_mapped
+        self.quantities["metadata"]["auto_detected_layers"] = auto_detected
+
+        # ── Phase 2: Void / Opening Deduction Pass ──────────────────────────
+        # Subtract deduction-layer polylines from enclosing concrete polylines
+        self._apply_deductions(concrete_polylines_for_deduction, deduction_polylines)
+
+        # ── Phase 2: Overlap Warning Pass ───────────────────────────────────
+        self._check_concrete_overlaps(concrete_polylines_for_deduction)
 
         self._log(f"📊 Processed {entity_count} entities:")
         self._log(f"   Steel entities: {steel_entities}")
@@ -1437,70 +1742,82 @@ class DWGQuantityExtractor:
             # print(f"DEBUG: Block processing error: {e}", flush=True)
             pass
 
+    def _get_uplift_factor_for_layer(self, layer_name: str) -> float:
+        """Return the applicable uplift factor for a given layer.
+
+        Priority:
+        1. User-supplied --uplift-map keyed by element type
+        2. Per-element-type defaults from config (matched via layer keywords)
+        3. Global default factor
+        """
+        # Merge config defaults with user overrides (user wins)
+        factors = dict(self.config.uplift_factors_by_element)
+        factors.update(self.uplift_overrides)
+
+        if layer_name:
+            layer_lower = layer_name.lower()
+            for element_type, factor in factors.items():
+                if element_type != 'default' and element_type in layer_lower:
+                    return float(factor)
+
+        return float(factors.get('default', 0.25))
+
     def _apply_structural_factors(self):
         """
-        Apply global structural engineering factors to close the gap between
-        theoretical (net) weight and billable (gross) weight.
-        
-        1. Overlap/Splice Factor: Steel bars > 12m need laps. (approx +10-15%)
-        2. Bending/Hook Allowances: Hooks add length not always drawn. (approx +5%)
-        3. Rolling Margin: Steel is sold with +tolerance. (approx +2.5-4%)
-        4. Waste Factor: Cutting waste. (approx +3-5%)
-        5. Chairs & Supports: (approx +2.5%)
-        
-        Total Uplift ~25-30% is standard for QTO from schematic/design drawings 
-        to reach "Gross Ordered Weight".
+        Apply structural engineering uplift factors (gross ordered weight / net geometric weight).
+
+        When uplift_overrides are provided (via --uplift-map), each element type gets its own
+        calibrated factor instead of a flat global uplift.
+
+        Default component breakdown adds to ~25%:
+        1. Laps & Splices:    ~12.5%
+        2. Bends & Hooks:     ~5%
+        3. Chairs & Supports: ~2.5%
+        4. Rolling Margin:    ~3%
+        5. Waste/Off-cuts:    ~4%
         """
-        if self.quantities["steel"]["weight_kg"] > 0:
-            print("\n🏗️  Applying Structural Engineering Factors:", flush=True)
-            
-            # Base Weight
-            net_weight = self.quantities["steel"]["weight_kg"]
-            
-            # 1. Splice/Lap Factor (12.5%)
-            # Increased from 10% because main bars in foundations/slabs often have multiple laps
-            splice_factor = 0.125
-            splice_weight = net_weight * splice_factor
-            
-            # 2. Bends & Hooks (5%)
-            bend_factor = 0.05
-            bend_weight = net_weight * bend_factor
-            
-            # 3. Chairs/Spacers/Supports (2.5%)
-            support_factor = 0.025
-            support_weight = net_weight * support_factor
+        if self.quantities["steel"]["weight_kg"] <= 0:
+            return
 
-            # 4. Rolling Margin (3%)
-            # Steel is rarely exactly nominal weight; standards allow +4% tolerance
-            rolling_margin_factor = 0.03
-            rolling_weight = net_weight * rolling_margin_factor
+        print("\n🏗️  Applying Structural Engineering Factors:", flush=True)
 
-            # 5. Waste / Cutting Loss (4%)
-            # Standard allowance for off-cuts
-            waste_factor = 0.04
-            waste_weight = net_weight * waste_factor
-            
-            # Total Uplift
-            total_uplift = splice_weight + bend_weight + support_weight + rolling_weight + waste_weight
-            
-            print(f"   + Laps & Splices (12.5%): {splice_weight/1000:.2f} tonnes", flush=True)
-            print(f"   + Bends & Hooks (5%): {bend_weight/1000:.2f} tonnes", flush=True)
-            print(f"   + Chairs & Supports (2.5%): {support_weight/1000:.2f} tonnes", flush=True)
-            print(f"   + Rolling Margin (3%): {rolling_weight/1000:.2f} tonnes", flush=True)
-            print(f"   + Waste/Off-cuts (4%): {waste_weight/1000:.2f} tonnes", flush=True)
-            
-            # Update Totals
-            self.quantities["steel"]["weight_kg"] += total_uplift
-            
-            # Add summary element
-            self.quantities["steel"]["elements"].append({
-                "type": "ENGINEERING_FACTORS",
-                "layer": "N/A",
-                "weight_kg": total_uplift,
-                "length_m": 0, # Virtual weight
-                "diameter_mm": 0,
-                "note": "Structural Allowances: Laps 12.5%, Hooks 5%, Supports 2.5%, Rolling 3%, Waste 4%"
-            })
+        net_weight = self.quantities["steel"]["weight_kg"]
+
+        # If per-element uplifts are configured, apply them per element then sum the delta.
+        # Otherwise fall back to flat global uplift (backward compatible).
+        if self.uplift_overrides or self.config.uplift_factors_by_element:
+            # Apply per-element factors to geometry elements (exclude text-derived + ENGINEERING_FACTORS)
+            total_uplift = 0.0
+            for elem in self.quantities["steel"]["elements"]:
+                if elem.get("type") in ("ENGINEERING_FACTORS",):
+                    continue
+                if elem.get("source") == "text":
+                    continue
+                w = elem.get("weight_kg", 0)
+                if w <= 0:
+                    continue
+                layer = elem.get("layer", "")
+                factor = self._get_uplift_factor_for_layer(layer)
+                total_uplift += w * factor
+            uplift_label = "Per-element calibrated factors"
+        else:
+            # Legacy flat uplift: 12.5 + 5 + 2.5 + 3 + 4 = 27%
+            total_uplift = net_weight * 0.27
+            uplift_label = "Flat 27% (laps 12.5%, hooks 5%, supports 2.5%, rolling 3%, waste 4%)"
+
+        print(f"   Uplift method: {uplift_label}", flush=True)
+        print(f"   Net geometric weight: {net_weight/1000:.2f} tonnes", flush=True)
+        print(f"   Uplift weight:        {total_uplift/1000:.2f} tonnes", flush=True)
+
+        self.quantities["steel"]["weight_kg"] += total_uplift
+        self.quantities["steel"]["elements"].append({
+            "type": "ENGINEERING_FACTORS",
+            "layer": "N/A",
+            "weight_kg": total_uplift,
+            "length_m": 0,
+            "diameter_mm": 0,
+            "note": uplift_label,
+        })
 
     def generate_report(self) -> Dict[str, Any]:
         """Generate QTO report with detailed source tracking."""
@@ -1516,25 +1833,41 @@ class DWGQuantityExtractor:
         geometry_weight = self.quantities["steel"].get("geometry_weight_kg", 0)
         text_weight = self.quantities["steel"].get("text_weight_kg", 0)
 
+        meta = self.quantities["metadata"]
+
         # Build notes based on analysis
         notes = [
             "This is an automated initial estimate",
-            f"Drawing units: {self.quantities['metadata']['unit_name']}",
-            f"Unit detection confidence: {self.quantities['metadata'].get('unit_confidence', 'unknown')}",
-            "Concrete thickness derived from layer names or element-type defaults",
-            "Steel rebar weight calculated from layer diameter if available, otherwise based on 16mm default",
-            "Manual verification recommended for accurate BOQ",
+            f"Drawing units: {meta['unit_name']}",
+            f"Unit detection confidence: {meta.get('unit_confidence', 'unknown')}",
         ]
 
-        # Add warning if both geometry and text steel detected (potential overlap)
-        if geometry_weight > 0 and text_weight > 0:
+        if meta.get("thickness_from_default", 0) > 0:
             notes.append(
-                f"⚠️ Steel quantities include both geometry ({geometry_weight/1000:.2f}t) and "
-                f"text-derived ({text_weight/1000:.2f}t) values - review for potential overlap"
+                f"⚠ {meta['thickness_from_default']} concrete element(s) used default thickness — confirm via layer mapping"
+            )
+        if meta.get("diameter_from_default_16mm", 0) > 0:
+            notes.append(
+                f"⚠ {meta['diameter_from_default_16mm']} steel element(s) used 16mm default diameter — confirm via layer mapping"
+            )
+        if meta.get("reclassified_count", 0) > 0:
+            notes.append(
+                f"ℹ {meta['reclassified_count']} entities auto-reclassified as steel based on length range — review in detail view"
+            )
+        if meta.get("overlap_warnings"):
+            for w in meta["overlap_warnings"]:
+                notes.append(f"⚠ {w}")
+        if meta.get("deductions_applied", 0) > 0:
+            notes.append(f"ℹ {meta['deductions_applied']} void/opening area(s) deducted from concrete volumes")
+        if meta.get("text_steel_pending_review"):
+            tpr = meta["text_steel_pending_review"]
+            notes.append(
+                f"ℹ Text mining found {tpr['annotation_count']} rebar annotation(s) "
+                f"({tpr['weight_kg']/1000:.2f}t pending review — not added to totals)"
             )
 
         # Add warning for low unit confidence
-        if self.quantities['metadata'].get('unit_confidence') == 'low':
+        if meta.get('unit_confidence') == 'low':
             notes.insert(0, "⚠️ WARNING: Unit detection confidence is LOW - verify results manually")
 
         report = {
@@ -1573,13 +1906,32 @@ class DWGQuantityExtractor:
         return report
 
 
-def main():
-    """Main execution"""
-    if len(sys.argv) < 2:
-        print("Usage: python dwg_parser.py <path-to-dwg-or-dxf-file>", flush=True)
-        sys.exit(1)
+def _parse_json_arg_simple(value: Optional[str]) -> dict:
+    """Parse a JSON string argument, return empty dict on failure."""
+    if not value:
+        return {}
+    try:
+        parsed = json.loads(value)
+        return parsed if isinstance(parsed, dict) else {}
+    except Exception:
+        return {}
 
-    file_path = sys.argv[1]
+
+def main():
+    """Main execution — supports new CLI flags for layer overrides and pre-scan mode."""
+    import argparse as _argparse
+
+    parser = _argparse.ArgumentParser(description="DWG/DXF QTO Parser")
+    parser.add_argument("input_file", help="Path to DWG or DXF file")
+    parser.add_argument("--layers-only", action="store_true", help="Pre-scan: return layers only")
+    parser.add_argument("--layer-map", type=str, default=None, help="JSON layer material overrides")
+    parser.add_argument("--thickness-map", type=str, default=None, help="JSON layer thickness overrides (mm)")
+    parser.add_argument("--diameter-map", type=str, default=None, help="JSON layer diameter overrides (mm)")
+    parser.add_argument("--uplift-map", type=str, default=None, help="JSON element-type uplift factors")
+    parser.add_argument("--text-mining", action="store_true", default=False, help="Enable opt-in text mining")
+    args, _unknown = parser.parse_known_args()
+
+    file_path = args.input_file
 
     if not Path(file_path).exists():
         print(f"Error: File not found: {file_path}", flush=True)
@@ -1589,12 +1941,33 @@ def main():
     print("DWG/DXF Quantity Takeoff (QTO) Parser", flush=True)
     print("=" * 60 + "\n", flush=True)
 
+    layer_material_override = _parse_json_arg_simple(args.layer_map)
+    thickness_overrides = _parse_json_arg_simple(args.thickness_map)
+    diameter_overrides = _parse_json_arg_simple(args.diameter_map)
+    uplift_overrides = _parse_json_arg_simple(args.uplift_map)
+
     # Initialize extractor
-    extractor = DWGQuantityExtractor(file_path)
+    extractor = DWGQuantityExtractor(
+        file_path,
+        layer_material_override=layer_material_override,
+        thickness_overrides=thickness_overrides,
+        diameter_overrides=diameter_overrides,
+        uplift_overrides=uplift_overrides,
+        enable_text_mining=bool(args.text_mining),
+    )
 
     # Load file
     if not extractor.load_file():
         sys.exit(1)
+
+    # ── Pre-scan (layers-only) mode ──────────────────────────────────────────
+    if args.layers_only:
+        layers = extractor.extract_layers_only()
+        result = {"layers_only": True, "layers": layers, "file": Path(file_path).name}
+        print("QTO_JSON_START", flush=True)
+        print(json.dumps(result), flush=True)
+        print("QTO_JSON_END", flush=True)
+        return
 
     # Extract entities and calculate quantities
     print("\n⚙ Extracting entities and calculating quantities...", flush=True)

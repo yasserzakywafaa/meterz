@@ -88,37 +88,93 @@ Examples:
     )
     
     parser.add_argument(
+        '--layers-only',
+        action='store_true',
+        help='Fast pre-scan mode: return layer info only, no quantity calculation'
+    )
+
+    parser.add_argument(
+        '--layer-map',
+        type=str,
+        default=None,
+        help='JSON string mapping layer names to material overrides, e.g. \'{"SLAB-GF":{"material":"concrete","thicknessMm":200}}\''
+    )
+
+    parser.add_argument(
+        '--thickness-map',
+        type=str,
+        default=None,
+        help='JSON string mapping layer names to thickness in mm, e.g. \'{"SLAB-GF":200}\''
+    )
+
+    parser.add_argument(
+        '--diameter-map',
+        type=str,
+        default=None,
+        help='JSON string mapping layer names to rebar diameter in mm, e.g. \'{"REBAR-MAIN":16}\''
+    )
+
+    parser.add_argument(
+        '--uplift-map',
+        type=str,
+        default=None,
+        help='JSON string mapping element types to uplift factors, e.g. \'{"slab":0.195,"beam":0.27}\''
+    )
+
+    parser.add_argument(
+        '--text-mining',
+        action='store_true',
+        default=False,
+        help='Enable text mining for rebar annotations (opt-in; results are not auto-added to totals)'
+    )
+
+    parser.add_argument(
         '--version',
         action='version',
         version='%(prog)s 2.0.0'
     )
-    
+
     return parser.parse_args()
+
+
+def _parse_json_arg(value: Optional[str], arg_name: str) -> dict:
+    """Parse a JSON string CLI argument, returning empty dict on error."""
+    if not value:
+        return {}
+    try:
+        parsed = json.loads(value)
+        if not isinstance(parsed, dict):
+            print(f"Warning: {arg_name} must be a JSON object, ignoring.", flush=True)
+            return {}
+        return parsed
+    except json.JSONDecodeError as e:
+        print(f"Warning: could not parse {arg_name}: {e}", flush=True)
+        return {}
 
 
 def main():
     """Main application entry point"""
     args = parse_arguments()
-    
+
     # Setup logging
     log_level = logging.DEBUG if args.verbose else logging.INFO
     logger = setup_logger(log_level)
-    
+
     logger.info("=" * 60)
     logger.info("DWG/DXF Quantity Takeoff (QTO) Application v2.0")
     logger.info("=" * 60)
-    
+
     # Validate input file
     input_path = Path(args.input_file)
     if not validate_file(input_path):
         logger.error(f"Invalid input file: {input_path}")
         sys.exit(1)
-    
+
     # Load configuration
     config = Config()
     if args.config:
         config.load_from_file(args.config)
-    
+
     # Override config with CLI arguments
     config.steel_density = args.steel_density
     config.concrete_density = args.concrete_density
@@ -126,57 +182,84 @@ def main():
     config.concrete_thickness = args.concrete_thickness
     if args.unit_scale:
         config.unit_scale = args.unit_scale
-    
+
+    # Parse override maps
+    layer_material_override = _parse_json_arg(args.layer_map, '--layer-map')
+    thickness_overrides = _parse_json_arg(args.thickness_map, '--thickness-map')
+    diameter_overrides = _parse_json_arg(args.diameter_map, '--diameter-map')
+    uplift_overrides = _parse_json_arg(args.uplift_map, '--uplift-map')
+    enable_text_mining = bool(args.text_mining)
+
     logger.info(f"Input file: {input_path}")
-    logger.info(f"Configuration: {config.to_dict()}")
-    
-    # Initialize extractor with configuration
+    logger.info(f"Layers-only mode: {args.layers_only}")
+    logger.info(f"User layer overrides: {len(layer_material_override)} entries")
+    logger.info(f"Text mining: {enable_text_mining}")
+
+    # Initialize extractor with configuration and overrides
     try:
-        extractor = DWGQuantityExtractor(str(input_path), config)
-        
+        extractor = DWGQuantityExtractor(
+            str(input_path),
+            config=config,
+            layer_material_override=layer_material_override,
+            thickness_overrides=thickness_overrides,
+            diameter_overrides=diameter_overrides,
+            uplift_overrides=uplift_overrides,
+            enable_text_mining=enable_text_mining,
+        )
+
         # Load file
         logger.info("Loading file...")
         if not extractor.load_file():
             logger.error("Failed to load file")
             sys.exit(1)
-        
+
+        # ── Layers-only (pre-scan) mode ──────────────────────────────────────
+        if args.layers_only:
+            layers = extractor.extract_layers_only()
+            result = {"layers_only": True, "layers": layers, "file": str(input_path.name)}
+            print("QTO_JSON_START", flush=True)
+            print(json.dumps(result), flush=True)
+            print("QTO_JSON_END", flush=True)
+            return
+
+        # ── Full extraction mode ──────────────────────────────────────────────
         # Extract entities
         logger.info("Extracting entities and calculating quantities...")
         extractor.extract_entities()
-        
+
         # Generate report
         logger.info("Generating QTO report...")
         report = extractor.generate_report()
-        
+
         # Determine output path
         if args.output:
             output_path = Path(args.output)
         else:
             output_path = input_path.with_suffix('.qto.json')
-        
+
         # Validate output path
         if not validate_output_path(output_path):
             logger.error(f"Invalid output path: {output_path}")
             sys.exit(1)
-        
+
         # Save report
         with open(output_path, 'w') as f:
             json.dump(report, f, indent=2)
-        
+
         logger.info(f"Report saved to: {output_path}")
-        
+
         # Print summary
         print_summary(report)
-        
+
         # Validate results
         warnings = validate_results(report)
         if warnings:
             logger.warning("Validation warnings:")
             for warning in warnings:
                 logger.warning(f"  - {warning}")
-        
+
         logger.info("Processing completed successfully")
-        
+
     except Exception as e:
         logger.error(f"Processing failed: {e}", exc_info=args.verbose)
         sys.exit(1)

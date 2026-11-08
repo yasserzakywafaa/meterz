@@ -34,7 +34,7 @@ RUN mkdir build && cd build && cmake .. && make -j$(nproc) && make install
 # -----------------------------------------------------------------------------
 FROM node:22.23.4-bookworm-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d
 
-# Install Python 3 and pip (DWG parser runs as child process)
+# Install Python 3 and pip (DWG parser and PDF extractor run as child processes)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     python3-pip \
@@ -51,7 +51,7 @@ RUN ln -sf /usr/bin/python3 /usr/bin/python
 
 WORKDIR /app
 
-# Install Python dependencies for dwg_parser (ezdxf, etc.)
+# Install Python dependencies for dwg_parser (ezdxf) and pdf_takeoff (pymupdf)
 COPY python/requirements.txt python/requirements.txt
 RUN pip3 install --no-cache-dir --break-system-packages -r python/requirements.txt
 

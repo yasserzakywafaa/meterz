@@ -444,13 +444,13 @@
   },
   "bulkUpload": {
     "title": "Relevé de quantités",
-    "subtitle": "Téléchargez un ou plusieurs fichiers DWG/DXF, ou une archive ZIP, pour extraire les quantités et construire votre Bill of Quantities.",
+    "subtitle": "Téléversez des fichiers DWG/DXF (ou un ZIP) pour associer les calques CAO avant le calcul des quantités, ou téléversez des plans PDF vectoriels et laissez l'IA lire les feuilles. Vous vérifierez ses résultats avant la création du DQE.",
     "dropZone": {
       "processing": "Traitement…",
       "dropFiles": "Déposez les fichiers ici",
       "waitForProcessing": "Veuillez patienter jusqu'à la fin du traitement",
-      "dragHint": "Fichiers DWG/DXF ou archive ZIP · Cliquez ou glissez-déposez",
-      "fileLimits": ".dwg, .dxf ou .zip · Max 50 Mo par fichier · Max 20 fichiers"
+      "dragHint": "Fichiers DWG/DXF, archive ZIP ou plans PDF vectoriels · Cliquez ou glissez-déposez",
+      "fileLimits": ".dwg, .dxf, .zip ou .pdf · 50 Mo max par fichier · 10 PDF max par métré IA"
     },
     "staging": {
       "stagedFiles": "Fichiers en attente ({{count}})",
@@ -460,7 +460,10 @@
       "processing": "Traitement en cours...",
       "processZip": "Traiter l'archive ZIP",
       "processFiles_one": "Traiter {{count}} fichier",
-      "processFiles_other": "Traiter {{count}} fichiers"
+      "processFiles_other": "Traiter {{count}} fichiers",
+      "aiReading": "L'IA lit les plans…",
+      "runAiTakeoff_one": "Lancer le métré IA sur {{count}} PDF",
+      "runAiTakeoff_other": "Lancer le métré IA sur {{count}} PDF"
     },
     "fileStatus": {
       "pending": "En attente",
@@ -500,6 +503,12 @@
       "success": "Succès",
       "failed": "Échoué",
       "total": "TOTAL"
+    },
+    "steps": {
+      "stage": "Préparer les fichiers",
+      "mapLayers": "Associer les calques",
+      "reviewAi": "Vérifier le métré IA",
+      "results": "Résultats"
     }
   }
 }

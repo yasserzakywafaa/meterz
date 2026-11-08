@@ -16,6 +16,10 @@ import {
 import DashboardServices from "../services/dashboardService";
 import ProjectServices from "../services/projectService";
 import QtoService from "../services/QtoService";
+import type { QtoOverrides } from "../models/types/qto";
+import type { PdfTakeoffDraft, PdfTakeoffOptions } from "../models/types/pdfTakeoff";
+import PdfTakeoffService from "../services/PdfTakeoffService";
+import CONFIG from "../config";
 import WorkspaceService from "../services/workspaceService";
 
 const getUsersCount = async (
@@ -493,6 +497,45 @@ interface MulterRequest extends Request {
 }
 
 /**
+ * Parse QtoOverrides from a multipart/JSON request body field "overrides".
+ */
+function parseOverrides(body: Record<string, unknown>): QtoOverrides | undefined {
+  try {
+    const raw = body.overrides;
+    if (!raw) return undefined;
+    return typeof raw === "string" ? JSON.parse(raw) : (raw as QtoOverrides);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Pre-scan uploaded DWG/DXF files (fast, no quantity extraction).
+ * Returns layer info for the client-side layer mapping step.
+ */
+const preScanQto = async (
+  request: MulterRequest,
+  response: Response,
+  next: NextFunction,
+) => {
+  console.log("⌛︎ Pre-scan QTO layers...", { filesCount: request.files?.length || 0 });
+
+  try {
+    const files = request.files as Express.Multer.File[];
+    if (!files || files.length === 0) {
+      response.status(400).json({ message: "❌ No files uploaded for pre-scan" });
+      return;
+    }
+
+    const result = await QtoService.prescanMultipleFiles(files);
+    response.status(200).json(result);
+  } catch (error) {
+    console.error("❌ Failed to pre-scan QTO:", error);
+    next(error);
+  }
+};
+
+/**
  * Bulk upload multiple DWG/DXF files (or a single file)
  */
 const bulkUploadQto = async (
@@ -511,14 +554,14 @@ const bulkUploadQto = async (
       return;
     }
 
-    // Extract metadata from request body
     const metadata = {
       tenderReferenceId: request.body.tenderReferenceId,
       submissionDeadline: request.body.submissionDeadline,
       discipline: request.body.discipline,
     };
+    const overrides = parseOverrides(request.body);
 
-    const result = await QtoService.processMultipleFiles(files, metadata);
+    const result = await QtoService.processMultipleFiles(files, metadata, overrides);
     response.status(200).json(result);
   } catch (error) {
     console.error("❌ Failed to bulk upload QTO:", error);
@@ -544,17 +587,129 @@ const processZipQto = async (
       return;
     }
 
-    // Extract metadata from request body
     const metadata = {
       tenderReferenceId: request.body.tenderReferenceId,
       submissionDeadline: request.body.submissionDeadline,
       discipline: request.body.discipline,
     };
+    const overrides = parseOverrides(request.body);
 
-    const result = await QtoService.processZipFile(request.file, metadata);
+    const result = await QtoService.processZipFile(request.file, metadata, overrides);
     response.status(200).json(result);
   } catch (error) {
     console.error("❌ Failed to process ZIP for QTO:", error);
+    next(error);
+  }
+};
+
+/**
+ * Parse PDF takeoff options (uplift factors, default dimensions) from a
+ * multipart field "options".
+ */
+function parsePdfTakeoffOptions(body: Record<string, unknown>): PdfTakeoffOptions {
+  try {
+    const raw = body.options;
+    if (!raw) return {};
+    const parsed = (typeof raw === "string" ? JSON.parse(raw) : raw) as PdfTakeoffOptions;
+    const options: PdfTakeoffOptions = {};
+    if (parsed.upliftMap && typeof parsed.upliftMap === "object") {
+      options.upliftMap = Object.fromEntries(
+        Object.entries(parsed.upliftMap).filter(
+          ([, v]) => typeof v === "number" && v >= 0 && v <= 1,
+        ),
+      );
+    }
+    if (parsed.defaults && typeof parsed.defaults === "object") {
+      options.defaults = Object.fromEntries(
+        Object.entries(parsed.defaults).filter(([, v]) => typeof v === "number" && v > 0),
+      );
+    }
+    return options;
+  } catch {
+    return {};
+  }
+}
+
+const tenderMetadataFrom = (body: Record<string, any>) => ({
+  tenderReferenceId: body.tenderReferenceId,
+  submissionDeadline: body.submissionDeadline,
+  discipline: body.discipline,
+});
+
+/**
+ * AI takeoff from vector PDF drawings. Returns the usual aggregated QTO result
+ * plus reviewable drafts (`pdfTakeoff`).
+ */
+const pdfTakeoffQto = async (
+  request: MulterRequest,
+  response: Response,
+  next: NextFunction,
+) => {
+  console.log("⌛︎ PDF AI takeoff...", { filesCount: request.files?.length || 0 });
+
+  if (!CONFIG.PDF_TAKEOFF.ENABLED) {
+    response.status(503).json({ message: "PDF takeoff is disabled on this server" });
+    return;
+  }
+  if (!CONFIG.OPENROUTER_API_KEY) {
+    response.status(503).json({ message: "AI is not configured (missing OpenRouter API key)" });
+    return;
+  }
+
+  try {
+    const files = request.files as Express.Multer.File[];
+    if (!files || files.length === 0) {
+      response.status(400).json({ message: "❌ No PDF files uploaded" });
+      return;
+    }
+    const result = await PdfTakeoffService.processPdfFiles(
+      files,
+      tenderMetadataFrom(request.body),
+      parsePdfTakeoffOptions(request.body),
+    );
+    response.status(200).json(result);
+  } catch (error) {
+    console.error("❌ Failed PDF takeoff:", error);
+    next(error);
+  }
+};
+
+/**
+ * Recompute PDF takeoff quantities from reviewed drafts (no AI call).
+ */
+const pdfTakeoffRecompute = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const raw = request.body?.drafts;
+    let drafts: PdfTakeoffDraft[];
+    try {
+      drafts = typeof raw === "string" ? JSON.parse(raw) : raw;
+    } catch {
+      response.status(400).json({ message: "❌ Invalid drafts payload" });
+      return;
+    }
+    if (!Array.isArray(drafts) || drafts.length === 0) {
+      response.status(400).json({ message: "❌ No drafts to recompute" });
+      return;
+    }
+    const isValidDraft = (d: any) =>
+      d && typeof d.fileName === "string" && Array.isArray(d.pages) &&
+      d.pages.every((p: any) => Array.isArray(p?.polygons) && Array.isArray(p?.elements));
+    if (!drafts.every(isValidDraft)) {
+      response.status(400).json({ message: "❌ Malformed draft" });
+      return;
+    }
+    const result = PdfTakeoffService.recomputeFromDrafts(
+      drafts,
+      tenderMetadataFrom(request.body || {}),
+      parsePdfTakeoffOptions(request.body || {}),
+    );
+    response.status(200).json(result);
+  } catch (error) {
+    console.error("❌ Failed PDF takeoff recompute:", error);
     next(error);
   }
 };
@@ -585,8 +740,11 @@ const DashboardController = {
   exportBoqPdf,
 
   // QTO
+  preScanQto,
   bulkUploadQto,
   processZipQto,
+  pdfTakeoffQto,
+  pdfTakeoffRecompute,
 };
 
 export default DashboardController;

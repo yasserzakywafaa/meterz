@@ -5,14 +5,20 @@ This module provides automated extraction of Steel and Concrete quantities from 
 ## 🌟 Features
 
 - **Automatic Unit Detection**: Smartly detects drawing units (mm, cm, m, inches, feet) with confidence scoring and converts to meters.
-- **Smart Material Detection**: Identifies steel and concrete elements based on configurable layer naming conventions.
+- **Pre-Scan Mode**: Fast layer-only scan (`--layers-only`) returns layer names, entity counts, auto-detected materials, and thickness/diameter hints — without running any quantity math. Used to drive the client-side Layer Mapping UI.
+- **User Layer Mapping Override**: Accepts a `--layer-map` JSON argument that maps any layer name to a material type (`concrete`, `steel`, `annotation`, `deduction`, `ignore`). User-confirmed mappings take priority over auto-detection and keyword rules.
+- **Smart Material Detection**: Identifies steel and concrete elements based on configurable layer naming conventions. Auto-detection is a fallback — user mapping takes precedence.
 - **Imperial Rebar Support**: Automatically converts US rebar sizes (#3-#18) to metric diameters (ASTM A615 standard).
-- **Dynamic Concrete Thickness**: Extracts thickness from layer names (e.g., "SLAB-150") or uses element-specific defaults.
+- **Dynamic Concrete Thickness**: User-confirmed thickness (via `--thickness-map`) is applied first; then layer name hints (e.g. "SLAB-150"); then element-specific defaults. Source is tracked per element (`user_override`, `layer_name`, `default`).
+- **Dynamic Steel Diameter**: User-confirmed diameter (via `--diameter-map`) is applied first; then layer name hints; then the explicit 16mm default. Source is tracked per element — no silent fallbacks.
+- **Per-Element-Type Uplift Factors**: Steel uplift factors are applied per element type (slab, wall, beam, column, foundation) using `--uplift-map`. Industry defaults defined in `config.py`; user overrides applied at runtime.
+- **Void/Opening Deduction**: Closed polylines on `deduction`-type layers are subtracted from enclosing concrete element areas using a centroid point-in-polygon test.
+- **Overlap Warning Detection**: Bounding-box overlap check between concrete elements on different layers; overlaps >5% of the smaller element generate warnings surfaced in output metadata.
 - **Storey Height Detection**: Determines column heights from floor indicators (GF, 1F, BASEMENT, etc.).
 - **Entity Filtering**: Automatically excludes annotations, dimensions, formwork, and construction lines.
 - **Block Support**: Handles block insertions with non-uniform scaling support.
-- **Text Mining**: Extracts rebar counts from annotations (e.g., "20-T16", "T12@200").
-- **Dual Output Tracking**: Separates geometry-derived and text-derived steel quantities for transparency.
+- **Opt-In Text Mining**: Rebar schedule annotations (e.g. "20-T16", "T12@200") are only scanned when `--text-mining` is passed. Extracted annotations are returned as a separate `text_steel_pending_review` field — they are NOT automatically added to totals.
+- **Confidence Metadata**: Extended output JSON includes transparency counters: `thickness_from_layer_name`, `thickness_from_user_override`, `thickness_from_default`, `diameter_from_layer_name`, `diameter_from_user_override`, `diameter_from_default_16mm`, `reclassified_count`, `deductions_applied`, `overlap_warnings`, `user_mapped_layers`, `auto_detected_layers`, `unit_confidence`.
 - **Dual Mode**: Works as a CLI tool or an integrated server module.
 
 ## 📂 Structure
@@ -23,14 +29,15 @@ The module is integrated into the Meterz Server structure:
   - `main.py`: CLI entry point.
   - `dwg_parser.py`: Core logic using `ezdxf`.
   - `dwg_utils.py`: Helper utilities.
-  - `config.py`: Configuration defaults and layer keywords.
+  - `config.py`: Configuration defaults, layer keywords, and default uplift factors by element type.
   - `utils/logger.py`: Logging utilities.
   - `utils/validators.py`: Input validation.
 - **Python Dependencies**: `server/python/requirements.txt`
 - **Node.js Integration**: `server/src/services/QtoService.ts`
   - Handles file uploads.
-  - Spawns the Python process.
+  - Spawns the Python process with override flags.
   - Parses the JSON output.
+  - Exports `prescanMultipleFiles()` for the pre-scan endpoint.
 
 ## 🚀 Setup & Installation
 
@@ -84,8 +91,11 @@ The QTO functionality is exposed via the Meterz API.
     npm run start:watch
     ```
 
-2.  **Upload files**:
-    POST to `/api/v1/qto/bulk-upload` with `dwgFiles` (multipart/form-data, one or more DWG/DXF files). Or POST to `/api/v1/qto/process-zip` with `zipFile` for a ZIP archive.
+2.  **Pre-scan (layer info only)**:
+    POST to `/api/v1/qto/pre-scan` with `dwgFiles` (multipart/form-data). Returns `{ layers[], filesScanned }` without running quantity math.
+
+3.  **Upload files (full QTO)**:
+    POST to `/api/v1/qto/bulk-upload` with `dwgFiles` and optional `overrides` JSON field. Or POST to `/api/v1/qto/process-zip` with `zipFile` for a ZIP archive.
 
 ### CLI Usage (Standalone)
 
@@ -102,6 +112,24 @@ python main.py drawing.dwg -v
 
 # Force unit scale (e.g., if drawing is in millimeters)
 python main.py drawing.dwg --unit-scale 0.001
+
+# Pre-scan only (no geometry math, returns layers JSON)
+python main.py drawing.dwg --layers-only
+
+# Full QTO with user layer mapping
+python main.py drawing.dwg --layer-map '{"S1": {"material": "concrete"}, "REBAR": {"material": "steel"}}'
+
+# Apply thickness and diameter overrides
+python main.py drawing.dwg \
+  --layer-map '{"SLAB-GF": {"material": "concrete"}}' \
+  --thickness-map '{"SLAB-GF": 200}' \
+  --diameter-map '{"REBAR-MAIN": 16}'
+
+# Enable text mining for rebar schedule annotations
+python main.py drawing.dwg --text-mining
+
+# Apply per-element-type uplift factors (values are fractions, not percentages)
+python main.py drawing.dwg --uplift-map '{"slab": 0.195, "beam": 0.27, "column": 0.30}'
 ```
 
 ## ⚙️ Configuration
@@ -114,26 +142,106 @@ The parser uses a `config.py` file (or defaults) to customize behavior.
 | :--- | :--- | :--- |
 | `steel_density` | Steel density in kg/m³ | 7850 |
 | `concrete_density` | Concrete density in kg/m³ | 2400 |
-| `rebar_diameter` | Default rebar diameter in mm | 12 |
+| `rebar_diameter` | Default rebar diameter in mm | 16 (explicit, tracked) |
 | `concrete_keywords` | Layer keywords for concrete | `["conc", "concrete", ...]` |
 | `steel_keywords` | Layer keywords for steel | `["steel", "rebar", ...]` |
 | `IMPERIAL_REBAR_MM` | US rebar size conversion (#3-#18) | `{3: 9.5, 4: 12.7, ...}` |
 | `CONCRETE_THICKNESS_BY_TYPE` | Element-specific thickness defaults | `{slab: 0.15, wall: 0.20, ...}` |
+| `DEFAULT_UPLIFT_FACTORS_BY_ELEMENT` | Per-element steel uplift factors | `{slab: 0.195, beam: 0.27, column: 0.30, ...}` |
 | `STOREY_HEIGHTS` | Floor-specific column heights | `{basement: 3.5, ground: 4.0, ...}` |
 | `MIN_REBAR_LENGTH_M` | Min length for line→steel reclassification | 0.3m |
 | `MAX_REBAR_LENGTH_M` | Max length for line→steel reclassification | 15.0m |
 
+### Pre-Scan Mode
+
+Run with `--layers-only` (or call `DWGQuantityExtractor.extract_layers_only()`) to get a fast layer inventory without running quantity calculations:
+
+```json
+{
+  "layers": [
+    {
+      "name": "SLAB-GF",
+      "autoDetected": "concrete",
+      "entityTypes": { "LWPOLYLINE": 14, "LINE": 3 },
+      "entityCount": 17,
+      "thicknessHint": 200,
+      "diameterHint": null
+    },
+    {
+      "name": "REBAR-T16",
+      "autoDetected": "steel",
+      "entityTypes": { "LINE": 42 },
+      "entityCount": 42,
+      "thicknessHint": null,
+      "diameterHint": 16
+    }
+  ],
+  "filesScanned": 1
+}
+```
+
+This output drives the client-side **Layer Mapping** step where users confirm or override each layer's assignment before running the full QTO.
+
+### User Layer Mapping
+
+Pass `--layer-map` as a JSON object mapping layer name → mapping entry:
+
+```json
+{
+  "S1": { "material": "concrete", "elementType": "slab" },
+  "WALL-200": { "material": "concrete", "elementType": "wall" },
+  "REBAR-MAIN": { "material": "steel", "diameterMm": 16 },
+  "OPENING": { "material": "deduction" },
+  "GRID": { "material": "ignore" }
+}
+```
+
+User-provided mappings are checked **before** any keyword-based auto-detection. Layer names not present in the map fall through to keyword matching.
+
+Supported material types:
+- `concrete` — extracts polyline areas → volumes
+- `steel` — extracts line lengths → weight
+- `deduction` — closed polylines subtract their area from enclosing concrete elements
+- `annotation` / `ignore` — entities skipped
+
 ### Concrete Thickness Extraction
 
-The parser extracts thickness from layer names or uses element-specific defaults:
+Priority order (highest first):
 
-| Pattern | Example | Thickness |
+| Priority | Source | Example |
 | :--- | :--- | :--- |
-| Layer suffix | `SLAB-150`, `WALL_200` | Extracted (150mm, 200mm) |
-| Element type | `FOUNDATION`, `FOOTING` | Default (450mm, 500mm) |
-| Slab | `CONC-SLAB` | 150mm |
-| Wall | `CONC-WALL` | 200mm |
-| Beam | `S-BEAM` | 500mm |
+| 1 | User override (`--thickness-map`) | `{"SLAB-GF": 200}` → 200mm |
+| 2 | Layer name hint | `SLAB-150`, `WALL_200` → extracted mm |
+| 3 | Element type default | `FOUNDATION` → 450mm default |
+
+Source is tracked per element and reported in output metadata (`thickness_from_user_override`, `thickness_from_layer_name`, `thickness_from_default`).
+
+### Steel Diameter Sources
+
+Priority order (highest first):
+
+| Priority | Source | Tracked As |
+| :--- | :--- | :--- |
+| 1 | User override (`--diameter-map`) | `diameter_from_user_override` |
+| 2 | Layer name hint | `diameter_from_layer_name` |
+| 3 | Explicit 16mm default | `diameter_from_default_16mm` |
+
+The 16mm fallback is **explicit and tracked** — it is never silently applied.
+
+### Per-Element-Type Uplift Factors
+
+Steel uplift (waste, laps, hooks) is applied per element type. Default factors in `config.py`:
+
+| Element | Default Factor |
+| :--- | :--- |
+| Slab | 19.5% |
+| Wall | 22% |
+| Beam | 27% |
+| Column | 30% |
+| Foundation / Footing / Raft / Pile | 22% |
+| Default (fallback) | 25% |
+
+Override at runtime with `--uplift-map '{"slab": 0.195, "beam": 0.27}'` (values as fractions). Per-element-type factors replace the old flat 27.5% uplift.
 
 ### Imperial Rebar Support
 
@@ -149,10 +257,13 @@ US rebar sizes are automatically converted to metric:
 
 ### Layer Naming Conventions
 
-For best results, use standard layer naming:
-- **Concrete**: `CONC-SLAB`, `CONC-WALL`, `FOUNDATION`, `COLUMN_CONC`, `SLAB-150`
-- **Steel**: `REBAR-MAIN`, `REBAR-DIST`, `STEEL-BEAM`, `#4-BARS`, `T16-MAIN`
-- **Excluded**: `DEFPOINTS`, `ANNOTATION`, `DIM`, `GRID`, `FORMWORK`, `AXIS`
+Layer names are **suggestions, not requirements** — the user can assign any layer to any material in the Layer Mapping UI before running the full QTO. Auto-detection based on layer names acts as a helpful starting point:
+
+- **Concrete hints**: `CONC-SLAB`, `CONC-WALL`, `FOUNDATION`, `COLUMN_CONC`, `SLAB-150`
+- **Steel hints**: `REBAR-MAIN`, `REBAR-DIST`, `STEEL-BEAM`, `#4-BARS`, `T16-MAIN`
+- **Excluded by default**: `DEFPOINTS`, `ANNOTATION`, `DIM`, `GRID`, `FORMWORK`, `AXIS`
+
+Non-standard layer names (e.g. `S1`, `A-WALL`) may appear as `unknown` or partially auto-detected and must be confirmed in the Layer Mapping UI before the full QTO run.
 
 ### Unit Detection Confidence
 
@@ -160,6 +271,24 @@ The parser reports confidence levels for unit detection:
 - **High**: Units explicitly set in DWG header ($INSUNITS)
 - **Medium**: Strong heuristic match (large coordinates + typical entity lengths)
 - **Low**: Weak heuristic - manual verification recommended
+
+### Text Mining (Opt-In)
+
+Rebar schedule annotations are only scanned when `--text-mining` is passed. When enabled, results are returned in `metadata.text_steel_pending_review` as:
+
+```json
+{
+  "text_steel_pending_review": {
+    "weight_kg": 450.0,
+    "annotation_count": 12
+  },
+  "text_annotations_found": [
+    { "pattern": "20-T16", "assumed_span_m": 7.0, "derived_bars": 20, "weight_kg": 37.5 }
+  ]
+}
+```
+
+Text-derived steel is **NOT added to totals automatically**. The client receives these and presents a review panel before adding to totals.
 
 ## 🛠️ Development
 

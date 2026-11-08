@@ -28,9 +28,15 @@
     │   │   │   │   │   │   ├── ProjectSettingsForm.tsx    # location, budget, risk, SMM, contingency
     │   │   │   │   │   │   ├── ProjectResourcesForm.tsx   # resource library (material/labor/plant)
     │   │   │   │   │   │   ├── ProjectBoqView.tsx          # BOQ table, generate descriptions, pricing, financial summary, export
-    │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload (file drop, staging, tender form)
-    │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx
-    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileStagingArea, etc.
+    │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload (file drop, staging, layer mapping, results)
+    │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx   # 3-step Stepper: Stage → Map Layers (DWG) / Review AI Takeoff (PDF) → Results
+    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileStagingArea, AggregatedResults (confidence report)
+    │   │   │   │   │   │   │   ├── LayerMappingStep/       # NEW: Layer mapping UI (pre-scan → user assignment → Run QTO)
+    │   │   │   │   │   │   │   │   ├── LayerMappingStep.tsx    # Container: stats, back/run buttons
+    │   │   │   │   │   │   │   │   └── LayerMappingTable.tsx   # MUI table: per-layer material/thickness/diameter/element-type
+    │   │   │   │   │   │   │   ├── PdfReviewStep/          # PDF + AI takeoff review
+    │   │   │   │   │   │   │   │   ├── PdfReviewStep.tsx       # Totals, warnings, recalculate/confirm
+    │   │   │   │   │   │   │   │   └── PdfSheetReview.tsx      # Sheet preview with outlines + editable element table
     │   │   │   │   │   │   │   └── store/
     │   │   │   │   │   │   └── shared/                     # BoqTableEditable, BoqTable
     │   │   │   │   │   └── store/                          # Project page context
@@ -93,6 +99,12 @@
     │   │   │   └── ...
     │   │   ├── services/
     │   │   │   ├── QtoService.ts                 # DWG/DXF processing: spawns Python parser, mergeBoqItems, aggregateResults
+    │   │   │   ├── PdfTakeoffService.ts          # PDF + AI takeoff orchestration (extract → label → compute), recompute
+    │   │   │   ├── pdfTakeoff/
+    │   │   │   │   ├── pdfExtractor.ts           # Spawns python/pdf_takeoff/pdf_extractor.py
+    │   │   │   │   ├── sheetLabeller.ts          # Vision LLM labelling (OpenRouter), JSON schema, sanitiser
+    │   │   │   │   ├── PdfQuantityCalculator.ts  # Deterministic scale/area/volume/steel + BOQ items
+    │   │   │   │   └── tests/pdfTakeoff.fixture.test.ts  # yarn test:pdf-takeoff
     │   │   │   ├── BoqDescriptionService.ts      # AI SMM-compliant description suggestions
     │   │   │   ├── PriceFetchService.ts           # URL fetch + AI price extraction per resource
     │   │   │   ├── BoqPricingService.ts           # Rate buildup (resource matching, contingency), update BOQ
@@ -123,7 +135,8 @@
     │   │   │   └── linkedinStrategy.ts             # Passport LinkedIn OAuth 2.0
     │   │   ├── models/
     │   │   │   ├── types/
-    │   │   │   │   ├── project.ts                  # Project, ProjectSettingsEmbedded
+    │   │   │   │   ├── project.ts                  # Project, ProjectSettingsEmbedded, SteelUpliftFactors
+    │   │   │   │   ├── qto.ts                      # NEW: LayerInfo, LayerMapping, UpliftMapping, PrescanResponse, QtoOverrides, QtoConfidenceMetadata
     │   │   │   │   ├── boq.ts                      # BoqItem, BoqDocument, QtoSummaryEmbedded, TenderInfoEmbedded
     │   │   │   │   ├── resource.ts                 # Resource (material/labor/plant)
     │   │   │   │   ├── user.ts                     # User, UserSubscription, subscription tiers
@@ -158,9 +171,13 @@
     │   │   │   └── utils/
     │   │   │       ├── logger.py                   # Logging
     │   │   │       └── validators.py               # Input validation
-    │   │   ├── requirements.txt                    # Python dependencies (ezdxf, etc.)
+    │   │   ├── pdf_takeoff/
+    │   │   │   ├── pdf_extractor.py                # Vector PDF → polygons, text, scale, labelled sheet images (PyMuPDF)
+    │   │   │   └── tests/make_fixture.py           # Synthetic slab plan with known quantities
+    │   │   ├── requirements.txt                    # Python dependencies (ezdxf, pymupdf)
     │   │   └── docs/
     │   │       ├── README.md                       # QTO module features & setup
+    │   │       ├── PDF_TAKEOFF.md                  # PDF + AI takeoff pipeline, API, config
     │   │       ├── DEVELOPMENT.md                  # Extension & customization guide
     │   │       ├── DWG_CONVERSION_SETUP.md         # LibreDWG installation
     │   │       └── RAILWAY_DEPLOYMENT.md           # Railway deployment guide

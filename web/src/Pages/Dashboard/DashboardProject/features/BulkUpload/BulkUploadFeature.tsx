@@ -3,18 +3,23 @@ import {
   FileDropZone,
   FileStagingArea,
 } from "./components";
-import { Box, Typography } from "@mui/material";
+import { Box, Step, StepLabel, Stepper, Typography } from "@mui/material";
 
 import { DisciplineTrade } from "src/shared/types/bulkUpload";
 import { useBulkUploadContext } from "./store/Provider";
 import { useDashboardProjectContext } from "../../store/Provider";
 import { useEffect } from "react";
+import LayerMappingStep from "./LayerMappingStep/LayerMappingStep";
+import PdfReviewStep from "./PdfReviewStep/PdfReviewStep";
 import { useTranslation } from "react-i18next";
 
 interface BulkUploadFeatureProps {
   projectId?: string;
   onBoqSaved?: () => Promise<void>;
 }
+
+const CAD_STEP_KEYS = ["stage", "mapLayers", "results"];
+const PDF_STEP_KEYS = ["stage", "reviewAi", "results"];
 
 const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) => {
   const { t } = useTranslation("dashboard");
@@ -34,21 +39,85 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
     });
   }, [project?.tenderInfo]);
 
-  // If we have aggregated results, show the results view
-  if (state.aggregatedResult) {
+  // Sync project steel uplift factors for QTO overrides
+  useEffect(() => {
+    store.setSteelUpliftFactors(project?.settings?.steelUpliftFactors);
+  }, [project?.settings?.steelUpliftFactors]);
+
+  const isPdfFlow =
+    state.pdfTakeoff !== null ||
+    (state.stagedFiles.length > 0 &&
+      state.stagedFiles.every((f) => f.name.toLowerCase().endsWith(".pdf")));
+  const STEPS = (isPdfFlow ? PDF_STEP_KEYS : CAD_STEP_KEYS).map((k) =>
+    t(`bulkUpload.steps.${k}`),
+  );
+
+  // Results step
+  if (state.currentStep === "results" && state.aggregatedResult) {
     return (
-      <AggregatedResults
-        result={state.aggregatedResult}
-        onReset={store.reset}
-        projectId={projectId}
-        onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
-        onBoqSaved={onBoqSaved}
-      />
+      <>
+        <Stepper activeStep={2} sx={{ mb: 3 }}>
+          {STEPS.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
+          ))}
+        </Stepper>
+        <AggregatedResults
+          result={state.aggregatedResult}
+          onReset={store.reset}
+          onBack={state.pdfTakeoff ? () => store.setCurrentStep("review-pdf") : undefined}
+          projectId={projectId}
+          onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
+          onBoqSaved={onBoqSaved}
+        />
+      </>
     );
   }
 
+  // PDF review step
+  if (state.currentStep === "review-pdf" && state.pdfTakeoff) {
+    return (
+      <>
+        <Stepper activeStep={1} sx={{ mb: 3 }}>
+          {STEPS.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
+          ))}
+        </Stepper>
+        <PdfReviewStep />
+      </>
+    );
+  }
+
+  // Layer mapping step
+  if (state.currentStep === "map-layers") {
+    return (
+      <>
+        <Stepper activeStep={1} sx={{ mb: 3 }}>
+          {STEPS.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
+          ))}
+        </Stepper>
+        <LayerMappingStep />
+      </>
+    );
+  }
+
+  // Stage files step (default)
   return (
     <Box>
+      <Stepper activeStep={0} sx={{ mb: 3 }}>
+        {STEPS.map((label) => (
+          <Step key={label}>
+            <StepLabel>{label}</StepLabel>
+          </Step>
+        ))}
+      </Stepper>
+
       <Box
         sx={{
           mb: 3,
@@ -80,7 +149,6 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
           {t("bulkUpload.subtitle")}
         </Typography>
 
-        {/* File Drop Zone */}
         <FileDropZone
           onFilesSelected={manager.handleFilesSelected}
           disabled={state.isProcessing}
