@@ -70,3 +70,6 @@ ENV/
 env/
 /server/python/dwg-parser/*.log
 
+
+# Real client drawings for the PDF takeoff benchmark (never commit)
+server/python/pdf_takeoff/tests/samples/

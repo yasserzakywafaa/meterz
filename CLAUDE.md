@@ -62,7 +62,7 @@ cd server && docker build -t meterz-server .
 | `server/src/models/endpoints.ts` | API endpoint path constants |
 | `server/src/config.ts` | Environment config, subscription tiers, project limits |
 | `server/python/dwg_parser/` | Python DWG/DXF parser (ezdxf + LibreDWG) |
-| `server/python/pdf_takeoff/` | Vector PDF extractor (PyMuPDF): polygons, text, scale, numbered sheet images |
+| `server/python/pdf_takeoff/` | Vector PDF extractor (PyMuPDF + shapely): views per sheet, title block/border, polygonized faces, hatch, layer filter, tables, numbered view tiles |
 | `server/Dockerfile` | Multi-stage Docker build |
 
 ## Core data model
@@ -147,7 +147,7 @@ Free, Lite, Basic, Essential, Premium -- each has a project limit defined in `se
 - Server services encapsulate business logic; controllers delegate to services
 - Python parser is invoked as a child process by QtoService (spawns `python3` with JSON output delimited by `QTO_JSON_START`/`QTO_JSON_END` markers)
 - All AI calls go through `openRouterClient.ts` wrapper (supports text, image and PDF file content parts, `json_schema` output, OpenRouter plugins/provider options)
-- PDF takeoff: the LLM only labels and reads; all quantities are computed deterministically from PDF geometry. Vision model: `OPENROUTER_VISION_MODEL_NAME` (default `anthropic/claude-opus-5.5`). Test: `cd server && yarn test:pdf-takeoff`
+- PDF takeoff: the LLM only labels and reads; all quantities are computed deterministically from PDF geometry. Vision model: `OPENROUTER_VISION_MODEL_NAME` (default `anthropic/claude-opus-5.5`). Two AI passes per sheet (sheet reading, then one per measurable plan view); scale is per view; dimensions from schedules by tag. Test: `cd server && yarn test:pdf-takeoff`; real drawings: `yarn pdf-takeoff:benchmark <folder> [--ai]`
 - Resources define price URLs per-resource (not project-level); pricing fetches from `Resource.defaultPriceUrl` and falls back to `Resource.defaultRate`, then to KB historical prices
 - KB services are workspace-scoped; all KB entries belong to a workspace (not a user or project)
 - KB document processing uses `pdf-parse`, `mammoth`, `csv-parser` for text extraction + OpenRouter for AI extraction

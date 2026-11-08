@@ -15,10 +15,12 @@
 import type {
   ConfidenceLevel,
   PdfDraftPage,
+  PdfDraftView,
   PdfElementResult,
   PdfElementType,
   PdfPageScaleResult,
   PdfReviewElement,
+  PdfTagDimension,
   PdfTakeoffDefaults,
   PdfTakeoffDraft,
   PdfTakeoffOptions,
@@ -123,33 +125,35 @@ const bboxOverlapArea = (a: number[], b: number[]): number => {
 };
 
 /**
- * Work out the real-world mm per PDF point for a page, cross-checking the stated
- * scale against a written dimension when the AI found one.
+ * Work out the real-world mm per PDF point for one view, cross-checking the
+ * stated scale against a written dimension when the AI found one.
  */
-export const resolvePageScale = (page: PdfDraftPage): PdfPageScaleResult => {
+export const resolveViewScale = (page: PdfDraftPage, view: PdfDraftView): PdfPageScaleResult => {
   const printFactor = page.printScaleFactor && page.printScaleFactor > 0 ? page.printScaleFactor : 1;
   const paperMmPerPt = PT_TO_MM / printFactor;
-  const stated = page.scale?.ratio && page.scale.ratio > 0 ? page.scale.ratio : null;
+  const stated = view.scale?.ratio && view.scale.ratio > 0 ? view.scale.ratio : null;
+  const base = { pageIndex: page.pageIndex, viewId: view.id };
+  const name = view.title ? `"${view.title}"` : `view ${view.id}`;
 
   let implied: number | null = null;
-  if (page.scaleCheck) {
-    const poly = page.polygons.find((p) => p.id === page.scaleCheck!.polygonId);
-    if (poly && page.scaleCheck.dimensionMm > 0) {
+  if (view.scaleCheck) {
+    const poly = page.polygons.find((p) => p.id === view.scaleCheck!.polygonId);
+    if (poly && view.scaleCheck.dimensionMm > 0) {
       const lenPt =
-        page.scaleCheck.edge === "width" ? poly.bbox[2] - poly.bbox[0] : poly.bbox[3] - poly.bbox[1];
-      if (lenPt > 0) implied = page.scaleCheck.dimensionMm / (lenPt * paperMmPerPt);
+        view.scaleCheck.edge === "width" ? poly.bbox[2] - poly.bbox[0] : poly.bbox[3] - poly.bbox[1];
+      if (lenPt > 0) implied = view.scaleCheck.dimensionMm / (lenPt * paperMmPerPt);
     }
   }
 
   // A user-entered scale always wins.
-  if (stated && page.scale.source === "user") {
+  if (stated && view.scale.source === "user") {
     return {
-      pageIndex: page.pageIndex,
+      ...base,
       ratioUsed: stated,
       mmPerPt: paperMmPerPt * stated,
       status: "verified",
       impliedRatio: implied ? round(implied, 2) : null,
-      message: "Scale confirmed by user.",
+      message: `Scale of ${name} confirmed by user.`,
     };
   }
 
@@ -157,55 +161,55 @@ export const resolvePageScale = (page: PdfDraftPage): PdfPageScaleResult => {
     const diff = Math.abs(implied - stated) / stated;
     if (diff <= SCALE_TOLERANCE) {
       return {
-        pageIndex: page.pageIndex,
+        ...base,
         ratioUsed: stated,
         mmPerPt: paperMmPerPt * stated,
         status: "verified",
         impliedRatio: round(implied, 2),
-        message: `Stated 1:${stated} matches a written dimension (1:${round(implied, 1)}).`,
+        message: `Stated 1:${stated} for ${name} matches a written dimension (1:${round(implied, 1)}).`,
       };
     }
     return {
-      pageIndex: page.pageIndex,
+      ...base,
       ratioUsed: stated,
       mmPerPt: paperMmPerPt * stated,
       status: "mismatch",
       impliedRatio: round(implied, 2),
       message:
-        `Stated scale 1:${stated} disagrees with a written dimension (implies 1:${round(implied, 1)}). ` +
+        `Stated scale 1:${stated} for ${name} disagrees with a written dimension (implies 1:${round(implied, 1)}). ` +
         `Quantities use 1:${stated}; confirm the scale before relying on them.`,
     };
   }
 
   if (stated) {
     return {
-      pageIndex: page.pageIndex,
+      ...base,
       ratioUsed: stated,
       mmPerPt: paperMmPerPt * stated,
       status: "stated",
       impliedRatio: null,
-      message: "Scale read from the drawing but not cross-checked against a dimension.",
+      message: `Scale of ${name} read from the drawing but not cross-checked against a dimension.`,
     };
   }
 
   if (implied) {
     return {
-      pageIndex: page.pageIndex,
+      ...base,
       ratioUsed: round(implied, 2),
       mmPerPt: paperMmPerPt * implied,
       status: "from-dimension",
       impliedRatio: round(implied, 2),
-      message: `No scale found; derived 1:${round(implied, 1)} from a written dimension.`,
+      message: `No scale found for ${name}; derived 1:${round(implied, 1)} from a written dimension.`,
     };
   }
 
   return {
-    pageIndex: page.pageIndex,
+    ...base,
     ratioUsed: null,
     mmPerPt: null,
     status: "missing",
     impliedRatio: null,
-    message: "No drawing scale found; this sheet cannot be measured. Enter the scale to include it.",
+    message: `No drawing scale found for ${name}; it cannot be measured. Enter the scale to include it.`,
   };
 };
 
@@ -231,6 +235,41 @@ const upliftFor = (elementType: string, upliftMap?: Record<string, number>): num
   return map[elementType] ?? map.default ?? 0.25;
 };
 
+const normTag = (t: string | null | undefined) => (t || "").toUpperCase().replace(/\s+/g, "");
+
+/** Dimension for an element from schedules/notes, matched by tag. */
+const tagDimensionFor = (
+  el: PdfReviewElement,
+  tags: Map<string, PdfTagDimension>,
+  usesThickness: boolean,
+): { value: number; evidence: string | null } | null => {
+  const t = tags.get(normTag(el.tag));
+  if (!t) return null;
+  if (t.elementType && t.elementType !== el.elementType && t.elementType !== "other") return null;
+  const value = usesThickness
+    ? el.elementType === "beam"
+      ? t.depthMm ?? t.thicknessMm
+      : t.thicknessMm ?? t.depthMm
+    : t.heightMm;
+  return value && value > 0 ? { value, evidence: t.evidence } : null;
+};
+
+/** The views of a page; a page without views is treated as one view. */
+const viewsOf = (page: PdfDraftPage): PdfDraftView[] =>
+  page.views && page.views.length > 0
+    ? page.views
+    : [
+        {
+          id: "v1",
+          title: page.title,
+          kind: "plan",
+          measure: true,
+          bbox: [0, 0, page.widthPt, page.heightPt],
+          scale: { ratio: null, sourceText: null, confidence: "low", source: "ai" },
+          scaleCheck: null,
+        },
+      ];
+
 /**
  * Compute quantities for one draft (one PDF file).
  */
@@ -244,22 +283,31 @@ export const computePdfTakeoff = (
   const pageScales: PdfPageScaleResult[] = [];
   const overlapWarnings: string[] = [];
 
+  // Schedules on any sheet of the file apply to tagged elements on every sheet.
+  const tagDims = new Map<string, PdfTagDimension>();
+  for (const page of draft.pages) {
+    for (const t of page.tagDimensions || []) {
+      const k = normTag(t.tag);
+      if (!k) continue;
+      const prev = tagDims.get(k);
+      tagDims.set(k, prev ? { ...t, ...Object.fromEntries(Object.entries(prev).filter(([, v]) => v != null)) } as PdfTagDimension : t);
+    }
+  }
+
   let thicknessFromDrawing = 0;
   let thicknessFromUser = 0;
   let thicknessFromDefault = 0;
+  let thicknessFromSchedule = 0;
   let deductionsApplied = 0;
   let scheduleSteelKg = 0;
   let scheduleSteelLengthM = 0;
   const scheduleNotes: string[] = [];
   const meshSteel: Record<string, { kg: number; lengthM: number; notes: string[] }> = {};
-  let pagesMeasured = 0;
-  let pagesSkipped = 0;
+  let viewsMeasured = 0;
+  let viewsSkipped = 0;
 
   for (const page of draft.pages) {
-    const scale = resolvePageScale(page);
-    pageScales.push(scale);
     const pageLabel = `p.${page.pageNumber}`;
-    if (scale.message && scale.status !== "verified") warnings.push(`${draft.fileName} ${pageLabel}: ${scale.message}`);
     for (const w of page.warnings || []) warnings.push(`${draft.fileName} ${pageLabel}: ${w}`);
 
     // Bar schedules don't need a scale.
@@ -274,14 +322,30 @@ export const computePdfTakeoff = (
       );
     }
 
-    const hasElements = (page.elements || []).some((e) => e.include && e.elementType !== "other");
-    if (!scale.mmPerPt) {
-      if (hasElements) {
-        pagesSkipped++;
-        for (const el of page.elements) {
-          if (!el.include || el.elementType === "other") continue;
+    const polyById = new Map(page.polygons.map((p) => [p.id, p]));
+    const views = viewsOf(page);
+    const viewIdOf = (el: PdfReviewElement): string =>
+      el.viewId || polyById.get(el.polygonId)?.viewId || views[0].id;
+
+    for (const view of views) {
+      const viewElements = (page.elements || []).filter(
+        (e) => e.include && polyById.has(e.polygonId) && viewIdOf(e) === view.id,
+      );
+      const hasElements = viewElements.some((e) => e.elementType !== "other");
+      if (!hasElements) continue;
+
+      const scale = resolveViewScale(page, view);
+      pageScales.push(scale);
+      const where = `${draft.fileName} ${pageLabel}${view.title ? ` ${view.title}` : ""}`;
+      if (scale.message && scale.status !== "verified") warnings.push(`${where}: ${scale.message}`);
+
+      if (!scale.mmPerPt) {
+        viewsSkipped++;
+        for (const el of viewElements) {
+          if (el.elementType === "other") continue;
           elementResults.push({
             pageIndex: page.pageIndex,
+            viewId: view.id,
             polygonId: el.polygonId,
             elementType: el.elementType,
             tag: el.tag,
@@ -294,125 +358,129 @@ export const computePdfTakeoff = (
             steelKg: 0,
             confidence: "low",
             included: false,
-            note: "Sheet has no scale; not measured.",
+            note: "View has no scale; not measured.",
           });
         }
-      }
-      continue;
-    }
-    if (hasElements) pagesMeasured++;
-
-    const areaFactor = Math.pow(scale.mmPerPt, 2) / 1e6; // pt^2 -> m^2
-    const polyById = new Map(page.polygons.map((p) => [p.id, p]));
-    const included = (page.elements || []).filter((e) => e.include && polyById.has(e.polygonId));
-
-    // Opening deduction: centroid of opening inside host polygon.
-    const hosts = included.filter((e) => CONCRETE_TYPES.includes(e.elementType));
-    const deductions = new Map<string, number>(); // host polygonId -> pt^2
-    for (const opening of included.filter((e) => e.elementType === "opening")) {
-      const op = polyById.get(opening.polygonId)!;
-      const candidates = hosts
-        .map((h) => ({ h, poly: polyById.get(h.polygonId)! }))
-        .filter(({ poly }) => poly.area_pt2 > op.area_pt2 && pointInPolygon(op.centroid, poly.points))
-        .sort((a, b) => a.poly.area_pt2 - b.poly.area_pt2); // smallest enclosing host
-      if (candidates.length === 0) {
-        warnings.push(
-          `${draft.fileName} ${pageLabel}: opening ${opening.polygonId} is not inside a labelled element; ignored.`,
-        );
         continue;
       }
-      const host = candidates[0].h;
-      deductions.set(host.polygonId, (deductions.get(host.polygonId) || 0) + op.area_pt2);
-      deductionsApplied++;
-    }
+      viewsMeasured++;
 
-    // Concrete elements
-    const pageResults: PdfElementResult[] = [];
-    for (const el of hosts) {
-      const poly = polyById.get(el.polygonId)!;
-      const gross = poly.area_pt2 * areaFactor;
-      const deducted = Math.min(gross, (deductions.get(el.polygonId) || 0) * areaFactor);
-      const net = gross - deducted;
+      const areaFactor = Math.pow(scale.mmPerPt, 2) / 1e6; // pt^2 -> m^2
 
-      const usesThickness = THICKNESS_TYPES.includes(el.elementType);
-      const drawn = usesThickness ? el.thicknessMm : el.heightMm;
-      let dimensionMm: number;
-      let dimensionSource: PdfElementResult["dimensionSource"];
-      if (drawn && drawn > 0) {
-        dimensionMm = drawn;
-        dimensionSource = el.source === "user" ? "user" : "drawing";
-        if (usesThickness) {
-          if (el.source === "user") thicknessFromUser++;
-          else thicknessFromDrawing++;
+      // Opening deduction: centroid of opening inside host polygon (same view).
+      const hosts = viewElements.filter((e) => CONCRETE_TYPES.includes(e.elementType));
+      const deductions = new Map<string, number>(); // host polygonId -> pt^2
+      for (const opening of viewElements.filter((e) => e.elementType === "opening")) {
+        const op = polyById.get(opening.polygonId)!;
+        const candidates = hosts
+          .map((h) => ({ h, poly: polyById.get(h.polygonId)! }))
+          .filter(({ poly }) => poly.area_pt2 > op.area_pt2 && pointInPolygon(op.centroid, poly.points))
+          .sort((a, b) => a.poly.area_pt2 - b.poly.area_pt2); // smallest enclosing host
+        if (candidates.length === 0) {
+          warnings.push(`${where}: opening ${opening.polygonId} is not inside a labelled element; ignored.`);
+          continue;
         }
-      } else {
-        dimensionMm =
-          el.elementType === "slab"
-            ? defaults.slabThicknessMm
-            : el.elementType === "beam"
-              ? defaults.beamDepthMm
-              : usesThickness
-                ? defaults.foundationThicknessMm
-                : defaults.storeyHeightMm;
-        dimensionSource = "default";
-        if (usesThickness) thicknessFromDefault++;
+        const host = candidates[0].h;
+        deductions.set(host.polygonId, (deductions.get(host.polygonId) || 0) + op.area_pt2);
+        deductionsApplied++;
       }
 
-      let confidence = lowerConfidence(el.source === "user" ? "high" : el.confidence, scaleConfidence(scale.status));
-      if (dimensionSource === "default") confidence = lowerConfidence(confidence, "low");
+      const viewResults: PdfElementResult[] = [];
+      for (const el of hosts) {
+        const poly = polyById.get(el.polygonId)!;
+        const gross = poly.area_pt2 * areaFactor;
+        const deducted = Math.min(gross, (deductions.get(el.polygonId) || 0) * areaFactor);
+        const net = gross - deducted;
 
-      pageResults.push({
-        pageIndex: page.pageIndex,
-        polygonId: el.polygonId,
-        elementType: el.elementType,
-        tag: el.tag,
-        grossAreaM2: round(gross),
-        deductedAreaM2: round(deducted),
-        netAreaM2: round(net),
-        dimensionMm,
-        dimensionSource,
-        volumeM3: round(net * (dimensionMm / 1000)),
-        steelKg: 0,
-        confidence,
-        included: true,
-      });
-    }
+        const usesThickness = THICKNESS_TYPES.includes(el.elementType);
+        const drawn = usesThickness ? el.thicknessMm : el.heightMm;
+        let dimensionMm: number;
+        let dimensionSource: PdfElementResult["dimensionSource"];
+        let note: string | undefined;
+        const fromTag = drawn && drawn > 0 ? null : tagDimensionFor(el, tagDims, usesThickness);
+        if (drawn && drawn > 0) {
+          dimensionMm = drawn;
+          dimensionSource = el.source === "user" ? "user" : "drawing";
+          if (usesThickness) {
+            if (el.source === "user") thicknessFromUser++;
+            else thicknessFromDrawing++;
+          }
+        } else if (fromTag) {
+          dimensionMm = fromTag.value;
+          dimensionSource = "schedule";
+          note = fromTag.evidence ? `From schedule: ${fromTag.evidence}` : "From schedule";
+          if (usesThickness) thicknessFromSchedule++;
+        } else {
+          dimensionMm =
+            el.elementType === "slab"
+              ? defaults.slabThicknessMm
+              : el.elementType === "beam"
+                ? defaults.beamDepthMm
+                : usesThickness
+                  ? defaults.foundationThicknessMm
+                  : defaults.storeyHeightMm;
+          dimensionSource = "default";
+          if (usesThickness) thicknessFromDefault++;
+        }
 
-    // Mesh reinforcement callouts (estimated; uplift for laps/chairs/waste)
-    for (const mesh of page.meshReinforcement || []) {
-      const res = pageResults.find((r) => r.polygonId === mesh.polygonId);
-      if (!res || !(mesh.diameterMm > 0 && mesh.spacingMm > 0)) continue;
-      const layers = Math.max(1, Math.min(2, Math.round(mesh.layers || 1)));
-      const directions = Math.max(1, Math.min(2, Math.round(mesh.directions || 1)));
-      const lengthM = res.netAreaM2 * (1000 / mesh.spacingMm) * layers * directions;
-      const kg = lengthM * barKgPerM(mesh.diameterMm) * (1 + upliftFor(res.elementType, options.upliftMap));
-      res.steelKg = round(res.steelKg + kg, 2);
-      const bucket = (meshSteel[res.elementType] ||= { kg: 0, lengthM: 0, notes: [] });
-      bucket.kg += kg;
-      bucket.lengthM += lengthM;
-      bucket.notes.push(
-        `${res.tag || res.polygonId}: ${mesh.diameterMm}mm@${mesh.spacingMm} x${layers} layer x${directions} way (${pageLabel})`,
-      );
-    }
+        let confidence = lowerConfidence(el.source === "user" ? "high" : el.confidence, scaleConfidence(scale.status));
+        if (dimensionSource === "default") confidence = lowerConfidence(confidence, "low");
 
-    // Overlap warnings between different concrete element types on the same sheet
-    for (let i = 0; i < hosts.length; i++) {
-      for (let j = i + 1; j < hosts.length; j++) {
-        const a = hosts[i];
-        const b = hosts[j];
-        if (a.elementType === b.elementType) continue;
-        const pa = polyById.get(a.polygonId)!;
-        const pb = polyById.get(b.polygonId)!;
-        const ov = bboxOverlapArea(pa.bbox, pb.bbox);
-        if (ov > 0.5 * Math.min(pa.area_pt2, pb.area_pt2)) {
-          overlapWarnings.push(
-            `${pageLabel}: ${a.elementType} ${a.tag || a.polygonId} overlaps ${b.elementType} ${b.tag || b.polygonId} — check for double counting`,
-          );
+        viewResults.push({
+          pageIndex: page.pageIndex,
+          viewId: view.id,
+          polygonId: el.polygonId,
+          elementType: el.elementType,
+          tag: el.tag,
+          grossAreaM2: round(gross),
+          deductedAreaM2: round(deducted),
+          netAreaM2: round(net),
+          dimensionMm,
+          dimensionSource,
+          volumeM3: round(net * (dimensionMm / 1000)),
+          steelKg: 0,
+          confidence,
+          included: true,
+          ...(note ? { note } : {}),
+        });
+      }
+
+      // Mesh reinforcement callouts (estimated; uplift for laps/chairs/waste)
+      for (const mesh of page.meshReinforcement || []) {
+        const res = viewResults.find((r) => r.polygonId === mesh.polygonId);
+        if (!res || !(mesh.diameterMm > 0 && mesh.spacingMm > 0)) continue;
+        const layers = Math.max(1, Math.min(2, Math.round(mesh.layers || 1)));
+        const directions = Math.max(1, Math.min(2, Math.round(mesh.directions || 1)));
+        const lengthM = res.netAreaM2 * (1000 / mesh.spacingMm) * layers * directions;
+        const kg = lengthM * barKgPerM(mesh.diameterMm) * (1 + upliftFor(res.elementType, options.upliftMap));
+        res.steelKg = round(res.steelKg + kg, 2);
+        const bucket = (meshSteel[res.elementType] ||= { kg: 0, lengthM: 0, notes: [] });
+        bucket.kg += kg;
+        bucket.lengthM += lengthM;
+        bucket.notes.push(
+          `${res.tag || res.polygonId}: ${mesh.diameterMm}mm@${mesh.spacingMm} x${layers} layer x${directions} way (${pageLabel})`,
+        );
+      }
+
+      // Overlap warnings between different concrete element types in the view
+      for (let i = 0; i < hosts.length; i++) {
+        for (let j = i + 1; j < hosts.length; j++) {
+          const a = hosts[i];
+          const b = hosts[j];
+          if (a.elementType === b.elementType) continue;
+          const pa = polyById.get(a.polygonId)!;
+          const pb = polyById.get(b.polygonId)!;
+          const ov = bboxOverlapArea(pa.bbox, pb.bbox);
+          if (ov > 0.5 * Math.min(pa.area_pt2, pb.area_pt2)) {
+            overlapWarnings.push(
+              `${pageLabel}: ${a.elementType} ${a.tag || a.polygonId} overlaps ${b.elementType} ${b.tag || b.polygonId} — check for double counting`,
+            );
+          }
         }
       }
-    }
 
-    elementResults.push(...pageResults);
+      elementResults.push(...viewResults);
+    }
   }
 
   // ---- Summaries and BOQ ----
@@ -474,17 +542,16 @@ export const computePdfTakeoff = (
     });
   }
 
-  // Overall scale confidence = worst scale among sheets that carry elements.
-  const pagesWithElements = new Set(
-    draft.pages.filter((p) => p.elements.some((e) => e.include && e.elementType !== "other")).map((p) => p.pageIndex),
+  // Overall scale confidence = worst scale among measured views.
+  const worstScale = pageScales.reduce<ConfidenceLevel>(
+    (acc, s) => lowerConfidence(acc, scaleConfidence(s.status)),
+    "high",
   );
-  const worstScale = pageScales
-    .filter((s) => pagesWithElements.has(s.pageIndex))
-    .reduce<ConfidenceLevel>((acc, s) => lowerConfidence(acc, scaleConfidence(s.status)), "high");
-  const aiElements = measured.filter((r) => {
-    const page = draft.pages.find((p) => p.pageIndex === r.pageIndex);
-    return page?.elements.find((e: PdfReviewElement) => e.polygonId === r.polygonId)?.source !== "user";
-  }).length;
+  const edited = (r: PdfElementResult) =>
+    draft.pages
+      .find((p) => p.pageIndex === r.pageIndex)
+      ?.elements.find((e: PdfReviewElement) => e.polygonId === r.polygonId)?.source === "user";
+  const aiElements = measured.filter((r) => !edited(r)).length;
 
   return {
     qtoResult: {
@@ -506,7 +573,7 @@ export const computePdfTakeoff = (
       metadata: {
         source: "pdf-ai",
         unit_confidence: worstScale,
-        thickness_from_layer_name: thicknessFromDrawing, // shown as "from drawing" for PDFs
+        thickness_from_layer_name: thicknessFromDrawing + thicknessFromSchedule, // "from drawing" for PDFs
         thickness_from_user_override: thicknessFromUser,
         thickness_from_default: thicknessFromDefault,
         diameter_from_layer_name: 0,
@@ -522,10 +589,11 @@ export const computePdfTakeoff = (
         auto_detected_layers: aiElements,
         pdf_takeoff: {
           model: draft.model,
-          pages_measured: pagesMeasured,
-          pages_skipped: pagesSkipped,
+          views_measured: viewsMeasured,
+          views_skipped: viewsSkipped,
+          thickness_from_schedule: thicknessFromSchedule,
           low_confidence_elements: measured.filter((r) => r.confidence === "low").length,
-          page_scales: pageScales,
+          view_scales: pageScales,
           warnings,
         },
       },

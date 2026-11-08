@@ -20,6 +20,8 @@ export const extractPdf = (filePath: string, outDir: string): Promise<PdfExtract
       String(CONFIG.PDF_TAKEOFF.MAX_PAGES_PER_FILE),
       "--max-polygons",
       String(CONFIG.PDF_TAKEOFF.MAX_POLYGONS_PER_PAGE),
+      "--max-per-view",
+      String(CONFIG.PDF_TAKEOFF.MAX_POLYGONS_PER_VIEW),
     ];
     const py = spawn("python3", args, { stdio: ["ignore", "pipe", "pipe"] });
 

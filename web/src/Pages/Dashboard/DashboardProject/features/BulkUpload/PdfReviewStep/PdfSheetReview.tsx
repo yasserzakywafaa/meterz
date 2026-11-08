@@ -61,7 +61,8 @@ interface PdfSheetReviewProps {
   page: PdfDraftPage;
   preview?: string;
   results: PdfElementResult[];
-  scaleResult?: PdfPageScaleResult;
+  /** Scale result per measured view of this sheet. */
+  scaleResults: PdfPageScaleResult[];
   disabled: boolean;
   onChange: (update: (page: PdfDraftPage) => PdfDraftPage) => void;
 }
@@ -76,7 +77,7 @@ const PdfSheetReview = ({
   page,
   preview,
   results,
-  scaleResult,
+  scaleResults,
   disabled,
   onChange,
 }: PdfSheetReviewProps) => {
@@ -126,6 +127,7 @@ const PdfSheetReview = ({
           ...p.elements,
           {
             polygonId,
+            viewId: page.polygons.find((p) => p.id === polygonId)?.viewId ?? null,
             elementType: guessElementType(polygonId),
             tag: null,
             thicknessMm: null,
@@ -140,23 +142,40 @@ const PdfSheetReview = ({
     }
   };
 
-  const setScale = (value: string) => {
+  const setViewScale = (viewId: string, value: string) => {
     onChange((p) => ({
       ...p,
-      scale: { ...p.scale, ratio: numOrNull(value), source: "user", confidence: "high" },
+      views: p.views.map((v) =>
+        v.id === viewId
+          ? { ...v, scale: { ...v.scale, ratio: numOrNull(value), source: "user", confidence: "high" } }
+          : v,
+      ),
     }));
   };
 
   const polygonsById = new Map(page.polygons.map((p) => [p.id, p]));
   const labelOf = (id: string) => polygonsById.get(id)?.label ?? id;
-  const status = scaleResult ? SCALE_STATUS[scaleResult.status] : null;
+  const views = page.views ?? [];
+  const viewOfElement = (el: PdfReviewElement) => el.viewId ?? polygonsById.get(el.polygonId)?.viewId ?? null;
+  const elementViewIds = new Set(page.elements.filter((e) => e.include).map(viewOfElement));
+  // Views that matter for the takeoff: measured plans, or any view with elements.
+  const activeViews = views.filter((v) => v.measure || elementViewIds.has(v.id));
+  const otherViews = views.filter((v) => !activeViews.includes(v));
+  const viewTitle = (id: string | null) => {
+    const v = views.find((x) => x.id === id);
+    return v ? v.title || v.id : "";
+  };
+  const showViewColumn = activeViews.length > 1;
 
-  // Zoom to the area that holds the outlines (most sheets are mostly paper).
+  // Zoom to the views being measured (most sheets are mostly paper).
   const viewBox = (() => {
     const full = `0 0 ${page.widthPt} ${page.heightPt}`;
-    if (!fitToElements || page.polygons.length === 0) return full;
-    const xs = page.polygons.flatMap((p) => [p.bbox[0], p.bbox[2]]);
-    const ys = page.polygons.flatMap((p) => [p.bbox[1], p.bbox[3]]);
+    const boxes = activeViews.length
+      ? activeViews.map((v) => v.bbox)
+      : page.polygons.map((p) => p.bbox);
+    if (!fitToElements || boxes.length === 0) return full;
+    const xs = boxes.flatMap((b) => [b[0], b[2]]);
+    const ys = boxes.flatMap((b) => [b[1], b[3]]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const margin = Math.max(x1 - x0, y1 - y0) * 0.08 + 10;
     const x = Math.max(0, x0 - margin);
@@ -176,24 +195,45 @@ const PdfSheetReview = ({
           {page.title ? ` — ${page.title}` : ""}
         </Typography>
         <Chip size="small" label={page.sheetType} variant="outlined" />
-        {status && <Chip size="small" color={status.color} label={status.label} />}
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-          <Typography variant="body2">Scale 1 :</Typography>
-          <TextField
-            size="small"
-            type="number"
-            value={page.scale.ratio ?? ""}
-            onChange={(e) => setScale(e.target.value)}
-            disabled={disabled}
-            slotProps={{ htmlInput: { min: 1, style: { width: 70 } } }}
-          />
-        </Box>
       </Box>
 
-      {scaleResult?.message && scaleResult.status !== "verified" && (
-        <Alert severity={scaleResult.status === "stated" ? "warning" : "error"} sx={{ mb: 1.5 }}>
-          {scaleResult.message}
-        </Alert>
+      {/* Views on this sheet, each with its own scale */}
+      {activeViews.map((v) => {
+        const sr = scaleResults.find((s) => s.viewId === v.id);
+        const status = sr ? SCALE_STATUS[sr.status] : null;
+        return (
+          <Box key={v.id} sx={{ mb: 1 }}>
+            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, mr: "auto" }}>
+                {v.title || `View ${v.id}`}
+              </Typography>
+              <Chip size="small" label={v.kind} variant="outlined" />
+              {status && <Chip size="small" color={status.color} label={status.label} />}
+              <Typography variant="body2">Scale 1 :</Typography>
+              <TextField
+                size="small"
+                type="number"
+                value={v.scale.ratio ?? ""}
+                onChange={(e) => setViewScale(v.id, e.target.value)}
+                disabled={disabled}
+                slotProps={{ htmlInput: { min: 1, style: { width: 64 } } }}
+              />
+            </Box>
+            {sr?.message && sr.status !== "verified" && (
+              <Alert severity={sr.status === "stated" ? "warning" : "error"} sx={{ mt: 0.75 }}>
+                {sr.message}
+              </Alert>
+            )}
+          </Box>
+        );
+      })}
+      {otherViews.length > 0 && (
+        <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mb: 1.5 }}>
+          Not measured (would double count):{" "}
+          {otherViews
+            .map((v) => `${v.title || v.id} (${v.kind}${v.scale.ratio ? `, 1:${v.scale.ratio}` : ""})`)
+            .join(" · ")}
+        </Typography>
       )}
       {page.printScaleFactor && (
         <Alert severity="warning" sx={{ mb: 1.5 }}>
@@ -233,6 +273,24 @@ const PdfSheetReview = ({
                 height={page.heightPt}
                 preserveAspectRatio="none"
               />
+              {views.map((v) => {
+                const active = activeViews.includes(v);
+                return (
+                  <g key={`view-${v.id}`} pointerEvents="none">
+                    <rect
+                      x={v.bbox[0]}
+                      y={v.bbox[1]}
+                      width={v.bbox[2] - v.bbox[0]}
+                      height={v.bbox[3] - v.bbox[1]}
+                      fill="none"
+                      stroke={active ? "#1565c0" : "#9e9e9e"}
+                      strokeWidth={1}
+                      strokeDasharray="6 4"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
+                );
+              })}
               {page.polygons.map((poly) => {
                 const el = elementById.get(poly.id);
                 const active = el && el.include && el.elementType !== "other";
@@ -291,6 +349,7 @@ const PdfSheetReview = ({
                     <TableCell padding="checkbox" />
                     <TableCell sx={{ fontWeight: 600 }}>#</TableCell>
                     <TableCell sx={{ fontWeight: 600 }}>Type</TableCell>
+                    {showViewColumn && <TableCell sx={{ fontWeight: 600 }}>View</TableCell>}
                     <TableCell sx={{ fontWeight: 600 }}>Tag</TableCell>
                     <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
                       <Tooltip title="Slab/raft/footing thickness or beam depth, mm">
@@ -313,6 +372,7 @@ const PdfSheetReview = ({
                     const usesThickness = THICKNESS_ELEMENT_TYPES.includes(el.elementType);
                     const usesHeight = HEIGHT_ELEMENT_TYPES.includes(el.elementType);
                     const usedDefault = r?.dimensionSource === "default";
+                    const usedSchedule = r?.dimensionSource === "schedule";
                     return (
                       <TableRow
                         key={el.polygonId}
@@ -348,6 +408,11 @@ const PdfSheetReview = ({
                             ))}
                           </Select>
                         </TableCell>
+                        {showViewColumn && (
+                          <TableCell sx={{ fontSize: 12, color: "text.secondary", maxWidth: 110 }}>
+                            {viewTitle(viewOfElement(el))}
+                          </TableCell>
+                        )}
                         <TableCell>
                           <TextField
                             size="small"
@@ -367,10 +432,10 @@ const PdfSheetReview = ({
                               sx={fieldSx}
                               type="number"
                               value={el.thicknessMm ?? ""}
-                              placeholder={usedDefault ? String(r?.dimensionMm ?? "") : ""}
+                              placeholder={usedDefault || usedSchedule ? String(r?.dimensionMm ?? "") : ""}
                               disabled={disabled}
                               error={usedDefault && el.thicknessMm == null}
-                              helperText={usedDefault && el.thicknessMm == null ? "default" : undefined}
+                              helperText={el.thicknessMm == null ? (usedDefault ? "default" : usedSchedule ? "schedule" : undefined) : undefined}
                               onChange={(e) => updateElement(el.polygonId, { thicknessMm: numOrNull(e.target.value) })}
                               slotProps={{ htmlInput: { style: { width: 52 } } }}
                             />
@@ -386,10 +451,10 @@ const PdfSheetReview = ({
                               sx={fieldSx}
                               type="number"
                               value={el.heightMm ?? ""}
-                              placeholder={usedDefault ? String(r?.dimensionMm ?? "") : ""}
+                              placeholder={usedDefault || usedSchedule ? String(r?.dimensionMm ?? "") : ""}
                               disabled={disabled}
                               error={usedDefault && el.heightMm == null}
-                              helperText={usedDefault && el.heightMm == null ? "default" : undefined}
+                              helperText={el.heightMm == null ? (usedDefault ? "default" : usedSchedule ? "schedule" : undefined) : undefined}
                               onChange={(e) => updateElement(el.polygonId, { heightMm: numOrNull(e.target.value) })}
                               slotProps={{ htmlInput: { style: { width: 52 } } }}
                             />

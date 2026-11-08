@@ -20,6 +20,7 @@ import { labelSheet } from "./pdfTakeoff/sheetLabeller";
 import { computePdfTakeoff, PdfComputation } from "./pdfTakeoff/PdfQuantityCalculator";
 import type {
   PdfDraftPage,
+  PdfDraftView,
   PdfElementResult,
   PdfExtractionResult,
   PdfPageScaleResult,
@@ -63,13 +64,44 @@ const emptyLabels = (pageIndex: number, warning: string): PdfSheetLabels => ({
   pageIndex,
   sheetType: "other",
   title: null,
-  scale: { ratio: null, sourceText: null, confidence: "low" },
-  scaleCheck: null,
+  views: [],
   elements: [],
   meshReinforcement: [],
   rebarSchedule: [],
+  tagDimensions: [],
   warnings: [warning],
 });
+
+/** Views for the draft: AI classification merged with what the extractor found. */
+const draftViews = (page: PdfExtractionResult["pages"][number], l: PdfSheetLabels): PdfDraftView[] =>
+  page.views.map((v) => {
+    const lv = l.views.find((x) => x.viewId === v.id);
+    let scale: PdfDraftView["scale"] = lv
+      ? { ...lv.scale, source: "ai" }
+      : { ratio: null, sourceText: null, confidence: "low", source: "ai" };
+    if (!scale.ratio) {
+      // Parser fallback: a single scale written near the view, else a single
+      // explicit "SCALE 1:n" on the whole sheet.
+      const near = Array.from(new Set(v.scale_candidates.map((c) => c.ratio)));
+      const sheetWide = page.scale_candidates.filter((c) => c.has_scale_word);
+      const sheetRatios = Array.from(new Set(sheetWide.map((c) => c.ratio)));
+      if (near.length === 1) {
+        scale = { ratio: near[0], sourceText: v.scale_candidates[0].text, confidence: "medium", source: "parser" };
+      } else if (near.length === 0 && sheetRatios.length === 1) {
+        scale = { ratio: sheetRatios[0], sourceText: sheetWide[0].text, confidence: "medium", source: "parser" };
+      }
+    }
+    const kind = lv?.kind ?? ((v.kind_hint as PdfDraftView["kind"]) || "other");
+    return {
+      id: v.id,
+      title: lv?.title ?? v.title,
+      kind,
+      measure: lv ? lv.measure : kind === "plan",
+      bbox: v.bbox,
+      scale,
+      scaleCheck: lv?.scaleCheck ?? null,
+    };
+  });
 
 const toDataUrl = async (filePath: string, mime: string): Promise<string | undefined> => {
   try {
@@ -93,16 +125,6 @@ export const buildDraft = async (
   const pages: PdfDraftPage[] = [];
   for (const page of extraction.pages) {
     const l = labels.find((x) => x.pageIndex === page.index) || emptyLabels(page.index, "Not labelled.");
-    // Fall back to the parser's scale text if the model returned none.
-    let scale = { ...l.scale, source: "ai" as const };
-    if (!scale.ratio && page.scale_candidates.length === 1 && page.scale_candidates[0].has_scale_word) {
-      scale = {
-        ratio: page.scale_candidates[0].ratio,
-        sourceText: page.scale_candidates[0].text,
-        confidence: "medium",
-        source: "ai",
-      };
-    }
     const hasContent = l.elements.length > 0 || l.rebarSchedule.length > 0;
     pages.push({
       pageIndex: page.index,
@@ -113,8 +135,7 @@ export const buildDraft = async (
       isVector: page.is_vector,
       sheetType: l.sheetType,
       title: l.title,
-      scale,
-      scaleCheck: l.scaleCheck,
+      views: draftViews(page, l),
       previewImage: includePreviews && hasContent ? await toDataUrl(page.preview_path, "image/jpeg") : undefined,
       previewPxPerPt: page.preview_px_per_pt,
       polygons: page.polygons.map((p) => ({
@@ -125,10 +146,18 @@ export const buildDraft = async (
         bbox: p.bbox,
         centroid: p.centroid,
         layer: p.layer ?? null,
+        viewId: p.view_id ?? null,
+        hatched: p.hatched || undefined,
       })),
-      elements: l.elements.map((e) => ({ ...e, include: e.elementType !== "other", source: "ai" as const })),
+      elements: l.elements.map((e) => ({
+        ...e,
+        viewId: e.viewId ?? page.polygons.find((p) => p.id === e.polygonId)?.view_id ?? null,
+        include: e.elementType !== "other",
+        source: "ai" as const,
+      })),
       meshReinforcement: l.meshReinforcement,
       rebarSchedule: l.rebarSchedule,
+      tagDimensions: l.tagDimensions,
       warnings: [
         ...(page.is_vector ? [] : ["Scanned/raster sheet: shapes cannot be measured, only text was read."]),
         ...l.warnings,

@@ -113,7 +113,7 @@ const PdfReviewStep = () => {
               page={page}
               preview={pdfPreviews[previewKey(file.fileName, page.pageIndex)]}
               results={file.elements.filter((e) => e.pageIndex === page.pageIndex)}
-              scaleResult={file.pageScales.find((s) => s.pageIndex === page.pageIndex)}
+              scaleResults={file.pageScales.filter((s) => s.pageIndex === page.pageIndex)}
               disabled={isProcessing}
               onChange={(update) =>
                 store.updatePdfDraft(file.fileName, (draft) => ({

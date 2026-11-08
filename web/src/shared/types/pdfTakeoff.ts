@@ -33,6 +33,8 @@ export const HEIGHT_ELEMENT_TYPES: PdfElementType[] = ["wall", "column", "pile"]
 
 export type ConfidenceLevel = "high" | "medium" | "low";
 
+export type PdfViewKind = "plan" | "section" | "elevation" | "detail" | "schedule" | "notes" | "other";
+
 export interface PdfDraftPolygon {
   id: string;
   label: string;
@@ -41,10 +43,13 @@ export interface PdfDraftPolygon {
   bbox: number[];
   centroid: number[];
   layer?: string | null;
+  viewId: string | null;
+  hatched?: boolean;
 }
 
 export interface PdfReviewElement {
   polygonId: string;
+  viewId?: string | null;
   elementType: PdfElementType;
   tag: string | null;
   thicknessMm: number | null;
@@ -73,6 +78,31 @@ export interface PdfRebarScheduleRow {
   elementType: PdfElementType | null;
 }
 
+export interface PdfTagDimension {
+  tag: string;
+  elementType: PdfElementType | null;
+  thicknessMm: number | null;
+  depthMm: number | null;
+  widthMm: number | null;
+  heightMm: number | null;
+  evidence: string | null;
+}
+
+export interface PdfDraftView {
+  id: string;
+  title: string | null;
+  kind: PdfViewKind;
+  measure: boolean;
+  bbox: number[];
+  scale: {
+    ratio: number | null;
+    sourceText: string | null;
+    confidence: ConfidenceLevel;
+    source: "ai" | "user" | "parser";
+  };
+  scaleCheck: { polygonId: string; edge: "width" | "height"; dimensionMm: number } | null;
+}
+
 export interface PdfDraftPage {
   pageIndex: number;
   pageNumber: number;
@@ -82,19 +112,14 @@ export interface PdfDraftPage {
   isVector: boolean;
   sheetType: string;
   title: string | null;
-  scale: {
-    ratio: number | null;
-    sourceText: string | null;
-    confidence: ConfidenceLevel;
-    source: "ai" | "user" | "dimension";
-  };
-  scaleCheck: { polygonId: string; edge: "width" | "height"; dimensionMm: number } | null;
+  views: PdfDraftView[];
   previewImage?: string;
   previewPxPerPt?: number;
   polygons: PdfDraftPolygon[];
   elements: PdfReviewElement[];
   meshReinforcement: PdfMeshReinforcement[];
   rebarSchedule: PdfRebarScheduleRow[];
+  tagDimensions: PdfTagDimension[];
   warnings: string[];
 }
 
@@ -107,6 +132,7 @@ export interface PdfTakeoffDraft {
 
 export interface PdfElementResult {
   pageIndex: number;
+  viewId: string | null;
   polygonId: string;
   elementType: PdfElementType;
   tag: string | null;
@@ -114,7 +140,7 @@ export interface PdfElementResult {
   deductedAreaM2: number;
   netAreaM2: number;
   dimensionMm: number | null;
-  dimensionSource: "drawing" | "user" | "default" | "none";
+  dimensionSource: "drawing" | "schedule" | "user" | "default" | "none";
   volumeM3: number;
   steelKg: number;
   confidence: ConfidenceLevel;
@@ -124,6 +150,7 @@ export interface PdfElementResult {
 
 export interface PdfPageScaleResult {
   pageIndex: number;
+  viewId: string | null;
   ratioUsed: number | null;
   mmPerPt: number | null;
   status: "verified" | "stated" | "from-dimension" | "mismatch" | "missing";
