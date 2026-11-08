@@ -299,7 +299,7 @@ def _is_hatch_family(segments, page_diag: float) -> bool:
     return shared < len(segments) * 0.3
 
 
-def collect_geometry(page) -> Tuple[List[dict], Dict[str, dict], List[tuple], Dict[str, float]]:
+def collect_geometry(page, drawings: Optional[list] = None) -> Tuple[List[dict], Dict[str, dict], List[tuple], Dict[str, float]]:
     """
     Returns:
       closed:   closed polygons from rect/quad/closed/filled paths
@@ -314,7 +314,7 @@ def collect_geometry(page) -> Tuple[List[dict], Dict[str, dict], List[tuple], Di
     stats = {"paths": 0, "segments": 0, "hatch_segments": 0, "layer_excluded": 0}
     diag = math.hypot(page.rect.width, page.rect.height)
 
-    for path in page.get_drawings():
+    for path in (drawings if drawings is not None else page.get_drawings()):
         stats["paths"] += 1
         layer = path.get("layer") or None
         if layer_excluded(layer):
@@ -631,10 +631,11 @@ def detect_paper_size(width_pt: float, height_pt: float) -> Optional[str]:
     return None
 
 
-def extract_tables(page, max_rows: int = 200) -> List[dict]:
+def extract_tables(page, max_rows: int = 200, drawings: Optional[list] = None) -> List[dict]:
     tables = []
     try:
-        found = page.find_tables()
+        # reuse the vector paths already read for the geometry (saves a second pass)
+        found = page.find_tables(paths=drawings) if drawings is not None else page.find_tables()
     except Exception:
         return tables
     for i, t in enumerate(getattr(found, "tables", []) or []):
@@ -926,24 +927,50 @@ def assign_view_metadata(views: List[dict], lines: List[dict], rect) -> None:
 # Rendering
 # ---------------------------------------------------------------------------
 
-def _line_label_position(run: dict, w: float, h: float, taken) -> Tuple[float, float]:
+class RectIndex:
+    """Grid bucket index of rectangles (x0, y0, x1, y1) for fast overlap tests."""
+
+    def __init__(self, cell: float = 40.0):
+        self.cell = cell
+        self.buckets: Dict[Tuple[int, int], List[Tuple[float, float, float, float]]] = {}
+
+    def _keys(self, r):
+        c = self.cell
+        for i in range(int(r[0] // c), int(r[2] // c) + 1):
+            for j in range(int(r[1] // c), int(r[3] // c) + 1):
+                yield (i, j)
+
+    def add(self, r) -> None:
+        r = (r[0], r[1], r[2], r[3])
+        for k in self._keys(r):
+            self.buckets.setdefault(k, []).append(r)
+
+    def hits(self, r) -> bool:
+        for k in self._keys(r):
+            for b in self.buckets.get(k, ()):
+                if r[0] < b[2] and b[0] < r[2] and r[1] < b[3] and b[1] < r[3]:
+                    return True
+        return False
+
+
+def _line_label_position(run: dict, w: float, h: float, *indexes: "RectIndex") -> Tuple[float, float]:
     """Along the run (mid, then quarter points), nudged off text and other labels."""
     (ax, ay), (bx, by) = run["points"]
     for t in (0.5, 0.35, 0.65, 0.2, 0.8):
         x, y = ax + (bx - ax) * t, ay + (by - ay) * t
-        r = fitz.Rect(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
-        if not any(r.intersects(p) for p in taken):
+        r = (x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+        if not any(ix.hits(r) for ix in indexes):
             return x, y
     return ax + (bx - ax) * 0.5, ay + (by - ay) * 0.5
 
 
-def _label_position(poly: dict, w: float, h: float, placed, blocked=()) -> Tuple[float, float]:
+def _label_position(poly: dict, w: float, h: float, placed: "RectIndex", blocked: "RectIndex") -> Tuple[float, float]:
     """Centroid, or the nearest free spot inside the outline (off text) if the centroid is taken."""
     cx, cy = poly["centroid"]
 
     def free(x, y):
-        r = fitz.Rect(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
-        return not any(r.intersects(p) for p in placed) and not any(r.intersects(b) for b in blocked)
+        r = (x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+        return not placed.hits(r) and not blocked.hits(r)
 
     if free(cx, cy):
         return cx, cy
@@ -987,24 +1014,37 @@ def render_tiles(doc_path: str, page_index: int, polygons: List[dict], views: Li
         for r in runs:
             shape.draw_line(fitz.Point(*r["points"][0]), fitz.Point(*r["points"][1]))
         shape.finish(color=BLUE, width=max(0.4, 1.4 / TILE_ZOOM), stroke_opacity=0.6)
-    shape.commit(overlay=True)
-    placed: List[fitz.Rect] = []
-    blocked = [fitz.Rect(*t["bbox"]) for t in (texts or [])]
+    placed = RectIndex()
+    blocked = RectIndex()
+    for t in texts or []:
+        blocked.add(t["bbox"])
+    # One shape for all label boxes and texts: committing per label is very
+    # slow on dense sheets (each commit re-parses the page content).
+    labels: List[Tuple[fitz.Rect, str, tuple]] = []
     for poly in sorted(shapes, key=lambda q: q["area_pt2"]) + runs:
         label = poly["label"]
         color = BLUE if poly.get("kind") == "line" else RED
         w = font_pt * 0.62 * len(label) + font_pt * 0.4
         h = font_pt * 1.2
         if poly.get("kind") == "line":
-            cx, cy = _line_label_position(poly, w, h, placed + blocked)
+            cx, cy = _line_label_position(poly, w, h, placed, blocked)
         else:
             cx, cy = _label_position(poly, w, h, placed, blocked)
         poly["label_pos"] = [round(cx, 2), round(cy, 2)]
         box = fitz.Rect(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
-        placed.append(box)
-        page.draw_rect(box, color=color, fill=(1, 1, 1), width=0.3, overlay=True)
-        page.insert_text(fitz.Point(box.x0 + font_pt * 0.2, box.y1 - font_pt * 0.3), label,
-                         fontsize=font_pt, color=color, overlay=True)
+        placed.add((box.x0, box.y0, box.x1, box.y1))
+        labels.append((box, label, color))
+    for color in (RED, BLUE):
+        mine = [b for b in labels if b[2] == color]
+        if not mine:
+            continue
+        for box, _, _ in mine:
+            shape.draw_rect(box)
+        shape.finish(color=color, fill=(1, 1, 1), width=0.3)
+    for box, label, color in labels:
+        shape.insert_text(fitz.Point(box.x0 + font_pt * 0.2, box.y1 - font_pt * 0.3), label,
+                          fontsize=font_pt, color=color)
+    shape.commit(overlay=True)
 
     for v in views:
         x0, y0, x1, y1 = v["bbox"]
@@ -1050,7 +1090,8 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
     page_area = rect.width * rect.height
     page_number = i + 1
 
-    closed, groups, hatch, stats = collect_geometry(page)
+    drawings = page.get_drawings()
+    closed, groups, hatch, stats = collect_geometry(page, drawings)
     runs = find_line_runs(groups)
     # Dashed outlines (hidden footings, beams under slabs) close once their
     # dashes are joined: add the joined runs as their own line groups.
@@ -1063,7 +1104,7 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
         f["source"] = "dashed-face"
         faces.append(f)
     lines = extract_text_lines(page, max_text_lines)
-    tables = extract_tables(page)
+    tables = extract_tables(page, drawings=drawings)
 
     # scanned sheet detection
     image_cover = 0.0
@@ -1310,6 +1351,25 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
     }
 
 
+def _analyse_one(job: tuple) -> Tuple[dict, List[str]]:
+    """Worker: analyse one page in its own process (opens the document itself)."""
+    path, i, out_dir, max_polygons, max_per_view, max_text_lines = job
+    doc = fitz.open(path)
+    warnings: List[str] = []
+    try:
+        page = analyse_page(path, doc, i, out_dir, max_polygons, max_per_view, max_text_lines, warnings)
+    finally:
+        doc.close()
+    return page, warnings
+
+
+def worker_count(pages: int) -> int:
+    env = os.environ.get("PDF_TAKEOFF_WORKERS")
+    if env and env.isdigit():
+        return max(1, min(int(env), pages))
+    return max(1, min(4, os.cpu_count() or 1, pages))
+
+
 def analyse_pdf(path: str, out_dir: str, max_pages: int, max_polygons: int,
                 max_per_view: int, max_text_lines: int) -> dict:
     os.makedirs(out_dir, exist_ok=True)
@@ -1323,10 +1383,24 @@ def analyse_pdf(path: str, out_dir: str, max_pages: int, max_polygons: int,
         result["warnings"].append(f"Only the first {max_pages} of {doc.page_count} pages were analysed.")
     if not HAS_SHAPELY:
         result["warnings"].append("shapely is not installed; loose line work is not turned into shapes.")
-    for i in range(min(doc.page_count, max_pages)):
-        result["pages"].append(analyse_page(path, doc, i, out_dir, max_polygons, max_per_view,
-                                            max_text_lines, result["warnings"]))
+    n = min(doc.page_count, max_pages)
+    workers = worker_count(n)
+    if workers <= 1:
+        for i in range(n):
+            result["pages"].append(analyse_page(path, doc, i, out_dir, max_polygons, max_per_view,
+                                                max_text_lines, result["warnings"]))
+        doc.close()
+        return result
     doc.close()
+    # Sheets are independent: analyse them in parallel processes, keep page order.
+    from concurrent.futures import ProcessPoolExecutor
+    jobs = [(path, i, out_dir, max_polygons, max_per_view, max_text_lines) for i in range(n)]
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        for page, warnings in pool.map(_analyse_one, jobs):
+            result["pages"].append(page)
+            for w in warnings:
+                if w not in result["warnings"]:
+                    result["warnings"].append(w)
     return result
 
 

@@ -23,7 +23,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { execFileSync } from "child_process";
-import { extractPdf } from "../pdfExtractor";
+import { extractPdf, isExtractionCached } from "../pdfExtractor";
 import {
   buildSheetContext,
   buildViewContext,
@@ -67,6 +67,10 @@ const simpleSheet = async (dir: string) => {
   execFileSync("python3", [path.join(PY_TESTS, "make_fixture.py"), pdfPath]);
   const extraction = await extractPdf(pdfPath, path.join(dir, "out"));
   const page = extraction.pages[0];
+  assert.ok(await isExtractionCached(pdfPath), "extraction cached");
+  const t0 = Date.now();
+  const again = await extractPdf(pdfPath, path.join(dir, "out_again"));
+  assert.ok(Date.now() - t0 < 500 && again.pages[0].polygons.length === page.polygons.length, "second run served from cache");
   assert.strictEqual(extraction.pages.length, 1);
   assert.ok(page.is_vector, "fixture is a vector sheet");
   assert.strictEqual(page.paper_size, "A3");

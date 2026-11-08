@@ -87,6 +87,8 @@ const CONFIG = {
     CONCURRENCY: Number(process.env.PDF_TAKEOFF_CONCURRENCY) || 3,
     /** AI checks the finished takeoff drawn over each sheet (one extra call per measured sheet). */
     REVIEW_PASS: process.env.PDF_TAKEOFF_REVIEW_PASS !== "false",
+    /** Cache extraction results by file content for a few hours (re-runs skip extraction). */
+    CACHE: process.env.PDF_TAKEOFF_CACHE !== "false",
     /** Max characters of drawing text sent per sheet. */
     MAX_TEXT_CHARS: Number(process.env.PDF_TAKEOFF_MAX_TEXT_CHARS) || 24000,
   },

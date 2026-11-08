@@ -48,6 +48,8 @@ export interface PdfDraftPolygon {
   /** "line" = dashed run (beam / strip footing) measured as length x section. */
   kind?: "shape" | "line";
   lengthPt?: number;
+  /** "ai-placed" = drawn by software where the AI pointed; "user" = drawn in review. */
+  origin?: "extracted" | "ai-placed" | "user";
 }
 
 export interface PdfReviewElement {
@@ -58,10 +60,13 @@ export interface PdfReviewElement {
   thicknessMm: number | null;
   heightMm: number | null;
   widthMm?: number | null;
+  /** Footprint length of an AI-placed element whose size the QS enters (mm). */
+  lengthMm?: number | null;
   confidence: ConfidenceLevel;
   evidence: string | null;
   include: boolean;
-  source: "ai" | "user";
+  source: "ai" | "user" | "ai-placed";
+  needs?: "size" | null;
 }
 
 export interface PdfMeshReinforcement {
@@ -88,8 +93,44 @@ export interface PdfTagDimension {
   thicknessMm: number | null;
   depthMm: number | null;
   widthMm: number | null;
+  lengthMm?: number | null;
   heightMm: number | null;
+  count?: number | null;
   evidence: string | null;
+}
+
+export interface PdfScaleCheck {
+  polygonId: string;
+  edge: "width" | "height" | "length";
+  dimensionMm: number;
+  evidence?: string | null;
+}
+
+export interface PdfProjectData {
+  levels: { name: string; elevationMm: number; evidence: string | null }[];
+  storeyHeights: {
+    appliesTo: "column" | "wall" | "all";
+    fromLevel: string | null;
+    toLevel: string | null;
+    heightMm: number;
+    evidence: string | null;
+  }[];
+  generalNotes: {
+    slabThicknessMm: number | null;
+    footingDepthMm: number | null;
+    foundingDepthMm: number | null;
+    blindingMm: number | null;
+    concreteGrade: string | null;
+    coverMm: number | null;
+    evidence: string | null;
+  };
+}
+
+export interface PdfReviewIssue {
+  polygonId: string | null;
+  severity: "error" | "warning";
+  message: string;
+  dismissed?: boolean;
 }
 
 export interface PdfDraftView {
@@ -105,7 +146,11 @@ export interface PdfDraftView {
     source: "ai" | "user" | "parser";
     system?: "metric" | "imperial" | null;
   };
-  scaleCheck: { polygonId: string; edge: "width" | "height"; dimensionMm: number } | null;
+  scaleCheck: PdfScaleCheck | null;
+  scaleChecks?: PdfScaleCheck[];
+  /** Identical floors this plan stands for. */
+  repeat?: number;
+  storeyHeight?: { heightMm: number; evidence: string | null } | null;
 }
 
 export interface PdfDraftPage {
@@ -125,6 +170,9 @@ export interface PdfDraftPage {
   meshReinforcement: PdfMeshReinforcement[];
   rebarSchedule: PdfRebarScheduleRow[];
   tagDimensions: PdfTagDimension[];
+  projectData?: PdfProjectData;
+  viewTagCounts?: Record<string, Record<string, number>>;
+  reviewIssues?: PdfReviewIssue[];
   warnings: string[];
 }
 
@@ -147,11 +195,14 @@ export interface PdfElementResult {
   dimensionMm: number | null;
   lengthM?: number;
   widthMm?: number | null;
-  dimensionSource: "drawing" | "schedule" | "user" | "default" | "none";
+  dimensionSource: "drawing" | "schedule" | "section" | "notes" | "user" | "default" | "none";
   volumeM3: number;
+  formworkM2?: number;
   steelKg: number;
   confidence: ConfidenceLevel;
   included: boolean;
+  needs?: "height" | "size";
+  repeat?: number;
   note?: string;
 }
 
@@ -186,11 +237,17 @@ export interface PdfTakeoffResponse extends AggregatedBoqResult {
 export interface PdfTakeoffOptions {
   upliftMap?: Record<string, number>;
   unitSystem?: "metric" | "imperial" | "auto";
+  includeDefaultHeights?: boolean;
+  steelRatesKgPerM3?: Record<string, number>;
+  fullBoq?: boolean;
   defaults?: {
     slabThicknessMm?: number;
     storeyHeightMm?: number;
     beamDepthMm?: number;
     foundationThicknessMm?: number;
+    beamWidthMm?: number;
+    blindingMm?: number;
+    workingSpaceMm?: number;
   };
 }
 
