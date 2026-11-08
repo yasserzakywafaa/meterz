@@ -112,7 +112,7 @@ Configure per-element steel uplift percentages in **Project Settings → Steel u
 
 Upload **vector PDF** drawings instead of DWG/DXF (they cannot be mixed in one run). The flow becomes **Stage Files → Review AI Takeoff → Results**:
 
-1. **Run AI Takeoff:** the server extracts closed shapes, text and scale text from each sheet (Python + PyMuPDF), then a vision model labels the numbered shapes (slab, wall, column, opening, …) and reads the scale, written thicknesses/heights, bar schedules and mesh callouts. The model never measures; areas and volumes are computed from the PDF geometry.
+1. **Run AI Takeoff:** the server extracts closed shapes, text and scale text from each sheet (Python + PyMuPDF), then a vision model labels the numbered shapes (slab, wall, column, opening, …) and dashed lines (beams, strip footings), and reads the scale (metric or imperial), written thicknesses/heights/widths, schedules and mesh callouts, and lists elements it sees but that have no outline. The model never measures; areas and volumes are computed from the PDF geometry.
 2. **Review AI Takeoff:** one card per sheet with the drawing (coloured = measured, dashed = unused), the scale status (verified against a written dimension / not cross-checked / mismatch / missing) and an editable element table. Fix types, enter missing thicknesses/heights, untick elements, click an unused outline to add it, change the scale, then **Recalculate** (no AI call) and **Confirm & view BOQ**.
 3. **Results:** same Confidence Report (scale, labelling, thickness sources, overlaps, deductions), merged BOQ and **Save to project**.
 

@@ -18,19 +18,28 @@ hatching, dimension chains, grids, notes, schedules and a title block.
 ```
 PDF ─► pdf_extractor.py (PyMuPDF + shapely)                    deterministic
         • sheet border and title block found and excluded
-        • views: drawing content clustered into regions; each view gets the
-          title and scale text written in/around it (PLAN 1:100, SECTION 1:50)
+        • views: drawing content grouped around its view label (title + scale
+          line, e.g. FOOTING PLAN / SCALE 1:100 or FOUNDATION PLAN /
+          SCALE: 1/8" = 1'-0"); untitled pieces join the nearest titled view
+        • scales: metric (1:100, 1/50) and imperial (1/8" = 1'-0" -> 1:96,
+          1" = 20' -> 1:240); "strong" only when clearly a scale (slopes like
+          1:6 MAX and inch fractions in notes are ignored)
         • closed shapes: rectangles, quads, closed/filled paths, plus faces
           recovered from loose lines with shapely polygonize, per line style /
           layer (walls drawn as two parallel lines with end caps, exploded
           outlines); grid-line lattices are skipped so they don't chop elements
         • hatch strokes detected; the smallest shape containing them is flagged
           `hatched` (cut walls / concrete)
+        • dashed lines (exported as many short strokes) joined into runs L1, L2…
+          for hidden beams, strip footings and ground beams; dashed outlines
+          also closed into shapes
+        • tag boxes and grid bubbles around a label are not candidate shapes
         • CAD layer names (PDF optional content) used to drop dimension, text,
           grid, title, furniture geometry (keyword list from dwg_parser/config.py)
-        • schedules parsed as tables (find_tables), plan grids rejected as tables
-        • per-view tiles at ~2 px/pt with collision-free numbered labels,
-          plus a plain sheet preview
+        • schedules parsed as tables (find_tables), incl. sparse schedules with
+          blank columns; plan grids rejected as tables
+        • per-view tiles at ~2 px/pt: red numbered shapes, blue L-numbered
+          lines, labels kept off the drawing's text; plus a sheet preview
    │
    ▼
 sheetLabeller.ts (vision LLM via OpenRouter)          labels and reads only
@@ -39,8 +48,11 @@ sheetLabeller.ts (vision LLM via OpenRouter)          labels and reads only
         scale PER VIEW, bar schedule rows, tag dimensions
         (W1 = 200 thk × 3000 high, S1 = 200, B1 = 300×500)
    2. view pass (1 call per measurable plan view): its tiles + shapes + text
-      → which numbered shape is slab/wall/column/beam/opening..., written
-        thicknesses/heights, mesh callouts, scale check against a dimension
+      → which numbered shape is slab/wall/column/beam/opening..., which
+        line is a beam/strip footing (+ width/depth), written thicknesses/
+        heights, mesh callouts, scale check, missed elements (warnings)
+      Scale: the AI copies the scale text, code computes the ratio.
+      Imperial values are converted to mm (8" = 203.2), US bars #n = n/8"
       JSON-schema constrained, sanitised (shapes from other views rejected)
    │
    ▼
@@ -51,7 +63,12 @@ PdfQuantityCalculator.ts                                     deterministic
         • dimension priority: written next to the element → reviewer edit →
           schedule by tag → flagged default
         • openings deducted from the smallest enclosing element (same view)
+        • line elements: length x width x depth; a beam under a labelled slab
+          is measured below the slab only (downstand); both edge lines of one
+          beam are counted once
         • volumes, schedule steel (no uplift), mesh steel (+ project uplift)
+        • BOQ units: m³ / tonnes, or CY / tons with SF and LF in notes when the
+          drawings are imperial (options.unitSystem: auto | metric | imperial)
    │
    ▼
 Review step (client)  ─► recompute (no AI) ─► Results / Save to project
@@ -68,7 +85,9 @@ Review step (client)  ─► recompute (no AI) ─► Results / Save to project
    - Fix element types, fill in missing thickness/height (red "default" fields;
      grey "schedule" values came from a schedule by tag),
      untick anything that must not be measured.
-   - Click a dashed grey outline on the drawing to add an element the AI missed.
+   - Click a dashed grey outline (or a blue dashed line, for a beam or strip
+     footing) on the drawing to add an element the AI missed. Line elements
+     have a width column.
    - **Recalculate** (instant, no AI call), then **Confirm & view BOQ**.
 3. **Results**: the usual Confidence Report (scale, labelling, thickness sources,
    overlaps, deductions), merged BOQ, **Save to project**.
@@ -85,7 +104,8 @@ Review step (client)  ─► recompute (no AI) ─► Results / Save to project
 ```json
 {
   "upliftMap": { "slab": 0.195, "wall": 0.22, "default": 0.25 },
-  "defaults": { "slabThicknessMm": 200, "storeyHeightMm": 3000, "beamDepthMm": 500, "foundationThicknessMm": 500 }
+  "defaults": { "slabThicknessMm": 200, "storeyHeightMm": 3000, "beamDepthMm": 500, "foundationThicknessMm": 500, "beamWidthMm": 300 },
+  "unitSystem": "auto"
 }
 ```
 
@@ -100,7 +120,7 @@ Review step (client)  ─► recompute (no AI) ─► Results / Save to project
 | `PDF_TAKEOFF_MAX_FILE_SIZE_MB` | `50` | Per file (enforced by multer) |
 | `PDF_TAKEOFF_MAX_PAGES` | `30` | Sheets analysed per file |
 | `PDF_TAKEOFF_MAX_POLYGONS` | `600` | Shapes outlined per sheet |
-| `PDF_TAKEOFF_MAX_POLYGONS_PER_VIEW` | `120` | Shapes outlined per view (largest first) |
+| `PDF_TAKEOFF_MAX_POLYGONS_PER_VIEW` | `200` | Shapes outlined per view (largest first); dashed lines: 80 per view |
 | `PDF_TAKEOFF_MAX_VIEWS_PER_SHEET` | `6` | Plan views labelled per sheet |
 | `PDF_TAKEOFF_CONCURRENCY` | `3` | Sheets processed in parallel |
 | `PDF_TAKEOFF_MAX_TEXT_CHARS` | `24000` | Drawing text sent per sheet |
@@ -128,8 +148,9 @@ and `shapely>=2,<3`.
 cd server && yarn test:pdf-takeoff
 ```
 
-Two synthetic sheets with hand-calculated quantities, real extractor, stub AI
-answers passed through the real sanitisers:
+Scale text parsing (metric, imperial, false positives) plus three synthetic
+sheets with hand-calculated quantities, real extractor, stub AI answers passed
+through the real sanitisers:
 
 - `tests/make_fixture.py` — A3 slab plan at 1:100: polygon joining, void
   deduction, volumes, schedule + mesh steel, recompute after review, scale
@@ -140,6 +161,10 @@ answers passed through the real sanitisers:
   scales, title block/border excluded, wall faces recovered and flagged hatched,
   grid cells and grid "tables" rejected, schedules parsed, dimensions from
   schedules by tag, only the plan measured (59.04 m³ exact).
+- `tests/make_imperial_fixture.py` — US sheet at 1/8" = 1'-0": 80' x 40' slab
+  on grade, grade beam drawn as two exploded dashed lines, dash-dot grids, a
+  3/4" detail and a "1 : 6" slope note: 1:96 / 1:16 scales, dashed runs, beam
+  counted once as a downstand, BOQ in CY (79.01 + 3.93).
 
 ## Benchmark on real drawings
 
@@ -148,6 +173,11 @@ cd server
 yarn pdf-takeoff:benchmark path/to/folder            # extraction only, no AI cost
 yarn pdf-takeoff:benchmark path/to/folder --ai --out report.json
 ```
+
+Without an API key, `--replay <dir>` writes each model request (prompt,
+schema, text, image paths) to `<dir>/requests` and reads answers from
+`<dir>/answers`; another model (e.g. Claude in a coding session) answers them.
+Run again after answering: sheet passes, then view passes, then results.
 
 Prints per sheet the views, scales, shapes, tables and warnings; with `--ai`
 runs the full pipeline and compares against `expected.json` in the folder
@@ -161,13 +191,14 @@ in `server/python/pdf_takeoff/tests/samples/` (git-ignored).
 - **Plan views only** are measured; beam depths and wall heights come from notes,
   schedules (by tag) or the reviewer. Sections/elevations are not cross-referenced
   geometrically.
-- **View detection is heuristic** (whitespace clustering). Views drawn touching
-  each other may merge into one view; check the view list on each sheet card and
-  correct scales there.
-- Walls must form closed faces (parallel lines plus end caps or junctions).
-  Walls whose ends run into other elements without a closing line may need adding
-  by hand. Very large single-style line groups (> 25k segments) are skipped with
-  a warning.
+- **View detection is heuristic** (content grouped around title + scale labels).
+  Views drawn touching each other may merge; check the view list on each sheet
+  card and correct scales there.
+- Walls must form closed faces (parallel lines plus end caps or junctions), or be
+  drawn dashed. Solid-line beams/footings without closing lines are reported by
+  the AI as "not outlined" and must be added by hand. Very large single-style
+  line groups (> 25k segments) are skipped with a warning.
+- The review table edits dimensions in mm (imperial drawings are converted).
 - Overlapping elements (e.g. wall over slab) are flagged, not auto-resolved.
 - Curves are approximated by one midpoint per Bézier segment.
 - Accuracy on real projects is **unmeasured** until the benchmark below is run.
