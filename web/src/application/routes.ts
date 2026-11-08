@@ -1,0 +1,97 @@
+import { getPrerenderPaths } from "@yasserzakywafaa/client-core/web/i18n";
+
+/** Docs base URLs (no import.meta.env — safe for vite config Node load). */
+const DOCS_BASE_PROD = "https://docs.meterz.yasserzaky.com";
+const DOCS_BASE_DEV = "https://docs-dev.meterz.yasserzaky.com";
+
+export const externalLinks = {
+  docs: DOCS_BASE_PROD,
+  docsDev: DOCS_BASE_DEV,
+};
+
+/**
+ * Public marketing pages as URL segments (no locale, no leading slash).
+ * Build navigable paths with localizedPath()/useLocalizedPath().
+ */
+const publicPages = {
+  features: "",
+  pricing: "pricing",
+  howItWorks: "how-it-works",
+  contact: "contact",
+  privacyPolicy: "privacy-policy",
+  termsAndConditions: "terms-and-conditions",
+} as const;
+
+export type PublicPageSegment = (typeof publicPages)[keyof typeof publicPages];
+
+export const routes = {
+  /** Root path redirects to the active locale via LocaleRedirect. */
+  root: "/",
+  ...publicPages,
+  unauthorized: `/unauthorized`,
+  notfound: `/notfound`,
+  auth: {
+    login: "/login",
+    register: "/register",
+    logout: `/logout`,
+  },
+  documentation: {
+    base: externalLinks.docs,
+  },
+  onboarding: {
+    workspace: "/onboarding/workspace",
+  },
+  dashboard: {
+    base: "/dashboard",
+    howItWorks: "/dashboard/how-it-works",
+    workspace: "/dashboard/workspace",
+    user: {
+      base: "/dashboard/users",
+      profile: "/dashboard/users/profile",
+      userById: (userId: string) => `/dashboard/users/${userId}`,
+    },
+    profile: "/dashboard/profile",
+    projects: {
+      base: "/dashboard/projects",
+      create: "/dashboard/projects/create",
+      projectById: (projectId: string) => `/dashboard/projects/${projectId}`,
+      projectsByUserId: (userId: string) =>
+        `/dashboard/users/${userId}/projects/`,
+    },
+    billing: {
+      base: "/dashboard/billing",
+      paymentStatus: (sessionId: string) =>
+        `/dashboard/billing/payment-status/${sessionId}`,
+    },
+    admin: {
+      base: "/dashboard/admin",
+      overview: "/dashboard/admin/admin/overview",
+      users: {
+        base: "/dashboard/admin/users",
+        userById: (userId: string) => `/dashboard/admin/users/${userId}`,
+        userProjects: (userId: string) =>
+          `/dashboard/admin/users/${userId}/projects`,
+      },
+      projects: {
+        base: "/dashboard/admin/projects",
+        create: "/dashboard/admin/projects/create",
+        project: (slug: string) => `/project/${slug}`,
+        projectsByUserId: (userId: string) =>
+          `/dashboard/admin/users/${userId}/projects/`,
+      },
+    },
+  },
+};
+
+export const ALL_PUBLIC_SEGMENTS: PublicPageSegment[] =
+  Object.values(publicPages);
+
+export const INDEXABLE_SEGMENTS: PublicPageSegment[] = [
+  routes.features,
+  routes.pricing,
+  routes.howItWorks,
+  routes.contact,
+];
+
+export const prerenderPaths: string[] = getPrerenderPaths(ALL_PUBLIC_SEGMENTS);
+export const sitemapPaths: string[] = getPrerenderPaths(INDEXABLE_SEGMENTS);

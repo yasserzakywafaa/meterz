@@ -12,7 +12,7 @@ import { jsonrepair } from "jsonrepair";
 import CONFIG from "../../config";
 import {
   ChatMessage,
-  handleOpenRouterAIRequest,
+  handleOpenRouterVisionRequest,
   imagePart,
   textPart,
 } from "../../utils/openRouterClient";
@@ -320,7 +320,7 @@ export const labelSheet = async (
   let useSchema = true;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
-      const response = await handleOpenRouterAIRequest(
+      const response: any = await handleOpenRouterVisionRequest(
         model,
         useSchema
           ? messages

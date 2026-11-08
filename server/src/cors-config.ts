@@ -1,6 +1,6 @@
 import CONFIG from "./config";
 import { Express } from "express";
-import cors from "cors";
+import { createCors } from "@yasserzakywafaa/server-core";
 
 const getAllowedOrigins = (): string[] => {
   const {
@@ -20,30 +20,36 @@ const getAllowedOrigins = (): string[] => {
   return ["https://meterz.yasserzaky.com", "https://api-meterz.yasserzaky.com"];
 };
 
-const corsOptions = {
-  origin: (origin: string, callback: Function) => {
-    const allowedOrigins = getAllowedOrigins();
-
-    if (!origin || allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      console.error(`❌ Not allowed by CORS: ${origin}`);
-      callback(new Error("❌ Not allowed by CORS"));
-    }
+const corsConfig = createCors({
+  allowedOrigins: getAllowedOrigins(),
+  allowRequestsWithoutOrigin: true,
+  vercelPreview: {
+    enabled: true,
+    hostnameSuffix: ".vercel.app",
+    secret: process.env.PREVIEW_SECRET,
+    secretHeader: "x-preview-secret",
+    requireSecret: true,
   },
-  // origin: "*",
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Custom-Header"],
-  credentials: true, // Allow credentials (cookies, authorization headers)
-  optionsSuccessStatus: 204, // some legacy browsers (IE11, various SmartTVs) choke on 204
-};
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Custom-Header",
+    "X-Preview-Secret",
+  ],
+  credentials: true,
+  optionsSuccessStatus: 204,
+  onDeniedOrigin: (origin) => {
+    console.error(`❌ Not allowed by CORS: ${origin}`);
+  },
+});
 
-const handleCorsConfig = (expressApp: Express) => {
-  // Always use the full cors options to ensure credentials are allowed
-  expressApp.use(cors(corsOptions));
+export const verifyPreviewSecret = corsConfig.verifyPreviewSecret;
 
-  // Explicitly handle OPTIONS requests
-  expressApp.options("*", cors(corsOptions));
+const handleCorsConfig = (expressApp: Express): void => {
+  expressApp.use(corsConfig.middleware);
+  expressApp.options("*", corsConfig.preflightMiddleware);
+  expressApp.use(corsConfig.verifyPreviewSecret);
 };
 
 export default handleCorsConfig;

@@ -6,8 +6,8 @@ Meterz is a full-stack **Quantity Surveying (QS) and Bill of Quantities (BOQ) au
 
 ## Tech stack
 
-- **Client:** React 18 + TypeScript + MUI + SCSS + PWA (`client/`)
-- **Server:** Node.js 20 + Express 4 + TypeScript + MongoDB (`server/src/`)
+- **Client:** React 18 + TypeScript + MUI + SCSS + PWA (`web/`)
+- **Server:** Node.js 22 (22.23.4+) + Express 4 + TypeScript + MongoDB (`server/src/`)
 - **CAD parser:** Python 3.11+ with ezdxf + LibreDWG (`server/python/dwg_parser/`)
 - **AI:** OpenRouter API (configurable model via `OPENROUTER_DEFAULT_MODEL_NAME`)
 - **Payments:** Stripe (subscriptions)
@@ -18,7 +18,7 @@ Meterz is a full-stack **Quantity Surveying (QS) and Bill of Quantities (BOQ) au
 
 ```bash
 # Client
-cd client && yarn install && yarn start
+cd web && yarn install && yarn start
 
 # Server
 cd server && yarn install && yarn start:watch
@@ -34,12 +34,12 @@ cd server && docker build -t meterz-server .
 
 | Path | Purpose |
 |------|---------|
-| `client/src/application/` | App root, routing, context providers, shared config |
-| `client/src/Pages/Dashboard/DashboardProject/` | Main project editor (3 tabs: Settings, QTO, BOQ) |
-| `client/src/Pages/Dashboard/DashboardProject/features/` | ProjectSettingsForm (incl. steel uplift factors), ProjectResourcesForm, ProjectBoqView, BulkUpload/ |
-| `client/src/Pages/Dashboard/DashboardProject/features/BulkUpload/LayerMappingStep/` | Layer Mapping UI (LayerMappingStep.tsx, LayerMappingTable.tsx) |
-| `client/src/Pages/Dashboard/DashboardProject/features/BulkUpload/PdfReviewStep/` | PDF + AI takeoff review UI (sheet preview with outlines, editable element table) |
-| `client/src/Pages/Dashboard/DashboardWorkspace/features/KnowledgeBase/` | KB document management UI, resource suggestions panel |
+| `web/src/application/` | App root, routing, context providers, shared config |
+| `web/src/Pages/Dashboard/DashboardProject/` | Main project editor (3 tabs: Settings, QTO, BOQ) |
+| `web/src/Pages/Dashboard/DashboardProject/features/` | ProjectSettingsForm (incl. steel uplift factors), ProjectResourcesForm, ProjectBoqView, BulkUpload/ |
+| `web/src/Pages/Dashboard/DashboardProject/features/BulkUpload/LayerMappingStep/` | Layer Mapping UI (LayerMappingStep.tsx, LayerMappingTable.tsx) |
+| `web/src/Pages/Dashboard/DashboardProject/features/BulkUpload/PdfReviewStep/` | PDF + AI takeoff review UI (sheet preview with outlines, editable element table) |
+| `web/src/Pages/Dashboard/DashboardWorkspace/features/KnowledgeBase/` | KB document management UI, resource suggestions panel |
 | `server/src/controllers/DashboardController.ts` | Projects CRUD, BOQ operations, QTO upload, export |
 | `server/src/controllers/AuthController.ts` | Auth, OAuth callbacks |
 | `server/src/controllers/PaymentsController.ts` | Stripe checkout, subscriptions |
@@ -134,8 +134,8 @@ The Knowledge Base (KB) feature allows workspace members to upload previous proj
 ## State management (client)
 
 - React Context API with per-page stores (each page/feature has `store/` folder with `Provider.tsx`, `manager.ts`, `state.ts`, `store.ts`)
-- Global app state in `client/src/application/store/`
-- HTTP via Axios (`client/src/application/shared/axiosConfig.ts`)
+- Global app state in `web/src/application/store/`
+- HTTP via Axios (`web/src/application/shared/axiosConfig.ts`)
 
 ## Subscription tiers
 

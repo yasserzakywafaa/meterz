@@ -94,7 +94,7 @@ https://[SERVER_NAME[.up.railway.app
 The project’s `Dockerfile` uses a **multi-stage build**:
 
 1. **Stage 1 (libredwg-builder):** Builds LibreDWG 0.12.5 (including `dwg2dxf`) from source on Debian Bookworm. Debian does not ship LibreDWG in its repos, so we compile it.
-2. **Stage 2 (runtime):** `node:20-slim` with Python 3, pip, venv, Node app, `dwg2dxf` + `libredwg.so` copied from the builder, Python dependencies installed from `python/requirements.txt`, TypeScript compiled, and the server started via `npm run start:prod`.
+2. **Stage 2 (runtime):** `node:22.23.4-bookworm-slim` (digest-pinned; Node 20 is EOL and unpatched) with Python 3, pip, venv, Node app, `dwg2dxf` + `libredwg.so` copied from the builder, Python dependencies installed from `python/requirements.txt`, TypeScript compiled, and the server started via `npm run start:prod`.
 
 **What this means:**
 

@@ -6,13 +6,13 @@ React PWA + Node.js + Python application for quantity surveying and automated Bi
 
 ## Quick start
 
-- **Client:** `cd client && yarn install && yarn start`
+- **Client:** `cd web && yarn install && yarn start`
 - **Server:** `cd server && yarn install && yarn start:watch`
 - **Python dependencies:** `pip3 install -r server/python/requirements.txt`
 
 ### Prerequisites
 
-- **Node.js 18+** and **Yarn**
+- **Node.js 22.23.4+** and **Yarn** (Node 20 is EOL and unpatched)
 - **Python 3.11+** (for DWG/DXF parsing)
 - **MongoDB** (database)
 - **LibreDWG** (optional, for binary DWG file support) -- see `server/python/docs/DWG_CONVERSION_SETUP.md`
@@ -24,7 +24,7 @@ cd server
 docker build -t meterz-server .
 ```
 
-The Dockerfile uses a multi-stage build: stage 1 compiles LibreDWG 0.12.5 from source, stage 2 runs `node:20-slim` with Python 3 and the compiled `dwg2dxf` binary. See `server/python/docs/RAILWAY_DEPLOYMENT.md` for deployment details.
+The Dockerfile uses a multi-stage build: stage 1 compiles LibreDWG 0.12.5 from source, stage 2 runs `node:22.23.4-bookworm-slim` with Python 3 and the compiled `dwg2dxf` binary. See `server/python/docs/RAILWAY_DEPLOYMENT.md` for deployment details.
 
 ---
 
@@ -81,7 +81,7 @@ Detailed flow and technical notes are in [BOQ_WORKFLOW.md](./BOQ_WORKFLOW.md).
 | Layer | Technologies |
 |-------|-------------|
 | Frontend | React 18, TypeScript 5, MUI, SCSS, PWA, Axios, React Router 6, Stripe.js |
-| Backend | Node.js 20, Express 4, TypeScript, MongoDB, Passport.js (Google/LinkedIn OAuth), JWT, Stripe, ExcelJS, PDFKit, Nodemailer |
+| Backend | Node.js 22 (22.23.4+), Express 4, TypeScript, MongoDB, Passport.js (Google/LinkedIn OAuth), JWT, Stripe, ExcelJS, PDFKit, Nodemailer |
 | AI | OpenRouter API (configurable model) |
 | CAD parsing | Python 3.11+, ezdxf, LibreDWG (DWG->DXF conversion) |
 | Infrastructure | Docker (multi-stage), Railway |

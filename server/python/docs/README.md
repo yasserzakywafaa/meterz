@@ -46,7 +46,7 @@ The Python environment is managed as part of the Meterz Server setup.
 ### 1. Prerequisites
 
 - **Python 3.11+** installed on your system.
-- **Node.js 18+** (for the server).
+- **Node.js 22.23.4+** (for the server).
 - **LibreDWG** (for DWG support).
 
 ### 2. Install Dependencies

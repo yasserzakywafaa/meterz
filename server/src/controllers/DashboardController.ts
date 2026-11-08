@@ -3,6 +3,7 @@ import { SaveProjectBoqBody, UpdateProjectBody } from "../models/types/project";
 import { AuthenticatedRequest } from "../middleware/authMiddleware";
 
 import BoqExportService from "../services/BoqExportService";
+import { deleteUserAccount } from "../services/userDeletionService";
 import { ObjectId } from "mongodb";
 import { Resource } from "../models/types/resource";
 import { suggestBoqDescriptions } from "../services/BoqDescriptionService";
@@ -128,10 +129,29 @@ const deleteUser = async (
   response: Response,
   next: NextFunction,
 ) => {
+  const userId = request.params.userId;
+
+  if (!userId || !ObjectId.isValid(userId)) {
+    response.status(400).json({ message: "❌ Invalid user ID" });
+    return;
+  }
+
   try {
-    const user = await DashboardServices.deleteUser(request.params.userId);
-    response.status(200).json(user);
+    const result = await deleteUserAccount(userId, { isAdminDelete: true });
+
+    response.status(200).json({
+      message: "✅ User deleted successfully",
+      deleted: result.deleted,
+      warnings: result.warnings,
+    });
   } catch (error) {
+    console.error("❌ Failed to delete user:", error);
+
+    if (error instanceof Error && error.message === "User not found") {
+      response.status(404).json({ message: "❌ User not found" });
+      return;
+    }
+
     next(error);
   }
 };

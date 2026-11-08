@@ -1,0 +1,12 @@
+# https://www.robotstxt.org/robotstxt.html
+
+# Sitemap location
+Sitemap: https://meterz.yasserzaky.com/sitemap.xml
+
+# Block specific robots from accessing certain parts
+User-agent: BadBot
+Disallow: /
+
+User-agent: *
+Disallow: /dashboard/
+Allow: /

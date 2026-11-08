@@ -1,0 +1,45 @@
+{
+  "close": "Fermer",
+  "cancel": "Annuler",
+  "delete": "Supprimer",
+  "emailSentSuccess": "E-mail envoyé avec succès",
+  "noResults": "Aucun résultat trouvé",
+  "account": "Compte",
+  "loggedOut": "Déconnecté",
+  "nav": {
+    "features": "Fonctionnalités",
+    "howItWorks": "Comment ça marche",
+    "pricing": "Tarifs",
+    "contact": "Nous contacter",
+    "register": "S'inscrire",
+    "login": "Se connecter",
+    "createProject": "Créer un projet"
+  },
+  "settings": {
+    "menu": "Paramètres",
+    "profile": "Profil",
+    "dashboard": "Tableau de bord",
+    "logout": "Déconnexion",
+    "theme": "Thème",
+    "themeSystem": "Système",
+    "themeLight": "Clair",
+    "themeDark": "Sombre",
+    "themeToggle": "Bouton de changement de thème",
+    "install": "Installer",
+    "refreshApp": "Actualiser l'application"
+  },
+  "footer": {
+    "taglineIntro": "Chez <brand>meterz.ai</brand>, nous sommes conçus pour les entreprises qui souhaitent simplifier leur processus d'appels d'offres. Notre plateforme propulsée par l'IA aide les entreprises à gérer des appels d'offres intelligents et à générer des devis quantitatifs (BOQ) en quelques minutes.",
+    "taglineAudience": "Parfait pour les entreprises, les équipes achats et les chefs de projet qui doivent générer de grands volumes de BOQ précis. Créez des campagnes qui génèrent automatiquement des centaines de BOQ, gérez plusieurs projets clients et intégrez-les parfaitement à vos flux de travail existants.",
+    "taglineScale": "Développez les opérations d'appels d'offres de votre entreprise grâce à la génération automatisée de BOQ. Réduisez le travail manuel, augmentez la production et offrez une qualité constante à grande échelle à tous vos clients.",
+    "product": "Produit",
+    "company": "Entreprise",
+    "privacyPolicy": "Politique de confidentialité",
+    "termsAndConditions": "Conditions générales",
+    "copyright": "Copyright ©"
+  },
+  "cookiePolicy": {
+    "message": "En continuant à utiliser ce site, vous acceptez l'utilisation de cookies pour améliorer votre expérience et analyser le trafic. Consultez notre <privacyLink>politique de confidentialité</privacyLink> pour plus d'informations.",
+    "ok": "OK"
+  }
+}

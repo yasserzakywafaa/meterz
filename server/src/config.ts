@@ -26,8 +26,8 @@ const CONFIG = {
   ENCRYPTION_SALT: process.env.ENCRYPTION_SALT,
 
   // Paths
-  FRONTEND_DEV_PATH: path.resolve("../client/public"),
-  FRONTEND_BUILD_PATH: path.resolve("../client/build"),
+  FRONTEND_DEV_PATH: path.resolve("../web/public"),
+  FRONTEND_BUILD_PATH: path.resolve("../web/dist"),
   SERVE_STATIC_CONTENT: process.env.SERVE_STATIC_CONTENT,
 
   // GitLab
@@ -41,7 +41,7 @@ const CONFIG = {
     UPDATE_URL: (projectId: string) =>
       `https://gitlab.com/api/v4/projects/${projectId}/repository/commits`,
     SITEMAP_PATH: (sitemapFileName: string) =>
-      `client/public/sitemaps/${sitemapFileName}`,
+      `web/public/sitemaps/${sitemapFileName}`,
   },
 
   // Google Service Account
@@ -102,11 +102,17 @@ const CONFIG = {
   HOST_AWS_SECRET_KEY: process.env.HOST_AWS_SECRET_KEY,
   HOST_AWS_REGION: process.env.HOST_AWS_REGION,
 
-  // Email Service
+  // --- Email Service ---
   SMTP: process.env.SMTP,
   SMTP_PORT: process.env.SMTP_PORT,
   EMAIL: process.env.EMAIL,
   EMAIL_PASSWORD: process.env.EMAIL_PASSWORD,
+  // Gmail OAuth2 for Google
+  GMAIL_SENDER: process.env.GMAIL_SENDER,
+  GMAIL_FORWARD_TO: process.env.GMAIL_FORWARD_TO,
+  GMAIL_CLIENT_ID: process.env.GMAIL_CLIENT_ID,
+  GMAIL_CLIENT_SECRET: process.env.GMAIL_CLIENT_SECRET,
+  GMAIL_REFRESH_TOKEN: process.env.GMAIL_REFRESH_TOKEN,
 
   // Analytics
   GOOGLE_ANALYTICS_MEASUREMENT_ID: process.env.GOOGLE_ANALYTICS_MEASUREMENT_ID,
