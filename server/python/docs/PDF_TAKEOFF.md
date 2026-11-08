@@ -40,20 +40,43 @@ PDF ─► pdf_extractor.py (PyMuPDF + shapely)                    deterministic
           blank columns; plan grids rejected as tables
         • per-view tiles at ~2 px/pt: red numbered shapes, blue L-numbered
           lines, labels kept off the drawing's text; plus a sheet preview
+        • pages run in parallel processes (PDF_TAKEOFF_WORKERS, default
+          min(4, CPUs)); results cached by file content for 6 h
    │
    ▼
 sheetLabeller.ts (vision LLM via OpenRouter)          labels and reads only
-   1. sheet pass (1 call/sheet): preview + views + text by region + tables
+   1. sheet pass (1 call per sheet, EVERY sheet of EVERY file first):
+      preview + views + text by region + tables
       → view kind (plan/section/detail/...), measure yes/no (plans only),
-        scale PER VIEW, bar schedule rows, tag dimensions
-        (W1 = 200 thk × 3000 high, S1 = 200, B1 = 300×500)
+        scale PER VIEW, typical-floor repeat ("LEVELS 2-5" = 4), bar schedule
+        rows, tag dimensions with schedule quantities (W1 = 200 thk × 3000
+        high, PF1 = 1200 × 1200 × 450, No. 12), and project data: levels,
+        floor-to-floor / wall heights from sections, general notes (default
+        slab/footing depth, founding depth, blinding, concrete grade, cover)
+   ── setContext.ts: the whole drawing set ─────────────────────────────────
+      schedules, levels, heights and notes from all sheets and files are
+      merged (conflicts reported) and given to every view pass and to the
+      calculator
    2. view pass (1 call per measurable plan view): its tiles + shapes + text
+      + set context
       → which numbered shape is slab/wall/column/beam/opening..., which
         line is a beam/strip footing (+ width/depth), written thicknesses/
-        heights, mesh callouts, scale check, missed elements (warnings)
+        heights, mesh callouts, up to 3 scale-check dimensions, the storey
+        height of the columns/walls in this plan (from levels/sections),
+        and the POSITION of every element it can see that has no outline
+        (point / line / box on the image)
       Scale: the AI copies the scale text, code computes the ratio.
       Imperial values are converted to mm (8" = 203.2), US bars #n = n/8"
       JSON-schema constrained, sanitised (shapes from other views rejected)
+   │
+   ▼
+placement.ts                                                 deterministic
+        • AI positions -> PDF points via the tile it looked at
+        • point: the unlabelled shape under it, else a rectangle of the
+          scheduled size centred on the nearest column/shape centre; no size
+          known -> marker kept out of totals ("needs size")
+        • line: ends snapped to vertices within 3 mm of paper
+        • placed elements are shown dashed for the QS to accept or reject
    │
    ▼
 PdfQuantityCalculator.ts                                     deterministic
@@ -61,14 +84,38 @@ PdfQuantityCalculator.ts                                     deterministic
           status verified / stated / from-dimension / mismatch / missing
         • only views with elements are measured; sections/details are not
         • dimension priority: written next to the element → reviewer edit →
-          schedule by tag → flagged default
+          schedule by tag (any sheet/file) → section/levels height (AI, per
+          view) or the single storey height of the set / general notes →
+          default. Columns and walls with only a default height are NOT
+          counted ("needs height", options.includeDefaultHeights to override);
+          slab/footing defaults are counted but flagged low confidence
+        • the same plan on two sheets/files (same title, element counts
+          within 10%) is counted once; typical floors multiplied
         • openings deducted from the smallest enclosing element (same view)
         • line elements: length x width x depth; a beam under a labelled slab
           is measured below the slab only (downstand); both edge lines of one
           beam are counted once
         • volumes, schedule steel (no uplift), mesh steel (+ project uplift)
+        • full BOQ (options.fullBoq, default on): formwork per element type
+          (slab soffit + edges, edges only for slabs on grade; beam sides +
+          soffit; column/wall faces; foundation sides), blinding (notes, else
+          50 mm flagged), excavation with 300 mm working space to the founding
+          depth from the notes (else to underside of footing, flagged),
+          backfill, and PROVISIONAL steel at kg/m³ for types with no bar
+          schedule or mesh (labelled, not added to measured steel)
+        • self-checks: scale verified when most of up to 3 dimensions agree;
+          tag labels written on the plan vs elements measured ("PF1 written
+          62 times, 49 measured"); schedule quantities vs measured
         • BOQ units: m³ / tonnes, or CY / tons with SF and LF in notes when the
           drawings are imperial (options.unitSystem: auto | metric | imperial)
+   │
+   ▼
+AI review pass (1 call per measured sheet, PDF_TAKEOFF_REVIEW_PASS)
+        • review_overlay.py draws the computed takeoff over the sheet; the AI
+          gets that image + the element table and lists real problems (wrong
+          type, double counting, contradicted thickness, missed elements)
+        • issues go on the draft (errors lower the element's confidence), then
+          quantities are recomputed
    │
    ▼
 Review step (client)  ─► recompute (no AI) ─► Results / Save to project
@@ -82,12 +129,16 @@ Review step (client)  ─► recompute (no AI) ─► Results / Save to project
    - Each measured view shows its own scale chip (*verified* / *not cross-checked* /
      *mismatch* / *no scale*); type a scale to override it. Sections, details and
      elevations are listed as "not measured".
-   - Fix element types, fill in missing thickness/height (red "default" fields;
-     grey "schedule" values came from a schedule by tag),
-     untick anything that must not be measured.
+   - Fix element types, fill in missing thickness/height (red fields; grey
+     values show where they came from: schedule, section, notes, default),
+     untick anything that must not be measured. Columns/walls marked
+     **needs height** are not in the totals until a height is entered.
+   - Imperial drawings show and accept feet-inches (`1'-6"`, `8 1/2"`), SF and CY.
+   - **AI-placed** elements (dashed) can be accepted or rejected one by one or
+     all at once; unsized ones ask for W × L. **AI check** issues can be dismissed.
    - Click a dashed grey outline (or a blue dashed line, for a beam or strip
-     footing) on the drawing to add an element the AI missed. Line elements
-     have a width column.
+     footing) to add an element the AI missed, or use **Draw area / Draw line**
+     when the drawing has no outline at all. Line elements have a width column.
    - **Recalculate** (instant, no AI call), then **Confirm & view BOQ**.
 3. **Results**: the usual Confidence Report (scale, labelling, thickness sources,
    overlaps, deductions), merged BOQ, **Save to project**.
@@ -104,8 +155,11 @@ Review step (client)  ─► recompute (no AI) ─► Results / Save to project
 ```json
 {
   "upliftMap": { "slab": 0.195, "wall": 0.22, "default": 0.25 },
-  "defaults": { "slabThicknessMm": 200, "storeyHeightMm": 3000, "beamDepthMm": 500, "foundationThicknessMm": 500, "beamWidthMm": 300 },
-  "unitSystem": "auto"
+  "defaults": { "slabThicknessMm": 200, "storeyHeightMm": 3000, "beamDepthMm": 500, "foundationThicknessMm": 500, "beamWidthMm": 300, "blindingMm": 50, "workingSpaceMm": 300 },
+  "unitSystem": "auto",
+  "includeDefaultHeights": false,
+  "fullBoq": true,
+  "steelRatesKgPerM3": { "slab": 100, "beam": 160, "column": 200, "wall": 120, "foundation": 90 }
 }
 ```
 
@@ -124,9 +178,12 @@ Review step (client)  ─► recompute (no AI) ─► Results / Save to project
 | `PDF_TAKEOFF_MAX_VIEWS_PER_SHEET` | `6` | Plan views labelled per sheet |
 | `PDF_TAKEOFF_CONCURRENCY` | `3` | Sheets processed in parallel |
 | `PDF_TAKEOFF_MAX_TEXT_CHARS` | `24000` | Drawing text sent per sheet |
+| `PDF_TAKEOFF_REVIEW_PASS` | `true` | AI checks the computed takeoff drawn over each measured sheet |
+| `PDF_TAKEOFF_CACHE` | `true` | Reuse the extraction of an identical file for 6 h |
+| `PDF_TAKEOFF_WORKERS` | min(4, CPUs) | Sheets extracted in parallel processes |
 
-Cost: one vision call per non-blank sheet plus one per measurable plan view
-(tiles ≤ ~2000 px each). Token usage is logged per call
+Cost: one vision call per non-blank sheet, one per measurable plan view
+(tiles ≤ ~2000 px each) and one review call per measured sheet. Token usage is logged per call
 (`[PDF takeoff] sheet N v1: … tokens`).
 
 If the provider rejects strict `json_schema`, the labeller retries with
@@ -165,6 +222,27 @@ through the real sanitisers:
   on grade, grade beam drawn as two exploded dashed lines, dash-dot grids, a
   3/4" detail and a "1 : 6" slope note: 1:96 / 1:16 scales, dashed runs, beam
   counted once as a downstand, BOQ in CY (79.01 + 3.93).
+- Whole-set and checking features on the A3 sheet: AI placement (pad sized
+  from the schedule and centred on its column, strip footing snapped to
+  corners, unsized pier), needs-height, heights/schedules/notes from another
+  file, duplicate plan counted once, typical floors, scale dimensions voting,
+  tag and schedule count checks, review issues, formwork / blinding /
+  excavation / backfill / provisional steel against hand calculations, the
+  two-file pipeline with the review overlay, and the extraction cache.
+
+### Score (regression gate)
+
+```bash
+cd server
+yarn pdf-takeoff:score src/services/pdfTakeoff/tests/replay/manifest.fixtures.json
+```
+
+Runs drawing sets through the whole pipeline with recorded AI answers and
+fails outside tolerance (CI: `.github/workflows/pdf-takeoff.yml`). To measure
+real accuracy, make a manifest for your own past jobs (drawings + the
+quantities you priced, see the header of `tests/score.ts`) and run it with
+`--ai`, or record the answers once with `--replay` and keep them.
+`tests/replay/makeFixtureAnswers.ts` regenerates the fixture answers.
 
 ## Benchmark on real drawings
 
@@ -189,16 +267,18 @@ in `server/python/pdf_takeoff/tests/samples/` (git-ignored).
 - **Scanned/raster PDFs**: detected and flagged; shapes cannot be measured (text and
   schedules can still be read). Only vector PDFs are supported for quantities.
 - **Plan views only** are measured; beam depths and wall heights come from notes,
-  schedules (by tag) or the reviewer. Sections/elevations are not cross-referenced
-  geometrically.
+  schedules (by tag, any sheet), levels/sections read by the AI, or the reviewer.
+  Sections are read, not measured geometrically.
 - **View detection is heuristic** (content grouped around title + scale labels).
   Views drawn touching each other may merge; check the view list on each sheet
   card and correct scales there.
 - Walls must form closed faces (parallel lines plus end caps or junctions), or be
-  drawn dashed. Solid-line beams/footings without closing lines are reported by
-  the AI as "not outlined" and must be added by hand. Very large single-style
-  line groups (> 25k segments) are skipped with a warning.
-- The review table edits dimensions in mm (imperial drawings are converted).
+  drawn dashed. Elements without an outline are placed from the AI's position;
+  how well depends on the model pointing accurately (always shown for review).
+  Very large single-style line groups (> 25k segments) are skipped with a warning.
+- Excavation needs the founding depth from the notes; without it only the
+  depth of the footing + blinding is measured (flagged). Provisional steel is a
+  rate, not a takeoff.
 - Overlapping elements (e.g. wall over slab) are flagged, not auto-resolved.
 - Curves are approximated by one midpoint per Bézier segment.
 - Accuracy on real projects is **unmeasured** until the benchmark below is run.
