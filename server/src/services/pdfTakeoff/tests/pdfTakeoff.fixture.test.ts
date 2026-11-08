@@ -536,6 +536,15 @@ const roadmapFeatures = async (dir: string) => {
   p9.source = "user";
   near(computePdfTakeoff(sized).qtoResult.qto.summary.concrete.volume_m3, rv.qtoResult.qto.summary.concrete.volume_m3 + 0.8 * 0.8 * 0.6, 0.01, "pier counted once sized");
 
+  // pad outline that is really a symbol: schedule footprint wins
+  const sym: PdfTakeoffDraft = JSON.parse(JSON.stringify(withView));
+  const c0 = sym.pages[0].elements.find((e) => e.polygonId === columns[0])!;
+  Object.assign(c0, { elementType: "footing", tag: "PF1", heightMm: null });
+  const rs = computePdfTakeoff(sym);
+  const padRes = rs.elements.find((e) => e.polygonId === columns[0])!;
+  near(padRes.netAreaM2, 1.0, 0.001, "0.16 m² outline replaced by the 1 m x 1 m schedule footprint");
+  assert.ok(rs.warnings.some((w) => w.includes("schedule size used")));
+
   // 4. self-checks: disagreeing dimensions, tag counts, AI review issues
   const bad: PdfTakeoffDraft = JSON.parse(JSON.stringify(withView));
   bad.pages[0].views[0].scaleChecks = [

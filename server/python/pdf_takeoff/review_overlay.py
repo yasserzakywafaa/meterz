@@ -26,24 +26,48 @@ def main(pdf_path: str, page_index: int, spec_path: str, out_path: str) -> int:
         spec = json.load(fh)
     doc = fitz.open(pdf_path)
     page = doc[page_index]
+    clip = spec.get("clip")
+    rect = fitz.Rect(clip) & page.rect if clip else page.rect
+    zoom = LONG_SIDE_PX / max(rect.width, rect.height)
+    font = 13.0 / zoom  # ~13 px labels in the output image, readable at any sheet size
+    shape = page.new_shape()
+    labels = []
     for item in spec.get("items", []):
         pts = [fitz.Point(p[0], p[1]) for p in item.get("points", [])]
         if len(pts) < 2:
             continue
         color = tuple(item.get("color", [1, 0, 0]))
         if item.get("kind") == "line":
-            page.draw_polyline(pts, color=color, width=2.5, stroke_opacity=0.9)
+            shape.draw_polyline(pts)
+            shape.finish(color=color, width=2.5 / zoom * 2, stroke_opacity=0.9)
         else:
-            page.draw_polyline(pts + [pts[0]], color=color, fill=color, width=1.2, fill_opacity=0.25, stroke_opacity=0.9)
+            shape.draw_polyline(pts + [pts[0]])
+            shape.finish(color=color, fill=color, width=1.5 / zoom * 2, fill_opacity=0.25, stroke_opacity=0.9)
         label = item.get("label")
         if label:
             xs = [p.x for p in pts]
             ys = [p.y for p in pts]
-            at = fitz.Point(sum(xs) / len(xs), sum(ys) / len(ys))
-            page.insert_text(at, str(label)[:40], fontsize=6, color=color)
-    clip = spec.get("clip")
-    rect = fitz.Rect(clip) & page.rect if clip else page.rect
-    zoom = LONG_SIDE_PX / max(rect.width, rect.height)
+            labels.append((fitz.Point(sum(xs) / len(xs), sum(ys) / len(ys)), str(label)[:40], color))
+    # stack labels that land on the same spot (a pad and its column share a centre)
+    taken = []
+    stacked = []
+    for at, text, color in labels:
+        w = font * 0.55 * len(text)
+        r = fitz.Rect(at.x, at.y - font, at.x + w, at.y + font * 0.25)
+        while any(r.intersects(t) for t in taken):
+            r = r + (0, font * 1.3, 0, font * 1.3)
+        taken.append(r)
+        stacked.append((fitz.Point(r.x0, r.y1 - font * 0.25), text, color))
+    labels = stacked
+    # white boxes behind the ids so they stay readable over hatching
+    for at, text, color in labels:
+        w = font * 0.55 * len(text)
+        shape.draw_rect(fitz.Rect(at.x, at.y - font, at.x + w, at.y + font * 0.25))
+    if labels:
+        shape.finish(color=None, fill=(1, 1, 1), fill_opacity=0.8)
+    for at, text, color in labels:
+        shape.insert_text(at, text, fontsize=font, color=color)
+    shape.commit(overlay=True)
     pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), clip=rect, alpha=False)
     pix.save(out_path, jpg_quality=75)
     doc.close()

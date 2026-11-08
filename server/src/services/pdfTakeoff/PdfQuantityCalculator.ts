@@ -544,14 +544,37 @@ export const computePdfTakeoff = (
           });
           continue;
         }
-        const gross = sizeFromUser
+        let gross = sizeFromUser
           ? (el.widthMm! * (el.lengthMm && el.lengthMm > 0 ? el.lengthMm : el.widthMm!)) / 1e6
           : poly.area_pt2 * areaFactor;
-        const deducted = Math.min(gross, (deductions.get(el.polygonId) || 0) * areaFactor);
-        const net = gross - deducted;
-        const perimeterM = sizeFromUser
+        let perimeterM = sizeFromUser
           ? (2 * (el.widthMm! + (el.lengthMm && el.lengthMm > 0 ? el.lengthMm : el.widthMm!))) / 1000
           : (polygonPerimeter(poly.points) * scale.mmPerPt) / 1000;
+        // Footprint check: a pad/pier outline that doesn't match its scheduled
+        // plan size is usually a symbol, a baseplate or part of the outline.
+        // The schedule is the written size, so it wins (flagged for review).
+        const footprintNotes: string[] = [];
+        let footprintFlag = false;
+        const sched = tagDims.get(normTag(el.tag));
+        if (
+          sched?.widthMm && !sizeFromUser && el.source !== "user" &&
+          ["footing", "foundation", "pile"].includes(el.elementType) && typeMatches(sched.elementType, el.elementType)
+        ) {
+          const w = sched.widthMm;
+          const l = sched.lengthMm || sched.widthMm;
+          const expected = (w * l) / 1e6;
+          const ratio = gross / expected;
+          if (ratio < 0.7 || ratio > 1.3) {
+            const msg = `outline ${round(gross, 2)} m² ≠ schedule ${w}x${l}; schedule size used`;
+            footprintNotes.push(msg);
+            footprintFlag = true;
+            warnings.push(`${where}: ${el.tag} #${labelOf(el.polygonId)}: ${msg} — check.`);
+            gross = expected;
+            perimeterM = (2 * (w + l)) / 1000;
+          }
+        }
+        const deducted = Math.min(gross, (deductions.get(el.polygonId) || 0) * areaFactor);
+        const net = gross - deducted;
 
         const usesThickness = THICKNESS_TYPES.includes(el.elementType);
         const drawn = usesThickness ? el.thicknessMm : el.heightMm;
@@ -595,7 +618,8 @@ export const computePdfTakeoff = (
         const review = reviewNote(el.polygonId);
         let confidence = lowerConfidence(el.source === "user" ? "high" : el.confidence, scaleConfidence(scale.status));
         if (dimensionSource === "default" || review.error) confidence = lowerConfidence(confidence, "low");
-        notesOut.push(...review.text);
+        if (footprintFlag) confidence = lowerConfidence(confidence, "medium");
+        notesOut.push(...footprintNotes, ...review.text);
         if (el.source === "ai-placed") notesOut.push("Placed by AI where the drawing had no outline — check");
 
         const volume = net * (dimensionMm / 1000);
