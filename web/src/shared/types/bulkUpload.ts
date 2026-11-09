@@ -49,6 +49,8 @@ export interface StagedFile {
   size: number;
   status: FileUploadStatus;
   progress: number;
+  /** What the server is doing now (AI takeoff), shown under the progress bar. */
+  progressMessage?: string;
   error?: string;
   qtoResult?: QtoResult;
 }

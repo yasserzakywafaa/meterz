@@ -145,9 +145,26 @@ Review step (client)  ─► recompute (no AI) ─► Results / Save to project
 
 ## API
 
+A takeoff makes one AI call per sheet, per plan sheet and per review (20+ calls for a 12-sheet
+set, several minutes), longer than the hosting proxy keeps a request open. So it runs as a job
+(`server/src/services/qtoJobs.ts`): the job and its progress are stored in MongoDB (`qtoJobs`, 24 h
+TTL), the result gzipped in GridFS (`qtoJobResults`, it can exceed 16 MB with sheet previews). A
+heartbeat every 30 s keeps a running job alive; a job without one for 2 minutes, or one running when
+the server restarts, is reported as failed. Progress is weighted by stage (read 10 %, sheets 35 %,
+plan views 35 %, review 15 %, BOQ 5 %).
+
+Strict JSON schemas: the provider allows at most 16 union-type ("x or null") fields per schema, so
+sheet-pass fields that may be absent are plain numbers/strings where 0 / "" mean "not written"
+(`countUnionFields` is tested). If a provider still rejects strict mode, that schema switches to
+`json_object` for the rest of the process and the provider's error text is logged.
+
+
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/api/v1/qto/pdf-takeoff` | multipart: `pdfFiles[]`, optional `tenderReferenceId`, `submissionDeadline`, `discipline`, `options` (JSON) | Auth required. Returns `AggregatedBoqResult` + `pdfTakeoff: { model, files: [{ fileName, draft, elements, pageScales, warnings }] }` |
+| POST | `/api/v1/qto/pdf-takeoff` | multipart: `pdfFiles[]`, optional `tenderReferenceId`, `submissionDeadline`, `discipline`, `options` (JSON), `projectId` | Auth required. Starts a background job and responds **202** `{ job }` at once (409 `{ job }` if one is already running for the user) |
+| GET | `/api/v1/qto/jobs/:jobId` | — | Owner only. `{ job: { jobId, status: queued\|running\|done\|failed, progress: { stage, percent, message, files: [{ fileName, percent }] }, error } }`. Polled every 3 s; exempt from the rate limit |
+| GET | `/api/v1/qto/jobs/:jobId/result` | — | Owner only, when done. Gzipped JSON: `AggregatedBoqResult` + `pdfTakeoff: { model, files: [{ fileName, draft, elements, pageScales, warnings }] }` |
+| GET | `/api/v1/qto/jobs/active?projectId=` | — | The user's running takeoff (the QTO tab resumes it after a reload) |
 | POST | `/api/v1/qto/pdf-takeoff/recompute` | multipart text fields: `drafts` (JSON array of drafts), optional `options` + tender fields | Auth required. No AI call. Send drafts without `previewImage` |
 
 `options`:

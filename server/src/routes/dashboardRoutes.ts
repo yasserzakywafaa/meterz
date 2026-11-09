@@ -171,6 +171,11 @@ dashboardRoutes.post(
   DashboardController.pdfTakeoffQto,
 );
 
+// Background QTO jobs (PDF takeoff): poll status, fetch result, resume the active one
+dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOBS_ACTIVE, authMiddleware, DashboardController.getActiveQtoJob);
+dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOB, authMiddleware, DashboardController.getQtoJob);
+dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOB_RESULT, authMiddleware, DashboardController.getQtoJobResult);
+
 // Recompute reviewed drafts (no AI). Multipart text fields avoid the 5 MB JSON limit.
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF_RECOMPUTE,

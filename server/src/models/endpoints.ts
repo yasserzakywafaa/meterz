@@ -137,6 +137,10 @@ const END_POINTS = {
       PRE_SCAN: "/api/v1/qto/pre-scan",
       PDF_TAKEOFF: "/api/v1/qto/pdf-takeoff",
       PDF_TAKEOFF_RECOMPUTE: "/api/v1/qto/pdf-takeoff/recompute",
+      /** Background jobs (PDF takeoff): status for polling, result when done, the user's active job. */
+      JOBS_ACTIVE: "/api/v1/qto/jobs/active",
+      JOB: "/api/v1/qto/jobs/:jobId",
+      JOB_RESULT: "/api/v1/qto/jobs/:jobId/result",
     },
   },
 };

@@ -19,7 +19,9 @@ import {
   PdfTakeoffOptions,
   PdfTakeoffResponse,
   previewKey,
+  QtoJobView,
 } from "src/shared/types/pdfTakeoff";
+import { useRef } from "react";
 import { BulkUploadStore } from "./store";
 import { trackEvent } from "src/shared/utils/ga4";
 
@@ -38,6 +40,8 @@ export interface BulkUploadManager {
   startZipProcessing: (zipFile: File) => Promise<void>;
   // PDF + AI takeoff
   startPdfTakeoff: () => Promise<void>;
+  resumePdfTakeoff: (projectId?: string) => Promise<void>;
+  stopPdfPolling: () => void;
   recomputePdfTakeoff: () => Promise<void>;
   confirmPdfReview: () => Promise<void>;
   // Save to project
@@ -404,39 +408,164 @@ export const useBulkUploadManager = (
     return upliftMap ? { upliftMap } : {};
   };
 
+  // ── PDF AI takeoff as a background job ─────────────────────────────────
+  // The upload returns a job id at once; the job is polled every few seconds
+  // for progress and its result is fetched when done. A takeoff takes minutes,
+  // longer than the hosting proxy keeps a request open.
+  const POLL_MS = 3000;
+  const UPLOAD_SHARE = 5; // % of the bar used by the upload itself
+  const pollToken = useRef(0);
+
+  const stopPdfPolling = () => {
+    pollToken.current++;
+  };
+
+  const showJobProgress = (job: QtoJobView, idsByName: Map<string, string>) => {
+    for (const f of job.progress.files) {
+      const id = idsByName.get(f.fileName);
+      if (id) {
+        const pct = Math.round(UPLOAD_SHARE + ((100 - UPLOAD_SHARE) * f.percent) / 100);
+        store.updateFileProgress(id, Math.min(99, pct), job.progress.message);
+      }
+    }
+  };
+
+  const failPdfJob = (idsByName: Map<string, string>, message: string) => {
+    idsByName.forEach((id) => store.updateFileError(id, message));
+    Notify({ content: message, type: ToastTypes.Error });
+    store.setIsProcessing(false);
+  };
+
+  const pollPdfJob = async (jobId: string, idsByName: Map<string, string>): Promise<void> => {
+    const token = ++pollToken.current;
+    let networkErrors = 0;
+    store.setIsProcessing(true);
+    while (token === pollToken.current) {
+      await new Promise((r) => setTimeout(r, POLL_MS));
+      if (token !== pollToken.current) return;
+      let job: QtoJobView;
+      try {
+        const res = await axios.get<{ job: QtoJobView }>(END_POINTS.DASHBOARD.QTO.JOB(jobId));
+        job = res.data.job;
+        networkErrors = 0;
+      } catch (error) {
+        if (axios.isAxiosError(error) && error.response?.status === 404) {
+          failPdfJob(idsByName, errorMessage(error, "The takeoff job was not found"));
+          return;
+        }
+        if (++networkErrors >= 5) {
+          failPdfJob(idsByName, "Lost contact with the server. Reload the page to see the takeoff's progress.");
+          return;
+        }
+        continue; // transient: try again on the next tick
+      }
+      if (token !== pollToken.current) return;
+      if (job.status === "failed") {
+        failPdfJob(idsByName, job.error || "AI takeoff failed");
+        return;
+      }
+      showJobProgress(job, idsByName);
+      if (job.status !== "done") continue;
+
+      try {
+        const res = await axios.get<PdfTakeoffResponse>(END_POINTS.DASHBOARD.QTO.JOB_RESULT(jobId));
+        if (token !== pollToken.current) return;
+        applyPdfTakeoffResponse(res.data);
+        const anySuccess = res.data.fileResults.some((f) => f.qtoResult.success);
+        if (anySuccess) {
+          store.setCurrentStep("review-pdf");
+        } else {
+          Notify({
+            content: res.data.fileResults[0]?.qtoResult.error || "AI takeoff failed for all files",
+            type: ToastTypes.Error,
+          });
+        }
+      } catch (error) {
+        failPdfJob(idsByName, errorMessage(error, "Could not load the takeoff result"));
+        return;
+      }
+      store.setIsProcessing(false);
+      return;
+    }
+  };
+
   // Run AI takeoff on staged PDF drawings -> review step
   const startPdfTakeoff = async (): Promise<void> => {
-    const { stagedFiles } = store.state;
+    const { stagedFiles, projectId } = store.state;
     store.setIsProcessing(true);
     store.setAggregatedResult(null);
-    stagedFiles.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.UPLOADING));
+    stagedFiles.forEach((f) => {
+      store.updateFileStatus(f.id, FileUploadStatus.UPLOADING);
+      store.updateFileProgress(f.id, 0, "Uploading");
+    });
+    const idsByName = new Map(stagedFiles.map((f) => [f.name, f.id]));
 
     const body = new FormData();
     stagedFiles.forEach((sf) => body.append("pdfFiles", sf.file));
     appendTenderMetadata(body);
     body.append("options", JSON.stringify(pdfOptions()));
+    if (projectId) body.append("projectId", projectId);
 
     try {
-      const response = await axios.post<PdfTakeoffResponse>(END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF, body, {
+      const response = await axios.post<{ job: QtoJobView }>(END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF, body, {
         headers: { "Content-Type": "multipart/form-data" },
-        timeout: 15 * 60 * 1000, // AI reads every sheet; large sets take minutes
+        onUploadProgress: (e) => {
+          const pct = e.total ? Math.round((UPLOAD_SHARE * e.loaded) / e.total) : 0;
+          stagedFiles.forEach((f) => store.updateFileProgress(f.id, pct, "Uploading"));
+        },
       });
-      applyPdfTakeoffResponse(response.data);
-      const anySuccess = response.data.fileResults.some((f) => f.qtoResult.success);
-      if (anySuccess) {
-        store.setCurrentStep("review-pdf");
-      } else {
-        Notify({
-          content: response.data.fileResults[0]?.qtoResult.error || "AI takeoff failed for all files",
-          type: ToastTypes.Error,
-        });
-      }
+      showJobProgress(response.data.job, idsByName);
+      void pollPdfJob(response.data.job.jobId, idsByName);
     } catch (error) {
+      // a takeoff is already running for this account: follow that one
+      const running = axios.isAxiosError(error) && error.response?.status === 409
+        ? (error.response.data?.job as QtoJobView | undefined)
+        : undefined;
+      if (running) {
+        Notify({ content: errorMessage(error, "An AI takeoff is already running"), type: ToastTypes.Info });
+        await followJob(running);
+        return;
+      }
       console.error("PDF takeoff error:", error);
-      stagedFiles.forEach((f) => store.updateFileError(f.id, "AI takeoff failed"));
-      Notify({ content: errorMessage(error, "AI takeoff failed"), type: ToastTypes.Error });
-    } finally {
-      store.setIsProcessing(false);
+      failPdfJob(idsByName, errorMessage(error, "AI takeoff failed"));
+    }
+  };
+
+  /** Show a running job's files and poll it (after a reload, or when one is already running). */
+  const followJob = async (job: QtoJobView): Promise<void> => {
+    const staged = store.state.stagedFiles;
+    const byName = new Map(staged.map((f) => [f.name, f.id]));
+    const sameFiles = job.fileNames.every((n) => byName.has(n));
+    let files = staged;
+    if (!sameFiles) {
+      files = job.fileNames.map((name) => ({
+        id: generateId(),
+        file: new File([], name, { type: "application/pdf" }),
+        name,
+        size: 0,
+        status: FileUploadStatus.UPLOADING,
+        progress: UPLOAD_SHARE,
+        progressMessage: "Resuming AI takeoff…",
+      }));
+      store.setStagedFiles(files);
+    } else {
+      files.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.UPLOADING));
+    }
+    const idsByName = new Map(files.map((f) => [f.name, f.id]));
+    showJobProgress(job, idsByName);
+    await pollPdfJob(job.jobId, idsByName);
+  };
+
+  /** On opening the QTO tab: resume the user's running takeoff for this project, if any. */
+  const resumePdfTakeoff = async (projectId?: string): Promise<void> => {
+    if (store.state.isProcessing) return;
+    try {
+      const res = await axios.get<{ job: QtoJobView | null }>(END_POINTS.DASHBOARD.QTO.JOBS_ACTIVE, {
+        params: projectId ? { projectId } : undefined,
+      });
+      if (res.data.job) await followJob(res.data.job);
+    } catch {
+      /* nothing to resume */
     }
   };
 
@@ -602,6 +731,8 @@ export const useBulkUploadManager = (
     startBulkProcessingWithMapping,
     startZipProcessing,
     startPdfTakeoff,
+    resumePdfTakeoff,
+    stopPdfPolling,
     recomputePdfTakeoff,
     confirmPdfReview,
     handleSaveToProject,

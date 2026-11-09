@@ -19,6 +19,7 @@ import QtoService from "../services/QtoService";
 import type { QtoOverrides } from "../models/types/qto";
 import type { PdfTakeoffDraft, PdfTakeoffOptions } from "../models/types/pdfTakeoff";
 import PdfTakeoffService from "../services/PdfTakeoffService";
+import { jobStore, newJob, publicJob, QtoJob, runJob } from "../services/qtoJobs";
 import CONFIG from "../config";
 import WorkspaceService from "../services/workspaceService";
 
@@ -637,8 +638,11 @@ const tenderMetadataFrom = (body: Record<string, any>) => ({
 });
 
 /**
- * AI takeoff from vector PDF drawings. Returns the usual aggregated QTO result
- * plus reviewable drafts (`pdfTakeoff`).
+ * AI takeoff from vector PDF drawings, as a background job: responds 202 with
+ * a job id at once; the client polls GET /qto/jobs/:jobId and fetches
+ * /qto/jobs/:jobId/result (the usual aggregated QTO result plus reviewable
+ * drafts, `pdfTakeoff`) when it is done. A takeoff takes minutes, longer than
+ * the hosting proxy keeps a request open.
  */
 const pdfTakeoffQto = async (
   request: MulterRequest,
@@ -662,14 +666,93 @@ const pdfTakeoffQto = async (
       response.status(400).json({ message: "❌ No PDF files uploaded" });
       return;
     }
-    const result = await PdfTakeoffService.processPdfFiles(
-      files,
-      tenderMetadataFrom(request.body),
-      parsePdfTakeoffOptions(request.body),
+    const userId = jobUserId(request);
+    const store = jobStore();
+    const active = await store.findActive(userId, "pdf-takeoff");
+    if (active && publicJob(active).status !== "failed") {
+      response.status(409).json({
+        message: "An AI takeoff is already running for your account. Showing its progress.",
+        job: publicJob(active),
+      });
+      return;
+    }
+    const metadata = tenderMetadataFrom(request.body);
+    const options = parsePdfTakeoffOptions(request.body);
+    const projectId = typeof request.body?.projectId === "string" ? request.body.projectId.slice(0, 64) : undefined;
+    const job = newJob(userId, "pdf-takeoff", files.map((f) => f.originalname), projectId);
+    await store.create(job);
+    // not awaited: runs after the response; progress and result go to the job
+    void runJob(job._id, (report) =>
+      PdfTakeoffService.processPdfFiles(files, metadata, options, undefined, report),
     );
-    response.status(200).json(result);
+    response.status(202).json({ job: publicJob(job) });
   } catch (error) {
-    console.error("❌ Failed PDF takeoff:", error);
+    console.error("❌ Failed to start PDF takeoff:", error);
+    next(error);
+  }
+};
+
+/** The authenticated user's id (jobs are private to their owner). */
+const jobUserId = (request: Request): string => {
+  const user = (request as AuthenticatedRequest).user as { _id?: { toString(): string } } | undefined;
+  return user?._id?.toString() || "anonymous";
+};
+
+/** A job the requesting user owns, or a 404 already sent. */
+const ownedJob = async (request: Request, response: Response): Promise<QtoJob | null> => {
+  const job = await jobStore().get(String(request.params.jobId || ""));
+  const userId = jobUserId(request);
+  if (!job || job.userId !== userId) {
+    response.status(404).json({ message: "Job not found (jobs are kept for 24 hours)" });
+    return null;
+  }
+  return job;
+};
+
+/** Status and progress of a background QTO job (polled every few seconds). */
+const getQtoJob = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const job = await ownedJob(request, response);
+    if (job) response.status(200).json({ job: publicJob(job) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** The user's running job, if any (to resume progress after a page reload). */
+const getActiveQtoJob = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const userId = jobUserId(request);
+    const projectId = typeof request.query.projectId === "string" ? request.query.projectId : undefined;
+    const job = await jobStore().findActive(userId, "pdf-takeoff", projectId);
+    const pub = job ? publicJob(job) : null;
+    response.status(200).json({ job: pub && pub.status !== "failed" ? pub : null });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** The stored result of a finished job, sent gzipped as stored. */
+const getQtoJobResult = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const job = await ownedJob(request, response);
+    if (!job) return;
+    if (job.status !== "done" || !job.resultId) {
+      response.status(409).json({ message: `Job is ${publicJob(job).status}`, job: publicJob(job) });
+      return;
+    }
+    const gz = await jobStore().readResult(job.resultId);
+    if (!gz) {
+      response.status(410).json({ message: "The result has expired. Please run the takeoff again." });
+      return;
+    }
+    response.status(200);
+    response.setHeader("Content-Type", "application/json; charset=utf-8");
+    response.setHeader("Content-Encoding", "gzip");
+    response.setHeader("Content-Length", String(gz.length));
+    response.setHeader("Cache-Control", "no-store");
+    response.end(gz);
+  } catch (error) {
     next(error);
   }
 };
@@ -745,6 +828,9 @@ const DashboardController = {
   processZipQto,
   pdfTakeoffQto,
   pdfTakeoffRecompute,
+  getQtoJob,
+  getActiveQtoJob,
+  getQtoJobResult,
 };
 
 export default DashboardController;

@@ -253,3 +253,20 @@ export interface PdfTakeoffOptions {
 
 /** Preview images are kept client-side, keyed by `${fileName}#${pageIndex}`. */
 export const previewKey = (fileName: string, pageIndex: number) => `${fileName}#${pageIndex}`;
+
+/** A background PDF takeoff job as returned by GET /api/v1/qto/jobs/:jobId (polled). */
+export interface QtoJobView {
+  jobId: string;
+  kind: "pdf-takeoff";
+  status: "queued" | "running" | "done" | "failed";
+  progress: {
+    stage: string;
+    percent: number;
+    message: string;
+    files: Array<{ fileName: string; percent: number }>;
+  };
+  error: string | null;
+  fileNames: string[];
+  createdAt: string;
+  updatedAt: string;
+}

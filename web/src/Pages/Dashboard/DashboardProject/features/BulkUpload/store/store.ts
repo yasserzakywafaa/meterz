@@ -18,7 +18,10 @@ export interface BulkUploadStore {
   addFiles: (files: StagedFile[]) => void;
   removeFile: (fileId: string) => void;
   updateFileStatus: (fileId: string, status: FileUploadStatus) => void;
-  updateFileProgress: (fileId: string, progress: number) => void;
+  updateFileProgress: (fileId: string, progress: number, message?: string) => void;
+  /** Replace the staged files (resuming a takeoff after a page reload). */
+  setStagedFiles: (files: StagedFile[]) => void;
+  setProjectId: (projectId: string | undefined) => void;
   updateFileResult: (fileId: string, result: QtoResult) => void;
   updateFileError: (fileId: string, error: string) => void;
   clearFiles: () => void;
@@ -72,13 +75,23 @@ const useBulkUploadStore = (): BulkUploadStore => {
     }));
   };
 
-  const updateFileProgress = (fileId: string, progress: number) => {
+  const updateFileProgress = (fileId: string, progress: number, message?: string) => {
     setState((prev) => ({
       ...prev,
       stagedFiles: prev.stagedFiles.map((f) =>
-        f.id === fileId ? { ...f, progress } : f,
+        f.id === fileId
+          ? { ...f, progress, progressMessage: message ?? f.progressMessage }
+          : f,
       ),
     }));
+  };
+
+  const setStagedFiles = (files: StagedFile[]) => {
+    setState((prev) => ({ ...prev, stagedFiles: files }));
+  };
+
+  const setProjectId = (projectId: string | undefined) => {
+    setState((prev) => ({ ...prev, projectId }));
   };
 
   const updateFileResult = (fileId: string, result: QtoResult) => {
@@ -196,7 +209,7 @@ const useBulkUploadStore = (): BulkUploadStore => {
 
   // Reset
   const reset = () => {
-    setState(getBulkUploadInitialState());
+    setState((prev) => ({ ...getBulkUploadInitialState(), projectId: prev.projectId }));
   };
 
   return {
@@ -205,6 +218,8 @@ const useBulkUploadStore = (): BulkUploadStore => {
     removeFile,
     updateFileStatus,
     updateFileProgress,
+    setStagedFiles,
+    setProjectId,
     updateFileResult,
     updateFileError,
     clearFiles,

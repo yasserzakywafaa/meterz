@@ -50,6 +50,25 @@ const SHEET_TYPES: PdfSheetType[] = ["plan", "section", "elevation", "schedule",
 const CONFIDENCES: ConfidenceLevel[] = ["high", "medium", "low"];
 
 const nullable = (type: string) => ({ type: [type, "null"] });
+/**
+ * The provider caps strict json_schema at 16 union-type ("x or null") fields. Sheet-pass fields
+ * that may be absent are plain types instead: 0 = not written, "" = none (the sanitisers map both
+ * to null).
+ */
+const optNum = { type: "number", description: "0 when not written" } as const;
+const optStr = { type: "string", description: "empty string when none" } as const;
+
+/** Number of union-type fields in a JSON schema (strict-mode limit: 16). */
+export const countUnionFields = (schema: unknown): number => {
+  if (!schema || typeof schema !== "object") return 0;
+  const o = schema as Record<string, unknown>;
+  let n = Array.isArray(o.type) && o.type.length > 1 ? 1 : 0;
+  if (Array.isArray(o.anyOf)) n += 1;
+  for (const v of Object.values(o)) {
+    if (v && typeof v === "object") n += Array.isArray(v) ? v.reduce((s: number, x) => s + countUnionFields(x), 0) : countUnionFields(v);
+  }
+  return n;
+};
 
 const SCALE_SCHEMA = {
   type: "object",
@@ -67,12 +86,12 @@ const REBAR_ROW_SCHEMA = {
   additionalProperties: false,
   required: ["barMark", "diameterMm", "numberOfBars", "lengthMm", "member", "elementType"],
   properties: {
-    barMark: nullable("string"),
+    barMark: optStr,
     diameterMm: { type: "number" },
     numberOfBars: { type: "number" },
     lengthMm: { type: "number" },
-    member: nullable("string"),
-    elementType: nullable("string"),
+    member: optStr,
+    elementType: optStr,
   },
 };
 
@@ -82,14 +101,14 @@ const TAG_DIM_SCHEMA = {
   required: ["tag", "elementType", "thicknessMm", "depthMm", "widthMm", "lengthMm", "heightMm", "count", "evidence"],
   properties: {
     tag: { type: "string" },
-    elementType: nullable("string"),
-    thicknessMm: nullable("number"),
-    depthMm: nullable("number"),
-    widthMm: nullable("number"),
-    lengthMm: nullable("number"),
-    heightMm: nullable("number"),
-    count: nullable("number"),
-    evidence: nullable("string"),
+    elementType: optStr,
+    thicknessMm: optNum,
+    depthMm: optNum,
+    widthMm: optNum,
+    lengthMm: optNum,
+    heightMm: optNum,
+    count: optNum,
+    evidence: optStr,
   },
 };
 
@@ -104,7 +123,7 @@ const PROJECT_DATA_SCHEMA = {
         type: "object",
         additionalProperties: false,
         required: ["name", "elevationMm", "evidence"],
-        properties: { name: { type: "string" }, elevationMm: { type: "number" }, evidence: nullable("string") },
+        properties: { name: { type: "string" }, elevationMm: { type: "number" }, evidence: optStr },
       },
     },
     storeyHeights: {
@@ -115,10 +134,10 @@ const PROJECT_DATA_SCHEMA = {
         required: ["appliesTo", "fromLevel", "toLevel", "heightMm", "evidence"],
         properties: {
           appliesTo: { type: "string", enum: ["column", "wall", "all"] },
-          fromLevel: nullable("string"),
-          toLevel: nullable("string"),
+          fromLevel: optStr,
+          toLevel: optStr,
           heightMm: { type: "number" },
-          evidence: nullable("string"),
+          evidence: optStr,
         },
       },
     },
@@ -127,13 +146,13 @@ const PROJECT_DATA_SCHEMA = {
       additionalProperties: false,
       required: ["slabThicknessMm", "footingDepthMm", "foundingDepthMm", "blindingMm", "concreteGrade", "coverMm", "evidence"],
       properties: {
-        slabThicknessMm: nullable("number"),
-        footingDepthMm: nullable("number"),
-        foundingDepthMm: nullable("number"),
-        blindingMm: nullable("number"),
-        concreteGrade: nullable("string"),
-        coverMm: nullable("number"),
-        evidence: nullable("string"),
+        slabThicknessMm: optNum,
+        footingDepthMm: optNum,
+        foundingDepthMm: optNum,
+        blindingMm: optNum,
+        concreteGrade: optStr,
+        coverMm: optNum,
+        evidence: optStr,
       },
     },
   },
@@ -268,12 +287,13 @@ Your job is to READ and CLASSIFY, never to measure or calculate.
   repeat: how many identical floors the plan stands for, only when written ("TYPICAL FLOOR PLAN LEVELS 2-5" -> 4); otherwise 1.
 - rebarSchedule: rows of bar bending schedules only: diameter, number of bars, length of ONE bar in mm. Do not compute weights.
 - tagDimensions: element dimensions from schedules or notes, by tag, e.g. wall schedule "W1 RC WALL 200 3000" -> tag W1, elementType wall, thicknessMm 200, heightMm 3000; "ALL SLABS S1 200mm THICK" -> tag S1, slab, thicknessMm 200; beam "B1 300x500" -> depthMm 500, widthMm 300; pad footing schedule "PF1 1200 x 1800 x 450 DEEP  No. 12" -> widthMm 1200, lengthMm 1800 (plan size), thicknessMm 450, count 12 (count only when a quantity is written; depthMm is for beams). Only values written on the sheet. evidence = short quote.
-- projectData (values that apply to the whole project, from sections, elevations, level tables and general notes; empty/null when not on this sheet):
+- projectData (values that apply to the whole project, from sections, elevations, level tables and general notes; empty lists, 0 or "" when not on this sheet):
   levels: named levels with elevations ("GROUND FLOOR RL 10.500" -> elevationMm 10500; "T.O. SLAB EL. 100'-0"" -> 30480).
   storeyHeights: floor-to-floor or wall/column heights written or dimensioned on sections ("3000 FLOOR TO FLOOR", "12'-0" T.O. FTG TO T.O. SLAB"); appliesTo all/column/wall; fromLevel/toLevel names.
   generalNotes: default slab thickness, footing depth, founding depth below ground ("FOOTINGS TO BE FOUNDED 1000 BELOW NGL"), blinding thickness ("50 BLINDING"), concrete grade ("N32", "4000 PSI"), cover. evidence = short quote.
 - warnings: anything a QS must check (unclear or conflicting scales, revision notes, "do not scale" notes, missing information).
 ${UNITS_NOTE}
+In rebarSchedule, tagDimensions and projectData, a number that is not written is 0 and a text that is absent is "" (never guess a value). Only scale fields use null.
 Return only JSON matching the schema.`;
 
 export const VIEW_PROMPT = `You are an experienced quantity surveyor labelling ONE plan view of a structural drawing.
@@ -771,6 +791,18 @@ const replayCall = async (
  * invalid JSON; if the provider rejects strict json_schema, retries with
  * json_object and the schema in the prompt.
  */
+/** Schemas the provider rejected in strict json_schema mode (for this process). */
+const STRICT_SCHEMA_REJECTED = new Set<string>();
+
+/** OpenRouter puts the provider's own error text in error.metadata.raw; the message only says "Provider returned error". */
+export const providerErrorDetail = (err: unknown): string => {
+  const e = (err as { error?: any })?.error;
+  const raw = e?.metadata?.raw ?? e?.metadata?.reason;
+  const provider = e?.metadata?.provider_name;
+  const text = typeof raw === "string" ? raw : raw ? JSON.stringify(raw) : "";
+  return [provider, text].filter(Boolean).join(": ").slice(0, 600);
+};
+
 const callModelJson = async (
   model: string,
   system: string,
@@ -785,7 +817,7 @@ const callModelJson = async (
     { role: "user", content },
   ];
   let lastError: unknown;
-  let useSchema = true;
+  let useSchema = !STRICT_SCHEMA_REJECTED.has(schemaName);
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const response: any = await handleOpenRouterVisionRequest(
@@ -815,8 +847,14 @@ const callModelJson = async (
       lastError = err;
       const status = (err as { status?: number })?.status;
       const message = err instanceof Error ? err.message : String(err);
-      if (useSchema && (status === 400 || /response_format|json_schema|schema/i.test(message))) useSchema = false;
-      console.warn(`[PDF takeoff] ${logLabel} failed (attempt ${attempt}):`, message);
+      const detail = providerErrorDetail(err);
+      console.warn(`[PDF takeoff] ${logLabel} failed (attempt ${attempt}): ${message}${detail ? ` | ${detail}` : ""}`);
+      if (useSchema && (status === 400 || /response_format|json_schema|schema/i.test(message))) {
+        // the provider rejected strict mode for this schema: use json_object from now on, retry at once
+        useSchema = false;
+        STRICT_SCHEMA_REJECTED.add(schemaName);
+        continue;
+      }
       if (attempt < attempts) await sleep(1000 * Math.pow(2, attempt - 1));
     }
   }

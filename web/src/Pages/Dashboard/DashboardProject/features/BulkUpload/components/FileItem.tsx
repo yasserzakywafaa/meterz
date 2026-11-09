@@ -172,6 +172,11 @@ const FileItem = ({
             </Typography>
           </Box>
         )}
+        {showProgress && file.progressMessage && (
+          <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
+            {file.progressMessage}
+          </Typography>
+        )}
 
         {/* Error Message */}
         {file.status === FileUploadStatus.ERROR && file.error && (

@@ -6,6 +6,7 @@ on:
       - "server/python/pdf_takeoff/**"
       - "server/src/services/pdfTakeoff/**"
       - "server/src/services/PdfTakeoffService.ts"
+      - "server/src/services/qtoJobs.ts"
       - "server/src/models/types/pdfTakeoff.ts"
       - ".github/workflows/pdf-takeoff.yml"
   push:
@@ -14,6 +15,7 @@ on:
       - "server/python/pdf_takeoff/**"
       - "server/src/services/pdfTakeoff/**"
       - "server/src/services/PdfTakeoffService.ts"
+      - "server/src/services/qtoJobs.ts"
 
 permissions:
   contents: read

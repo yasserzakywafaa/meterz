@@ -119,7 +119,7 @@ Upload **vector PDF** drawings instead of DWG/DXF (they cannot be mixed in one r
 
 Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam depth 500 mm, foundation 500 mm) are flagged low-confidence; a default storey height is never counted. The same plan on two sheets is counted once and typical floors are multiplied. Steel comes from bar schedules (no uplift) and mesh callouts (with the project's uplift factors); types with neither get a clearly labelled provisional kg/m³ line. The BOQ also lists formwork, blinding, excavation and backfill.
 
-**Technical:** `POST .../qto/pdf-takeoff` (multipart `pdfFiles`, optional `options` JSON) → `PdfTakeoffService.processPdfFiles()` → `pdfTakeoff/pdfExtractor.ts` (spawns `python/pdf_takeoff/pdf_extractor.py`) → `pdfTakeoff/sheetLabeller.ts` (OpenRouter, `OPENROUTER_VISION_MODEL_NAME`) → `pdfTakeoff/PdfQuantityCalculator.ts`. Review edits go to `POST .../qto/pdf-takeoff/recompute`. Details: `server/python/docs/PDF_TAKEOFF.md`.
+**Technical:** `POST .../qto/pdf-takeoff` (multipart `pdfFiles`, optional `options` JSON) starts a background job (`qtoJobs.ts`); the page polls `GET .../qto/jobs/:jobId` every 3 s, the progress bar moves per sheet with a message ("Read sheet 5 of 12"), and the result comes from `.../result`; reloading the page resumes the running takeoff → `PdfTakeoffService.processPdfFiles()` → `pdfTakeoff/pdfExtractor.ts` (spawns `python/pdf_takeoff/pdf_extractor.py`) → `pdfTakeoff/sheetLabeller.ts` (OpenRouter, `OPENROUTER_VISION_MODEL_NAME`) → `pdfTakeoff/PdfQuantityCalculator.ts`. Review edits go to `POST .../qto/pdf-takeoff/recompute`. Details: `server/python/docs/PDF_TAKEOFF.md`.
 
 ---
 
@@ -214,7 +214,10 @@ Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam d
 | POST | `/api/v1/qto/pre-scan` | Fast layer inventory (multipart, `dwgFiles`) — returns layer names, entity counts, auto-detected materials, hints |
 | POST | `/api/v1/qto/bulk-upload` | Upload DWG/DXF files (multipart, `dwgFiles` + optional `overrides` JSON field) |
 | POST | `/api/v1/qto/process-zip` | Upload ZIP archive of CAD files (multipart, `zipFile` + optional `overrides` JSON field) |
-| POST | `/api/v1/qto/pdf-takeoff` | AI takeoff from vector PDFs (multipart, `pdfFiles` + optional `options` JSON) — returns aggregated result + reviewable drafts |
+| POST | `/api/v1/qto/pdf-takeoff` | AI takeoff from vector PDFs (multipart, `pdfFiles` + optional `options` JSON, `projectId`) — starts a background job, responds 202 `{ job }` |
+| GET | `/api/v1/qto/jobs/:jobId` | Job status and progress (stage, percent, message, per file); polled every 3 s |
+| GET | `/api/v1/qto/jobs/:jobId/result` | Finished job's result: aggregated result + reviewable drafts |
+| GET | `/api/v1/qto/jobs/active` | The user's running takeoff (`?projectId=`), to resume after a reload |
 | POST | `/api/v1/qto/pdf-takeoff/recompute` | Recompute quantities from reviewed drafts (multipart text field `drafts`; no AI call) |
 | POST | `/api/v1/dashboard/projects/create` | Create project |
 | GET | `/api/v1/dashboard/projects/get-user-projects` | List user projects |

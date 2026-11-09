@@ -145,6 +145,9 @@ const END_POINTS = {
       PRE_SCAN: `${publicApiUrl}/api/v1/qto/pre-scan`,
       PDF_TAKEOFF: `${publicApiUrl}/api/v1/qto/pdf-takeoff`,
       PDF_TAKEOFF_RECOMPUTE: `${publicApiUrl}/api/v1/qto/pdf-takeoff/recompute`,
+      JOBS_ACTIVE: `${publicApiUrl}/api/v1/qto/jobs/active`,
+      JOB: (jobId: string) => `${publicApiUrl}/api/v1/qto/jobs/${encodeURIComponent(jobId)}`,
+      JOB_RESULT: (jobId: string) => `${publicApiUrl}/api/v1/qto/jobs/${encodeURIComponent(jobId)}/result`,
     },
   },
 };

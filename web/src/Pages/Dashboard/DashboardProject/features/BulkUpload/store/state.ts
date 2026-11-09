@@ -31,6 +31,8 @@ export interface BulkUploadState {
   pdfPreviews: Record<string, string>;
   /** True when drafts were edited since the last recompute. */
   pdfDirty: boolean;
+  /** Project the QTO runs for (background jobs are tagged with it, to resume after a reload). */
+  projectId?: string;
 }
 
 export const getBulkUploadInitialState = (): BulkUploadState => ({

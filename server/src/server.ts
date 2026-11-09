@@ -16,6 +16,7 @@ import openaiRoutes from "./routes/openaiRoutes";
 import paymentWebhooksRouter from "./routes/paymentsWebhooksRoutes";
 import paymentsRoutes from "./routes/paymentsRoutes";
 import rateLimit from "express-rate-limit";
+import { createJobIndexes, jobStore } from "./services/qtoJobs";
 import scheduleRoutes from "./routes/scheduleRoutes";
 import testRoutes from "./routes/testRoutes";
 import workspaceRoutes from "./routes/workspaceRoutes";
@@ -66,7 +67,9 @@ expressApp.use(express.urlencoded({ extended: true, limit: "5mb" }));
 expressApp.set("trust proxy", 1);
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 500, // Limit each IP to 100 requests per window
+  max: 500, // Limit each IP to 500 requests per window
+  // job status polling (every few seconds while an AI takeoff runs) is cheap and authenticated
+  skip: (req) => req.method === "GET" && req.path.startsWith("/api/v1/qto/jobs/"),
 });
 // Apply the rate limiter globally
 expressApp.use(limiter);
@@ -105,6 +108,14 @@ const startServer = async () => {
   try {
     // Await MongoDB database connection initialization
     await databaseInit();
+    // PDF takeoff jobs run in this process: any left "running" were cut off by a restart
+    try {
+      await createJobIndexes();
+      const interrupted = await jobStore().failInterrupted("The server restarted during the takeoff. Please run it again.");
+      if (interrupted) console.warn(`⚠ ${interrupted} QTO job(s) interrupted by a restart`);
+    } catch (err) {
+      console.error("❌ QTO jobs init:", err);
+    }
     // Await Agenda initialization
     await agendaInit();
 

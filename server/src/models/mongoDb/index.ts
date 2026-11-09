@@ -32,6 +32,7 @@ export enum DBCollectionsEnum {
   workspaces = "workspaces",
   knowledgeDocuments = "knowledgeDocuments",
   knowledgeEntries = "knowledgeEntries",
+  qtoJobs = "qtoJobs",
 }
 
 const { IS_DEV, MONGODB_URI_DEV, IS_PROD, MONGODB_URI_PROD, MONGODB_URI } =

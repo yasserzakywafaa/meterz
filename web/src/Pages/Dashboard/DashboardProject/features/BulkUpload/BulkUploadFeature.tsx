@@ -29,6 +29,14 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
     store: { state: { project } },
   } = useDashboardProjectContext();
 
+  // A PDF AI takeoff runs on the server as a job: tag it with the project and,
+  // when the tab opens (e.g. after a reload), follow a takeoff still running.
+  useEffect(() => {
+    store.setProjectId(projectId);
+    manager.resumePdfTakeoff(projectId);
+    return () => manager.stopPdfPolling();
+  }, [projectId]);
+
   // Sync project tender info into BulkUpload state for API metadata
   useEffect(() => {
     const ti = project?.tenderInfo;
@@ -65,7 +73,10 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
         </Stepper>
         <AggregatedResults
           result={state.aggregatedResult}
-          onReset={store.reset}
+          onReset={() => {
+            manager.stopPdfPolling();
+            store.reset();
+          }}
           onBack={state.pdfTakeoff ? () => store.setCurrentStep("review-pdf") : undefined}
           projectId={projectId}
           onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
