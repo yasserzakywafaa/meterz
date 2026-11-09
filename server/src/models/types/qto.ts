@@ -74,6 +74,47 @@ export interface QtoConfidenceMetadata {
   text_steel_pending_review: { weight_kg: number; annotation_count: number } | null;
   /** Rebar measured from callouts (bar-set tags, counted bars, meshes): included in totals. */
   annotation_steel?: { weight_kg: number; callouts: number; by_kind_kg?: Record<string, number>; notes?: string[] } | null;
+  qs_checks?: QsCheck[];
+  ai_review?: DwgAiReview | null;
+  ai_review_error?: string;
   user_mapped_layers: number;
   auto_detected_layers: number;
+}
+
+/** A rule-based check on a DWG takeoff (no AI). */
+export interface QsCheck {
+  severity: "error" | "warning" | "info";
+  code: string;
+  message: string;
+  view?: string;
+  itemId?: string;
+  at?: [number, number];
+}
+
+export interface DwgReviewIssue {
+  viewId: string;
+  itemId: string | null;
+  kind: "missing" | "double_counted" | "wrong_value" | "multiplier" | "out_of_scope" | "other";
+  severity: "error" | "warning";
+  message: string;
+  evidence: string | null;
+}
+
+export interface DwgReviewMultiplier {
+  factor: number;
+  evidence: string;
+  viewId: string;
+  /** Set by the client when the QS applies the multiplier. */
+  applied?: boolean;
+}
+
+/** AI review of a DWG takeoff: flags only, never applied to quantities. */
+export interface DwgAiReview {
+  model: string;
+  viewsReviewed: number;
+  issues: DwgReviewIssue[];
+  multiplier: DwgReviewMultiplier | null;
+  warnings: string[];
+  /** Overlay tiles (takeoff drawn over the plan) as data URLs. */
+  images: Array<{ viewId: string; title: string; src: string }>;
 }

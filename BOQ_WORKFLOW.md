@@ -73,6 +73,7 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
    - **Diameter**: shown for steel layers. Pre-filled from layer name hints; must be confirmed if no hint was found.
    - **Element Type**: optional hint (slab / wall / beam / column / foundation / etc.) that drives per-element uplift factor selection.
 8. **Read rebar callouts (text mining)** — ON by default. Bar-set tags (`T12-150` + `L=` + spread), counted bars (`3T16T&B` next to a drawn bar) and slab meshes (`T12@150 B` inside a slab outline) are measured and added to steel totals; callouts that would need an assumed span or length are listed for review only.
+   - **QS checks & AI review** (results page): rule checks run on every DWG with callouts (slab outline not closed, repeated plans with different slab areas, steel rate per m², unmeasured callouts, beams tagged but not detailed). The takeoff is then drawn over the plan with an id on every item and a vision model reviews each view; its findings are flags with the drawing text that supports them. Dismiss what does not apply; a proposed typical-floor multiplier only changes the steel when you click **Apply**. The overlay images can be opened from the panel.
 9. Click **Run QTO** to submit the full QTO with all confirmed layer assignments.
 
 ### Step 3: View Results

@@ -24,6 +24,7 @@ import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SaveIcon from "@mui/icons-material/Save";
 import { useState } from "react";
+import DwgReviewPanel from "./DwgReviewPanel";
 import { useTranslation } from "react-i18next";
 
 // ── Confidence Report Panel ──────────────────────────────────────────────
@@ -226,6 +227,8 @@ interface AggregatedResultsProps {
   projectId?: string;
   onSaveToProject?: (projectId: string) => void;
   onBoqSaved?: () => Promise<void>;
+  /** Called when the QS applies a review finding (typical-floor multiplier). */
+  onResultChange?: (result: AggregatedBoqResult) => void;
 }
 
 const AggregatedResults = ({
@@ -235,6 +238,7 @@ const AggregatedResults = ({
   projectId,
   onSaveToProject,
   onBoqSaved,
+  onResultChange,
 }: AggregatedResultsProps) => {
   const { t } = useTranslation("dashboard");
   const [saving, setSaving] = useState(false);
@@ -444,6 +448,8 @@ const AggregatedResults = ({
 
         return <ConfidenceReport meta={merged} />;
       })()}
+
+      <DwgReviewPanel result={result} onResultChange={saved ? undefined : onResultChange} />
 
       {/* Merged BOQ */}
       {result.mergedBoq?.items?.length > 0 && (

@@ -70,6 +70,7 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
           projectId={projectId}
           onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
           onBoqSaved={onBoqSaved}
+          onResultChange={store.setAggregatedResult}
         />
       </>
     );

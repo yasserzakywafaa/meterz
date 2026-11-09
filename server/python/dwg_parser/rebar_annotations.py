@@ -44,6 +44,7 @@ _PER_METRE_RE = re.compile(
 )
 _LENGTH_RE = re.compile(r"\bL(?:ength)?\s*[=:]\s*(\d{3,5})\b", re.IGNORECASE)
 _NUMBER_RE = re.compile(r"^\s*(\d{3,6})\s*$")
+_LOOSE_BAR_RE = re.compile(r"(?<![A-Za-z0-9])[TYHØø∅Φφ]\s?(6|8|10|12|14|16|18|20|22|25|28|32|40)(?!\d)")
 _TB_RE = re.compile(r"T\s*[&+]\s*B|B\s*[&+]\s*T|\bE\.?F\.?\b|EACH\s+FACE|TOP\s*(?:&|AND|\+)\s*BOT", re.IGNORECASE)
 _TOP_RE = re.compile(r"TOP|(?<![A-Za-z])T(?![A-Za-z0-9&])", re.IGNORECASE)
 _BOT_RE = re.compile(r"BOT|BTM|BOTTOM|(?<![A-Za-z])B(?![A-Za-z0-9&])", re.IGNORECASE)
@@ -114,6 +115,10 @@ class AnnotationTakeoff:
     measured: List[Dict] = field(default_factory=list)
     estimated: List[Dict] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
+    # For the review overlay (drawing units): slab regions with their voids, and texts that look
+    # like part of a callout but were not used.
+    regions: List[Dict] = field(default_factory=list)
+    unused: List[Dict] = field(default_factory=list)
 
     @property
     def measured_kg(self) -> float:
@@ -124,6 +129,8 @@ class AnnotationTakeoff:
         return sum(i["weight_kg"] for i in self.estimated)
 
 
+SPREAD_EXCLUDE_LAYER_KEYS = ("IDEN", "LEVL", "GRID", "TTLB", "SCHD")
+NON_CALLOUT_LAYER_KEYS = ("GRID", "LEVL", "TTLB", "SCHD", "DIMS", "TITLE")
 SLAB_LAYER_HINTS = ("flor", "floor", "slab")
 SLAB_LAYER_EXCLUDE = ("iden", "anno", "patt", "hral", "levl", "text", "dim", "tag", "note", "symb")
 
@@ -135,6 +142,30 @@ def _plain(entity) -> str:
         return entity.dxf.text or ""
     except Exception:
         return ""
+
+
+def _unit(a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = math.hypot(dx, dy) or 1.0
+    return dx / n, dy / n
+
+
+def _square_ticks(ti, tj, mi, mj, tol=0.2) -> bool:
+    """A spread's end ticks are parallel to each other and square to the spread between them.
+
+    Without this, two unrelated ticks far apart diagonally can match a long dimension number.
+    """
+    ui, uj, us = _unit(ti[0], ti[1]), _unit(tj[0], tj[1]), _unit(mi, mj)
+    parallel = abs(ui[0] * uj[0] + ui[1] * uj[1]) >= 1 - tol
+    square = abs(ui[0] * us[0] + ui[1] * us[1]) <= tol and abs(uj[0] * us[0] + uj[1] * us[1]) <= tol
+    return parallel and square
+
+
+def _spread_anchor(a, b, markers, tol=50.0):
+    """The bar marker lying on a spread line, nearest its middle (None when there is none)."""
+    mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    on = [m for m in markers if _seg_dist(m, a, b) <= tol]
+    return min(on, key=lambda m: math.dist(m, mid)) if on else None
 
 
 def _seg_dist(p, a, b) -> float:
@@ -220,8 +251,16 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
 
     texts: List[_Text] = []
     lines: List[Tuple[Tuple[float, float], Tuple[float, float], str]] = []
+    markers: List[Tuple[float, float]] = []  # small circles: where a spread line meets its bar
     for e in msp:
         et = e.dxftype()
+        if et == "CIRCLE":
+            try:
+                if 20 <= e.dxf.radius * s <= 300:
+                    markers.append((e.dxf.center.x * s, e.dxf.center.y * s))
+            except Exception:
+                pass
+            continue
         if et in ("TEXT", "MTEXT"):
             try:
                 ins = e.dxf.insert
@@ -253,6 +292,9 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
         sp = parse_bar_spec(t.text)
         if sp:
             specs.append((t, sp))
+        elif (_LOOSE_BAR_RE.search(t.text) and len(t.text) <= 40
+              and not any(k in t.layer.upper() for k in NON_CALLOUT_LAYER_KEYS)):
+            res.unused.append(_unused(t, s, "looks like a bar size but has no spacing or count"))
     if not specs:
         return res
 
@@ -267,8 +309,8 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
         for i, m in enumerate(tick_mid):
             grid.setdefault((int(m[0] // cell), int(m[1] // cell)), []).append(i)
         for t, v in numbers:
-            if v < 300:
-                continue
+            if v < 300 or any(k in t.layer.upper() for k in SPREAD_EXCLUDE_LAYER_KEYS):
+                continue  # thickness / column-size tags are not spreads
             reach = int(v / 2 / cell) + 2
             cx, cy = int(t.x // cell), int(t.y // cell)
             cand = [
@@ -281,7 +323,7 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
             for ii, i in enumerate(cand):
                 for j in cand[ii + 1:]:
                     d = math.dist(tick_mid[i], tick_mid[j])
-                    if abs(d - v) > 0.03 * v:
+                    if abs(d - v) > 0.03 * v or not _square_ticks(ticks[i], ticks[j], tick_mid[i], tick_mid[j]):
                         continue
                     mid = ((tick_mid[i][0] + tick_mid[j][0]) / 2, (tick_mid[i][1] + tick_mid[j][1]) / 2)
                     dd = math.dist(mid, (t.x, t.y))
@@ -299,22 +341,33 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
         rows = sorted(with_len)
         spread_of: Dict[int, int] = {}
         if spreads and rows:
-            cost = [[_seg_dist((spacing_specs[r][1].x, spacing_specs[r][1].y), a, b)
-                     for (_, _, a, b) in spreads] for r in rows]
+            # A long spread line passes near many callouts; the bar marker on it (a small circle where
+            # the representative bar crosses) pins it to one place, so match callouts to that.
+            anchors = [_spread_anchor(a, b, markers) for (_, _, a, b) in spreads]
+            cost = [[(math.dist((spacing_specs[r][1].x, spacing_specs[r][1].y), anc) if anc
+                      else _seg_dist((spacing_specs[r][1].x, spacing_specs[r][1].y), a, b))
+                     for (_, _, a, b), anc in zip(spreads, anchors)] for r in rows]
             spread_of = {rows[k]: j for k, j in _greedy_match(cost, 4000).items()}
+        for k, (lt, _) in enumerate(lengths):
+            if k not in set(with_len.values()):
+                res.unused.append(_unused(lt, s, "bar length with no bar callout next to it"))
         for r in rows:
             idx, st, sp = spacing_specs[r]
             used_specs.add(idx)  # a callout with its own bar length is a bar set, never a mesh
             length_mm = lengths[with_len[r]][1]
             n_faces = 2 if sp.face == "TB" else 1
+            lt = lengths[with_len[r]][0]
             if r in spread_of:
                 spread_mm = spreads[spread_of[r]][1]
+                ea, eb = spreads[spread_of[r]][2], spreads[spread_of[r]][3]
                 n = int(math.floor(spread_mm / sp.spacing)) + 1
                 w = n * n_faces * length_mm / 1000 * sp.kg_per_m
                 res.measured.append({
                     "kind": "bar_set", "text": st.text, "layer": st.layer, "dia": sp.dia,
                     "spacing_mm": sp.spacing, "count": n * n_faces, "length_m": length_mm / 1000,
                     "spread_mm": spread_mm, "weight_kg": w, "x": st.x / s, "y": st.y / s,
+                    "geom": {"spread": [[ea[0] / s, ea[1] / s], [eb[0] / s, eb[1] / s]],
+                             "length_text": [lt.x / s, lt.y / s]},
                     "note": f"{n * n_faces} x T{sp.dia} x {length_mm / 1000:g} m "
                             f"(spread {spread_mm} / {sp.spacing} + 1)",
                 })
@@ -324,7 +377,8 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
                 res.estimated.append({
                     "kind": "bar_set", "text": st.text, "layer": st.layer, "dia": sp.dia,
                     "spacing_mm": sp.spacing, "count": n * n_faces, "length_m": length_mm / 1000,
-                    "weight_kg": w, "note": "spread not found: 1 m assumed",
+                    "weight_kg": w, "x": st.x / s, "y": st.y / s,
+                    "note": "spread not found: 1 m assumed",
                 })
 
     # ── 3. Counted bars: count x drawn bar line next to the callout.
@@ -343,6 +397,7 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
                     "kind": "counted", "text": t.text, "layer": t.layer, "dia": sp.dia, "count": n,
                     "length_m": L / 1000, "weight_kg": n * L / 1000 * sp.kg_per_m,
                     "x": t.x / s, "y": t.y / s,
+                    "geom": {"bar": [[a[0] / s, a[1] / s], [b[0] / s, b[1] / s]]},
                     "note": f"{n} x T{sp.dia} x {L / 1000:.2f} m (drawn bar)",
                 })
             else:
@@ -350,6 +405,7 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
                 res.estimated.append({
                     "kind": "counted", "text": t.text, "layer": t.layer, "dia": sp.dia, "count": n,
                     "length_m": L / 1000, "weight_kg": n * L / 1000 * sp.kg_per_m,
+                    "x": t.x / s, "y": t.y / s,
                     "note": f"{n} x T{sp.dia}, no bar line found: 6 m assumed",
                 })
             used_specs.add(idx)
@@ -364,7 +420,7 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
             if rid is None:
                 res.estimated.append({
                     "kind": "mesh", "text": t.text, "layer": t.layer, "dia": sp.dia,
-                    "spacing_mm": sp.spacing, "weight_kg": 0.0,
+                    "spacing_mm": sp.spacing, "weight_kg": 0.0, "x": t.x / s, "y": t.y / s,
                     "note": "mesh label outside any closed slab outline: area needed",
                 })
                 continue
@@ -383,7 +439,7 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
                         "spacing_mm": spacing, "face": f, "directions": ways,
                         "area_m2": round(area_m2, 2), "weight_kg": w,
                         "length_m": area_m2 * ways * 1000 / spacing,
-                        "x": t.x / s, "y": t.y / s,
+                        "x": t.x / s, "y": t.y / s, "region": rid,
                         "note": f"T{dia}@{spacing} {'top' if f == 'T' else 'bottom'} "
                                 f"{'both ways' if ways == 2 else 'one way'} over {area_m2:.1f} m2",
                     })
@@ -391,6 +447,7 @@ def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff
             "Mesh areas are plan areas of the closed slab outline (inclined stair flights are not "
             "lengthened); laps and hooks are covered by the slab uplift factor."
         )
+    res.regions = [_export_region(i, r, s) for i, r in enumerate(regions)]
     for item in res.measured:
         if item["kind"] == "mesh":
             item["in_slab"] = True
@@ -445,6 +502,7 @@ def _slab_regions(msp, s: float, texts: List[_Text], mesh_texts: List[_Text]) ->
             continue
         net = outer.area
         holes = []
+        voids = []
         for j, g in enumerate(faces):
             if j == i or j in claimed or not outer.contains(g.representative_point()):
                 continue
@@ -455,12 +513,31 @@ def _slab_regions(msp, s: float, texts: List[_Text], mesh_texts: List[_Text]) ->
             if has_mesh:
                 net -= g.area
                 holes.append(g)
-                regions.append({"poly": g, "area_mm2": g.area})
+                regions.append({"poly": g, "area_mm2": g.area, "zone": True})
             elif not has_tag:
                 net -= g.area  # void (stair well, shaft, opening)
                 holes.append(g)
-        regions.append({"poly": outer, "holes": holes, "area_mm2": net})
+                voids.append(g)
+        regions.append({"poly": outer, "holes": holes, "voids": voids, "area_mm2": net})
     return regions
+
+
+def _unused(t: _Text, s: float, reason: str) -> Dict:
+    return {"text": t.text, "layer": t.layer, "x": t.x / s, "y": t.y / s, "reason": reason}
+
+
+def _export_region(rid: int, r: Dict, s: float) -> Dict:
+    def ring(poly):
+        return [[round(x / s, 3), round(y / s, 3)] for x, y in poly.exterior.coords]
+
+    return {
+        "id": rid,
+        "zone": bool(r.get("zone")),
+        "area_m2": round(r["area_mm2"] / 1e6, 2),
+        "poly": ring(r["poly"]),
+        "voids": [ring(v) for v in r.get("voids", [])],
+        "holes": [ring(h) for h in r.get("holes", [])],
+    }
 
 
 def _region_of(regions: List[Dict], xy) -> Optional[int]:

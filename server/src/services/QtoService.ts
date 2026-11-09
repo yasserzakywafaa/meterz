@@ -3,6 +3,8 @@ import os from "os";
 import path from "path";
 import { spawn } from "child_process";
 import AdmZip from "adm-zip";
+import CONFIG from "../config";
+import { reviewDwgViews } from "./dwgReview";
 import type { LayerInfo, LayerMapping, UpliftMapping } from "../models/types/qto";
 
 // Types for bulk processing
@@ -105,9 +107,10 @@ function buildOverrideArgs(overrides?: QtoOverrides): string[] {
  * Process a single DWG/DXF file and return the result.
  * Optionally accepts user-confirmed layer/thickness/diameter/uplift overrides.
  */
-const processSingleFile = (
+const runParser = (
   filePath: string,
   overrides?: QtoOverrides,
+  reviewDir?: string,
 ): Promise<QtoResult> => {
   return new Promise((resolve, reject) => {
     const pythonScriptPath = path.resolve(
@@ -116,6 +119,9 @@ const processSingleFile = (
     );
 
     const extraArgs = buildOverrideArgs(overrides);
+    if (reviewDir) {
+      extraArgs.push("--review-dir", reviewDir, "--review-max-tiles", String(CONFIG.DWG_REVIEW.MAX_TILES));
+    }
     const py = spawn("python3", [pythonScriptPath, filePath, ...extraArgs], {
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -291,6 +297,36 @@ export const aggregateResults = (
   aggregated.totalSteel.weight_tonnes = Math.round(aggregated.totalSteel.weight_tonnes * 100) / 100;
 
   return aggregated;
+};
+
+/**
+ * Parse one file and, when callouts were read, run the AI review of the takeoff
+ * drawn over the plan. The review only adds flags (metadata.ai_review); a
+ * failure becomes a warning and the takeoff is returned unchanged.
+ */
+const processSingleFile = async (filePath: string, overrides?: QtoOverrides): Promise<QtoResult> => {
+  const review = CONFIG.DWG_REVIEW.ENABLED && !!overrides?.enableTextMining;
+  const reviewDir = review ? await fs.promises.mkdtemp(path.join(os.tmpdir(), "dwg_review_")) : undefined;
+  try {
+    const result = await runParser(filePath, overrides, reviewDir);
+    const meta = result.metadata as Record<string, any> | undefined;
+    const pkg = meta?.review_package;
+    if (meta && pkg?.table_path && pkg.tiles > 0) {
+      try {
+        // stable key for replay mode: the upload temp name carries a timestamp
+        const fileKey = path.basename(filePath).replace(/^qto_bulk_\d+_/, "");
+        meta.ai_review = await reviewDwgViews(pkg, { fileKey });
+      } catch (err) {
+        meta.ai_review = null;
+        meta.ai_review_error = err instanceof Error ? err.message : "AI review failed";
+        console.warn(`[DWG review] ${path.basename(filePath)}: ${meta.ai_review_error}`);
+      }
+    }
+    if (meta) delete meta.review_package; // local paths only
+    return result;
+  } finally {
+    if (reviewDir) await fs.promises.rm(reviewDir, { recursive: true, force: true }).catch(() => undefined);
+  }
 };
 
 /**

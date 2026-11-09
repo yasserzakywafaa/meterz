@@ -93,6 +93,17 @@ const CONFIG = {
     MAX_TEXT_CHARS: Number(process.env.PDF_TAKEOFF_MAX_TEXT_CHARS) || 24000,
   },
 
+  /** DWG/DXF takeoff review: the takeoff drawn over the plan, checked by the vision model (flags only). */
+  DWG_REVIEW: {
+    ENABLED: process.env.DWG_REVIEW_PASS !== "false",
+    /** Overlay tiles rendered per file (about 20 m of plan each). */
+    MAX_TILES: Number(process.env.DWG_REVIEW_MAX_TILES) || 12,
+    /** Views reviewed per file (one AI call each). */
+    MAX_VIEWS: Number(process.env.DWG_REVIEW_MAX_VIEWS) || 6,
+    /** Max characters of the item table sent per view. */
+    MAX_TABLE_CHARS: Number(process.env.DWG_REVIEW_MAX_TABLE_CHARS) || 20000,
+  },
+
   // Legacy OpenAI API key (kept for backward compatibility with externalOpenAiApiKey)
   OPENAI_API_KEY: process.env.OPENAI_API_KEY,
 

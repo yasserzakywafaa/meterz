@@ -5,14 +5,21 @@ on:
     paths:
       - "server/python/dwg_parser/**"
       - "server/python/requirements.txt"
+      - "server/src/services/QtoService.ts"
+      - "server/src/services/dwgReview.ts"
+      - "server/src/services/tests/dwgReview.test.ts"
+      - "server/src/services/pdfTakeoff/sheetLabeller.ts"
       - ".github/workflows/dwg-parser.yml"
   push:
     branches: [master]
     paths:
       - "server/python/dwg_parser/**"
+      - "server/src/services/QtoService.ts"
+      - "server/src/services/dwgReview.ts"
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   test:
@@ -26,5 +33,26 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r ../requirements.txt
-      # synthetic drawings: rebar callouts, slab meshes, layer classification
+      # synthetic drawings: rebar callouts, slab meshes, layer classification, review package and QS checks
       - run: python3 -m unittest discover -s tests -v
+
+  review:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    env:
+      # private @yasserzakywafaa packages on GitHub Packages (see server/.npmrc)
+      GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r python/requirements.txt
+      - run: yarn install --frozen-lockfile
+      # parser + review package + recorded AI answer (replay mode, no API key)
+      - run: yarn test:dwg-review

@@ -1861,6 +1861,27 @@ class DWGQuantityExtractor:
         }
         print(f"   Steel measured from rebar callouts: {ann.measured_kg / 1000:.2f} t", flush=True)
 
+    def build_review(self, out_dir: Optional[str] = None, max_tiles: Optional[int] = None) -> None:
+        """QS checks (always, when callouts were read) and, with out_dir, the review overlay tiles.
+
+        Never changes a quantity; a failure here only adds a note.
+        """
+        if self._annotation_takeoff is None and not out_dir:
+            return
+        try:
+            from dwg_review import DEFAULT_MAX_TILES, build_review_package
+
+            pkg = build_review_package(self, out_dir, max_tiles or DEFAULT_MAX_TILES)
+            meta = self.quantities["metadata"]
+            meta["qs_checks"] = pkg.pop("checks")
+            if out_dir:
+                meta["review_package"] = pkg
+            n_err = sum(1 for c in meta["qs_checks"] if c["severity"] == "error")
+            print(f"   QS checks: {len(meta['qs_checks'])} ({n_err} error) | review tiles: {pkg['tiles']}", flush=True)
+        except Exception as exc:  # the takeoff must still be returned
+            self.quantities["metadata"]["review_error"] = str(exc)[:300]
+            print(f"   ⚠ review package failed: {exc}", flush=True)
+
     def _get_uplift_factor_for_layer(self, layer_name: str) -> float:
         """Return the applicable uplift factor for a given layer.
 
@@ -2054,6 +2075,9 @@ def main():
     parser.add_argument("--diameter-map", type=str, default=None, help="JSON layer diameter overrides (mm)")
     parser.add_argument("--uplift-map", type=str, default=None, help="JSON element-type uplift factors")
     parser.add_argument("--text-mining", action="store_true", default=False, help="Enable opt-in text mining")
+    parser.add_argument("--review-dir", type=str, default=None,
+                        help="Write the review package (overlay tiles + review.json) to this folder")
+    parser.add_argument("--review-max-tiles", type=int, default=None, help="Cap on overlay tiles per file")
     args, _unknown = parser.parse_known_args()
 
     file_path = args.input_file
@@ -2097,6 +2121,7 @@ def main():
     # Extract entities and calculate quantities
     print("\n⚙ Extracting entities and calculating quantities...", flush=True)
     extractor.extract_entities()
+    extractor.build_review(args.review_dir, args.review_max_tiles)
 
     # Generate report
     print("📊 Generating QTO report...", flush=True)

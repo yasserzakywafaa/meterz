@@ -290,6 +290,32 @@ If the drawing also has bars on explicit steel layers, the callouts stay in revi
 counting. When callouts are measured, loose lines on unknown layers are not reclassified as bars,
 and lines on concrete layers (element outlines) never are.
 
+### Review package, QS checks and AI review (`--review-dir`)
+
+Code is the only source of numbers; the review makes them easy to check. `dwg_review.py` runs after
+extraction whenever callouts were read:
+
+- **Views**: one per paper-space viewport (titled from the plan title on the sheet), or model-space
+  clusters split at empty bands that no line crosses.
+- **QS checks** (`metadata.qs_checks`, always, no AI): mesh label outside any closed slab outline
+  (error), open slab outline ends, repeated plans (same callouts) whose slab areas differ by > 5%,
+  net steel outside 8–80 kg/m² of slab, callouts that could not be measured, beam/column tags such as
+  `B1 (250X700)` with no counted-bar callout beside the tag (their bars are not in the takeoff).
+- **Overlay tiles** (with `--review-dir <dir>`): each view rendered in tiles of about 20 m of plan
+  at ~2000 px (`--review-max-tiles`, default 12), plan in black, takeoff drawn over it: green `S#`
+  bar sets with the spread used, green `C#` counted bars with the bar line used, blue `M#` mesh
+  regions (label gives 1-way/2-way and area), grey deducted openings, red `U#` callouts not measured.
+  `review.json` lists every id with its numbers, per-view totals and the checks.
+
+`server/src/services/dwgReview.ts` sends each view's tiles and table rows to the vision model
+(`OPENROUTER_VISION_MODEL_NAME`), which returns issues (`missing`, `double_counted`, `wrong_value`,
+`multiplier`, `out_of_scope`) tied to ids and quoting the drawing, plus an optional typical-floor
+multiplier. They are stored as `metadata.ai_review` and shown in the results panel "QS checks & AI
+review"; nothing changes a quantity unless the QS clicks **Apply** on a multiplier. A failed review
+is a note, never a failed takeoff. Config: `DWG_REVIEW_PASS` (default on), `DWG_REVIEW_MAX_TILES`,
+`DWG_REVIEW_MAX_VIEWS`. Replay mode (no API key): `PDF_TAKEOFF_REPLAY_DIR`, request keys prefixed
+`dwg-`. Tests: `python3 -m unittest discover -s tests` (here) and `cd server && yarn test:dwg-review`.
+
 Layers named to the US National CAD Standard are classified by discipline: only `S-` (structural)
 and `C-` (civil) layers carry material; `A-DETL`, `A-WALL`, `A-FLOR`, `G-ANNO-*` and structural
 annotation groups (`S-*-IDEN`, `-ANNO`, `-NOTE`, `-SYMB`, ...) are not measured.

@@ -139,6 +139,55 @@ class AnnotationTakeoffTest(unittest.TestCase):
         self.assertEqual(main[0]["directions"], 2)
 
 
+class SpreadMatchingTest(unittest.TestCase):
+    """Regressions found by the AI review of a real Revit sheet."""
+
+    def test_diagonal_tick_pair_is_not_a_spread(self):
+        doc = new_doc()
+        msp = doc.modelspace()
+        add_bar_set(msp, 0, 0, "T12-150", 6000, 7000)              # its own 7000 spread
+        # two unrelated horizontal ticks 15 m apart diagonally, with a "15000" between them
+        for x, y in ((-2000, 6000), (10000, -3000)):
+            msp.add_line((x - 250, y), (x + 250, y), dxfattribs={"layer": "S-ANNO-NOTE"})
+        add_text(msp, "15000", 4000, 1500)
+        res = takeoff_from_annotations(msp, 1.0)
+        self.assertEqual([i["spread_mm"] for i in res.measured], [7000])
+
+    def test_thickness_tag_is_not_a_spread(self):
+        doc = new_doc()
+        msp = doc.modelspace()
+        add_bar_set(msp, 0, 0, "T16-150", 3000, 3000)
+        # a 400 mm column/thickness tag between two parallel ticks right next to the callout
+        for y in (-200, 200):
+            msp.add_line((-450, y), (-50, y), dxfattribs={"layer": "S-ANNO-NOTE"})
+        add_text(msp, "400", -250, 0, layer="A-FLOR-IDEN")
+        res = takeoff_from_annotations(msp, 1.0)
+        self.assertEqual([i["spread_mm"] for i in res.measured], [3000])
+
+    def test_long_spread_goes_to_the_callout_at_its_bar_marker(self):
+        doc = new_doc()
+        msp = doc.modelspace()
+        # a 15 m spread line (vertical) whose bar marker is near callout B, while callout A is
+        # closer to the line itself
+        x = 0
+        for y in (0, 15000):
+            msp.add_line((x - 250, y), (x + 250, y), dxfattribs={"layer": "S-ANNO-NOTE"})
+        add_text(msp, "15000", x + 300, 7500)
+        msp.add_circle((x, 12000), 100, dxfattribs={"layer": "S-ANNO-NOTE"})
+        # a 7 m spread for the other callout
+        for y in (3000, 10000):
+            msp.add_line((4000 - 250, y), (4000 + 250, y), dxfattribs={"layer": "S-ANNO-NOTE"})
+        add_text(msp, "7000", 4300, 6500)
+        msp.add_circle((4000, 6500), 100, dxfattribs={"layer": "S-ANNO-NOTE"})
+        add_text(msp, "T12-150", 300, 6500)      # A: right beside the long line, nearer the 7 m marker
+        add_text(msp, "L =6000", 300, 6100)
+        add_text(msp, "T12-150", 1500, 12300)    # B: at the long spread's marker
+        add_text(msp, "L =5000", 1500, 11900)
+        res = takeoff_from_annotations(msp, 1.0)
+        by_len = {i["length_m"]: i["spread_mm"] for i in res.measured}
+        self.assertEqual(by_len, {5.0: 15000, 6.0: 7000})
+
+
 class ExtractorIntegrationTest(unittest.TestCase):
     def _run(self, doc, text_mining=True):
         with tempfile.TemporaryDirectory() as tmp:

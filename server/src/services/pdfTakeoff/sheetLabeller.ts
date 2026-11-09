@@ -434,7 +434,7 @@ const num = (v: unknown): number | null => {
   const n = typeof v === "string" ? parseFloat(v) : typeof v === "number" ? v : NaN;
   return Number.isFinite(n) && n > 0 ? n : null;
 };
-const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, 300) : null);
+export const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, 300) : null);
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(v as T) ? (v as T) : fallback;
 const inRange = (v: number | null, lo: number, hi: number) => (v != null && v >= lo && v <= hi ? v : null);
@@ -823,9 +823,9 @@ const callModelJson = async (
   throw lastError instanceof Error ? lastError : new Error("AI labelling failed");
 };
 
-type Ask = (system: string, content: ContentPart[], name: string, schema: unknown, label: string, images: string[]) => Promise<unknown>;
+export type Ask = (system: string, content: ContentPart[], name: string, schema: unknown, label: string, images: string[]) => Promise<unknown>;
 
-const asker = (model: string, fileKey: string): Ask => {
+export const asker = (model: string, fileKey: string): Ask => {
   const replayDir = process.env.PDF_TAKEOFF_REPLAY_DIR;
   return (system, content, name, schema, label, images) =>
     replayDir
