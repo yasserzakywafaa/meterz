@@ -85,7 +85,11 @@ const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
   const dedLevel: ConfidenceLevel =
     (meta.deductions_applied ?? 0) > 0 ? "high" : "off";
 
-  const textLevel: ConfidenceLevel = meta.text_steel_pending_review ? "warn" : "off";
+  const textLevel: ConfidenceLevel = meta.text_steel_pending_review
+    ? "warn"
+    : meta.annotation_steel
+      ? "high"
+      : "off";
 
   const hasWarnings = [isPdf ? unitLevel : "high", thickLevel, diaLevel, reclassLevel, overlapLevel].some(
     (l) => l === "warn",
@@ -193,9 +197,16 @@ const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
             label="Text Mining"
             level={textLevel}
             detail={
-              meta.text_steel_pending_review
-                ? `${meta.text_steel_pending_review.annotation_count} annotation(s) found — not added to totals`
-                : "Disabled"
+              [
+                meta.annotation_steel
+                  ? `${(meta.annotation_steel.weight_kg / 1000).toFixed(2)} t measured from ${meta.annotation_steel.callouts} rebar callout(s), included in totals`
+                  : null,
+                meta.text_steel_pending_review
+                  ? `${meta.text_steel_pending_review.annotation_count} annotation(s) need an assumed span or length — not added to totals`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join("; ") || "Disabled"
             }
           />
           )}
@@ -421,6 +432,12 @@ const AggregatedResults = ({
           deductions_applied: metas.reduce((s, m) => s + (m.deductions_applied ?? 0), 0),
           overlap_warnings: metas.flatMap((m) => m.overlap_warnings ?? []),
           text_steel_pending_review: metas.find((m) => m.text_steel_pending_review)?.text_steel_pending_review ?? null,
+          annotation_steel: metas.some((m) => m.annotation_steel)
+            ? {
+                weight_kg: metas.reduce((s, m) => s + (m.annotation_steel?.weight_kg ?? 0), 0),
+                callouts: metas.reduce((s, m) => s + (m.annotation_steel?.callouts ?? 0), 0),
+              }
+            : null,
           user_mapped_layers: metas.reduce((s, m) => s + (m.user_mapped_layers ?? 0), 0),
           auto_detected_layers: metas.reduce((s, m) => s + (m.auto_detected_layers ?? 0), 0),
         };

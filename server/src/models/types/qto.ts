@@ -72,6 +72,8 @@ export interface QtoConfidenceMetadata {
   overlap_warnings: string[];
   text_annotations_found: unknown[];
   text_steel_pending_review: { weight_kg: number; annotation_count: number } | null;
+  /** Rebar measured from callouts (bar-set tags, counted bars, meshes): included in totals. */
+  annotation_steel?: { weight_kg: number; callouts: number; by_kind_kg?: Record<string, number>; notes?: string[] } | null;
   user_mapped_layers: number;
   auto_detected_layers: number;
 }

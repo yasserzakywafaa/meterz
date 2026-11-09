@@ -46,7 +46,7 @@ export const getBulkUploadInitialState = (): BulkUploadState => ({
   currentStep: "stage",
   prescanResult: null,
   layerMapping: {},
-  enableTextMining: false,
+  enableTextMining: true,
   pdfTakeoff: null,
   pdfPreviews: {},
   pdfDirty: false,

@@ -117,10 +117,10 @@ const LayerMappingTable = ({
         }
         label={
           <Typography variant="body2">
-            Include rebar schedule annotations (text mining){" "}
-            <Tooltip title="Scans TEXT/MTEXT entities for rebar patterns like '20-T16'. Results are shown for review before being added to totals.">
+            Read rebar callouts (text mining){" "}
+            <Tooltip title="Reads rebar callouts such as 'T12-150 L=4000' with its spread dimension, '3T16 T&B' next to a drawn bar, and slab meshes like 'T12@150 B'. Bars it can measure from the drawing are added to totals; callouts that would need an assumed span or length are listed for review instead.">
               <Chip
-                label="opt-in"
+                label="measured only"
                 size="small"
                 sx={{ ml: 0.5, fontSize: 10 }}
               />

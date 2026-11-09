@@ -1,0 +1,30 @@
+name: DWG parser
+
+on:
+  pull_request:
+    paths:
+      - "server/python/dwg_parser/**"
+      - "server/python/requirements.txt"
+      - ".github/workflows/dwg-parser.yml"
+  push:
+    branches: [master]
+    paths:
+      - "server/python/dwg_parser/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/python/dwg_parser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r ../requirements.txt
+      # synthetic drawings: rebar callouts, slab meshes, layer classification
+      - run: python3 -m unittest discover -s tests -v

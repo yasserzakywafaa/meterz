@@ -147,6 +147,7 @@ export interface QtoConfidenceMeta {
   deductions_applied?: number;
   overlap_warnings?: string[];
   text_steel_pending_review?: { weight_kg: number; annotation_count: number } | null;
+  annotation_steel?: { weight_kg: number; callouts: number; by_kind_kg?: Record<string, number>; notes?: string[] } | null;
   user_mapped_layers?: number;
   auto_detected_layers?: number;
 }

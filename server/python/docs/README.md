@@ -17,7 +17,7 @@ This module provides automated extraction of Steel and Concrete quantities from 
 - **Storey Height Detection**: Determines column heights from floor indicators (GF, 1F, BASEMENT, etc.).
 - **Entity Filtering**: Automatically excludes annotations, dimensions, formwork, and construction lines.
 - **Block Support**: Handles block insertions with non-uniform scaling support.
-- **Opt-In Text Mining**: Rebar schedule annotations (e.g. "20-T16", "T12@200") are only scanned when `--text-mining` is passed. Extracted annotations are returned as a separate `text_steel_pending_review` field — they are NOT automatically added to totals.
+- **Rebar callouts** (`--text-mining`, on by default in the app): bars described in text are measured from the drawing and added to totals (`metadata.annotation_steel`); callouts that would need an assumed span or length go to `text_steel_pending_review` instead.
 - **Confidence Metadata**: Extended output JSON includes transparency counters: `thickness_from_layer_name`, `thickness_from_user_override`, `thickness_from_default`, `diameter_from_layer_name`, `diameter_from_user_override`, `diameter_from_default_16mm`, `reclassified_count`, `deductions_applied`, `overlap_warnings`, `user_mapped_layers`, `auto_detected_layers`, `unit_confidence`.
 - **Dual Mode**: Works as a CLI tool or an integrated server module.
 
@@ -272,9 +272,31 @@ The parser reports confidence levels for unit detection:
 - **Medium**: Strong heuristic match (large coordinates + typical entity lengths)
 - **Low**: Weak heuristic - manual verification recommended
 
-### Text Mining (Opt-In)
+### Rebar callouts (`--text-mining`)
 
-Rebar schedule annotations are only scanned when `--text-mining` is passed. When enabled, results are returned in `metadata.text_steel_pending_review` as:
+Most structural drawings, and all Revit exports, draw one representative bar per set and describe
+the set in text. `rebar_annotations.py` reads those callouts and measures them from the drawing:
+
+| Callout | How it is measured |
+|---|---|
+| Bar-set tag: `T12-150` + `L =4000` + spread `3500` between two ticks | floor(3500 / 150) + 1 = 24 bars × 4.0 m |
+| Counted bars: `3T16T&B`, `20-T16` | count (× 2 for T&B / EF) × the drawn bar line next to the label |
+| Slab mesh: `T12@150 B`, `T10-150TOP`, `5Ø12/m` | over the closed slab outline (floor/slab layers) the label sits in, both ways; one way each when a zone has two different bars on the same face. Voids (no text) are deducted; drop panels (thickness tag) are kept; stairs or zones with their own mesh label are measured separately |
+
+Callout parts are paired by minimum total distance (Hungarian matching), not nearest-first.
+Measured callouts are added to the steel totals (`summary.steel.text_weight_kg`,
+`metadata.annotation_steel`) and get the slab uplift factor when they are inside a slab outline.
+If the drawing also has bars on explicit steel layers, the callouts stay in review to avoid double
+counting. When callouts are measured, loose lines on unknown layers are not reclassified as bars,
+and lines on concrete layers (element outlines) never are.
+
+Layers named to the US National CAD Standard are classified by discipline: only `S-` (structural)
+and `C-` (civil) layers carry material; `A-DETL`, `A-WALL`, `A-FLOR`, `G-ANNO-*` and structural
+annotation groups (`S-*-IDEN`, `-ANNO`, `-NOTE`, `-SYMB`, ...) are not measured.
+
+Tests: `cd server/python/dwg_parser && python3 -m unittest discover -s tests -v`.
+
+Callouts that cannot be measured (no spread, no bar line, mesh outside any slab outline) are returned in `metadata.text_steel_pending_review` as:
 
 ```json
 {
@@ -288,7 +310,7 @@ Rebar schedule annotations are only scanned when `--text-mining` is passed. When
 }
 ```
 
-Text-derived steel is **NOT added to totals automatically**. The client receives these and presents a review panel before adding to totals.
+Estimated (pending) steel is **not added to totals**.
 
 ## 🛠️ Development
 

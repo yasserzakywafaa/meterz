@@ -18,10 +18,12 @@ from typing import Dict, List, Any, Optional
 
 try:
     from .dwg_utils import compute_steel_mass
+    from .rebar_annotations import parse_bar_spec, takeoff_from_annotations
     from .config import Config
 except Exception:
     # Fallback for when run as a script without package context
     from dwg_utils import compute_steel_mass
+    from rebar_annotations import parse_bar_spec, takeoff_from_annotations
     from config import Config
 from pathlib import Path
 
@@ -73,6 +75,7 @@ class DWGQuantityExtractor:
         self.diameter_overrides: dict = diameter_overrides or {}     # {layer_name: mm}
         self.uplift_overrides: dict = uplift_overrides or {}         # {element_type: factor}
         self._enable_text_mining: bool = enable_text_mining
+        self._annotation_takeoff = None  # rebar_annotations.AnnotationTakeoff when text mining ran
 
         # Load configuration
         self.config = config if config is not None else Config()
@@ -164,7 +167,7 @@ class DWGQuantityExtractor:
 
         try:
             result = subprocess.run(
-                ["dwg2dxf", "-o", str(dxf_path), str(dwg_path)],
+                ["dwg2dxf", "-y", "-o", str(dxf_path), str(dwg_path)],
                 capture_output=True,
                 text=True,
                 timeout=60,
@@ -617,6 +620,13 @@ class DWGQuantityExtractor:
         if any(x in layer_lower for x in exclusion_keywords):
             return "annotation"
 
+        # 0c. US National CAD Standard names: "<discipline>-<major>[-<minor>]". Only S (structural)
+        # and C (civil) carry concrete/rebar. A-DETL is an architectural detail, A-WALL a block wall,
+        # A-FLOR a floor outline, G-ANNO a general note: none of them are measured as material.
+        # Annotation minor groups (-ANNO, -IDEN, -NOTE, -SYMB, ...) are never material either.
+        if self._is_ncs_non_material(layer_name):
+            return "annotation"
+
         # 1. Check Steel Keywords FIRST (most specific indicators)
         for keyword in self.STEEL_KEYWORDS:
             if keyword in layer_lower:
@@ -651,6 +661,19 @@ class DWGQuantityExtractor:
         # 6. Fallback for generic layers
         # Return "unknown" - calling code can choose to be aggressive based on entity type
         return "unknown"
+
+    NCS_NON_MATERIAL_DISCIPLINES = set("AGEMPFILQTXZ")
+    NCS_ANNOTATION_GROUPS = {"ANNO", "IDEN", "NOTE", "SYMB", "TTLB", "SCHD", "NPLT", "DIMS", "TEXT", "PATT", "LEVL", "HRAL", "GRID"}
+
+    @classmethod
+    def _is_ncs_non_material(cls, layer_name: str) -> bool:
+        m = re.match(r"^([A-Za-z])-([A-Za-z0-9]{2,4})(?:-([A-Za-z0-9]{2,6}))?(?:-|$)", layer_name or "")
+        if not m:
+            return False
+        disc, major, minor = m.group(1).upper(), m.group(2).upper(), (m.group(3) or "").upper()
+        if disc in cls.NCS_NON_MATERIAL_DISCIPLINES:
+            return True
+        return disc == "S" and (minor in cls.NCS_ANNOTATION_GROUPS or major in {"ANNO", "GRID"})
 
     def calculate_polyline_area(self, polyline) -> float:
         """Calculate area of a closed polyline or HATCH in square meters.
@@ -1022,7 +1045,20 @@ class DWGQuantityExtractor:
         if not self._enable_text_mining:
             return
         print("🔍 Deep scanning text for rebar patterns...", flush=True)
-        import re
+
+        # Structured pass first: bar-set tags, counted bars and meshes measured from the drawing.
+        try:
+            self._annotation_takeoff = takeoff_from_annotations(msp, self.unit_scale * 1000.0)
+        except Exception as exc:  # never let annotation reading break the geometric takeoff
+            print(f"   Annotation takeoff skipped: {exc}", flush=True)
+            self._annotation_takeoff = None
+        ann = self._annotation_takeoff
+        if ann is not None and (ann.measured or ann.estimated):
+            print(
+                f"   Rebar callouts measured: {len(ann.measured)} ({ann.measured_kg / 1000:.2f} t), "
+                f"estimated: {len(ann.estimated)} ({ann.estimated_kg / 1000:.2f} t)",
+                flush=True,
+            )
         
         # Regex Patterns
         # 1. Count + Type + Dia: "20-T16", "12xY25", "5#10", "15-R8"
@@ -1063,6 +1099,10 @@ class DWGQuantityExtractor:
             if entity.dxftype() in ["TEXT", "MTEXT"]:
                 text = entity.dxf.text if entity.dxftype() == "TEXT" else entity.text
                 if not text: continue
+                if self._annotation_takeoff is not None and parse_bar_spec(
+                    entity.plain_text() if entity.dxftype() == "MTEXT" else text
+                ):
+                    continue  # read by the structured annotation pass
                 
                 # Check for explicit length in this text entity
                 explicit_len_m = None
@@ -1181,6 +1221,17 @@ class DWGQuantityExtractor:
         print(f"   Found {len(rebar_sets)} text annotations.", flush=True)
         if total_text_mass > 0:
             print(f"   Text-derived mass (pending review): {total_text_mass/1000:.2f} tonnes", flush=True)
+
+        # Callouts the structured pass could not measure (assumed span or length) also wait for review
+        if self._annotation_takeoff is not None:
+            for item in self._annotation_takeoff.estimated:
+                rebar_sets.append({
+                    "text": item["text"], "type": "TEXT_" + item["kind"].upper(),
+                    "count": item.get("count", 0), "dia": item["dia"],
+                    "length_m": item.get("length_m", 0), "weight_kg": item["weight_kg"],
+                    "layer": item["layer"], "note": item["note"],
+                })
+                total_text_mass += item["weight_kg"]
 
         # Store annotations for client-side review — do NOT add to steel totals automatically
         self.quantities["metadata"]["text_annotations_found"] = rebar_sets
@@ -1396,9 +1447,12 @@ class DWGQuantityExtractor:
             # IMPROVED: Reclassify linear entities on "concrete" OR "unknown" layers as "steel"
             # BUT with validation to avoid counting grid lines, outlines, etc.
             # Skip reclassification if the layer has a user override (trust the override).
+            # Lines on concrete layers are element outlines, not bars, and when the drawing
+            # describes its rebar with measured callouts, loose lines are representative bars only.
             if (
                 layer_name not in self.layer_material_override
-                and (material == "concrete" or material == "unknown")
+                and material == "unknown"
+                and not self._has_measured_annotations()
                 and etype in ["LINE", "ARC", "SPLINE"]
             ):
                 # Calculate length first to check if it's within rebar bounds
@@ -1580,6 +1634,8 @@ class DWGQuantityExtractor:
         self.quantities["metadata"]["user_mapped_layers"] = user_mapped
         self.quantities["metadata"]["auto_detected_layers"] = auto_detected
 
+        self._add_measured_annotation_steel()
+
         # ── Phase 2: Void / Opening Deduction Pass ──────────────────────────
         # Subtract deduction-layer polylines from enclosing concrete polylines
         self._apply_deductions(concrete_polylines_for_deduction, deduction_polylines)
@@ -1742,6 +1798,69 @@ class DWGQuantityExtractor:
             # print(f"DEBUG: Block processing error: {e}", flush=True)
             pass
 
+    def _has_measured_annotations(self) -> bool:
+        return bool(self._annotation_takeoff is not None and self._annotation_takeoff.measured)
+
+    def _add_measured_annotation_steel(self) -> None:
+        """Add bars measured from callouts to the steel totals.
+
+        Guard against double counting: when the drawing also has bars drawn on explicit steel
+        layers (not reclassified lines), the callouts most likely describe those same bars, so the
+        callout quantities stay in the review list instead.
+        """
+        ann = self._annotation_takeoff
+        if ann is None or not ann.measured:
+            return
+        drawn_kg = sum(
+            e.get("weight_kg", 0)
+            for e in self.quantities["steel"]["elements"]
+            if e.get("source") == "geometry" and not e.get("reclassified")
+        )
+        meta = self.quantities["metadata"]
+        if drawn_kg > 0:
+            pending = meta.get("text_annotations_found") or []
+            for item in ann.measured:
+                pending.append({
+                    "text": item["text"], "type": "TEXT_" + item["kind"].upper(),
+                    "count": item.get("count", 0), "dia": item["dia"],
+                    "length_m": item.get("length_m", 0), "weight_kg": item["weight_kg"],
+                    "layer": item["layer"], "note": item["note"] + " (bars also drawn: confirm)",
+                })
+            meta["text_annotations_found"] = pending
+            prev = meta.get("text_steel_pending_review") or {"weight_kg": 0, "annotation_count": 0}
+            meta["text_steel_pending_review"] = {
+                "weight_kg": round(prev["weight_kg"] + ann.measured_kg, 2),
+                "annotation_count": prev["annotation_count"] + len(ann.measured),
+            }
+            return
+        by_kind: Dict[str, float] = {}
+        for item in ann.measured:
+            w = item["weight_kg"]
+            self.quantities["steel"]["length_m"] += item.get("total_length_m", 0)
+            self.quantities["steel"]["weight_kg"] += w
+            self.quantities["steel"]["text_weight_kg"] += w
+            self.quantities["steel"]["elements"].append({
+                "type": "ANNOTATION_" + item["kind"].upper(),
+                "layer": item["layer"],
+                "material": "steel",
+                "source": "annotation",
+                "element_type": "slab" if item.get("in_slab") else None,
+                "text": item["text"],
+                "diameter_mm": item["dia"],
+                "length_m": item.get("length_m", 0),
+                "count": item.get("count"),
+                "weight_kg": w,
+                "note": item["note"],
+            })
+            by_kind[item["kind"]] = by_kind.get(item["kind"], 0) + w
+        meta["annotation_steel"] = {
+            "weight_kg": round(ann.measured_kg, 2),
+            "callouts": len(ann.measured),
+            "by_kind_kg": {k: round(v, 2) for k, v in by_kind.items()},
+            "notes": ann.notes,
+        }
+        print(f"   Steel measured from rebar callouts: {ann.measured_kg / 1000:.2f} t", flush=True)
+
     def _get_uplift_factor_for_layer(self, layer_name: str) -> float:
         """Return the applicable uplift factor for a given layer.
 
@@ -1797,7 +1916,7 @@ class DWGQuantityExtractor:
                 if w <= 0:
                     continue
                 layer = elem.get("layer", "")
-                factor = self._get_uplift_factor_for_layer(layer)
+                factor = self._get_uplift_factor_for_layer(elem.get("element_type") or layer)
                 total_uplift += w * factor
             uplift_label = "Per-element calibrated factors"
         else:
@@ -1859,7 +1978,13 @@ class DWGQuantityExtractor:
                 notes.append(f"⚠ {w}")
         if meta.get("deductions_applied", 0) > 0:
             notes.append(f"ℹ {meta['deductions_applied']} void/opening area(s) deducted from concrete volumes")
-        if meta.get("text_steel_pending_review"):
+        if meta.get("annotation_steel"):
+            ann = meta["annotation_steel"]
+            notes.append(
+                f"ℹ {ann['weight_kg']/1000:.2f}t net steel measured from {ann['callouts']} rebar callout(s) "
+                f"(bar sets, counted bars, slab meshes) — included in totals before uplift"
+            )
+        if meta.get("text_steel_pending_review") and meta["text_steel_pending_review"].get("annotation_count"):
             tpr = meta["text_steel_pending_review"]
             notes.append(
                 f"ℹ Text mining found {tpr['annotation_count']} rebar annotation(s) "

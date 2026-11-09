@@ -72,7 +72,7 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
    - **Thickness**: shown for concrete/deduction layers. Pre-filled from layer name hints; required for concrete layers without a hint in the name.
    - **Diameter**: shown for steel layers. Pre-filled from layer name hints; must be confirmed if no hint was found.
    - **Element Type**: optional hint (slab / wall / beam / column / foundation / etc.) that drives per-element uplift factor selection.
-8. **(Optional)** Toggle **Include rebar schedule annotations (text mining)** — OFF by default. When ON, the parser scans text entities for patterns like "20-T16" and returns them for review before adding to steel totals.
+8. **Read rebar callouts (text mining)** — ON by default. Bar-set tags (`T12-150` + `L=` + spread), counted bars (`3T16T&B` next to a drawn bar) and slab meshes (`T12@150 B` inside a slab outline) are measured and added to steel totals; callouts that would need an assumed span or length are listed for review only.
 9. Click **Run QTO** to submit the full QTO with all confirmed layer assignments.
 
 ### Step 3: View Results
