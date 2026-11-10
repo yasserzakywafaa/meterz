@@ -38,7 +38,7 @@ cd server && docker build -t meterz-server .
 | `web/src/Pages/Dashboard/DashboardProject/` | Main project editor (3 tabs: Settings, QTO, BOQ) |
 | `web/src/Pages/Dashboard/DashboardProject/features/` | ProjectSettingsForm (incl. steel uplift factors), ProjectResourcesForm, ProjectBoqView, BulkUpload/ |
 | `web/src/Pages/Dashboard/DashboardProject/features/BulkUpload/LayerMappingStep/` | Layer Mapping UI (LayerMappingStep.tsx, LayerMappingTable.tsx) |
-| `web/src/Pages/Dashboard/DashboardProject/features/BulkUpload/PdfReviewStep/` | PDF + AI takeoff review UI (sheet preview with outlines, editable element table) |
+| `web/src/Pages/Dashboard/DashboardProject/features/BulkUpload/PdfReviewStep/` | PDF + AI takeoff review UI: Simple mode (`PdfReviewSummary.tsx`: totals, confidence, one-click fixes, compare with engineer's figure; logic in `reviewSummary.ts`) and Engineer mode (collapsible per-sheet preview with outlines, editable element table) |
 | `web/src/Pages/Dashboard/DashboardWorkspace/features/KnowledgeBase/` | KB document management UI, resource suggestions panel |
 | `server/src/controllers/DashboardController.ts` | Projects CRUD, BOQ operations, QTO upload, export |
 | `server/src/controllers/AuthController.ts` | Auth, OAuth callbacks |

@@ -15,6 +15,7 @@ import {
   StagedFile,
 } from "src/shared/types/bulkUpload";
 import {
+  PdfTakeoffBlock,
   PdfTakeoffDraft,
   PdfTakeoffOptions,
   PdfTakeoffResponse,
@@ -42,7 +43,9 @@ export interface BulkUploadManager {
   startPdfTakeoff: () => Promise<void>;
   resumePdfTakeoff: (projectId?: string) => Promise<void>;
   stopPdfPolling: () => void;
-  recomputePdfTakeoff: () => Promise<void>;
+  recomputePdfTakeoff: (block?: PdfTakeoffBlock) => Promise<void>;
+  /** Apply an edit to the reviewed takeoff and recalculate straight away. */
+  editPdfAndRecompute: (update: (block: PdfTakeoffBlock) => PdfTakeoffBlock) => Promise<void>;
   confirmPdfReview: () => Promise<void>;
   // Save to project
   handleSaveToProject: (projectId: string) => Promise<void>;
@@ -570,8 +573,8 @@ export const useBulkUploadManager = (
   };
 
   // Recompute quantities from the reviewed drafts (no AI call)
-  const recomputePdfTakeoff = async (): Promise<void> => {
-    const block = store.state.pdfTakeoff;
+  const recomputePdfTakeoff = async (edited?: PdfTakeoffBlock): Promise<void> => {
+    const block = edited ?? store.state.pdfTakeoff;
     if (!block) return;
     store.setIsProcessing(true);
     const drafts: PdfTakeoffDraft[] = block.files.map((f) => f.draft);
@@ -592,6 +595,15 @@ export const useBulkUploadManager = (
     } finally {
       store.setIsProcessing(false);
     }
+  };
+
+  const editPdfAndRecompute = async (update: (block: PdfTakeoffBlock) => PdfTakeoffBlock): Promise<void> => {
+    const block = store.state.pdfTakeoff;
+    if (!block) return;
+    const next = update(block);
+    store.setPdfTakeoff(next);
+    store.setPdfDirty(true);
+    await recomputePdfTakeoff(next);
   };
 
   // Accept the reviewed takeoff and show the BOQ results
@@ -734,6 +746,7 @@ export const useBulkUploadManager = (
     resumePdfTakeoff,
     stopPdfPolling,
     recomputePdfTakeoff,
+    editPdfAndRecompute,
     confirmPdfReview,
     handleSaveToProject,
     formatFileSize,

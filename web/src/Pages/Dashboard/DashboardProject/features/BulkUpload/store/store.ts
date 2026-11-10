@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BulkUploadState, BulkUploadStep, getBulkUploadInitialState } from "./state";
+import { BulkUploadState, BulkUploadStep, ENGINEER_MODE_KEY, getBulkUploadInitialState } from "./state";
 import {
   AggregatedBoqResult,
   FileUploadStatus,
@@ -43,6 +43,8 @@ export interface BulkUploadStore {
   setPdfPreviews: (previews: Record<string, string>) => void;
   updatePdfDraft: (fileName: string, update: (draft: PdfTakeoffDraft) => PdfTakeoffDraft) => void;
   setPdfDirty: (dirty: boolean) => void;
+  setPdfEngineerMode: (on: boolean) => void;
+  setEngineerFigures: (figures: BulkUploadState["engineerFigures"]) => void;
   // Reset
   reset: () => void;
 }
@@ -207,6 +209,19 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setState((prev) => ({ ...prev, pdfDirty: dirty }));
   };
 
+  const setPdfEngineerMode = (on: boolean) => {
+    try {
+      window.localStorage.setItem(ENGINEER_MODE_KEY, on ? "1" : "0");
+    } catch {
+      /* private window: remembered for this page only */
+    }
+    setState((prev) => ({ ...prev, pdfEngineerMode: on }));
+  };
+
+  const setEngineerFigures = (engineerFigures: BulkUploadState["engineerFigures"]) => {
+    setState((prev) => ({ ...prev, engineerFigures }));
+  };
+
   // Reset
   const reset = () => {
     setState((prev) => ({ ...getBulkUploadInitialState(), projectId: prev.projectId }));
@@ -236,6 +251,8 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setPdfPreviews,
     updatePdfDraft,
     setPdfDirty,
+    setPdfEngineerMode,
+    setEngineerFigures,
     reset,
   };
 };

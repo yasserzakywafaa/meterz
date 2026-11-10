@@ -31,6 +31,7 @@ import {
   PdfReviewElement,
   THICKNESS_ELEMENT_TYPES,
 } from "src/shared/types/pdfTakeoff";
+import { isInfoNote } from "./reviewSummary";
 import { AREA_UNIT, formatLength, LENGTH_UNIT, parseLength, toArea, toVolume, UnitSystem, VOLUME_UNIT } from "./lengths";
 
 const TYPE_COLORS: Record<PdfElementType, string> = {
@@ -71,6 +72,11 @@ interface PdfSheetReviewProps {
   /** Units the QS sees and types (stored values are always mm). */
   unitSystem?: UnitSystem;
   onChange: (update: (page: PdfDraftPage) => PdfDraftPage) => void;
+  /** Collapsed sheets show only their header. */
+  expanded?: boolean;
+  onToggle?: () => void;
+  /** Header chips: what needs action on this sheet. */
+  needsAction?: boolean;
 }
 
 const numOrNull = (v: string): number | null => {
@@ -140,8 +146,12 @@ const PdfSheetReview = ({
   disabled,
   unitSystem = "metric",
   onChange,
+  expanded = true,
+  onToggle,
+  needsAction = false,
 }: PdfSheetReviewProps) => {
   const [selected, setSelected] = useState<string | null>(null);
+  const [showNotes, setShowNotes] = useState(false);
   const [fitToElements, setFitToElements] = useState(true);
   const [drawMode, setDrawMode] = useState<DrawMode>("none");
   const [drag, setDrag] = useState<{ a: number[]; b: number[] } | null>(null);
@@ -257,6 +267,14 @@ const PdfSheetReview = ({
         ids.includes(e.polygonId) ? { ...e, source: "user", include: accept, confidence: accept ? "high" : e.confidence } : e,
       ),
     }));
+  const actionWarnings = page.warnings.filter((w) => !isInfoNote(w));
+  const infoNotes = page.warnings.filter(isInfoNote);
+  const countedHere = results.filter((r) => r.included && !r.needs).length;
+  const volumeHere = results.reduce((v, r) => v + (r.included && !r.needs ? r.volumeM3 : 0), 0);
+  const needsHere = results.filter((r) => !!r.needs && elementById.get(r.polygonId)?.include).length;
+  const openIssues = (page.reviewIssues ?? []).filter((i) => !i.dismissed).length;
+  const scaleProblem =
+    page.elements.some((e) => e.include) && scaleResults.some((r) => r.status === "mismatch" || r.status === "missing");
   const highConfidenceAi = page.elements
     .filter((e) => e.source === "ai" && e.confidence === "high" && e.include)
     .map((e) => e.polygonId);
@@ -337,16 +355,41 @@ const PdfSheetReview = ({
   const fieldSx = { "& .MuiInputBase-input": { py: 0.25, fontSize: 13 } };
 
   return (
-    <Paper variant="outlined" sx={{ p: 2.5, mb: 3 }}>
-      {/* Header */}
-      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, mb: 1.5 }}>
+    <Paper variant="outlined" sx={{ p: expanded ? 2.5 : 1.5, px: 2.5, mb: expanded ? 3 : 1.5 }} id={`sheet-${fileName}#${page.pageIndex}`}>
+      {/* Header (click to open / close the sheet) */}
+      <Box
+        sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mb: expanded ? 1.5 : 0, cursor: onToggle ? "pointer" : undefined }}
+        onClick={onToggle}
+        role={onToggle ? "button" : undefined}
+        aria-expanded={onToggle ? expanded : undefined}
+      >
+        {onToggle && (
+          <Typography component="span" sx={{ width: 16, color: "text.secondary", fontSize: 12 }} aria-hidden>
+            {expanded ? "▼" : "▶"}
+          </Typography>
+        )}
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mr: "auto" }}>
           {fileName} · Sheet {page.pageNumber}
           {page.title ? ` — ${page.title}` : ""}
         </Typography>
+        {!expanded && (
+          <>
+            <Typography variant="caption" color="text.secondary">
+              {countedHere} element(s) · {toVolume(volumeHere, sys).toFixed(1)} {VOLUME_UNIT[sys]}
+            </Typography>
+            {needsHere > 0 && <Chip size="small" color="error" variant="outlined" label={`${needsHere} not counted`} />}
+            {placedIds.length > 0 && <Chip size="small" color="info" variant="outlined" label={`${placedIds.length} AI-placed`} />}
+            {openIssues > 0 && <Chip size="small" color="warning" variant="outlined" label={`${openIssues} AI check`} />}
+            {scaleProblem && <Chip size="small" color="error" variant="outlined" label="scale" />}
+            {needsAction && needsHere + placedIds.length + openIssues === 0 && !scaleProblem && (
+              <Chip size="small" color="warning" variant="outlined" label="check notes" />
+            )}
+          </>
+        )}
         <Chip size="small" label={page.sheetType} variant="outlined" />
       </Box>
-
+      {expanded && (
+      <>
       {/* Views on this sheet, each with its own scale */}
       {activeViews.map((v) => {
         const sr = scaleResults.find((s) => s.viewId === v.id);
@@ -391,11 +434,32 @@ const PdfSheetReview = ({
           corrected by ×{page.printScaleFactor}.
         </Alert>
       )}
-      {page.warnings.map((w, i) => (
-        <Alert key={i} severity="info" sx={{ mb: 1 }}>
+      {actionWarnings.map((w, i) => (
+        <Alert key={i} severity="warning" sx={{ mb: 1 }}>
           {w}
         </Alert>
       ))}
+      {infoNotes.length > 0 && (
+        <Box sx={{ mb: 1 }}>
+          <Typography
+            variant="caption"
+            color="primary"
+            sx={{ cursor: "pointer" }}
+            onClick={() => setShowNotes((v) => !v)}
+          >
+            {showNotes ? "Hide" : "Show"} {infoNotes.length} note{infoNotes.length === 1 ? "" : "s"}
+          </Typography>
+          {showNotes && (
+            <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, color: "text.secondary" }}>
+              {infoNotes.map((w, i) => (
+                <li key={i}>
+                  <Typography variant="caption">{w}</Typography>
+                </li>
+              ))}
+            </Box>
+          )}
+        </Box>
+      )}
       {(page.reviewIssues ?? []).map((issue, i) => (
         <Alert
           key={`ri${i}`}
@@ -849,6 +913,8 @@ const PdfSheetReview = ({
           )}
         </Box>
       </Box>
+      </>
+      )}
     </Paper>
   );
 };

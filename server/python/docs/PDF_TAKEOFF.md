@@ -125,7 +125,17 @@ Review step (client)  ─► recompute (no AI) ─► Results / Save to project
 
 1. **Quantity Takeoff** tab → drop one or more `.pdf` files → **Run AI Takeoff**.
    PDFs and DWG/DXF files cannot be mixed in one run.
-2. **Review AI Takeoff** (one card per sheet that has elements):
+2. **Review AI Takeoff** has two modes (switch at the top, remembered in the browser):
+   - **Simple (default)**: concrete and steel totals with concrete by element type, a
+     High / Medium / Low confidence badge with the reasons, at most five "Needs your
+     input" items with one-click fixes (storey height *Apply to all* for columns/walls
+     without a height, *Accept all* / *Reject all* AI-placed elements, open the sheet
+     with a scale problem or AI check point), and *Compare with your engineer's figure*
+     (difference in %: green within ±5 %, amber within ±15 %, red beyond, with the usual
+     reasons for a gap). Logic in `PdfReviewStep/reviewSummary.ts`.
+   - **Engineer mode**: one card per sheet that has elements, sheets that need action
+     first and open, the others collapsed to a one-line header; information-only sheet
+     notes are folded into "Show N notes". Each card:
    - Each measured view shows its own scale chip (*verified* / *not cross-checked* /
      *mismatch* / *no scale*); type a scale to override it. Sections, details and
      elevations are listed as "not measured".

@@ -8,40 +8,61 @@ import {
   Switch,
   Typography,
 } from "@mui/material";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { previewKey } from "src/shared/types/pdfTakeoff";
 import { useBulkUploadContext } from "../store/Provider";
+import PdfReviewSummary from "./PdfReviewSummary";
 import PdfSheetReview from "./PdfSheetReview";
+import { SheetRef, sheetKey, sheetNeedsAction } from "./reviewSummary";
 
 const PdfReviewStep = () => {
   const { store, manager } = useBulkUploadContext();
   const { state } = store;
-  const { pdfTakeoff, pdfPreviews, pdfDirty, isProcessing, aggregatedResult } = state;
+  const { pdfTakeoff, pdfPreviews, pdfDirty, isProcessing, aggregatedResult, pdfEngineerMode } = state;
   const [showEmpty, setShowEmpty] = useState(false);
+  // Sheets the user opened or closed in Engineer mode (others follow "needs action")
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const [focus, setFocus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focus || !pdfEngineerMode) return;
+    const el = document.getElementById(`sheet-${focus}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    setFocus(null);
+  }, [focus, pdfEngineerMode]);
+
+  const sheets = useMemo(() => {
+    if (!pdfTakeoff) return [];
+    const list = pdfTakeoff.files.flatMap((file) =>
+      file.draft.pages.map((page) => ({ file, page, needsAction: sheetNeedsAction(file, page) })),
+    );
+    // sheets that need the user first, otherwise drawing order
+    return list.map((s, i) => ({ ...s, i })).sort((a, b) => Number(b.needsAction) - Number(a.needsAction) || a.i - b.i);
+  }, [pdfTakeoff]);
 
   if (!pdfTakeoff) return null;
 
   const failed = aggregatedResult?.fileResults.filter((f) => !f.qtoResult.success) ?? [];
-  const allElements = pdfTakeoff.files.flatMap((f) => f.elements.filter((e) => e.included));
-  const lowConfidence = allElements.filter((e) => e.confidence === "low").length;
-  const defaults = allElements.filter((e) => e.dimensionSource === "default").length;
-  const allResults = pdfTakeoff.files.flatMap((f) => f.elements);
-  const needsHeight = allResults.filter((e) => e.needs === "height").length;
-  const needsSize = allResults.filter((e) => e.needs === "size").length;
-  const aiPlaced = pdfTakeoff.files.flatMap((f) => f.draft.pages.flatMap((p) => p.elements.filter((e) => e.source === "ai-placed"))).length;
-  const openIssues = pdfTakeoff.files.flatMap((f) => f.draft.pages.flatMap((p) => (p.reviewIssues ?? []).filter((i) => !i.dismissed))).length;
   // Feet-inches when every measured view of the file uses an imperial scale.
   const unitSystemOf = (pageScales: { system?: string | null; mmPerPt: number | null }[]) => {
     const measured = pageScales.filter((s) => s.mmPerPt);
     return measured.length > 0 && measured.every((s) => s.system === "imperial") ? "imperial" : "metric";
   };
-  const scaleIssues = pdfTakeoff.files.flatMap((f) =>
-    f.pageScales.filter(
-      (s) =>
-        (s.status === "mismatch" || s.status === "missing") &&
-        f.draft.pages.find((p) => p.pageIndex === s.pageIndex)?.elements.some((e) => e.include),
-    ),
-  ).length;
+  const setUnits = pdfTakeoff.files.every((f) => unitSystemOf(f.pageScales) === "imperial") ? "imperial" : "metric";
+
+  const openSheet = (sheet?: SheetRef) => {
+    store.setPdfEngineerMode(true);
+    if (sheet) {
+      const key = sheetKey(sheet.fileName, sheet.pageIndex);
+      setToggled((t) => ({ ...t, [key]: true }));
+      setFocus(key);
+    }
+  };
+  const visible = sheets.filter(
+    ({ page, needsAction }) =>
+      showEmpty || needsAction || page.elements.length > 0 || page.rebarSchedule.length > 0 || (page.reviewIssues?.length ?? 0) > 0,
+  );
+  const needCount = sheets.filter((s) => s.needsAction).length;
 
   return (
     <Box>
@@ -55,64 +76,39 @@ const PdfReviewStep = () => {
           boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
         }}
       >
-        <Typography sx={{ fontWeight: 600, letterSpacing: "-0.01em" }} variant="h5" gutterBottom>
-          Review AI Takeoff
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 680 }}>
-          The AI read each sheet and labelled the shapes it found. Quantities are measured from the
-          PDF geometry, not estimated by the AI. Check the scale on each sheet, fix any wrong element
-          types, fill in missing thicknesses/heights, untick anything that should not be measured, or
-          click an unlabelled outline (or draw one) to add it. Elements the drawing had no outline for
-          are placed by the AI and shown dashed until you accept them. Columns and walls without a
-          height on the drawings are not counted until you enter one. Then recalculate.
-        </Typography>
-
-        <Box sx={{ mt: 1.5, display: "flex", flexWrap: "wrap", gap: 3 }}>
-          <Typography variant="caption" color="text.secondary">
-            Concrete: <strong>{aggregatedResult?.totalConcrete.volume_m3 ?? 0} m³</strong>
+        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
+          <Typography sx={{ fontWeight: 600, letterSpacing: "-0.01em", mr: "auto" }} variant="h5">
+            Review AI Takeoff
           </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Steel: <strong>{aggregatedResult?.totalSteel.weight_tonnes ?? 0} t</strong>
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Elements: <strong>{allElements.length}</strong>
-          </Typography>
-          {lowConfidence > 0 && (
-            <Typography sx={{ fontWeight: 600 }} variant="caption" color="warning.main">
-              {lowConfidence} low-confidence
-            </Typography>
-          )}
-          {defaults > 0 && (
-            <Typography sx={{ fontWeight: 600 }} variant="caption" color="warning.main">
-              {defaults} using default thickness/height
-            </Typography>
-          )}
-          {needsHeight + needsSize > 0 && (
-            <Typography sx={{ fontWeight: 600 }} variant="caption" color="error.main">
-              {needsHeight + needsSize} not counted until you enter a {needsHeight ? "height" : ""}
-              {needsHeight && needsSize ? " or " : ""}
-              {needsSize ? "size" : ""}
-            </Typography>
-          )}
-          {aiPlaced > 0 && (
-            <Typography sx={{ fontWeight: 600 }} variant="caption" color="info.main">
-              {aiPlaced} placed by AI (dashed) — accept or reject
-            </Typography>
-          )}
-          {openIssues > 0 && (
-            <Typography sx={{ fontWeight: 600 }} variant="caption" color="warning.main">
-              {openIssues} AI check issue(s)
-            </Typography>
-          )}
-          {scaleIssues > 0 && (
-            <Typography sx={{ fontWeight: 600 }} variant="caption" color="error.main">
-              {scaleIssues} sheet(s) with scale problems
-            </Typography>
-          )}
-          <Typography variant="caption" color="text.disabled">
-            Model: {pdfTakeoff.model}
-          </Typography>
+          <FormControlLabel
+            sx={{ mr: 0 }}
+            control={
+              <Switch checked={pdfEngineerMode} onChange={(e) => store.setPdfEngineerMode(e.target.checked)} />
+            }
+            label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Engineer mode</Typography>}
+          />
         </Box>
+        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 680, mt: 0.5 }}>
+          {pdfEngineerMode
+            ? "Every sheet with the shapes the AI labelled. Quantities are measured from the PDF geometry, not estimated by the AI. Sheets that need you are listed first and open; fix scales, types, thicknesses or heights, accept or reject AI-placed elements (dashed), or draw what is missing. Then recalculate."
+            : "The AI read your drawings and the software measured them. Check the totals, fix anything listed under \u201cNeeds your input\u201d, and compare with your engineer's figure if you have one. Switch on Engineer mode to see and edit every sheet."}
+        </Typography>
+        {pdfEngineerMode && (
+          <Box sx={{ mt: 1.5, display: "flex", flexWrap: "wrap", gap: 3 }}>
+            <Typography variant="caption" color="text.secondary">
+              Concrete: <strong>{aggregatedResult?.totalConcrete.volume_m3 ?? 0} m³</strong>
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              Steel: <strong>{aggregatedResult?.totalSteel.weight_tonnes ?? 0} t</strong>
+            </Typography>
+            <Typography variant="caption" color={needCount ? "warning.main" : "text.secondary"} sx={{ fontWeight: needCount ? 600 : 400 }}>
+              {needCount ? `${needCount} sheet(s) need your attention` : "No sheet needs attention"}
+            </Typography>
+            <Typography variant="caption" color="text.disabled">
+              Model: {pdfTakeoff.model}
+            </Typography>
+          </Box>
+        )}
         {pdfDirty && (
           <Alert severity="info" sx={{ mt: 2 }}>
             You have unsaved edits. Recalculate to update the quantities.
@@ -126,33 +122,50 @@ const PdfReviewStep = () => {
         </Alert>
       ))}
 
-      <FormControlLabel
-        sx={{ mb: 1 }}
-        control={<Switch size="small" checked={showEmpty} onChange={(e) => setShowEmpty(e.target.checked)} />}
-        label={<Typography variant="body2">Show sheets without detected elements</Typography>}
-      />
+      {!pdfEngineerMode && <PdfReviewSummary unitSystem={setUnits} onOpenSheet={openSheet} />}
 
-      {pdfTakeoff.files.map((file) =>
-        file.draft.pages
-          .filter((p) => showEmpty || p.elements.length > 0 || p.rebarSchedule.length > 0 || (p.reviewIssues?.length ?? 0) > 0)
-          .map((page) => (
-            <PdfSheetReview
-              key={`${file.fileName}#${page.pageIndex}`}
-              fileName={file.fileName}
-              page={page}
-              preview={pdfPreviews[previewKey(file.fileName, page.pageIndex)]}
-              results={file.elements.filter((e) => e.pageIndex === page.pageIndex)}
-              scaleResults={file.pageScales.filter((s) => s.pageIndex === page.pageIndex)}
-              disabled={isProcessing}
-              unitSystem={unitSystemOf(file.pageScales)}
-              onChange={(update) =>
-                store.updatePdfDraft(file.fileName, (draft) => ({
-                  ...draft,
-                  pages: draft.pages.map((p) => (p.pageIndex === page.pageIndex ? update(p) : p)),
-                }))
-              }
+      {pdfEngineerMode && (
+        <>
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2, mb: 1 }}>
+            <FormControlLabel
+              sx={{ mr: "auto" }}
+              control={<Switch size="small" checked={showEmpty} onChange={(e) => setShowEmpty(e.target.checked)} />}
+              label={<Typography variant="body2">Show sheets without detected elements</Typography>}
             />
-          )),
+            <Button size="small" onClick={() => setToggled(Object.fromEntries(visible.map((s) => [sheetKey(s.file.fileName, s.page.pageIndex), true])))}>
+              Open all
+            </Button>
+            <Button size="small" onClick={() => setToggled(Object.fromEntries(visible.map((s) => [sheetKey(s.file.fileName, s.page.pageIndex), false])))}>
+              Close all
+            </Button>
+          </Box>
+
+          {visible.map(({ file, page, needsAction }) => {
+            const key = sheetKey(file.fileName, page.pageIndex);
+            const expanded = toggled[key] ?? needsAction;
+            return (
+              <PdfSheetReview
+                key={key}
+                fileName={file.fileName}
+                page={page}
+                preview={pdfPreviews[previewKey(file.fileName, page.pageIndex)]}
+                results={file.elements.filter((e) => e.pageIndex === page.pageIndex)}
+                scaleResults={file.pageScales.filter((s) => s.pageIndex === page.pageIndex)}
+                disabled={isProcessing}
+                unitSystem={unitSystemOf(file.pageScales)}
+                expanded={expanded}
+                needsAction={needsAction}
+                onToggle={() => setToggled((t) => ({ ...t, [key]: !expanded }))}
+                onChange={(update) =>
+                  store.updatePdfDraft(file.fileName, (draft) => ({
+                    ...draft,
+                    pages: draft.pages.map((p) => (p.pageIndex === page.pageIndex ? update(p) : p)),
+                  }))
+                }
+              />
+            );
+          })}
+        </>
       )}
 
       <Divider sx={{ my: 3 }} />
@@ -164,7 +177,7 @@ const PdfReviewStep = () => {
         <Box sx={{ display: "flex", gap: 2 }}>
           <Button
             variant="outlined"
-            onClick={manager.recomputePdfTakeoff}
+            onClick={() => manager.recomputePdfTakeoff()}
             disabled={isProcessing || !pdfDirty}
             startIcon={isProcessing ? <CircularProgress size={16} /> : undefined}
           >
