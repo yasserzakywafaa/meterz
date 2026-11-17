@@ -1,8 +1,8 @@
 import { getPrerenderPaths } from "@yasserzakywafaa/client-core/web/i18n";
 
 /** Docs base URLs (no import.meta.env — safe for vite config Node load). */
-const DOCS_BASE_PROD = "https://docs.meterz.yasserzaky.com";
-const DOCS_BASE_DEV = "https://docs-dev.meterz.yasserzaky.com";
+const DOCS_BASE_PROD = "https://docs.meterz.swisslii.com";
+const DOCS_BASE_DEV = "https://docs-dev.meterz.swisslii.com";
 
 export const externalLinks = {
   docs: DOCS_BASE_PROD,

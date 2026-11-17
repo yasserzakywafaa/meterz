@@ -37,15 +37,15 @@ const APP_CONSTANTS = {
   APP_URL:
     import.meta.env.REACT_APP_ENV === "local" ||
     import.meta.env.REACT_APP_ENV === "development"
-      ? "https://dev.meterz.yasserzaky.com"
-      : "https://meterz.yasserzaky.com",
+      ? "https://dev.meterz.swisslii.com"
+      : "https://meterz.swisslii.com",
 
   // Docs URL
   APP_DOCS_LINK:
     import.meta.env.REACT_APP_ENV === "local" ||
     import.meta.env.REACT_APP_ENV === "development"
-      ? "https://docs-dev.meterz.yasserzaky.com"
-      : "https://docs.meterz.yasserzaky.com",
+      ? "https://docs-dev.meterz.swisslii.com"
+      : "https://docs.meterz.swisslii.com",
 };
 
 export default APP_CONSTANTS;

@@ -57,7 +57,7 @@ const Logo = (props: LogoProps) => {
         width={style?.width}
         height={style?.height}
         onClick={handleClick}
-        aria-label="meterz.yasserzaky.com logo image"
+        aria-label="meterz.swisslii.com logo image"
       />
     );
   };

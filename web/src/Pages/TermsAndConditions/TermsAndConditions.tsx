@@ -134,7 +134,7 @@ const TermsAndConditions = () => {
             <ListItem>
               <ListItemText
                 primary="Website"
-                secondary="refers to Meterz, accessible from meterz.yasserzaky.com"
+                secondary="refers to Meterz, accessible from meterz.swisslii.com"
               />
             </ListItem>
             <ListItem>

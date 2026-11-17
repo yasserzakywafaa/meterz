@@ -14,8 +14,8 @@ const resolveAppUrl = (env: Record<string, string>): string => {
   const isDev =
     env.REACT_APP_ENV === "local" || env.REACT_APP_ENV === "development";
   return isDev
-    ? "https://dev.meterz.yasserzaky.com"
-    : "https://meterz.yasserzaky.com";
+    ? "https://dev.meterz.swisslii.com"
+    : "https://meterz.swisslii.com";
 };
 
 interface BuildBlogPost {
