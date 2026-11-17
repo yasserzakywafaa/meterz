@@ -13,6 +13,7 @@
   ],
   "redirects": [
     { "source": "/pricing", "destination": "/en/pricing", "permanent": true },
+    { "source": "/blog", "destination": "/en/blog", "permanent": true },
     {
       "source": "/how-it-works",
       "destination": "/en/how-it-works",

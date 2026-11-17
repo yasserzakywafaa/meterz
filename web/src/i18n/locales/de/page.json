@@ -519,5 +519,14 @@
       "createFailed": "Arbeitsbereich konnte nicht erstellt werden",
       "invalidJoinCode": "Ungültiger Beitrittscode"
     }
+  },
+  "blog": {
+    "pageTitle": "Blog",
+    "seoDescription": "Leitfäden und News zu Mengenermittlung, Leistungsverzeichnissen und KI-Auszügen aus CAD-Plänen und PDFs.",
+    "title": "Aus dem Blog",
+    "subtitle": "Leitfäden zu Mengenermittlung, Leistungsverzeichnissen, Kalkulation und Ausschreibung.",
+    "ctaTitle": "Machen Sie aus Ihren Plänen ein kalkuliertes LV",
+    "ctaBody": "Laden Sie DWG- oder PDF-Pläne hoch und erhalten Sie Mengen und ein ausschreibungsreifes Leistungsverzeichnis.",
+    "ctaButton": "Kostenlos starten"
   }
 }

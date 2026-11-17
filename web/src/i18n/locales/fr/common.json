@@ -13,7 +13,8 @@
     "contact": "Nous contacter",
     "register": "S'inscrire",
     "login": "Se connecter",
-    "createProject": "Créer un projet"
+    "createProject": "Créer un projet",
+    "blog": "Blog"
   },
   "settings": {
     "menu": "Paramètres",

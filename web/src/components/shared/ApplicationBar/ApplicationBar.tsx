@@ -23,6 +23,7 @@ export interface PagesMatch {
   isPricingPage: boolean;
   isContactPage: boolean;
   isHowItWorksPage: boolean;
+  isBlogPage: boolean;
   isPrivacyPolicy: boolean;
   isTermsOfService: boolean;
   isDashboardPage: boolean;
@@ -60,6 +61,7 @@ const ApplicationBar = () => {
     isPricingPage: !!useMatch(`/:locale/${routes.pricing}`),
     isContactPage: !!useMatch(`/:locale/${routes.contact}`),
     isHowItWorksPage: !!useMatch(`/:locale/${routes.howItWorks}`),
+    isBlogPage: location.pathname.split("/")[2] === routes.blog,
     isPrivacyPolicy: !!useMatch(`/:locale/${routes.privacyPolicy}`),
     isTermsOfService: !!useMatch(`/:locale/${routes.termsAndConditions}`),
     isProjectsPage: !!useMatch(routes.dashboard.projects.base),
@@ -93,6 +95,10 @@ const ApplicationBar = () => {
       case "contact":
         trackEvent("nav_click", { section: "contact", source: "app_bar" });
         navigate(localizedPath(routes.contact));
+        break;
+      case "blog":
+        trackEvent("nav_click", { section: "blog", source: "app_bar" });
+        navigate(localizedPath(routes.blog));
         break;
       case "how-it-works":
         trackEvent("nav_click", { section: "how_it_works", source: "app_bar" });

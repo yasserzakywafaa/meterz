@@ -1,5 +1,6 @@
 import {
   AutoFixHighOutlined,
+  ArticleOutlined,
   HelpOutlineOutlined,
   LockOpenOutlined,
   VpnKeyOutlined,
@@ -142,6 +143,23 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                   sx={{ mr: 0.5 }}
                 />
                 <Typography variant="body2">{t("nav.howItWorks")}</Typography>
+              </MenuItem>
+
+              <MenuItem
+                className={`menu-item`}
+                sx={{
+                  py: "6px",
+                  px: "6px",
+                  ...buttonHoverStylePrimary,
+                }}
+                onClick={handleOnMenuItemClick("blog")}
+              >
+                <ArticleOutlined
+                  fontSize="small"
+                  color="primary"
+                  sx={{ mr: 0.5 }}
+                />
+                <Typography variant="body2">{t("nav.blog")}</Typography>
               </MenuItem>
             </MenuList>
           </Box>

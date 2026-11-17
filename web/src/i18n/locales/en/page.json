@@ -519,5 +519,14 @@
       "createFailed": "Failed to create workspace",
       "invalidJoinCode": "Invalid join code"
     }
+  },
+  "blog": {
+    "pageTitle": "Blog",
+    "seoDescription": "Guides and news on quantity surveying, bills of quantities and AI takeoffs from CAD drawings and PDFs.",
+    "title": "From the blog",
+    "subtitle": "Guides on quantity takeoff, BOQs, pricing and tendering for construction professionals.",
+    "ctaTitle": "Turn your drawings into a priced BOQ",
+    "ctaBody": "Upload DWG or PDF drawings and get quantities and a tender-ready bill of quantities.",
+    "ctaButton": "Start free"
   }
 }
