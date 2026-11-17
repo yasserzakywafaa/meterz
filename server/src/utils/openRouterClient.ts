@@ -8,7 +8,7 @@ import { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 
 const openRouter = createCoreOpenRouterClient({
   apiKey: CONFIG.OPENROUTER_API_KEY,
-  appUrl: CONFIG.APP_URL || "https://meterz.yasserzaky.com",
+  appUrl: CONFIG.APP_URL || "https://meterz.swisslii.com",
   appTitle: "Meterz",
   defaultMaxTokens: CONFIG.AI_MAX_TOKENS.DEFAULT,
   logger: {

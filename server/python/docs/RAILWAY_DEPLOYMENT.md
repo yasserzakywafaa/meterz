@@ -111,10 +111,10 @@ Once deployed:
 
 ```bash
 # Test API health
-curl https://api-meterz.yasserzaky.com/api/health
+curl https://api-meterz.swisslii.com/api/health
 
 # Upload file(s) (QTO bulk upload)
-curl -X POST https://api-meterz.yasserzaky.com/api/v1/qto/bulk-upload \
+curl -X POST https://api-meterz.swisslii.com/api/v1/qto/bulk-upload \
   -F "dwgFiles=@test.dwg"
 ```
 
