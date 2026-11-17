@@ -61,7 +61,7 @@ hr {
 }
 
 .dark {
-  a:not(.MuiButtonBase-root) {
+  a:not(.MuiButtonBase-root):not(.blog-content a) {
     color: var(--meterz-primary);
     font-weight: 400;
     text-decoration: underline solid var(--meterz-secondary) !important;
@@ -72,7 +72,7 @@ hr {
 }
 
 .light {
-  a:not(.MuiButtonBase-root) {
+  a:not(.MuiButtonBase-root):not(.blog-content a) {
     color: var(--meterz-primary);
     font-weight: 400;
     text-decoration: underline solid var(--meterz-secondary) !important;

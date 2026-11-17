@@ -145,6 +145,15 @@ const Footer = () => {
 
                 <Typography variant="subtitle2">
                   <Link
+                    href={localizedPath(routes.blog)}
+                    onClick={handleFooterLinkItemClick(routes.blog)}
+                  >
+                    {t("nav.blog")}
+                  </Link>
+                </Typography>
+
+                <Typography variant="subtitle2">
+                  <Link
                     href={localizedPath(routes.contact)}
                     onClick={handleFooterLinkItemClick(routes.contact)}
                   >

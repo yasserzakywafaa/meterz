@@ -26,11 +26,20 @@ Posts are saved in the `blogPosts` collection (separate from the stories in
 ## Set up
 
 1. Server env (Railway): `MCP_KEYS`, `MCP_SITE_NAME`, `MCP_SITE_ABOUT` (see `server/.env.example`).
-2. SwissLII dashboard → Products → Meterz → Blog tools: paste `https://api-meterz.yasserzaky.com/mcp/<key>` once.
+2. SwissLII dashboard → Products → Meterz → Blog tools: paste `https://api-meterz.swisslii.com/mcp/<key>` once.
 3. Give each AI connection the meterz_* tools it needs.
 
 Direct connection also works (the link works like a password):
-`claude mcp add --transport http meterz https://api-meterz.yasserzaky.com/mcp/<key>`
+`claude mcp add --transport http meterz https://api-meterz.swisslii.com/mcp/<key>`
+
+## Web pages
+
+`/:locale/blog` and `/:locale/blog/:slug` come from client-core (`createBlogPages`).
+The app's only file is `web/src/Pages/Blog/index.tsx` (API and site URLs, page shell,
+call to action); its text is under `blog` in `web/src/i18n/locales/*/page.json`.
+Each build prerenders published posts and adds them to the sitemap
+(`web/vite.config.ts`). Set `VERCEL_DEPLOY_HOOK_URL` on the server so a new post
+triggers a rebuild.
 
 ## Protection
 

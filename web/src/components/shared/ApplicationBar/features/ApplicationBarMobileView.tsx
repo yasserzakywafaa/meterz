@@ -1,5 +1,6 @@
 import {
   AlternateEmailOutlined,
+  ArticleOutlined,
   AutoFixHighOutlined,
   EarbudsOutlined,
   HelpOutlineOutlined,
@@ -172,6 +173,23 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                     }
                   >
                     {t("nav.howItWorks")}
+                  </Typography>
+                </MenuItem>
+
+                <MenuItem
+                  className={`menu-item`}
+                  onClick={handleOnMenuItemClick("blog")}
+                >
+                  <ArticleOutlined
+                    fontSize="small"
+                    color="primary"
+                    sx={{ mr: 1 }}
+                  />
+                  <Typography
+                    variant="body1"
+                    color={pagesMatch.isBlogPage ? primaryColor : "text.primary"}
+                  >
+                    {t("nav.blog")}
                   </Typography>
                 </MenuItem>
 

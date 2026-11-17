@@ -42,6 +42,12 @@ const DashboardProfilePage = lazy(
 );
 
 const ContactPage = lazy(() => import("../Pages/Contact/Contact"));
+const BlogIndexPage = lazy(() =>
+  import("../Pages/Blog").then((blog) => ({ default: blog.BlogIndexPage })),
+);
+const BlogPostPage = lazy(() =>
+  import("../Pages/Blog").then((blog) => ({ default: blog.BlogPostPage })),
+);
 
 const PaymentStatusPage = lazy(
   () => import("../Pages/PaymentStatus/PaymentStatus"),
@@ -208,6 +214,11 @@ const AppContent = () => {
                 <Route index element={<FeaturesPage />} />
                 <Route path={routes.pricing} element={<PricingPage />} />
                 <Route path={routes.contact} element={<ContactPage />} />
+                <Route path={routes.blog} element={<BlogIndexPage />} />
+                <Route
+                  path={`${routes.blog}/:slug`}
+                  element={<BlogPostPage />}
+                />
                 <Route path={routes.howItWorks} element={<HowItWorksPage />} />
                 <Route
                   path={routes.privacyPolicy}

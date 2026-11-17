@@ -13,7 +13,8 @@
     "contact": "اتصل بنا",
     "register": "التسجيل",
     "login": "تسجيل الدخول",
-    "createProject": "إنشاء مشروع"
+    "createProject": "إنشاء مشروع",
+    "blog": "المدونة"
   },
   "settings": {
     "menu": "الإعدادات",

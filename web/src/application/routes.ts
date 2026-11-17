@@ -18,6 +18,7 @@ const publicPages = {
   pricing: "pricing",
   howItWorks: "how-it-works",
   contact: "contact",
+  blog: "blog",
   privacyPolicy: "privacy-policy",
   termsAndConditions: "terms-and-conditions",
 } as const;
@@ -28,6 +29,8 @@ export const routes = {
   /** Root path redirects to the active locale via LocaleRedirect. */
   root: "/",
   ...publicPages,
+  /** One blog post (a segment, like the public pages): localizedPath(routes.blogPost(slug)). */
+  blogPost: (slug: string) => `blog/${slug}`,
   unauthorized: `/unauthorized`,
   notfound: `/notfound`,
   auth: {
@@ -91,6 +94,7 @@ export const INDEXABLE_SEGMENTS: PublicPageSegment[] = [
   routes.pricing,
   routes.howItWorks,
   routes.contact,
+  routes.blog,
 ];
 
 export const prerenderPaths: string[] = getPrerenderPaths(ALL_PUBLIC_SEGMENTS);

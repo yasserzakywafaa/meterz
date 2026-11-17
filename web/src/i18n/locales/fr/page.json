@@ -519,5 +519,14 @@
       "createFailed": "Échec de la création de l'espace de travail",
       "invalidJoinCode": "Code d'invitation invalide"
     }
+  },
+  "blog": {
+    "pageTitle": "Blog",
+    "seoDescription": "Guides et actualités sur le métré, les bordereaux de quantités et les métrés par IA à partir de plans CAO et PDF.",
+    "title": "Sur le blog",
+    "subtitle": "Guides sur le métré, les DQE, le chiffrage et les appels d'offres pour les professionnels de la construction.",
+    "ctaTitle": "Transformez vos plans en DQE chiffré",
+    "ctaBody": "Importez vos plans DWG ou PDF et obtenez les quantités et un bordereau prêt pour l'appel d'offres.",
+    "ctaButton": "Commencer gratuitement"
   }
 }
