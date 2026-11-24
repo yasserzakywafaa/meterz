@@ -1,4 +1,6 @@
 ezdxf>=1.1.0
+# ezdxf's drawing add-on (view renders for the DWG review and hybrid takeoff) imports PIL.
+Pillow>=10,<13
 
 # PDF + AI takeoff: vector geometry/text extraction and page rendering.
 # Pinned below 2.x, which pulls in onnxruntime/numpy and other heavy extras.
