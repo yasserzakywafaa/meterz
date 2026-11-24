@@ -225,8 +225,9 @@ interface AggregatedResultsProps {
   /** PDF flow: go back to the review step. */
   onBack?: () => void;
   projectId?: string;
-  onSaveToProject?: (projectId: string) => void;
-  onBoqSaved?: () => Promise<void>;
+  /** Resolves false when the save failed. */
+  onSaveToProject?: (projectId: string) => Promise<boolean> | void;
+  onBoqSaved?: (result?: AggregatedBoqResult) => Promise<void>;
   /** Called when the QS applies a review finding (typical-floor multiplier). */
   onResultChange?: (result: AggregatedBoqResult) => void;
 }
@@ -248,10 +249,10 @@ const AggregatedResults = ({
     if (!projectId || !onSaveToProject) return;
     setSaving(true);
     try {
-      await onSaveToProject(projectId);
+      if ((await onSaveToProject(projectId)) === false) return;
       setSaved(true);
       if (onBoqSaved) {
-        await onBoqSaved();
+        await onBoqSaved(result);
       }
     } finally {
       setSaving(false);

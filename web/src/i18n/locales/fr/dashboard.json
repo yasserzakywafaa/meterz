@@ -61,7 +61,8 @@
     "workflowTabsAria": "Onglets du flux de travail du projet",
     "unsavedChangesTitle": "Modifications non enregistrées",
     "unsavedChangesMessage": "Vous avez des modifications non enregistrées dans le tableau DQ. Changer d'onglet les annulera.",
-    "discardChanges": "Annuler les modifications"
+    "discardChanges": "Annuler les modifications",
+    "advancedMode": "Avancé"
   },
   "createProject": {
     "title": "Créer un nouveau projet",
@@ -440,6 +441,13 @@
       "selectUnit": "Sélectionner l'unité",
       "addRow": "Ajouter une ligne",
       "deleteRow": "Supprimer la ligne"
+    },
+    "headline": {
+      "concrete": "Béton",
+      "steel": "Acier",
+      "openTakeoff": "Voir le métré",
+      "warnings_one": "1 point à vérifier avant l’envoi",
+      "warnings_other": "{{count}} points à vérifier avant l’envoi"
     }
   },
   "bulkUpload": {
@@ -463,7 +471,10 @@
       "processFiles_other": "Traiter {{count}} fichiers",
       "aiReading": "L'IA lit les plans…",
       "runAiTakeoff_one": "Lancer le métré IA sur {{count}} PDF",
-      "runAiTakeoff_other": "Lancer le métré IA sur {{count}} PDF"
+      "runAiTakeoff_other": "Lancer le métré IA sur {{count}} PDF",
+      "makeBoq_one": "Créer le DQE",
+      "makeBoq_other": "Créer le DQE à partir de {{count}} fichiers",
+      "checkLayers": "Vérifier les calques d’abord"
     },
     "fileStatus": {
       "pending": "En attente",
