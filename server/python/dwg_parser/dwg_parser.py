@@ -1882,6 +1882,18 @@ class DWGQuantityExtractor:
             self.quantities["metadata"]["review_error"] = str(exc)[:300]
             print(f"   ⚠ review package failed: {exc}", flush=True)
 
+    def build_hybrid(self, out_dir: str, max_tiles: Optional[int] = None) -> None:
+        """Package for the hybrid takeoff (AI reads, code measures). Never changes a quantity."""
+        try:
+            from dwg_hybrid import DEFAULT_MAX_TILES as _HYB_TILES, build_hybrid_package
+
+            pkg = build_hybrid_package(self, out_dir, max_tiles or _HYB_TILES)
+            self.quantities["metadata"]["hybrid_package"] = pkg
+            print(f"   Hybrid package: {pkg['views']} view(s), {pkg['tiles']} tile(s)", flush=True)
+        except Exception as exc:  # the takeoff must still be returned
+            self.quantities["metadata"]["hybrid_error"] = str(exc)[:300]
+            print(f"   ⚠ hybrid package failed: {exc}", flush=True)
+
     def _get_uplift_factor_for_layer(self, layer_name: str) -> float:
         """Return the applicable uplift factor for a given layer.
 
@@ -2078,6 +2090,9 @@ def main():
     parser.add_argument("--review-dir", type=str, default=None,
                         help="Write the review package (overlay tiles + review.json) to this folder")
     parser.add_argument("--review-max-tiles", type=int, default=None, help="Cap on overlay tiles per file")
+    parser.add_argument("--hybrid-dir", type=str, default=None,
+                        help="Write the hybrid takeoff package (plain view renders, text, layer measures) here")
+    parser.add_argument("--hybrid-max-tiles", type=int, default=None, help="Cap on hybrid view tiles per file")
     args, _unknown = parser.parse_known_args()
 
     file_path = args.input_file
@@ -2122,6 +2137,8 @@ def main():
     print("\n⚙ Extracting entities and calculating quantities...", flush=True)
     extractor.extract_entities()
     extractor.build_review(args.review_dir, args.review_max_tiles)
+    if args.hybrid_dir:
+        extractor.build_hybrid(args.hybrid_dir, args.hybrid_max_tiles)
 
     # Generate report
     print("📊 Generating QTO report...", flush=True)

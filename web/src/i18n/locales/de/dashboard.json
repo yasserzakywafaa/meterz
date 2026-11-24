@@ -509,6 +509,23 @@
       "mapLayers": "Layer zuordnen",
       "reviewAi": "KI-Ergebnis prüfen",
       "results": "Ergebnisse"
+    },
+    "hybrid": {
+      "title": "Von KI gelesen, von Code gemessen",
+      "subtitle": "Die KI hat {{views}} Zeichnungsansichten gelesen (Listen, Höhen, Anzahlen, Bewehrung); jede Menge unten wurde per Code aus der Zeichnungsgeometrie berechnet. {{calls}} KI-Aufrufe.",
+      "codeOnly": "Nur-Geometrie-Schätzung zum Vergleich: {{concrete}} m³ Beton, {{steel}} t Stahl.",
+      "show": "Details anzeigen",
+      "hide": "Details ausblenden",
+      "missing": "In den hochgeladenen Zeichnungen nicht gefunden:",
+      "element": "Bauteil",
+      "concrete": "Beton (m³)",
+      "steel": "Stahl (t)",
+      "basis": "Berechnungsgrundlage",
+      "total": "Summe (Stahlbeton)",
+      "plain": "zzgl. {{value}} m³ unbewehrter Beton (Sauberkeitsschicht)",
+      "assumptions": "Annahmen",
+      "failed": "Das Lesen der Zeichnungen durch die KI wurde nicht abgeschlossen; diese Summen stammen nur aus der Geometrie.",
+      "kept": "Aus der reinen Geometrie-Schätzung übernommen: {{what}}. Die Zeichnungen, die die KI dafür braucht (z. B. eine Liste), scheinen zu fehlen; siehe unten."
     }
   }
 }

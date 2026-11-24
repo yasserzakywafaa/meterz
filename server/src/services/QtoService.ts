@@ -5,6 +5,8 @@ import { spawn } from "child_process";
 import AdmZip from "adm-zip";
 import CONFIG from "../config";
 import { reviewDwgViews } from "./dwgReview";
+import { loadPackage, runHybridTakeoff, type HybridTakeoff } from "./dwgHybrid";
+import { elementLabel } from "./dwgHybrid/calculator";
 import type { LayerInfo, LayerMapping, UpliftMapping } from "../models/types/qto";
 
 // Types for bulk processing
@@ -62,6 +64,11 @@ export interface AggregatedBoqResult {
     discipline?: string;
   };
   mergedBoq: { items: BoqItem[] };
+  /** Hybrid takeoff (AI reads, code measures); when present its totals and BOQ replace the code-only ones. */
+  hybrid?: HybridTakeoff | null;
+  hybridError?: string;
+  /** The code-only totals, kept for comparison when the hybrid takeoff is used. */
+  codeOnly?: { totalConcrete: AggregatedBoqResult["totalConcrete"]; totalSteel: AggregatedBoqResult["totalSteel"] };
 }
 
 export interface TenderMetadata {
@@ -111,6 +118,7 @@ const runParser = (
   filePath: string,
   overrides?: QtoOverrides,
   reviewDir?: string,
+  hybridDir?: string,
 ): Promise<QtoResult> => {
   return new Promise((resolve, reject) => {
     const pythonScriptPath = path.resolve(
@@ -121,6 +129,9 @@ const runParser = (
     const extraArgs = buildOverrideArgs(overrides);
     if (reviewDir) {
       extraArgs.push("--review-dir", reviewDir, "--review-max-tiles", String(CONFIG.DWG_REVIEW.MAX_TILES));
+    }
+    if (hybridDir) {
+      extraArgs.push("--hybrid-dir", hybridDir, "--hybrid-max-tiles", String(CONFIG.DWG_HYBRID.MAX_TILES));
     }
     const py = spawn("python3", [pythonScriptPath, filePath, ...extraArgs], {
       stdio: ["ignore", "pipe", "pipe"],
@@ -304,11 +315,11 @@ export const aggregateResults = (
  * drawn over the plan. The review only adds flags (metadata.ai_review); a
  * failure becomes a warning and the takeoff is returned unchanged.
  */
-const processSingleFile = async (filePath: string, overrides?: QtoOverrides): Promise<QtoResult> => {
+const processSingleFile = async (filePath: string, overrides?: QtoOverrides, hybridDir?: string): Promise<QtoResult> => {
   const review = CONFIG.DWG_REVIEW.ENABLED && !!overrides?.enableTextMining;
   const reviewDir = review ? await fs.promises.mkdtemp(path.join(os.tmpdir(), "dwg_review_")) : undefined;
   try {
-    const result = await runParser(filePath, overrides, reviewDir);
+    const result = await runParser(filePath, overrides, reviewDir, hybridDir);
     const meta = result.metadata as Record<string, any> | undefined;
     const pkg = meta?.review_package;
     if (meta && pkg?.table_path && pkg.tiles > 0) {
@@ -326,7 +337,16 @@ const processSingleFile = async (filePath: string, overrides?: QtoOverrides): Pr
     return result;
   } finally {
     if (reviewDir) await fs.promises.rm(reviewDir, { recursive: true, force: true }).catch(() => undefined);
+    await removeParserOutputs(filePath);
   }
+};
+
+/** The parser writes the converted DXF (for a DWG) and a JSON report next to the upload: remove both. */
+const removeParserOutputs = async (filePath: string) => {
+  const base = filePath.replace(/\.(dwg|dxf)$/i, "");
+  const extra = [`${base}_qto.json`];
+  if (/\.dwg$/i.test(filePath)) extra.push(`${base}.dxf`);
+  await Promise.all(extra.map((p) => fs.promises.unlink(p).catch(() => undefined)));
 };
 
 /**
@@ -428,6 +448,132 @@ export const prescanMultipleFiles = async (
   return { layers: Array.from(layerMap.values()), filesScanned: files.length };
 };
 
+/** BOQ lines from the hybrid takeoff: concrete per element type, then reinforcement per element type. */
+export const hybridBoqItems = (h: HybridTakeoff): BoqItem[] => {
+  const groups = new Map<string, { m3: number; kg: number; plain: boolean; basis: string[] }>();
+  for (const l of h.lines) {
+    const key = elementLabel(l.type);
+    const g = groups.get(key) || { m3: 0, kg: 0, plain: l.plain, basis: [] };
+    g.m3 += l.concrete_m3;
+    g.kg += l.steel_kg;
+    g.basis.push(`${l.tag || l.floor || ""} ${l.basis}`.trim());
+    groups.set(key, g);
+  }
+  const items: BoqItem[] = [];
+  let i = 1;
+  for (const [label, g] of groups) {
+    if (g.m3 > 0) {
+      items.push({
+        item_no: `C-${i++}`,
+        description: g.plain ? label : `Reinforced concrete: ${label.toLowerCase()}`,
+        quantity: Math.round(g.m3 * 100) / 100,
+        unit: "m³",
+        notes: g.basis.join("; ").slice(0, 400),
+      });
+    }
+  }
+  for (const [label, g] of groups) {
+    if (g.kg > 0) {
+      items.push({
+        item_no: `S-${i++}`,
+        description: `Reinforcement steel: ${label.toLowerCase()}`,
+        quantity: Math.round(g.kg / 10) / 100,
+        unit: "tonnes",
+        notes: "Bars read from the drawings; weights computed",
+      });
+    }
+  }
+  return items;
+};
+
+/** Below this share of the code-only figure, the hybrid figure is treated as incomplete. */
+const KEEP_CODE_BELOW = 0.5;
+
+/** Per material, whether the hybrid total replaces the code-only one. */
+export const hybridUse = (h: { concrete_m3: number; steel_t: number }, code: { concrete: number; steel: number }) => ({
+  concrete: h.concrete_m3 > 0 && h.concrete_m3 >= KEEP_CODE_BELOW * code.concrete,
+  steel: h.steel_t > 0 && h.steel_t >= KEEP_CODE_BELOW * code.steel,
+});
+
+/** Make one temp folder per upload for the hybrid packages (null when the hybrid pass is off). */
+const hybridRoot = async (): Promise<string | null> => {
+  if (!CONFIG.DWG_HYBRID.ENABLED) return null;
+  // replay mode (tests): keep the renders next to the recorded requests so they can be answered
+  const replay = process.env.PDF_TAKEOFF_REPLAY_DIR;
+  if (replay) {
+    await fs.promises.mkdir(path.join(replay, "hybrid-files"), { recursive: true });
+    return fs.promises.mkdtemp(path.join(replay, "hybrid-files", "run_"));
+  }
+  return fs.promises.mkdtemp(path.join(os.tmpdir(), "dwg_hybrid_"));
+};
+const dropHybridRoot = async (dir: string | null) => {
+  if (dir && !process.env.PDF_TAKEOFF_REPLAY_DIR) await fs.promises.rm(dir, { recursive: true, force: true }).catch(() => undefined);
+};
+
+/**
+ * Run the hybrid takeoff over the packages the parser wrote and, when it produced quantities,
+ * use its totals and BOQ (the code-only totals are kept in codeOnly). A failure leaves the
+ * code-only result untouched and adds hybridError.
+ */
+export const applyHybrid = async (aggregated: AggregatedBoqResult, key: string): Promise<AggregatedBoqResult> => {
+  const found: Array<{ path: string; name: string }> = [];
+  for (const fr of aggregated.fileResults) {
+    const meta = fr.qtoResult.metadata as Record<string, any> | undefined;
+    if (meta?.hybrid_package?.path) found.push({ path: meta.hybrid_package.path, name: fr.fileName });
+    if (meta) delete meta.hybrid_package; // local paths only
+  }
+  if (!found.length) return aggregated;
+  try {
+    // name views after the uploaded file, not the temp copy
+    const pkgs = await Promise.all(found.map(async (f) => ({ ...(await loadPackage(f.path)), file: path.basename(f.name) })));
+    const hybrid = await runHybridTakeoff(pkgs, { key });
+    aggregated.hybrid = hybrid;
+    const code = { concrete: aggregated.totalConcrete.volume_m3, steel: aggregated.totalSteel.weight_tonnes };
+    // per material: the hybrid figure is used unless it is far below the code-only one, which means the
+    // drawings it needed were missing (e.g. no beam schedule): then the code-only figure stays, flagged
+    const { concrete: useConcrete, steel: useSteel } = hybridUse(hybrid.totals, code);
+    if (!useConcrete && hybrid.totals.concrete_m3 > 0) {
+      hybrid.warnings.push(`Concrete kept from the geometry (${code.concrete} m³): the AI reading found only ${hybrid.totals.concrete_m3} m³.`);
+    }
+    if (!useSteel && hybrid.totals.steel_t > 0) {
+      hybrid.warnings.push(`Steel kept from the geometry (${code.steel} t): the AI reading found only ${hybrid.totals.steel_t} t.`);
+    }
+    hybrid.used = { concrete: useConcrete, steel: useSteel };
+    if (useConcrete || useSteel) {
+      aggregated.codeOnly = { totalConcrete: { ...aggregated.totalConcrete }, totalSteel: { ...aggregated.totalSteel } };
+      const codeItems = aggregated.mergedBoq.items;
+      if (useConcrete) {
+        aggregated.totalConcrete = {
+          volume_m3: hybrid.totals.concrete_m3,
+          weight_tonnes: Math.round(hybrid.totals.concrete_m3 * 2.4 * 100) / 100,
+          area_m2: aggregated.totalConcrete.area_m2,
+        };
+      }
+      if (useSteel) aggregated.totalSteel = { length_m: aggregated.totalSteel.length_m, weight_tonnes: hybrid.totals.steel_t };
+      const isSteel = (i: BoqItem) => /^t(onnes)?$/i.test(i.unit || "");
+      const items = [
+        ...(useConcrete ? hybridBoqItems(hybrid).filter((i) => !isSteel(i)) : codeItems.filter((i) => !isSteel(i))),
+        ...(useSteel ? hybridBoqItems(hybrid).filter(isSteel) : codeItems.filter(isSteel)),
+      ];
+      aggregated.mergedBoq = { items: items.map((i, k) => ({ ...i, item_no: String(k + 1) })) };
+    }
+  } catch (err) {
+    aggregated.hybrid = null;
+    aggregated.hybridError = err instanceof Error ? err.message : "Hybrid takeoff failed";
+    console.warn(`[DWG hybrid] ${aggregated.hybridError}`);
+  }
+  return aggregated;
+};
+
+/** Stable replay key for an upload: the file names, without the temp prefix. */
+const uploadKey = (names: string[]) =>
+  names
+    .map((n) => path.basename(n).replace(/\.(dwg|dxf)$/i, ""))
+    .sort()
+    .join("+")
+    .replace(/[^A-Za-z0-9+_-]/g, "_")
+    .slice(0, 80);
+
 /**
  * Process multiple DWG/DXF files sequentially and return aggregated result
  */
@@ -445,6 +591,7 @@ export const processMultipleFiles = async (
   const tempDir = os.tmpdir();
   const fileResults: FileResult[] = [];
   const tempFiles: string[] = [];
+  const hybridDir = await hybridRoot();
 
   try {
     for (let i = 0; i < files.length; i++) {
@@ -457,7 +604,7 @@ export const processMultipleFiles = async (
       tempFiles.push(tempFilePath);
 
       try {
-        const result = await processSingleFile(tempFilePath, overrides);
+        const result = await processSingleFile(tempFilePath, overrides, hybridDir ? path.join(hybridDir, `f${i + 1}`) : undefined);
 
         fileResults.push({
           fileName: file.originalname,
@@ -483,8 +630,9 @@ export const processMultipleFiles = async (
       }
     }
 
-    return aggregateResults(fileResults, metadata);
+    return await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(files.map((f) => f.originalname)));
   } finally {
+    await dropHybridRoot(hybridDir);
     // Cleanup temp files
     for (const tempFile of tempFiles) {
       try {
@@ -512,6 +660,7 @@ export const processZipFile = async (
 
   const tempDir = path.join(os.tmpdir(), `qto_zip_${Date.now()}`);
   const fileResults: FileResult[] = [];
+  const hybridDir = await hybridRoot();
 
   try {
     // Extract ZIP
@@ -542,7 +691,7 @@ export const processZipFile = async (
       const filePath = path.join(tempDir, entry.entryName);
 
       try {
-        const result = await processSingleFile(filePath, overrides);
+        const result = await processSingleFile(filePath, overrides, hybridDir ? path.join(hybridDir, `f${i + 1}`) : undefined);
 
         fileResults.push({
           fileName,
@@ -568,8 +717,9 @@ export const processZipFile = async (
       }
     }
 
-    return aggregateResults(fileResults, metadata);
+    return await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(dwgEntries.map((e) => e.entryName)));
   } finally {
+    await dropHybridRoot(hybridDir);
     // Cleanup temp directory
     try {
       await fs.promises.rm(tempDir, { recursive: true, force: true });

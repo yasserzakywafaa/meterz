@@ -8,6 +8,8 @@ on:
       - "server/src/services/QtoService.ts"
       - "server/src/services/dwgReview.ts"
       - "server/src/services/tests/dwgReview.test.ts"
+      - "server/src/services/dwgHybrid/**"
+      - "server/src/services/tests/dwgHybrid.test.ts"
       - "server/src/services/pdfTakeoff/sheetLabeller.ts"
       - ".github/workflows/dwg-parser.yml"
   push:
@@ -16,6 +18,7 @@ on:
       - "server/python/dwg_parser/**"
       - "server/src/services/QtoService.ts"
       - "server/src/services/dwgReview.ts"
+      - "server/src/services/dwgHybrid/**"
 
 permissions:
   contents: read
@@ -56,3 +59,5 @@ jobs:
       - run: yarn install --frozen-lockfile
       # parser + review package + recorded AI answer (replay mode, no API key)
       - run: yarn test:dwg-review
+      # hybrid takeoff: calculator, view picking, parser package + recorded AI answers (replay mode)
+      - run: yarn test:dwg-hybrid

@@ -509,6 +509,23 @@
       "mapLayers": "Associer les calques",
       "reviewAi": "Vérifier le métré IA",
       "results": "Résultats"
+    },
+    "hybrid": {
+      "title": "Lu par l'IA, mesuré par le code",
+      "subtitle": "L'IA a lu {{views}} vues de plans (tableaux, niveaux, comptages, armatures) ; chaque quantité ci-dessous est calculée par le code à partir de la géométrie. {{calls}} appels IA.",
+      "codeOnly": "Estimation géométrie seule, pour comparaison : {{concrete}} m³ de béton, {{steel}} t d'acier.",
+      "show": "Afficher le détail",
+      "hide": "Masquer le détail",
+      "missing": "Introuvable dans les plans importés :",
+      "element": "Élément",
+      "concrete": "Béton (m³)",
+      "steel": "Acier (t)",
+      "basis": "Mode de calcul",
+      "total": "Total (béton armé)",
+      "plain": "plus {{value}} m³ de béton de propreté",
+      "assumptions": "Hypothèses",
+      "failed": "La lecture des plans par l'IA n'a pas abouti ; ces totaux proviennent de la géométrie seule.",
+      "kept": "Repris de l'estimation par la géométrie seule : {{what}}. Les plans dont l'IA avait besoin (par exemple un tableau) semblent manquer ; voir ci-dessous."
     }
   }
 }
