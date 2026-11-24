@@ -112,7 +112,7 @@ const SCHEDULE_RE = /SCHEDULE|TABLE|REINFORCEMENT/i;
 export const viewScore = (v: HybridPackageView): number => {
   const text = v.texts.join("\n");
   const bars = (text.match(BAR_RE) || []).length;
-  return 2 * bars + (SCHEDULE_RE.test(text) ? 40 : 0) + 3 * (v.tags || []).length + v.texts.length + 2 * v.layers.length;
+  return 2 * bars + (SCHEDULE_RE.test(text) ? 150 : 0) + 3 * (v.tags || []).length + v.texts.length + 2 * v.layers.length;
 };
 
 /** Which views to read when the upload has more than the cap: the ones with the most to read. */
