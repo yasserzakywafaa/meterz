@@ -379,7 +379,7 @@
   },
   "boq": {
     "title": "Bill of Quantities",
-    "subtitle": "Ajoutez des postes depuis l'onglet Relevé de quantités (téléchargez DWG/DXF et enregistrez dans le projet) ou ajoutez des lignes dans le tableau ci-dessous. Puis générez les descriptions, remplissez les tarifs et exportez.",
+    "subtitle": "Béton et acier mesurés sur vos plans. Vérifiez les alertes, modifiez les lignes, puis exportez.",
     "generateDescriptions": "Générer les descriptions",
     "generating": "Génération…",
     "generateDescriptionsTooltip": "L'IA génère des descriptions conformes SMM pour chaque poste BOQ.",
@@ -452,7 +452,7 @@
   },
   "bulkUpload": {
     "title": "Relevé de quantités",
-    "subtitle": "Téléversez des fichiers DWG/DXF (ou un ZIP) pour associer les calques CAO avant le calcul des quantités, ou téléversez des plans PDF vectoriels et laissez l'IA lire les feuilles. Vous vérifierez ses résultats avant la création du DQE.",
+    "subtitle": "Déposez vos plans DWG/DXF (ou un ZIP) et cliquez sur Créer le DQE : les calques sont détectés, les quantités mesurées et le DQE enregistré. Les PDF vectoriels fonctionnent aussi : l'IA lit les plans et vous vérifiez le résultat.",
     "dropZone": {
       "processing": "Traitement…",
       "dropFiles": "Déposez les fichiers ici",

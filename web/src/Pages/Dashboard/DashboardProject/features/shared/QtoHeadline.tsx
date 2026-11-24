@@ -59,17 +59,7 @@ const QtoHeadline = ({ summary, lastResult, onOpenTakeoff }: QtoHeadlineProps) =
         {card(t("boq.headline.steel"), fmt(summary.steel?.weight_tonnes, 2), "t")}
       </Box>
       {warnings.length > 0 && (
-        <Alert
-          severity="warning"
-          sx={{ mt: 2 }}
-          action={
-            onOpenTakeoff && (
-              <Button color="inherit" size="small" onClick={onOpenTakeoff}>
-                {t("boq.headline.openTakeoff")}
-              </Button>
-            )
-          }
-        >
+        <Alert severity="warning" sx={{ mt: 2 }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {t("boq.headline.warnings", { count: warnings.length })}
           </Typography>
@@ -80,6 +70,17 @@ const QtoHeadline = ({ summary, lastResult, onOpenTakeoff }: QtoHeadlineProps) =
               </li>
             ))}
           </Box>
+          {onOpenTakeoff && (
+            <Button
+              color="inherit"
+              size="small"
+              variant="outlined"
+              onClick={onOpenTakeoff}
+              sx={{ mt: 1 }}
+            >
+              {t("boq.headline.openTakeoff")}
+            </Button>
+          )}
         </Alert>
       )}
     </Box>

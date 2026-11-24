@@ -379,7 +379,7 @@
   },
   "boq": {
     "title": "Bill of Quantities",
-    "subtitle": "Fügen Sie Positionen aus dem Tab Mengenermittlung hinzu (DWG/DXF hochladen und in Projekt speichern) oder fügen Sie Zeilen in der Tabelle unten hinzu. Dann Beschreibungen generieren, Preise ausfüllen und exportieren.",
+    "subtitle": "Beton und Stahl aus Ihren Zeichnungen ermittelt. Prüfen Sie die Hinweise, bearbeiten Sie Zeilen und exportieren Sie.",
     "generateDescriptions": "Beschreibungen generieren",
     "generating": "Wird generiert…",
     "generateDescriptionsTooltip": "KI generiert SMM-konforme Beschreibungen für jede BOQ-Position.",
@@ -452,7 +452,7 @@
   },
   "bulkUpload": {
     "title": "Mengenermittlung",
-    "subtitle": "Laden Sie DWG/DXF-Dateien (oder ein ZIP) hoch, um CAD-Layer vor der Mengenberechnung zuzuordnen, oder laden Sie Vektor-PDF-Zeichnungen hoch und lassen Sie die KI die Blätter lesen. Sie prüfen die Ergebnisse, bevor das LV erstellt wird.",
+    "subtitle": "Legen Sie Ihre DWG/DXF-Zeichnungen (oder ein ZIP) ab und klicken Sie auf LV erstellen: Layer werden erkannt, Mengen ermittelt und das LV gespeichert. Vektor-PDFs gehen auch: Die KI liest die Pläne, Sie prüfen das Ergebnis.",
     "dropZone": {
       "processing": "Wird verarbeitet…",
       "dropFiles": "Dateien hier ablegen",

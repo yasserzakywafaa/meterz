@@ -379,7 +379,7 @@
   },
   "boq": {
     "title": "Bill of Quantities",
-    "subtitle": "Add items from the Quantity Takeoff tab (upload DWG/DXF and save to project) or add rows in the table below. Then generate descriptions, fill rates, and export.",
+    "subtitle": "Concrete and steel measured from your drawings. Check the warnings, edit any row, then export.",
     "generateDescriptions": "Generate descriptions",
     "generating": "Generating…",
     "generateDescriptionsTooltip": "AI generates SMM-compliant descriptions for each BOQ item.",
@@ -452,7 +452,7 @@
   },
   "bulkUpload": {
     "title": "Quantity Takeoff",
-    "subtitle": "Upload DWG/DXF files (or a ZIP) to map CAD layers before quantities are calculated, or upload vector PDF drawings and let AI read the sheets. You'll review what it found before the BOQ is built.",
+    "subtitle": "Drop your DWG/DXF drawings (or a ZIP) and click Make BOQ: layers are detected, quantities measured and the BOQ saved for you. Vector PDFs work too: AI reads the sheets and you review what it found.",
     "dropZone": {
       "processing": "Processing…",
       "dropFiles": "Drop files here",
