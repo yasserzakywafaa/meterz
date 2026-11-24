@@ -113,6 +113,7 @@ export interface HybridTakeoff {
   missing: string[];
   assumptions: string[];
   warnings: string[];
+  used?: { concrete: boolean; steel: boolean };
 }
 
 // Discipline options for dropdown

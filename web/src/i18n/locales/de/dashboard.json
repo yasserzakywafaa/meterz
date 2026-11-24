@@ -524,7 +524,8 @@
       "total": "Summe (Stahlbeton)",
       "plain": "zzgl. {{value}} m³ unbewehrter Beton (Sauberkeitsschicht)",
       "assumptions": "Annahmen",
-      "failed": "Das Lesen der Zeichnungen durch die KI wurde nicht abgeschlossen; diese Summen stammen nur aus der Geometrie."
+      "failed": "Das Lesen der Zeichnungen durch die KI wurde nicht abgeschlossen; diese Summen stammen nur aus der Geometrie.",
+      "kept": "Aus der reinen Geometrie-Schätzung übernommen: {{what}}. Die Zeichnungen, die die KI dafür braucht (z. B. eine Liste), scheinen zu fehlen; siehe unten."
     }
   }
 }

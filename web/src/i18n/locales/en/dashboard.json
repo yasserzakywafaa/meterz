@@ -524,7 +524,8 @@
       "total": "Total (reinforced concrete)",
       "plain": "plus {{value}} m³ plain concrete (blinding)",
       "assumptions": "Assumptions",
-      "failed": "The AI reading of the drawings did not finish, so these totals come from the geometry only."
+      "failed": "The AI reading of the drawings did not finish, so these totals come from the geometry only.",
+      "kept": "Kept from the geometry-only estimate: {{what}}. The drawings the AI needed for it (for example a schedule) seem to be missing; see below."
     }
   }
 }

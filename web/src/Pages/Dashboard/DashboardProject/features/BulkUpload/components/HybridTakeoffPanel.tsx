@@ -61,6 +61,16 @@ const HybridTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
         </Button>
       </Box>
 
+      {h.used && (!h.used.concrete || !h.used.steel) && (
+        <Alert severity="info" sx={{ mt: 2 }}>
+          {t("bulkUpload.hybrid.kept", {
+            what: [!h.used.concrete && t("bulkUpload.hybrid.concrete"), !h.used.steel && t("bulkUpload.hybrid.steel")]
+              .filter(Boolean)
+              .join(", "),
+          })}
+        </Alert>
+      )}
+
       {h.missing.length > 0 && (
         <Alert severity="warning" sx={{ mt: 2 }}>
           <strong>{t("bulkUpload.hybrid.missing")}</strong>

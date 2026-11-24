@@ -64,6 +64,8 @@ export interface HybridTakeoff {
   missing: string[];
   assumptions: string[];
   warnings: string[];
+  /** which hybrid totals replaced the code-only ones (set by QtoService) */
+  used?: { concrete: boolean; steel: boolean };
 }
 
 const s = (v: unknown, max = 300) => (typeof v === "string" ? v.trim().slice(0, max) : "");

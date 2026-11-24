@@ -486,6 +486,15 @@ export const hybridBoqItems = (h: HybridTakeoff): BoqItem[] => {
   return items;
 };
 
+/** Below this share of the code-only figure, the hybrid figure is treated as incomplete. */
+const KEEP_CODE_BELOW = 0.5;
+
+/** Per material, whether the hybrid total replaces the code-only one. */
+export const hybridUse = (h: { concrete_m3: number; steel_t: number }, code: { concrete: number; steel: number }) => ({
+  concrete: h.concrete_m3 > 0 && h.concrete_m3 >= KEEP_CODE_BELOW * code.concrete,
+  steel: h.steel_t > 0 && h.steel_t >= KEEP_CODE_BELOW * code.steel,
+});
+
 /** Make one temp folder per upload for the hybrid packages (null when the hybrid pass is off). */
 const hybridRoot = async (): Promise<string | null> => {
   if (!CONFIG.DWG_HYBRID.ENABLED) return null;
@@ -519,15 +528,34 @@ export const applyHybrid = async (aggregated: AggregatedBoqResult, key: string):
     const pkgs = await Promise.all(found.map(async (f) => ({ ...(await loadPackage(f.path)), file: path.basename(f.name) })));
     const hybrid = await runHybridTakeoff(pkgs, { key });
     aggregated.hybrid = hybrid;
-    if (hybrid.totals.concrete_m3 > 0 || hybrid.totals.steel_t > 0) {
+    const code = { concrete: aggregated.totalConcrete.volume_m3, steel: aggregated.totalSteel.weight_tonnes };
+    // per material: the hybrid figure is used unless it is far below the code-only one, which means the
+    // drawings it needed were missing (e.g. no beam schedule): then the code-only figure stays, flagged
+    const { concrete: useConcrete, steel: useSteel } = hybridUse(hybrid.totals, code);
+    if (!useConcrete && hybrid.totals.concrete_m3 > 0) {
+      hybrid.warnings.push(`Concrete kept from the geometry (${code.concrete} m³): the AI reading found only ${hybrid.totals.concrete_m3} m³.`);
+    }
+    if (!useSteel && hybrid.totals.steel_t > 0) {
+      hybrid.warnings.push(`Steel kept from the geometry (${code.steel} t): the AI reading found only ${hybrid.totals.steel_t} t.`);
+    }
+    hybrid.used = { concrete: useConcrete, steel: useSteel };
+    if (useConcrete || useSteel) {
       aggregated.codeOnly = { totalConcrete: { ...aggregated.totalConcrete }, totalSteel: { ...aggregated.totalSteel } };
-      aggregated.totalConcrete = {
-        volume_m3: hybrid.totals.concrete_m3,
-        weight_tonnes: Math.round(hybrid.totals.concrete_m3 * 2.4 * 100) / 100,
-        area_m2: aggregated.totalConcrete.area_m2,
-      };
-      aggregated.totalSteel = { length_m: aggregated.totalSteel.length_m, weight_tonnes: hybrid.totals.steel_t };
-      aggregated.mergedBoq = { items: hybridBoqItems(hybrid) };
+      const codeItems = aggregated.mergedBoq.items;
+      if (useConcrete) {
+        aggregated.totalConcrete = {
+          volume_m3: hybrid.totals.concrete_m3,
+          weight_tonnes: Math.round(hybrid.totals.concrete_m3 * 2.4 * 100) / 100,
+          area_m2: aggregated.totalConcrete.area_m2,
+        };
+      }
+      if (useSteel) aggregated.totalSteel = { length_m: aggregated.totalSteel.length_m, weight_tonnes: hybrid.totals.steel_t };
+      const isSteel = (i: BoqItem) => /^t(onnes)?$/i.test(i.unit || "");
+      const items = [
+        ...(useConcrete ? hybridBoqItems(hybrid).filter((i) => !isSteel(i)) : codeItems.filter((i) => !isSteel(i))),
+        ...(useSteel ? hybridBoqItems(hybrid).filter(isSteel) : codeItems.filter(isSteel)),
+      ];
+      aggregated.mergedBoq = { items: items.map((i, k) => ({ ...i, item_no: String(k + 1) })) };
     }
   } catch (err) {
     aggregated.hybrid = null;

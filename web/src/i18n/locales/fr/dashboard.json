@@ -524,7 +524,8 @@
       "total": "Total (béton armé)",
       "plain": "plus {{value}} m³ de béton de propreté",
       "assumptions": "Hypothèses",
-      "failed": "La lecture des plans par l'IA n'a pas abouti ; ces totaux proviennent de la géométrie seule."
+      "failed": "La lecture des plans par l'IA n'a pas abouti ; ces totaux proviennent de la géométrie seule.",
+      "kept": "Repris de l'estimation par la géométrie seule : {{what}}. Les plans dont l'IA avait besoin (par exemple un tableau) semblent manquer ; voir ci-dessous."
     }
   }
 }

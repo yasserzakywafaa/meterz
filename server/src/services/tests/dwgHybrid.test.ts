@@ -94,6 +94,16 @@ const picking = () => {
   console.log("✓ view picking");
 };
 
+const guard = async () => {
+  const { hybridUse } = await import("../QtoService");
+  // geometry found little, AI read a lot: hybrid wins (set A: 410 vs 110 m3, 36 vs 2 t)
+  assert.deepStrictEqual(hybridUse({ concrete_m3: 410, steel_t: 36 }, { concrete: 110, steel: 2 }), { concrete: true, steel: true });
+  // AI found only columns (schedules missing): concrete stays from the geometry, steel from the AI
+  assert.deepStrictEqual(hybridUse({ concrete_m3: 31, steel_t: 11.7 }, { concrete: 172, steel: 11.2 }), { concrete: false, steel: true });
+  assert.deepStrictEqual(hybridUse({ concrete_m3: 0, steel_t: 0 }, { concrete: 0, steel: 0 }), { concrete: false, steel: false });
+  console.log("✓ per-material guard");
+};
+
 const endToEnd = async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dwg_hybrid_test_"));
   const replay = path.join(tmp, "replay");
@@ -150,6 +160,7 @@ doc.saveas(${JSON.stringify(dxf)})
   calculator();
   sanitiser();
   picking();
+  await guard();
   await endToEnd();
   console.log("All DWG hybrid tests passed");
 })().catch((err) => {
