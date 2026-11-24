@@ -104,6 +104,25 @@ const CONFIG = {
     MAX_TABLE_CHARS: Number(process.env.DWG_REVIEW_MAX_TABLE_CHARS) || 20000,
   },
 
+  /**
+   * Hybrid DWG/DXF takeoff: the vision model reads each view (schedules, levels, counts, bars) and
+   * one text call merges them; code measures the geometry and does all the maths.
+   * About (views + 1) AI calls per upload; DWG_HYBRID_PASS=false turns it off.
+   */
+  DWG_HYBRID: {
+    ENABLED: process.env.DWG_HYBRID_PASS !== "false",
+    /** Views read per upload (one vision call each). */
+    MAX_VIEWS: Number(process.env.DWG_HYBRID_MAX_VIEWS) || 20,
+    /** Rendered tiles per file. */
+    MAX_TILES: Number(process.env.DWG_HYBRID_MAX_TILES) || 40,
+    /** Parallel vision calls. */
+    CONCURRENCY: Number(process.env.DWG_HYBRID_CONCURRENCY) || 6,
+    /** Max characters of view text + layer table per call. */
+    MAX_TEXT_CHARS: Number(process.env.DWG_HYBRID_MAX_TEXT_CHARS) || 12000,
+    /** Max characters of the merge call input. */
+    MAX_MERGE_CHARS: Number(process.env.DWG_HYBRID_MAX_MERGE_CHARS) || 60000,
+  },
+
   // Legacy OpenAI API key (kept for backward compatibility with externalOpenAiApiKey)
   OPENAI_API_KEY: process.env.OPENAI_API_KEY,
 

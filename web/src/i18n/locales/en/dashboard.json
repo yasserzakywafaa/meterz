@@ -509,6 +509,22 @@
       "mapLayers": "Map Layers",
       "reviewAi": "Review AI Takeoff",
       "results": "Results"
+    },
+    "hybrid": {
+      "title": "Read by AI, measured by code",
+      "subtitle": "The AI read {{views}} drawing views (schedules, levels, counts, bars); every quantity below was computed by code from the drawing geometry. {{calls}} AI calls.",
+      "codeOnly": "Geometry-only estimate for comparison: {{concrete}} m³ concrete, {{steel}} t steel.",
+      "show": "Show details",
+      "hide": "Hide details",
+      "missing": "Not found in the uploaded drawings:",
+      "element": "Element",
+      "concrete": "Concrete (m³)",
+      "steel": "Steel (t)",
+      "basis": "How it was computed",
+      "total": "Total (reinforced concrete)",
+      "plain": "plus {{value}} m³ plain concrete (blinding)",
+      "assumptions": "Assumptions",
+      "failed": "The AI reading of the drawings did not finish, so these totals come from the geometry only."
     }
   }
 }

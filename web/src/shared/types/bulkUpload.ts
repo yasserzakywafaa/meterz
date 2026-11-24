@@ -83,6 +83,36 @@ export interface AggregatedBoqResult {
     discipline?: string;
   };
   mergedBoq: { items: BoqItem[] };
+  /** Hybrid takeoff (AI reads the drawings, code measures and calculates); its totals replace the code-only ones. */
+  hybrid?: HybridTakeoff | null;
+  hybridError?: string;
+  codeOnly?: { totalConcrete: AggregatedBoqResult["totalConcrete"]; totalSteel: AggregatedBoqResult["totalSteel"] };
+}
+
+export interface HybridLine {
+  type: string;
+  tag: string;
+  floor: string;
+  description: string;
+  plain: boolean;
+  concrete_m3: number;
+  steel_kg: number;
+  basis: string;
+  evidence: string;
+  warnings: string[];
+}
+
+export interface HybridTakeoff {
+  model: string;
+  calls: number;
+  viewsRead: number;
+  viewsSkipped: number;
+  views: Array<{ ref: string; view_kind: string; title: string; floor: string }>;
+  lines: HybridLine[];
+  totals: { concrete_m3: number; plain_concrete_m3: number; steel_t: number };
+  missing: string[];
+  assumptions: string[];
+  warnings: string[];
 }
 
 // Discipline options for dropdown

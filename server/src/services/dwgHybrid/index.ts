@@ -1,0 +1,224 @@
+/**
+ * Hybrid DWG takeoff: AI reads, code measures and calculates.
+ *
+ * 1. Python (dwg_hybrid.py, via the parser's --hybrid-dir) writes per view: plain renders, the exact
+ *    text inside the view, and per-layer measurements (closed outline areas, linework lengths).
+ * 2. Read pass: one vision call per view (capped by DWG_HYBRID_MAX_VIEWS for the whole upload).
+ *    The model says what the view is and lists the element groups it can read (schedule rows,
+ *    tag counts, thicknesses, bars), pointing at layers instead of measuring.
+ * 3. Merge pass: one text-only call turns the per-view readings into one element list for the
+ *    whole set (counts from plans, sizes from schedules, heights from levels, no double counting).
+ * 4. calculator.ts computes every volume and bar weight from those elements and the measurements.
+ *
+ * About views + 1 calls per upload. Replay mode (PDF_TAKEOFF_REPLAY_DIR) answers calls from files.
+ */
+
+import fs from "fs";
+import CONFIG from "../../config";
+import { imagePart, textPart } from "../../utils/openRouterClient";
+import { asker, PendingAnswerError } from "../pdfTakeoff/sheetLabeller";
+import { computeAll, sanitizeElement, type HybridElement, type HybridLine, type HybridTotals, type LayerMeasure, type ViewMeasures } from "./calculator";
+import { MERGE_PROMPT, MERGE_SCHEMA, READ_PROMPT, READ_SCHEMA, VIEW_KINDS } from "./schema";
+
+export interface HybridPackageView {
+  id: string;
+  title: string;
+  size_m: [number, number];
+  tiles: string[];
+  /** repeated short strings with their count ("C3 x5") */
+  tags: string[];
+  /** text in rows, cells separated by " | " */
+  texts: string[];
+  layers: LayerMeasure[];
+  /** bars the software measured from callouts in this view (kg, before laps) */
+  callout_kg?: number;
+  callout_n?: number;
+}
+
+export interface HybridPackage {
+  file: string;
+  unit_m: number;
+  views: HybridPackageView[];
+}
+
+export interface HybridViewReading {
+  ref: string;
+  view_kind: string;
+  title: string;
+  floor: string;
+  level_m: number;
+  repeats: number;
+  elements: HybridElement[];
+  missing: string[];
+  notes: string;
+}
+
+export interface HybridTakeoff {
+  model: string;
+  calls: number;
+  viewsRead: number;
+  viewsSkipped: number;
+  views: Array<Pick<HybridViewReading, "ref" | "view_kind" | "title" | "floor">>;
+  lines: HybridLine[];
+  totals: HybridTotals;
+  missing: string[];
+  assumptions: string[];
+  warnings: string[];
+}
+
+const s = (v: unknown, max = 300) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const strings = (v: unknown, max = 20) => (Array.isArray(v) ? v.map((x) => s(x)).filter(Boolean).slice(0, max) : []);
+
+export const sanitizeReading = (raw: unknown, ref: string): HybridViewReading => {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
+  return {
+    ref,
+    view_kind: (VIEW_KINDS as readonly string[]).includes(r.view_kind) ? r.view_kind : "other",
+    title: s(r.title, 120),
+    floor: s(r.floor, 40),
+    level_m: n(r.level_m),
+    repeats: Math.max(1, Math.round(n(r.repeats)) || 1),
+    elements: (Array.isArray(r.elements) ? r.elements : []).map(sanitizeElement).filter((e): e is HybridElement => !!e).slice(0, 80),
+    missing: strings(r.missing),
+    notes: s(r.notes, 1000),
+  };
+};
+
+/** The text block sent with a view: its strings and the layer measurements. */
+export const viewContext = (pkg: HybridPackage, view: HybridPackageView, maxChars: number): string => {
+  const lines = [
+    `View id (use as measure_ref): ${pkg.file}#${view.id}`,
+    `Plan size: ${view.size_m[0]} × ${view.size_m[1]} m`,
+    `Reinforcement the software measured from bar callouts in this view: ${view.callout_kg || 0} kg from ${view.callout_n || 0} callouts (bar role "callouts").`,
+    "",
+    "Layers measured by the software in this view (layer | closed outlines | closed total m2 | largest m2 | open linework m | area enclosed by the linework m2):",
+    ...view.layers.map((l) => `${l.layer} | ${l.closed_n} | ${l.closed_m2} | ${l.closed_top_m2.join(", ")} | ${l.open_m} | ${l.lines_area_m2 || 0}`),
+    "",
+    "Repeated tags in this view (count on the plan):",
+    (view.tags || []).join(", ") || "none",
+    "",
+    "Text in this view, row by row (cells left to right, separated by |):",
+    view.texts.join("\n"),
+  ];
+  const t = lines.join("\n");
+  return t.length > maxChars ? `${t.slice(0, maxChars)}\n… (truncated)` : t;
+};
+
+const BAR_RE = /\b\d*[TRY]\d{1,2}\b|@\s*\d{2,3}|\b[TRY]\d{1,2}-\d{2,3}\b/g;
+const SCHEDULE_RE = /SCHEDULE|TABLE|REINFORCEMENT/i;
+
+/** How much a view is worth reading: bar notation and schedules first, then tags, text and geometry. */
+export const viewScore = (v: HybridPackageView): number => {
+  const text = v.texts.join("\n");
+  const bars = (text.match(BAR_RE) || []).length;
+  return 2 * bars + (SCHEDULE_RE.test(text) ? 40 : 0) + 3 * (v.tags || []).length + v.texts.length + 2 * v.layers.length;
+};
+
+/** Which views to read when the upload has more than the cap: the ones with the most to read. */
+export const pickViews = (pkgs: HybridPackage[], max: number) => {
+  const all = pkgs.flatMap((p) => p.views.map((v) => ({ pkg: p, view: v, score: viewScore(v) })));
+  const byScore = [...all].sort((a, b) => b.score - a.score);
+  // every file's best view first (a schedule sheet split into small pieces still gets read), then by score
+  const keep = new Set<(typeof all)[number]>();
+  for (const p of pkgs) {
+    const best = byScore.find((x) => x.pkg === p);
+    if (best) keep.add(best);
+  }
+  if (keep.size > max) {
+    const firsts = [...keep].sort((a, b) => b.score - a.score).slice(0, max);
+    keep.clear();
+    firsts.forEach((x) => keep.add(x));
+  }
+  for (const x of byScore) {
+    if (keep.size >= max) break;
+    keep.add(x);
+  }
+  return { read: all.filter((x) => keep.has(x)), skipped: all.length - keep.size };
+};
+
+const pool = async <T, R>(items: T[], size: number, fn: (t: T) => Promise<R>): Promise<R[]> => {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(size, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i]);
+      }
+    }),
+  );
+  return out;
+};
+
+export const loadPackage = async (p: string): Promise<HybridPackage> => JSON.parse(await fs.promises.readFile(p, "utf8"));
+
+/**
+ * Run the read and merge passes over every file of an upload and compute the takeoff.
+ * Throws PendingAnswerError in replay mode while answers are missing.
+ */
+export const runHybridTakeoff = async (
+  pkgs: HybridPackage[],
+  options: { model?: string; key?: string } = {},
+): Promise<HybridTakeoff> => {
+  const cfg = CONFIG.DWG_HYBRID;
+  const model = options.model || CONFIG.OPENROUTER_VISION_MODEL_NAME;
+  const ask = asker(model, `hybrid-${options.key || "set"}`);
+  const warnings: string[] = [];
+  const { read, skipped } = pickViews(pkgs, cfg.MAX_VIEWS);
+  if (skipped) warnings.push(`${skipped} view(s) not read (limit ${cfg.MAX_VIEWS} per upload).`);
+
+  let pending: PendingAnswerError | undefined;
+  const readings = (
+    await pool(read, cfg.CONCURRENCY, async ({ pkg, view }) => {
+      const ref = `${pkg.file}#${view.id}`;
+      try {
+        const images = await Promise.all(view.tiles.map((t) => fs.promises.readFile(t)));
+        const raw = await ask(
+          READ_PROMPT,
+          [...images.map((b) => imagePart(b, "image/jpeg", "high")), textPart(viewContext(pkg, view, cfg.MAX_TEXT_CHARS))],
+          "dwg_hybrid_read",
+          READ_SCHEMA,
+          ` read ${ref}`,
+          view.tiles,
+        );
+        return sanitizeReading(raw, ref);
+      } catch (err) {
+        if (err instanceof PendingAnswerError) pending = pending ?? err;
+        else warnings.push(`AI could not read ${ref}: ${err instanceof Error ? err.message : "unknown error"}`);
+        return null;
+      }
+    })
+  ).filter((r): r is HybridViewReading => !!r);
+  if (pending) throw pending;
+
+  const measures = new Map<string, ViewMeasures>();
+  for (const p of pkgs) for (const v of p.views) measures.set(`${p.file}#${v.id}`, { layers: v.layers, callout_kg: v.callout_kg || 0 });
+
+  const useful = readings.filter((r) => r.view_kind !== "architectural" && (r.elements.length || r.notes || r.missing.length));
+  const mergeInput = useful
+    .map((r) => {
+      const m = measures.get(r.ref);
+      const callouts = m?.callout_kg ? `${m.callout_kg} kg measured from callouts` : "";
+      const layers = (m?.layers || []).slice(0, 15).map((l) => `${l.layer}: ${l.closed_m2} m2 closed (${l.closed_n}), ${l.open_m} m open, ${l.lines_area_m2 || 0} m2 enclosed by lines`);
+      return JSON.stringify({ ...r, callouts, layers });
+    })
+    .join("\n\n");
+  const raw = (await ask(MERGE_PROMPT, [textPart(mergeInput.slice(0, cfg.MAX_MERGE_CHARS))], "dwg_hybrid_merge", MERGE_SCHEMA, " merge", [])) as Record<string, any>;
+  const elements = (Array.isArray(raw?.elements) ? raw.elements : []).map(sanitizeElement).filter((e: HybridElement | null): e is HybridElement => !!e);
+  const { lines, totals } = computeAll(elements, measures);
+  const missing = [...new Set([...strings(raw?.missing, 30), ...useful.flatMap((r) => r.missing)])].slice(0, 30);
+
+  return {
+    model,
+    calls: read.length + 1,
+    viewsRead: readings.length,
+    viewsSkipped: skipped,
+    views: readings.map(({ ref, view_kind, title, floor }) => ({ ref, view_kind, title, floor })),
+    lines,
+    totals,
+    missing,
+    assumptions: strings(raw?.assumptions, 30),
+    warnings,
+  };
+};

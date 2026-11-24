@@ -25,6 +25,7 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import SaveIcon from "@mui/icons-material/Save";
 import { useState } from "react";
 import DwgReviewPanel from "./DwgReviewPanel";
+import HybridTakeoffPanel from "./HybridTakeoffPanel";
 import { useTranslation } from "react-i18next";
 
 // ── Confidence Report Panel ──────────────────────────────────────────────
@@ -410,6 +411,8 @@ const AggregatedResults = ({
           </Grid>
         </Grid>
       </Box>
+
+      <HybridTakeoffPanel result={result} />
 
       {/* Confidence Report (shown when metadata is available) */}
       {result.fileResults.some((f) => f.qtoResult.metadata) && (() => {
