@@ -87,6 +87,34 @@ export interface AggregatedBoqResult {
   hybrid?: HybridTakeoff | null;
   hybridError?: string;
   codeOnly?: { totalConcrete: AggregatedBoqResult["totalConcrete"]; totalSteel: AggregatedBoqResult["totalSteel"] };
+  /** BIM models (.rvt / .ifc) in the upload: their takeoff (the BOQ when no drawings came with them). */
+  bim?: BimTakeoff[];
+  bimError?: string;
+  /** Model against drawings, per BOQ group, when both were uploaded. */
+  crossCheck?: CrossCheckRow[];
+}
+
+export interface BimTakeoff {
+  file: string;
+  format: "rvt" | "ifc";
+  source: { revit_version?: number; schema?: string; title?: string; [k: string]: unknown };
+  levels: Array<{ name: string; elevation_m: number }>;
+  counts: Record<string, number>;
+  lines: HybridLine[];
+  totals: HybridTakeoff["totals"];
+  excluded: Array<{ tag: string; floor: string; note: string }>;
+  missing: string[];
+  warnings: string[];
+}
+
+export interface CrossCheckRow {
+  item: string;
+  unit: string;
+  model: number;
+  drawings: number;
+  diff: number;
+  /** relative to the drawings; null when only the model has it */
+  diffPct: number | null;
 }
 
 export interface HybridLine {
@@ -96,6 +124,9 @@ export interface HybridLine {
   description: string;
   plain: boolean;
   concrete_m3: number;
+  /** plan area (m²): a slab on grade is billed by it */
+  area_m2?: number;
+  depth_m?: number;
   steel_kg: number;
   basis: string;
   evidence: string;
@@ -109,7 +140,7 @@ export interface HybridTakeoff {
   viewsSkipped: number;
   views: Array<{ ref: string; view_kind: string; title: string; floor: string }>;
   lines: HybridLine[];
-  totals: { concrete_m3: number; plain_concrete_m3: number; steel_t: number };
+  totals: { concrete_m3: number; plain_concrete_m3: number; steel_t: number; slab_on_grade_m2?: number; slab_on_grade_m3?: number };
   missing: string[];
   assumptions: string[];
   warnings: string[];
@@ -191,7 +222,7 @@ export interface QtoConfidenceMeta {
 // File validation constants
 export const MAX_FILE_SIZE_MB = 100;
 export const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
-export const ACCEPTED_FILE_EXTENSIONS = [".dwg", ".dxf", ".zip"];
+export const ACCEPTED_FILE_EXTENSIONS = [".dwg", ".dxf", ".zip", ".rvt", ".ifc"];
 export const MAX_FILES_COUNT = 30;
 
 /** A rule-based check on a DWG takeoff (no AI). */

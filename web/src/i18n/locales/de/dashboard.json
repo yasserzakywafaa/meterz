@@ -526,6 +526,19 @@
       "assumptions": "Annahmen",
       "failed": "Das Lesen der Zeichnungen durch die KI wurde nicht abgeschlossen; diese Summen stammen nur aus der Geometrie.",
       "kept": "Aus der reinen Geometrie-Schätzung übernommen: {{what}}. Die Zeichnungen, die die KI dafür braucht (z. B. eine Liste), scheinen zu fehlen; siehe unten."
+    },
+    "bim": {
+      "title": "Aus dem BIM-Modell ermittelt",
+      "titleCompare": "BIM-Modell gegen die Zeichnungen",
+      "source": "{{file}} ({{format}}): {{count}} Tragwerkselemente gelesen, {{concrete}} m³ Stahlbeton.",
+      "compareHint": "Jede Gruppe aus dem Modell und aus den Zeichnungen nach denselben Regeln ermittelt. Abweichungen über 10 % sind hervorgehoben; Gruppen, die nur das Modell enthält, werden dem LV hinzugefügt.",
+      "item": "Gruppe",
+      "model": "Modell",
+      "drawings": "Zeichnungen",
+      "variance": "Abweichung",
+      "modelOnly": "nur Modell",
+      "excluded": "{{count}} Element(e) nicht ermittelt:",
+      "failed": "Das BIM-Modell konnte nicht gelesen werden: {{error}}"
     }
   }
 }

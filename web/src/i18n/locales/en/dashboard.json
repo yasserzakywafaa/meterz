@@ -526,6 +526,19 @@
       "assumptions": "Assumptions",
       "failed": "The AI reading of the drawings did not finish, so these totals come from the geometry only.",
       "kept": "Kept from the geometry-only estimate: {{what}}. The drawings the AI needed for it (for example a schedule) seem to be missing; see below."
+    },
+    "bim": {
+      "title": "Taken off from the BIM model",
+      "titleCompare": "BIM model against the drawings",
+      "source": "{{file}} ({{format}}): {{count}} structural elements read, {{concrete}} m³ reinforced concrete.",
+      "compareHint": "Each group measured from the model and from the drawings with the same rules. Variances over 10% are highlighted; groups only the model has are added to the BOQ.",
+      "item": "Group",
+      "model": "Model",
+      "drawings": "Drawings",
+      "variance": "Variance",
+      "modelOnly": "model only",
+      "excluded": "{{count}} element(s) not measured:",
+      "failed": "The BIM model could not be read: {{error}}"
     }
   }
 }

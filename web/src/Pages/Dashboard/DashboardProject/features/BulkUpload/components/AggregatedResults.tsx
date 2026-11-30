@@ -26,6 +26,7 @@ import SaveIcon from "@mui/icons-material/Save";
 import { useState } from "react";
 import DwgReviewPanel from "./DwgReviewPanel";
 import HybridTakeoffPanel from "./HybridTakeoffPanel";
+import BimTakeoffPanel from "./BimTakeoffPanel";
 import { useTranslation } from "react-i18next";
 
 // ── Confidence Report Panel ──────────────────────────────────────────────
@@ -413,6 +414,7 @@ const AggregatedResults = ({
       </Box>
 
       <HybridTakeoffPanel result={result} />
+      <BimTakeoffPanel result={result} />
 
       {/* Confidence Report (shown when metadata is available) */}
       {result.fileResults.some((f) => f.qtoResult.metadata) && (() => {

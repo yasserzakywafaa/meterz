@@ -526,6 +526,19 @@
       "assumptions": "Hypothèses",
       "failed": "La lecture des plans par l'IA n'a pas abouti ; ces totaux proviennent de la géométrie seule.",
       "kept": "Repris de l'estimation par la géométrie seule : {{what}}. Les plans dont l'IA avait besoin (par exemple un tableau) semblent manquer ; voir ci-dessous."
+    },
+    "bim": {
+      "title": "Métré depuis la maquette BIM",
+      "titleCompare": "Maquette BIM face aux plans",
+      "source": "{{file}} ({{format}}) : {{count}} éléments structurels lus, {{concrete}} m³ de béton armé.",
+      "compareHint": "Chaque groupe est métré depuis la maquette et depuis les plans avec les mêmes règles. Les écarts de plus de 10 % sont signalés ; les groupes présents seulement dans la maquette sont ajoutés au DQE.",
+      "item": "Groupe",
+      "model": "Maquette",
+      "drawings": "Plans",
+      "variance": "Écart",
+      "modelOnly": "maquette seule",
+      "excluded": "{{count}} élément(s) non métré(s) :",
+      "failed": "La maquette BIM n'a pas pu être lue : {{error}}"
     }
   }
 }

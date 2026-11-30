@@ -27,7 +27,9 @@ import { BulkUploadStore } from "./store";
 import { trackEvent } from "src/shared/utils/ga4";
 
 const isPdf = (name: string) => name.toLowerCase().endsWith(".pdf");
-const isCad = (name: string) => /\.(dwg|dxf|zip)$/i.test(name);
+const isCad = (name: string) => /\.(dwg|dxf|zip|rvt|ifc)$/i.test(name);
+/** BIM models: no layers to map, read directly. */
+const isModel = (name: string) => /\.(rvt|ifc)$/i.test(name);
 
 export interface BulkUploadManager {
   // File handling
@@ -64,12 +66,12 @@ export const useBulkUploadManager = (
   // Validate a single file
   const validateFile = (file: File): { valid: boolean; error?: string } => {
     const ext = file.name.toLowerCase().split(".").pop();
-    const validExtensions = ["dwg", "dxf", "zip", "pdf"];
+    const validExtensions = ["dwg", "dxf", "zip", "pdf", "rvt", "ifc"];
 
     if (!ext || !validExtensions.includes(ext)) {
       return {
         valid: false,
-        error: `Invalid file type: .${ext}. Accepted: .dwg, .dxf, .zip, .pdf`,
+        error: `Invalid file type: .${ext}. Accepted: .dwg, .dxf, .zip, .pdf, .rvt, .ifc`,
       };
     }
 
@@ -128,7 +130,7 @@ export const useBulkUploadManager = (
 
     if (dwgFiles.length === 0) {
       Notify({
-        content: "No valid DWG/DXF/PDF files selected",
+        content: "No valid DWG/DXF/PDF/RVT/IFC files selected",
         type: ToastTypes.Error,
       });
       return;
@@ -140,7 +142,7 @@ export const useBulkUploadManager = (
     if (all.some(isPdf) && all.some(isCad)) {
       Notify({
         content:
-          "PDF drawings and DWG/DXF files are processed separately. Clear the staged files to switch type.",
+          "PDF drawings and DWG/DXF/BIM files are processed separately. Clear the staged files to switch type.",
         type: ToastTypes.Error,
       });
       return;
@@ -633,6 +635,12 @@ export const useBulkUploadManager = (
       stagedFiles[0].name.toLowerCase().endsWith(".zip")
     ) {
       await startZipProcessing(stagedFiles[0].file);
+      return;
+    }
+
+    // BIM models only (.rvt / .ifc): nothing to map, take them off directly
+    if (stagedFiles.every((f) => isModel(f.name))) {
+      await startBulkProcessingWithMapping({}, false);
       return;
     }
 
