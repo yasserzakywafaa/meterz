@@ -363,8 +363,9 @@ wall / parapet, or `excluded` with a note), level and the floor it serves, secti
 position, the geometry source, and the reinforcement written in parameters (`10T12`, `T12-200`,
 `4T16`). No quantities: `server/src/services/bimTakeoff/` measures them with the drawing calculator.
 
-- Revit 2023 and later: real shapes where Revit saved them; older files: bounding boxes (exact for
-  rectangular members; slab areas flagged as upper bounds).
+- Revit: element sizes (bounding boxes) and type parameters: exact for rectangular members; slab
+  areas flagged as upper bounds (an L-shaped or cut slab is over-measured). The reader can also
+  export meshes for Revit 2023+ files; using them for slab outlines is the next step.
 - IFC: volumes from base quantities or the geometry, so L-shaped slabs are exact.
 - Checks: masonry walls are left out; a floor lying on top of another floor of the same level is
   left out and flagged; bar values repeated unchanged across 3+ types of different sizes are the
