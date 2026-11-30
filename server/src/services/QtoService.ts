@@ -6,7 +6,8 @@ import AdmZip from "adm-zip";
 import CONFIG from "../config";
 import { reviewDwgViews } from "./dwgReview";
 import { loadPackage, runHybridTakeoff, type HybridTakeoff } from "./dwgHybrid";
-import { elementLabel } from "./dwgHybrid/calculator";
+import { beamTagsOf, boqGroup } from "./dwgHybrid/calculator";
+import { crossCheck, isModelFile, runBimTakeoff, type BimTakeoff, type CrossCheckRow } from "./bimTakeoff";
 import type { LayerInfo, LayerMapping, UpliftMapping } from "../models/types/qto";
 
 // Types for bulk processing
@@ -69,6 +70,11 @@ export interface AggregatedBoqResult {
   hybridError?: string;
   /** The code-only totals, kept for comparison when the hybrid takeoff is used. */
   codeOnly?: { totalConcrete: AggregatedBoqResult["totalConcrete"]; totalSteel: AggregatedBoqResult["totalSteel"] };
+  /** BIM models (.rvt / .ifc) in the upload: their takeoff (the BOQ when no drawings came with them). */
+  bim?: BimTakeoff[];
+  bimError?: string;
+  /** Model against drawings, per BOQ group, when both were uploaded. */
+  crossCheck?: CrossCheckRow[];
 }
 
 export interface TenderMetadata {
@@ -419,7 +425,8 @@ export const prescanMultipleFiles = async (
   const layerMap = new Map<string, LayerInfo>();
 
   try {
-    for (const file of files) {
+    // BIM models have no layers to map
+    for (const file of files.filter((f) => !isModelFile(f.originalname))) {
       const tempFilePath = path.join(
         tempDir,
         `qto_prescan_${Date.now()}_${file.originalname}`,
@@ -449,12 +456,10 @@ export const prescanMultipleFiles = async (
 };
 
 /** BOQ lines from the hybrid takeoff: concrete per element type, then reinforcement per element type. */
-export const hybridBoqItems = (h: HybridTakeoff): BoqItem[] => {
+export const hybridBoqItems = (h: { lines: HybridTakeoff["lines"] }): BoqItem[] => {
   const groups = new Map<string, { m3: number; m2: number; kg: number; plain: boolean; byArea: boolean; depths: Set<number>; basis: string[] }>();
-  // plain concrete is billed apart under footings and under beams (a strip tagged like a beam)
-  const beamTags = new Set(h.lines.filter((l) => ["tie_beam", "beam", "strip_footing"].includes(l.type) && l.tag).map((l) => l.tag));
-  const labelOf = (l: HybridTakeoff["lines"][number]) =>
-    l.type === "blinding" ? `${elementLabel(l.type)} under ${beamTags.has(l.tag) ? "tie beams" : "footings"}` : elementLabel(l.type);
+  const beamTags = beamTagsOf(h.lines);
+  const labelOf = (l: HybridTakeoff["lines"][number]) => boqGroup(l, beamTags);
   for (const l of h.lines) {
     // a slab on grade is billed by area, one line per thickness
     const byArea = l.type === "slab_on_grade";
@@ -583,6 +588,79 @@ export const applyHybrid = async (aggregated: AggregatedBoqResult, key: string):
   return aggregated;
 };
 
+/** A BIM model's file result, so it shows next to the drawings in the per-file list. */
+const bimFileResult = (t: BimTakeoff): FileResult => ({
+  fileName: t.file,
+  qtoResult: {
+    success: true,
+    qto: {
+      summary: {
+        concrete: { volume_m3: t.totals.concrete_m3, weight_tonnes: Math.round(t.totals.concrete_m3 * 2.4 * 100) / 100, area_m2: 0 },
+        steel: { length_m: 0, weight_tonnes: t.totals.steel_t },
+      },
+    },
+    boq: { items: hybridBoqItems(t) },
+    metadata: { source: "bim", format: t.format, model: t.source, counts: t.counts },
+  },
+});
+
+/**
+ * Read the BIM models of an upload. Alone, the model is the takeoff (totals and BOQ). With drawings,
+ * the drawings' BOQ stays, the model goes next to it group by group (crossCheck), and groups only
+ * the model has (a parapet left off the structural drawings) are added to the BOQ, marked as such.
+ */
+export const applyBim = async (
+  aggregated: AggregatedBoqResult,
+  models: Array<{ path: string; name: string }>,
+): Promise<AggregatedBoqResult> => {
+  if (!models.length) return aggregated;
+  const takeoffs: BimTakeoff[] = [];
+  const errors: string[] = [];
+  for (const m of models) {
+    try {
+      takeoffs.push(await runBimTakeoff(m.path, m.name));
+    } catch (err) {
+      errors.push(`${m.name}: ${err instanceof Error ? err.message : "could not be read"}`);
+    }
+  }
+  if (errors.length) aggregated.bimError = errors.join("; ");
+  if (!takeoffs.length) return aggregated;
+  aggregated.bim = takeoffs;
+  const modelLines = takeoffs.flatMap((t) => t.lines);
+  const round = (v: number) => Math.round(v * 100) / 100;
+  const hasDrawings = aggregated.fileResults.length > 0;
+  if (!hasDrawings) {
+    const concrete = takeoffs.reduce((s, t) => s + t.totals.concrete_m3, 0);
+    aggregated.totalConcrete = { volume_m3: round(concrete), weight_tonnes: round(concrete * 2.4), area_m2: 0 };
+    aggregated.totalSteel = { length_m: 0, weight_tonnes: round(takeoffs.reduce((s, t) => s + t.totals.steel_t, 0)) };
+    aggregated.mergedBoq = { items: hybridBoqItems({ lines: modelLines }).map((i, k) => ({ ...i, item_no: String(k + 1) })) };
+  } else {
+    const drawingLines = aggregated.hybrid?.lines || [];
+    aggregated.crossCheck = crossCheck(modelLines, drawingLines);
+    if (drawingLines.length) {
+      const tags = beamTagsOf(modelLines);
+      const onDrawings = new Set(drawingLines.map((l) => boqGroup(l, beamTagsOf(drawingLines))));
+      const onlyModel = modelLines.filter((l) => (l.concrete_m3 > 0 || l.area_m2 > 0) && !onDrawings.has(boqGroup(l, tags)));
+      if (onlyModel.length) {
+        const extra = hybridBoqItems({ lines: onlyModel })
+          .filter((i) => !/^t(onnes)?$/i.test(i.unit || ""))
+          .map((i) => ({ ...i, notes: `From the BIM model (not found on the drawings). ${i.notes}`.slice(0, 400) }));
+        const items = [...aggregated.mergedBoq.items, ...extra];
+        aggregated.mergedBoq = { items: items.map((i, k) => ({ ...i, item_no: String(k + 1) })) };
+        const add = onlyModel.filter((l) => !l.plain && l.type !== "slab_on_grade").reduce((s, l) => s + l.concrete_m3, 0);
+        aggregated.totalConcrete = {
+          ...aggregated.totalConcrete,
+          volume_m3: round(aggregated.totalConcrete.volume_m3 + add),
+          weight_tonnes: round((aggregated.totalConcrete.volume_m3 + add) * 2.4),
+        };
+      }
+    }
+  }
+  aggregated.fileResults.push(...takeoffs.map(bimFileResult));
+  aggregated.metadata.filesProcessed = aggregated.fileResults.length;
+  return aggregated;
+};
+
 /** Stable replay key for an upload: the file names, without the temp prefix. */
 const uploadKey = (names: string[]) =>
   names
@@ -609,11 +687,19 @@ export const processMultipleFiles = async (
   const tempDir = os.tmpdir();
   const fileResults: FileResult[] = [];
   const tempFiles: string[] = [];
-  const hybridDir = await hybridRoot();
+  const drawings = files.filter((f) => !isModelFile(f.originalname));
+  const models: Array<{ path: string; name: string }> = [];
+  const hybridDir = drawings.length ? await hybridRoot() : null;
 
   try {
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
+    for (const m of files.filter((f) => isModelFile(f.originalname))) {
+      const p = path.join(tempDir, `qto_bim_${Date.now()}_${path.basename(m.originalname)}`);
+      await fs.promises.writeFile(p, m.buffer);
+      tempFiles.push(p);
+      models.push({ path: p, name: m.originalname });
+    }
+    for (let i = 0; i < drawings.length; i++) {
+      const file = drawings[i];
       const tempFilePath = path.join(
         tempDir,
         `qto_bulk_${Date.now()}_${file.originalname}`,
@@ -648,7 +734,10 @@ export const processMultipleFiles = async (
       }
     }
 
-    return await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(files.map((f) => f.originalname)));
+    const aggregated = drawings.length
+      ? await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(drawings.map((f) => f.originalname)))
+      : aggregateResults([], metadata);
+    return await applyBim(aggregated, models);
   } finally {
     await dropHybridRoot(hybridDir);
     // Cleanup temp files
@@ -694,8 +783,12 @@ export const processZipFile = async (
         !e.entryName.includes("/.") // Ignore hidden files
     );
 
-    if (dwgEntries.length === 0) {
-      throw new Error("No DWG/DXF files found in ZIP archive");
+    const modelEntries = entries.filter(
+      (e) => !e.isDirectory && isModelFile(e.entryName) && !e.entryName.startsWith("__MACOSX") && !e.entryName.includes("/."),
+    );
+
+    if (dwgEntries.length === 0 && modelEntries.length === 0) {
+      throw new Error("No DWG/DXF files or BIM models (.rvt/.ifc) found in ZIP archive");
     }
 
     // Create temp directory and extract files
@@ -735,7 +828,10 @@ export const processZipFile = async (
       }
     }
 
-    return await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(dwgEntries.map((e) => e.entryName)));
+    const aggregated = dwgEntries.length
+      ? await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(dwgEntries.map((e) => e.entryName)))
+      : aggregateResults([], metadata);
+    return await applyBim(aggregated, modelEntries.map((e) => ({ path: path.join(tempDir, e.entryName), name: path.basename(e.entryName) })));
   } finally {
     await dropHybridRoot(hybridDir);
     // Cleanup temp directory

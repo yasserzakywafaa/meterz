@@ -64,6 +64,8 @@ export interface HybridElement {
   deduct_m2: number;
   bars: HybridBar[];
   evidence: string;
+  /** volume of the whole group from a BIM model's geometry (m³): used instead of the sizes when given */
+  model_volume_m3?: number;
 }
 
 export interface HybridLine {
@@ -198,6 +200,20 @@ const LABEL: Record<ElementType, string> = {
 
 export const elementLabel = (t: ElementType) => LABEL[t];
 
+/** Tags of the members a plain concrete strip can sit under. */
+export const beamTagsOf = (lines: Array<Pick<HybridLine, "type" | "tag">>) =>
+  new Set(lines.filter((l) => ["tie_beam", "beam", "strip_footing"].includes(l.type) && l.tag).map((l) => l.tag));
+
+/**
+ * The BOQ group of a line: its element type, with plain concrete billed apart under footings and
+ * under tie beams (a strip tagged like a beam), and parapets apart from walls.
+ */
+export const boqGroup = (l: Pick<HybridLine, "type" | "tag">, beamTags: Set<string>): string => {
+  if (l.type === "blinding") return `${LABEL.blinding} under ${beamTags.has(l.tag) ? "tie beams" : "footings"}`;
+  if (l.type === "wall" && /parapet|parpt|upstand/i.test(l.tag)) return "Parapet walls";
+  return LABEL[l.type];
+};
+
 /**
  * One element → concrete and steel. `measures` maps measure_ref ("file#view") to that view's
  * layer measurements.
@@ -306,7 +322,12 @@ export const computeElement = (el: HybridElement, measures: Map<string, ViewMeas
     basis = `${n > 1 ? `${n} × ` : ""}${src} × ${r2(el.depth_m)} m`;
     if (!area) warnings.push("no plan area");
   }
-  if (!el.depth_m && !VERTICAL.includes(el.type)) warnings.push("no thickness/depth read");
+  if (el.model_volume_m3 && el.model_volume_m3 > 0) {
+    // a BIM model gave the group's volume from its geometry (already joined and cut): it wins
+    vol = el.model_volume_m3;
+    basis = `${r2(vol)} m³ from the model geometry (${basis})`;
+  }
+  if (!el.depth_m && !VERTICAL.includes(el.type) && !el.model_volume_m3) warnings.push("no thickness/depth read");
 
   // reinforcement
   let kg = 0;

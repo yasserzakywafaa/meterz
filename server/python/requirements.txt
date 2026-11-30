@@ -8,6 +8,10 @@ pymupdf>=1.24,<2
 # Recovers closed shapes from loose line work (walls drawn as line pairs).
 shapely>=2.0,<3
 
+# BIM model takeoff: Revit projects without Revit (Apache-2.0 reader) and IFC models.
+rvt>=0.26,<1
+ifcopenshell>=0.8,<1
+
 # For automatic DWG to DXF conversion, install LibreDWG:
 # macOS: brew install libredwg
 # Ubuntu/Debian: sudo apt-get install libredwg-dev

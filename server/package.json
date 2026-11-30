@@ -23,7 +23,8 @@
     "test:pdf-takeoff": "ts-node src/services/pdfTakeoff/tests/pdfTakeoff.fixture.test.ts && ts-node src/services/pdfTakeoff/tests/pdfTakeoff.jobs.test.ts",
     "pdf-takeoff:benchmark": "ts-node src/services/pdfTakeoff/tests/benchmark.ts",
     "pdf-takeoff:score": "ts-node src/services/pdfTakeoff/tests/score.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:bim-takeoff": "ts-node src/services/tests/bimTakeoff.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1079.0",
