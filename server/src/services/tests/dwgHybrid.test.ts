@@ -11,14 +11,14 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { execFileSync } from "child_process";
-import { computeAll, computeElement, kgPerM, sanitizeElement, type HybridElement, type ViewMeasures } from "../dwgHybrid/calculator";
-import { pickViews, viewScore, type HybridPackage } from "../dwgHybrid";
+import { calcContext, computeAll, computeElement, floorKey, kgPerM, sanitizeElement, type HybridElement, type ViewMeasures } from "../dwgHybrid/calculator";
+import { isPlanView, layerRow, pickViews, viewScore, type HybridPackage } from "../dwgHybrid";
 
 const PY_TESTS = path.resolve(__dirname, "../../../python/dwg_parser/tests");
 
 const el = (over: Partial<HybridElement>): HybridElement => ({
   type: "slab", tag: "", floor: "", count: 1, length_m: 0, width_m: 0, depth_m: 0, height_m: 0, area_m2: 0,
-  measure: "none", measure_ref: "", measure_layer: "", deduct_m2: 0, bars: [], evidence: "", ...over,
+  measure: "none", measure_ref: "", measure_layer: "", clip_layer: "", deduct_m2: 0, bars: [], evidence: "", ...over,
 });
 const near = (a: number, b: number, tol: number, msg: string) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b}`);
 
@@ -66,6 +66,70 @@ const calculator = () => {
   console.log("✓ calculator");
 };
 
+/** The fixes from the Villa 02B test: blinding strips, beams below the slab, tie beams between
+ * footings, slab on grade between the beams and billed by area, parapets along their linework. */
+const villaFixes = async () => {
+  const measures = new Map<string, ViewMeasures>([
+    ["F.dwg#V2", { layers: [
+      // tie beam edges: 320 m of lines (160 m of beam), 210 m of them outside the RC footings, 170 m outside the plain concrete
+      { layer: "S-BEAM", closed_n: 0, closed_m2: 0, closed_top_m2: [], open_m: 320, lines_area_m2: 255, outline_n: 1, outline_m2: 255, inner_m2: 218,
+        outside: [{ layer: "S-FNDN", outer_m: 170, inner_m: 210 }] },
+      { layer: "S-FNDN", closed_n: 0, closed_m2: 0, closed_top_m2: [], open_m: 280, lines_area_m2: 0, outline_n: 24, outline_m2: 93, inner_m2: 50 },
+    ], callout_kg: 0 }],
+    ["R.dwg#V1", { layers: [{ layer: "PARAPET", closed_n: 0, closed_m2: 0, closed_top_m2: [], open_m: 40 }], callout_kg: 0 }],
+  ]);
+  const at = { measure_ref: "F.dwg#V2", measure_layer: "S-BEAM" };
+  // blinding measured along the tie beams used to come out as 0 (area type with a length measure)
+  const pc = computeElement(el({ type: "blinding", width_m: 0.6, depth_m: 0.3, measure: "layer_length_half", ...at }), measures);
+  near(pc.concrete_m3, 160 * 0.6 * 0.3, 0.01, "blinding strip, full length");
+  // with the footing layer as clip: stops at the plain concrete under the footings (outer outlines)
+  const pcClip = computeElement(el({ type: "blinding", width_m: 0.6, depth_m: 0.3, measure: "layer_length_half", clip_layer: "S-FNDN", ...at }), measures);
+  near(pcClip.concrete_m3, 85 * 0.6 * 0.3, 0.01, "blinding between the footings' plain concrete");
+  assert.ok(pcClip.plain);
+  // tie beams between the RC footings (105 m), plus the 55 m inside them counted above the 0.4 m footing only
+  const elements = [
+    el({ type: "footing", tag: "F1", count: 10, length_m: 1.2, width_m: 1.2, depth_m: 0.4 }),
+    el({ type: "tie_beam", tag: "TB1", width_m: 0.3, depth_m: 0.8, measure: "layer_length_half", clip_layer: "S-FNDN", ...at,
+      bars: [{ role: "longitudinal", dia_mm: 16, count: 8, spacing_mm: 0, layers: 0 }] }),
+    el({ type: "slab_on_grade", depth_m: 0.15, measure: "layer_area", ...at }),
+    el({ type: "slab", floor: "First Floor", area_m2: 180, depth_m: 0.22 }),
+    el({ type: "slab", floor: "first", area_m2: 20, depth_m: 0.14 }),
+    el({ type: "beam", tag: "B1", floor: "FIRST", length_m: 40, width_m: 0.25, depth_m: 0.7 }),
+    el({ type: "beam", tag: "RB1", floor: "roof", length_m: 30, width_m: 0.25, depth_m: 0.6 }),
+    el({ type: "wall", tag: "parapet", floor: "roof", width_m: 0.2, height_m: 0.6, measure: "layer_length", measure_ref: "R.dwg#V1", measure_layer: "PARAPET" }),
+  ];
+  const ctx = calcContext(elements, measures);
+  assert.strictEqual(ctx.slabDepth.get("first"), 0.22, "main slab of the floor = largest area");
+  near(ctx.footingDepth, 0.4, 1e-9, "footing depth");
+  const { lines, totals } = computeAll(elements, measures);
+  const by = (tag: string, type?: string) => lines.find((l) => l.tag === tag && (!type || l.type === type))!;
+  near(by("TB1").concrete_m3, 105 * 0.3 * 0.8 + 55 * 0.3 * 0.4, 0.01, "tie beams between footings + part above them");
+  near(by("TB1").steel_kg, 8 * 160 * kgPerM(16) * 1.08, 1, "tie beam bars run through the footings");
+  const sog = lines.find((l) => l.type === "slab_on_grade")!;
+  near(sog.area_m2, 218, 0.01, "slab on grade = panels between the ground beams");
+  assert.ok(sog.basis.includes("between the beams"));
+  // beams below the slab of their floor; a floor with no slab keeps the full depth
+  near(by("B1").concrete_m3, 40 * 0.25 * (0.7 - 0.22), 0.01, "beam below the slab");
+  near(by("RB1").concrete_m3, 30 * 0.25 * 0.6, 0.01, "no slab read for the roof: full depth");
+  near(by("parapet").concrete_m3, 40 * 0.2 * 0.6, 0.01, "parapet along its linework");
+  near(totals.slab_on_grade_m2!, 218, 0.01, "slab on grade area total");
+  near(totals.slab_on_grade_m3!, 218 * 0.15, 0.01, "slab on grade volume total");
+  // BOQ: slab on grade billed in m2 with its thickness
+  const { hybridBoqItems } = await import("../QtoService");
+  const boq = hybridBoqItems({ lines, totals } as any);
+  const sogItem = boq.find((i) => /slab on grade/.test(i.description))!;
+  assert.strictEqual(sogItem.unit, "m²");
+  assert.strictEqual(sogItem.quantity, 218);
+  assert.ok(sogItem.description.includes("150 mm"));
+  assert.ok(boq.some((i) => i.unit === "m³" && /tie beams/.test(i.description)));
+  // the layer table tells the AI what can cut what
+  const row = layerRow(measures.get("F.dwg#V2")!.layers[0]);
+  assert.ok(row.includes("outside S-FNDN: 210 m") && row.includes("innermost 218 m2"), row);
+  assert.strictEqual(floorKey("1st Floor Slab"), "first");
+  assert.strictEqual(floorKey("GF"), "ground");
+  console.log("✓ Villa 02B fixes (blinding strips, beams below slab, tie beams between footings, slab on grade by area, parapets)");
+};
+
 const sanitiser = () => {
   assert.strictEqual(sanitizeElement({ type: "spaceship" }), null);
   const e = sanitizeElement({ type: "column", count: -3, height_m: 999, measure: "magic", bars: [{ role: "longitudinal", dia_mm: 3 }, { role: "callouts" }, { role: "x", dia_mm: 12 }] })!;
@@ -91,6 +155,16 @@ const picking = () => {
   const two: HybridPackage[] = [pkgs[0], { file: "b.dwg", unit_m: 0.001, views: [v("V1", ["C1"])] }];
   const r2 = pickViews(two, 2);
   assert.deepStrictEqual(r2.read.map((r) => `${r.pkg.file}#${r.view.id}`), ["a.dwg#V2", "b.dwg#V1"]);
+  // plans are read before sections that merely mention "TOP REINFORCEMENT" (the Villa 02B columns plan was skipped)
+  const sec = (id: string) => ({ ...v(id, ["SECTION", "TOP REINFORCEMENT 5T16", "BOTTOM REINFORCEMENT 5T16", "T10-200", "T12-150"]), size_m: [3, 3] as [number, number] });
+  const plans: HybridPackage[] = [{ file: "s.dwg", unit_m: 0.001, views: [
+    { ...v("V1", ["C1", "C2", "C3"]), title: "COLUMNS AND AXES PLAN", size_m: [40, 47] as [number, number], tags: ["C3 x12", "C1 x4", "C2 x3"] },
+    sec("V2"), sec("V3"), sec("V4"),
+  ] }];
+  assert.ok(isPlanView(plans[0].views[0], plans[0].views));
+  assert.ok(!isPlanView(plans[0].views[1], plans[0].views));
+  assert.ok(viewScore(plans[0].views[1]) > viewScore(plans[0].views[0]), "sections score higher on bar text");
+  assert.deepStrictEqual(pickViews(plans, 2).read.map((r) => r.view.id), ["V1", "V2"], "the plan is read first");
   console.log("✓ view picking");
 };
 
@@ -132,7 +206,7 @@ doc.saveas(${JSON.stringify(dxf)})
 
     fs.mkdirSync(path.join(replay, "answers"), { recursive: true });
     const slab = { type: "slab", tag: "", floor: "first", count: 1, length_m: 0, width_m: 0, depth_m: 0.2, height_m: 0, area_m2: 0,
-      measure: "layer_area", measure_ref: "plan.dxf#V1", measure_layer: "A-FLOR", deduct_m2: 0,
+      measure: "layer_area", measure_ref: "plan.dxf#V1", measure_layer: "A-FLOR", clip_layer: "", deduct_m2: 0,
       bars: [{ role: "mesh", dia_mm: 12, count: 0, spacing_mm: 150, layers: 2 }], evidence: "T12@150 B" };
     fs.writeFileSync(path.join(replay, "answers", reqs[0]),
       JSON.stringify({ view_kind: "floor_plan", title: "Plan", floor: "first", level_m: 3, repeats: 1, elements: [slab], missing: [], notes: "" }));
@@ -158,6 +232,7 @@ doc.saveas(${JSON.stringify(dxf)})
 
 (async () => {
   calculator();
+  await villaFixes();
   sanitiser();
   picking();
   await guard();

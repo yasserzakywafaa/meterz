@@ -450,19 +450,33 @@ export const prescanMultipleFiles = async (
 
 /** BOQ lines from the hybrid takeoff: concrete per element type, then reinforcement per element type. */
 export const hybridBoqItems = (h: HybridTakeoff): BoqItem[] => {
-  const groups = new Map<string, { m3: number; kg: number; plain: boolean; basis: string[] }>();
+  const groups = new Map<string, { m3: number; m2: number; kg: number; plain: boolean; byArea: boolean; depths: Set<number>; basis: string[] }>();
   for (const l of h.lines) {
-    const key = elementLabel(l.type);
-    const g = groups.get(key) || { m3: 0, kg: 0, plain: l.plain, basis: [] };
+    // a slab on grade is billed by area, one line per thickness
+    const byArea = l.type === "slab_on_grade";
+    const key = byArea ? `${elementLabel(l.type)}|${l.depth_m}` : elementLabel(l.type);
+    const g = groups.get(key) || { m3: 0, m2: 0, kg: 0, plain: l.plain, byArea, depths: new Set<number>(), basis: [] };
     g.m3 += l.concrete_m3;
+    g.m2 += l.area_m2 || 0;
     g.kg += l.steel_kg;
+    if (l.depth_m) g.depths.add(l.depth_m);
     g.basis.push(`${l.tag || l.floor || ""} ${l.basis}`.trim());
     groups.set(key, g);
   }
   const items: BoqItem[] = [];
   let i = 1;
-  for (const [label, g] of groups) {
-    if (g.m3 > 0) {
+  for (const [key, g] of groups) {
+    const label = key.split("|")[0];
+    if (g.byArea && g.m2 > 0) {
+      const mm = [...g.depths].map((d) => Math.round(d * 1000)).join("/");
+      items.push({
+        item_no: `C-${i++}`,
+        description: `Reinforced concrete: ${label.toLowerCase()}${mm ? `, ${mm} mm thick` : ""}`,
+        quantity: Math.round(g.m2 * 100) / 100,
+        unit: "m²",
+        notes: `${Math.round(g.m3 * 100) / 100} m³. ${g.basis.join("; ")}`.slice(0, 400),
+      });
+    } else if (g.m3 > 0) {
       items.push({
         item_no: `C-${i++}`,
         description: g.plain ? label : `Reinforced concrete: ${label.toLowerCase()}`,
@@ -472,11 +486,11 @@ export const hybridBoqItems = (h: HybridTakeoff): BoqItem[] => {
       });
     }
   }
-  for (const [label, g] of groups) {
+  for (const [key, g] of groups) {
     if (g.kg > 0) {
       items.push({
         item_no: `S-${i++}`,
-        description: `Reinforcement steel: ${label.toLowerCase()}`,
+        description: `Reinforcement steel: ${key.split("|")[0].toLowerCase()}`,
         quantity: Math.round(g.kg / 10) / 100,
         unit: "tonnes",
         notes: "Bars read from the drawings; weights computed",

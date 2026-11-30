@@ -87,6 +87,14 @@ export const sanitizeReading = (raw: unknown, ref: string): HybridViewReading =>
   };
 };
 
+/** One layer row of the measurement table (also used in the merge input). */
+export const layerRow = (l: LayerMeasure): string => {
+  const extra: string[] = [];
+  if (l.outline_n) extra.push(`outlines its lines form: ${l.outline_n}, ${l.outline_m2} m2 (innermost ${l.inner_m2} m2)`);
+  for (const o of l.outside || []) extra.push(`outside ${o.layer}: ${o.inner_m} m (outside its outer outlines ${o.outer_m} m)`);
+  return [`${l.layer} | ${l.closed_n} | ${l.closed_m2} | ${l.closed_top_m2.join(", ")} | ${l.open_m} | ${l.lines_area_m2 || 0}`, ...extra].join(" | ");
+};
+
 /** The text block sent with a view: its strings and the layer measurements. */
 export const viewContext = (pkg: HybridPackage, view: HybridPackageView, maxChars: number): string => {
   const lines = [
@@ -94,8 +102,8 @@ export const viewContext = (pkg: HybridPackage, view: HybridPackageView, maxChar
     `Plan size: ${view.size_m[0]} × ${view.size_m[1]} m`,
     `Reinforcement the software measured from bar callouts in this view: ${view.callout_kg || 0} kg from ${view.callout_n || 0} callouts (bar role "callouts").`,
     "",
-    "Layers measured by the software in this view (layer | closed outlines | closed total m2 | largest m2 | open linework m | area enclosed by the linework m2):",
-    ...view.layers.map((l) => `${l.layer} | ${l.closed_n} | ${l.closed_m2} | ${l.closed_top_m2.join(", ")} | ${l.open_m} | ${l.lines_area_m2 || 0}`),
+    "Layers measured by the software in this view (layer | closed outlines | closed total m2 | largest m2 | open linework m | area enclosed by the linework m2 | then, where found: the outlines its loose lines form once gaps under crossing members are closed, and its linework length outside another layer's outlines, for clip_layer):",
+    ...view.layers.map(layerRow),
     "",
     "Repeated tags in this view (count on the plan):",
     (view.tags || []).join(", ") || "none",
@@ -108,7 +116,10 @@ export const viewContext = (pkg: HybridPackage, view: HybridPackageView, maxChar
 };
 
 const BAR_RE = /\b\d*[TRY]\d{1,2}\b|@\s*\d{2,3}|\b[TRY]\d{1,2}-\d{2,3}\b/g;
-const SCHEDULE_RE = /SCHEDULE|TABLE|REINFORCEMENT/i;
+/** a schedule: the word in a title-like row, not "TOP REINFORCEMENT" inside a section */
+const SCHEDULE_RE = /\b(SCHEDULE|TABLE)\b/i;
+const PLAN_TITLE_RE = /\b(PLAN|LAYOUT|FRAMING|AXES|GRID)\b/i;
+const NOT_PLAN_RE = /\b(SECTION|DETAIL|ELEVATION|SCHEDULE|TABLE)\b/i;
 
 /** How much a view is worth reading: bar notation and schedules first, then tags, text and geometry. */
 export const viewScore = (v: HybridPackageView): number => {
@@ -117,21 +128,32 @@ export const viewScore = (v: HybridPackageView): number => {
   return 2 * bars + (SCHEDULE_RE.test(text) ? 150 : 0) + 3 * (v.tags || []).length + v.texts.length + 2 * v.layers.length;
 };
 
-/** Which views to read when the upload has more than the cap: the ones with the most to read. */
+/**
+ * A plan (foundation, columns, framing): quantities are counted and measured on plans, so they are
+ * read before any section or detail. Titled as a plan, or (untitled) large next to the file's
+ * other views.
+ */
+export const isPlanView = (v: HybridPackageView, fileViews: HybridPackageView[]): boolean => {
+  if (NOT_PLAN_RE.test(v.title || "")) return false;
+  if (PLAN_TITLE_RE.test(v.title || "")) return true;
+  if (fileViews.length < 2) return false;
+  const area = (x: HybridPackageView) => (x.size_m?.[0] || 0) * (x.size_m?.[1] || 0);
+  const largest = Math.max(...fileViews.map(area));
+  return largest > 0 && area(v) >= 0.4 * largest && (v.tags || []).length >= 3;
+};
+
+/** Which views to read when the upload has more than the cap: plans, then each file's best view, then by score. */
 export const pickViews = (pkgs: HybridPackage[], max: number) => {
-  const all = pkgs.flatMap((p) => p.views.map((v) => ({ pkg: p, view: v, score: viewScore(v) })));
+  const all = pkgs.flatMap((p) => p.views.map((v) => ({ pkg: p, view: v, score: viewScore(v), plan: isPlanView(v, p.views) })));
   const byScore = [...all].sort((a, b) => b.score - a.score);
-  // every file's best view first (a schedule sheet split into small pieces still gets read), then by score
   const keep = new Set<(typeof all)[number]>();
-  for (const p of pkgs) {
-    const best = byScore.find((x) => x.pkg === p);
-    if (best) keep.add(best);
-  }
-  if (keep.size > max) {
-    const firsts = [...keep].sort((a, b) => b.score - a.score).slice(0, max);
-    keep.clear();
-    firsts.forEach((x) => keep.add(x));
-  }
+  for (const x of byScore.filter((y) => y.plan)) if (keep.size < max) keep.add(x);
+  // every file's best view next (a schedule sheet split into small pieces still gets read), then by score
+  const firsts = pkgs
+    .map((p) => byScore.find((x) => x.pkg === p && !keep.has(x)))
+    .filter((x): x is (typeof all)[number] => !!x)
+    .sort((a, b) => b.score - a.score);
+  for (const x of firsts) if (keep.size < max) keep.add(x);
   for (const x of byScore) {
     if (keep.size >= max) break;
     keep.add(x);
@@ -202,7 +224,7 @@ export const runHybridTakeoff = async (
     .map((r) => {
       const m = measures.get(r.ref);
       const callouts = m?.callout_kg ? `${m.callout_kg} kg measured from callouts` : "";
-      const layers = (m?.layers || []).slice(0, 15).map((l) => `${l.layer}: ${l.closed_m2} m2 closed (${l.closed_n}), ${l.open_m} m open, ${l.lines_area_m2 || 0} m2 enclosed by lines`);
+      const layers = (m?.layers || []).slice(0, 15).map(layerRow);
       return JSON.stringify({ ...r, callouts, layers });
     })
     .join("\n\n");

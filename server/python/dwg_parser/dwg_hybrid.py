@@ -41,6 +41,11 @@ MAX_TEXTS = 400            # distinct strings kept per view
 MAX_LAYERS = 40            # layers reported per view
 MAX_POLYGONIZE_SEGMENTS = 20000  # per layer and view
 INSERT_DEPTH = 4
+SNAP_M = 0.0005            # endpoints closer than this (m) are the same point
+MAX_BRIDGE_M = 0.8         # gap (m) bridged in an outline where a crossing member hides it
+MAX_CLIP_LAYERS = 6        # outline layers that cut linework, per view
+MAX_CLIPPED_LAYERS = 10    # linework layers measured outside those outlines, per view
+MAX_FACES = 3000
 
 
 def _walk(entities: Iterable, depth: int = 0):
@@ -150,9 +155,13 @@ def collect_texts(msp) -> List[Tuple[float, float, str, float]]:
 
 
 def layer_measures(box, closed, open_, unit_m: float) -> List[Dict]:
-    """Per layer inside the box: closed outlines (m2) and open linework (m)."""
+    """Per layer inside the box: closed outlines (m2), open linework (m), the outlines its loose
+    lines form once gaps hidden under crossing members are bridged, and how much of each layer's
+    linework lies outside the outlines of the other layers (a tie beam between footings, a beam
+    between columns)."""
     a2 = unit_m * unit_m
     rows: Dict[str, Dict] = collections.defaultdict(lambda: {"closed_n": 0, "closed_m2": 0.0, "areas": [], "open_m": 0.0})
+    rings: Dict[str, List] = collections.defaultdict(list)
     for c in closed:
         if all(_in_box(x, y, box) for x, y in c["pts"]):
             r = rows[c["layer"]]
@@ -160,11 +169,13 @@ def layer_measures(box, closed, open_, unit_m: float) -> List[Dict]:
             r["closed_n"] += 1
             r["closed_m2"] += m2
             r["areas"].append(m2)
+            rings[c["layer"]].append(c["pts"])
     segs: Dict[str, List] = collections.defaultdict(list)
     for o in open_:
         if _in_box(*o["a"], box) and _in_box(*o["b"], box):
             rows[o["layer"]]["open_m"] += o["len"] * unit_m
             segs[o["layer"]].append(o["pts"])
+    tol = SNAP_M / unit_m
     out = []
     for layer, r in rows.items():
         areas = sorted(r.pop("areas"), reverse=True)
@@ -174,17 +185,36 @@ def layer_measures(box, closed, open_, unit_m: float) -> List[Dict]:
             "closed_m2": round(r["closed_m2"], 2),
             "closed_top_m2": [round(a, 2) for a in areas[:6]],
             "open_m": round(r["open_m"], 1),
-            "lines_area_m2": round(_lines_area(segs.get(layer, [])) * a2, 2),
+            "lines_area_m2": round(_lines_area(segs.get(layer, []), tol) * a2, 2),
         })
     out.sort(key=lambda r: -(r["closed_m2"] + r["open_m"]))
-    return out[:MAX_LAYERS]
+    out = out[:MAX_LAYERS]
+    try:
+        _add_outlines(out, segs, rings, unit_m)
+    except Exception as exc:  # pragma: no cover - extra measures never block the package
+        print(f"   ⚠ hybrid outlines skipped: {exc}", flush=True)
+    return out
 
 
 def _inside(box, texts):
     return [t for t in texts if _in_box(t[0], t[1], box)]
 
 
-def _lines_area(paths: List[List[Tuple[float, float]]]) -> float:
+def _segments(paths: List[List[Tuple[float, float]]], tol: float) -> List[Tuple[Tuple[float, float], Tuple[float, float]]]:
+    """Polylines → two-point segments with endpoints snapped to a tol grid (CAD endpoints that
+    should meet often differ in the tenth decimal, which keeps shapely from closing outlines)."""
+    sn = (lambda v: round(v / tol) * tol) if tol > 0 else (lambda v: v)
+    out = []
+    for p in paths:
+        for i in range(len(p) - 1):
+            a = (sn(p[i][0]), sn(p[i][1]))
+            b = (sn(p[i + 1][0]), sn(p[i + 1][1]))
+            if a != b:
+                out.append((a, b))
+    return out
+
+
+def _lines_area(paths: List[List[Tuple[float, float]]], tol: float = 0.0) -> float:
     """Area enclosed by loose linework on one layer (outlines drawn as separate lines)."""
     n = sum(len(p) - 1 for p in paths)
     if n < 3 or n > MAX_POLYGONIZE_SEGMENTS:
@@ -193,11 +223,162 @@ def _lines_area(paths: List[List[Tuple[float, float]]]) -> float:
         from shapely.geometry import LineString
         from shapely.ops import polygonize, unary_union
 
-        lines = [LineString(p) for p in paths if len(p) >= 2]
+        lines = [LineString(s) for s in _segments(paths, tol)]
         faces = list(polygonize(unary_union(lines)))
         return float(unary_union(faces).area) if faces else 0.0
     except Exception:
         return 0.0
+
+
+def bridge_gaps(segs, max_gap: float, tol: float):
+    """Close the gaps a crossing member leaves in an outline drawn as loose lines: footing edges
+    stop at the edges of the tie beam drawn over them. Pairs dangling ends that face each other
+    on one line (straight gap), then perpendicular dangling ends whose extensions meet (hidden
+    corner). Both within max_gap. Returns the added segments."""
+    key = lambda p: (round(p[0] / tol), round(p[1] / tol)) if tol > 0 else p
+    deg = collections.Counter()
+    for a, b in segs:
+        deg[key(a)] += 1
+        deg[key(b)] += 1
+    dang = []
+    for a, b in segs:
+        for p, q in ((a, b), (b, a)):
+            if deg[key(p)] == 1:
+                d = (p[0] - q[0], p[1] - q[1])
+                ln = math.hypot(*d)
+                if ln > 0:
+                    dang.append((p, (d[0] / ln, d[1] / ln)))
+    if not dang or max_gap <= 0:
+        return []
+    grid: Dict[Tuple[int, int], List[int]] = collections.defaultdict(list)
+    cell = lambda p: (int(math.floor(p[0] / max_gap)), int(math.floor(p[1] / max_gap)))
+    for i, (p, _) in enumerate(dang):
+        grid[cell(p)].append(i)
+
+    def near(p):
+        cx, cy = cell(p)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                yield from grid.get((cx + dx, cy + dy), ())
+
+    used, add = set(), []
+    for i, (p, u) in enumerate(dang):
+        if i in used:
+            continue
+        best = None
+        for j in near(p):
+            q, v = dang[j]
+            if j == i or j in used or u[0] * v[0] + u[1] * v[1] > -0.999:
+                continue
+            w = (q[0] - p[0], q[1] - p[1])
+            g = math.hypot(*w)
+            if g == 0 or g > max_gap or (w[0] * u[0] + w[1] * u[1]) / g < 0.999:
+                continue
+            if best is None or g < best[0]:
+                best = (g, j, q)
+        if best:
+            used.update((i, best[1]))
+            add.append((p, best[2]))
+    for i, (p, u) in enumerate(dang):
+        if i in used:
+            continue
+        best = None
+        for j in near(p):
+            q, v = dang[j]
+            if j == i or j in used or abs(u[0] * v[0] + u[1] * v[1]) > 0.02:
+                continue
+            den = u[0] * v[1] - u[1] * v[0]
+            w = (q[0] - p[0], q[1] - p[1])
+            t = (w[0] * v[1] - w[1] * v[0]) / den
+            s = (w[0] * u[1] - w[1] * u[0]) / den
+            if 0 < t <= max_gap and 0 < s <= max_gap and (best is None or t + s < best[0]):
+                best = (t + s, j, (p[0] + t * u[0], p[1] + t * u[1]), q)
+        if best:
+            used.update((i, best[1]))
+            add.append((p, best[2]))
+            add.append((best[3], best[2]))
+    return add
+
+
+def outline_faces(paths, rings, unit_m: float):
+    """(outer, inner, n) for one layer: the outlines its closed polylines and its loose lines
+    form (gaps bridged), as shapely geometries. outer = everything enclosed; inner = the innermost
+    outlines (the RC footing inside its plain-concrete outline). None when nothing closes."""
+    from shapely.geometry import LineString, Polygon
+    from shapely.ops import polygonize, unary_union
+
+    tol = SNAP_M / unit_m
+    segs = _segments(paths, tol)
+    faces = []
+    if 3 <= len(segs) <= MAX_POLYGONIZE_SEGMENTS:
+        segs = segs + bridge_gaps(segs, MAX_BRIDGE_M / unit_m, tol)
+        faces = [f for f in polygonize(unary_union([LineString(s) for s in segs])) if f.area > 0]
+    for r in rings:
+        try:
+            pg = Polygon(r)
+            if pg.is_valid and pg.area > 0:
+                faces.append(pg)
+        except Exception:
+            continue
+    faces = faces[:MAX_FACES]
+    if not faces:
+        return None, None, 0
+    from shapely.strtree import STRtree
+
+    pts = [f.representative_point() for f in faces]
+    tree = STRtree(pts)
+    inner = []
+    for i, f in enumerate(faces):
+        if f.interiors:
+            continue  # a ring between two outlines (plain concrete around a footing)
+        if any(j != i and faces[j].area < f.area for j in tree.query(f, predicate="contains")):
+            continue  # an outline drawn around smaller ones
+        inner.append(f)
+    return unary_union(faces), unary_union(inner or faces), len(faces)
+
+
+def _add_outlines(rows: List[Dict], segs: Dict[str, List], rings: Dict[str, List], unit_m: float) -> None:
+    """Adds outline_n / outline_m2 / inner_m2 to layers whose lines form outlines, and outside
+    (linework length outside other layers' outlines) to linework layers."""
+    from shapely.geometry import LineString
+    from shapely.ops import unary_union
+
+    a2 = unit_m * unit_m
+    shapes = {}
+    for r in rows:
+        layer = r["layer"]
+        if not segs.get(layer) and not rings.get(layer):
+            continue
+        outer, inner, n = outline_faces(segs.get(layer, []), rings.get(layer, []), unit_m)
+        if outer is None or n < 1:
+            continue
+        parts = len(getattr(outer, "geoms", [outer]))
+        if segs.get(layer):  # outlines formed from loose lines (closed polylines are already counted)
+            r["outline_n"] = parts
+            r["outline_m2"] = round(outer.area * a2, 2)
+            r["inner_m2"] = round(inner.area * a2, 2)
+        # members (footings, columns) are separate outlines; a grid or a slab outline is one
+        # connected patch of faces and must not cut anything
+        if parts >= 2 and parts >= 0.25 * n:
+            shapes[layer] = (outer, inner, parts)
+    clips = sorted(shapes.items(), key=lambda kv: -kv[1][2])[:MAX_CLIP_LAYERS]
+    if not clips:
+        return
+    tol = SNAP_M / unit_m
+    for r in sorted((r for r in rows if r["open_m"] > 0), key=lambda r: -r["open_m"])[:MAX_CLIPPED_LAYERS]:
+        lines = unary_union([LineString(s) for s in _segments(segs.get(r["layer"], []), tol)])
+        total = lines.length
+        if total <= 0:
+            continue
+        outside = []
+        for layer, (outer, inner, _) in clips:
+            if layer == r["layer"]:
+                continue
+            o_in = lines.difference(inner).length
+            if o_in < 0.98 * total:
+                outside.append({"layer": layer, "outer_m": round(lines.difference(outer).length * unit_m, 1), "inner_m": round(o_in * unit_m, 1)})
+        if outside:
+            r["outside"] = outside
 
 
 def view_tag_counts(box, texts) -> List[str]:

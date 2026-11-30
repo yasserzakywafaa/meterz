@@ -110,3 +110,55 @@ class HybridPackageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def footings_with_tie_beam(msp, y0=0.0):
+    """Two footings (RC 1.2 m inside PC 1.6 m, mm units) 6 m apart, joined by a 300 mm tie beam
+    drawn over them: the footing edges stop at the beam edges (hidden lines), and the endpoints
+    differ in the tenth decimal, as exported CAD often does."""
+    def rect_with_gap(cx, cy, half, gap_y0, gap_y1):
+        x0, x1, ya, yb = cx - half, cx + half, cy - half, cy + half
+        e = 1e-9
+        msp.add_line((x0, ya), (x1, ya + e), dxfattribs={"layer": "S-FNDN"})
+        msp.add_line((x0, yb), (x1 + e, yb), dxfattribs={"layer": "S-FNDN"})
+        for x in (x0, x1):  # vertical edges broken where the beam passes
+            msp.add_line((x, ya), (x, gap_y0), dxfattribs={"layer": "S-FNDN"})
+            msp.add_line((x, gap_y1), (x + e, yb), dxfattribs={"layer": "S-FNDN"})
+    for cx in (0.0, 6000.0):
+        rect_with_gap(cx, y0, 600, y0 - 150, y0 + 150)   # RC 1.2 x 1.2
+        rect_with_gap(cx, y0, 800, y0 - 150, y0 + 150)   # PC 1.6 x 1.6
+    for y in (y0 - 150, y0 + 150):                        # beam edges run through both footings
+        msp.add_line((-1000, y), (7000, y), dxfattribs={"layer": "S-BEAM"})
+
+
+class OutlineTest(unittest.TestCase):
+    def test_gaps_under_beams_are_bridged(self):
+        from dwg_hybrid import collect_geometry, layer_measures
+
+        doc = new_doc()
+        footings_with_tie_beam(doc.modelspace())
+        closed, open_ = collect_geometry(doc.modelspace())
+        rows = {r["layer"]: r for r in layer_measures((-5000, -5000, 12000, 5000), closed, open_, 0.001)}
+        fn = rows["S-FNDN"]
+        self.assertEqual(fn["lines_area_m2"], 0.0)          # nothing closes without bridging
+        self.assertEqual(fn["outline_n"], 2)                 # two footings
+        self.assertAlmostEqual(fn["outline_m2"], 2 * 1.6 * 1.6, places=2)
+        self.assertAlmostEqual(fn["inner_m2"], 2 * 1.2 * 1.2, places=2)
+        out = {o["layer"]: o for o in rows["S-BEAM"]["outside"]}["S-FNDN"]
+        # 8 m beam (-1 to 7 m), footings at 0 and 6 m: per edge line 0.4 + 4.8 + 0.4 m outside the
+        # RC (±0.6 m) and 0.2 + 4.4 + 0.2 m outside the plain concrete (±0.8 m)
+        self.assertAlmostEqual(out["inner_m"], 2 * 5.6, places=1)
+        self.assertAlmostEqual(out["outer_m"], 2 * 4.8, places=1)
+
+    def test_grid_does_not_cut(self):
+        from dwg_hybrid import collect_geometry, layer_measures
+
+        doc = new_doc()
+        msp = doc.modelspace()
+        for i in range(4):  # a 3 x 3 grid: one connected patch of cells
+            msp.add_line((i * 4000, 0), (i * 4000, 12000), dxfattribs={"layer": "S-GRID"})
+            msp.add_line((0, i * 4000), (12000, i * 4000), dxfattribs={"layer": "S-GRID"})
+        msp.add_line((-500, 2000), (12500, 2000), dxfattribs={"layer": "S-BEAM"})
+        closed, open_ = collect_geometry(msp)
+        rows = {r["layer"]: r for r in layer_measures((-1000, -1000, 13000, 13000), closed, open_, 0.001)}
+        self.assertNotIn("outside", rows["S-BEAM"])

@@ -112,7 +112,7 @@ const CONFIG = {
   DWG_HYBRID: {
     ENABLED: process.env.DWG_HYBRID_PASS !== "false",
     /** Views read per upload (one vision call each). */
-    MAX_VIEWS: Number(process.env.DWG_HYBRID_MAX_VIEWS) || 20,
+    MAX_VIEWS: Number(process.env.DWG_HYBRID_MAX_VIEWS) || 30,
     /** Rendered tiles per file. */
     MAX_TILES: Number(process.env.DWG_HYBRID_MAX_TILES) || 40,
     /** Parallel vision calls. */
