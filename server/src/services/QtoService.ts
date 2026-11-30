@@ -451,10 +451,14 @@ export const prescanMultipleFiles = async (
 /** BOQ lines from the hybrid takeoff: concrete per element type, then reinforcement per element type. */
 export const hybridBoqItems = (h: HybridTakeoff): BoqItem[] => {
   const groups = new Map<string, { m3: number; m2: number; kg: number; plain: boolean; byArea: boolean; depths: Set<number>; basis: string[] }>();
+  // plain concrete is billed apart under footings and under beams (a strip tagged like a beam)
+  const beamTags = new Set(h.lines.filter((l) => ["tie_beam", "beam", "strip_footing"].includes(l.type) && l.tag).map((l) => l.tag));
+  const labelOf = (l: HybridTakeoff["lines"][number]) =>
+    l.type === "blinding" ? `${elementLabel(l.type)} under ${beamTags.has(l.tag) ? "tie beams" : "footings"}` : elementLabel(l.type);
   for (const l of h.lines) {
     // a slab on grade is billed by area, one line per thickness
     const byArea = l.type === "slab_on_grade";
-    const key = byArea ? `${elementLabel(l.type)}|${l.depth_m}` : elementLabel(l.type);
+    const key = byArea ? `${labelOf(l)}|${l.depth_m}` : labelOf(l);
     const g = groups.get(key) || { m3: 0, m2: 0, kg: 0, plain: l.plain, byArea, depths: new Set<number>(), basis: [] };
     g.m3 += l.concrete_m3;
     g.m2 += l.area_m2 || 0;

@@ -122,6 +122,11 @@ const villaFixes = async () => {
   assert.strictEqual(sogItem.quantity, 218);
   assert.ok(sogItem.description.includes("150 mm"));
   assert.ok(boq.some((i) => i.unit === "m³" && /tie beams/.test(i.description)));
+  const pcTb = computeElement(el({ type: "blinding", tag: "TB1", width_m: 0.6, depth_m: 0.3, measure: "layer_length_half", clip_layer: "S-FNDN", ...at }), measures);
+  const pcF = computeElement(el({ type: "blinding", tag: "F1", count: 10, length_m: 1.6, width_m: 1.6, depth_m: 0.3 }), measures);
+  const split = hybridBoqItems({ lines: [...lines, pcTb, pcF], totals } as any);
+  assert.ok(split.some((i) => /blinding\) under tie beams/.test(i.description) && Math.abs(i.quantity - 15.3) < 0.01), "plain concrete under tie beams billed apart");
+  assert.ok(split.some((i) => /blinding\) under footings/.test(i.description) && Math.abs(i.quantity - 7.68) < 0.01), "plain concrete under footings");
   // the layer table tells the AI what can cut what
   const row = layerRow(measures.get("F.dwg#V2")!.layers[0]);
   assert.ok(row.includes("outside S-FNDN: 210 m") && row.includes("innermost 218 m2"), row);
