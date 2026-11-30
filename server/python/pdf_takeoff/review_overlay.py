@@ -26,6 +26,11 @@ def main(pdf_path: str, page_index: int, spec_path: str, out_path: str) -> int:
         spec = json.load(fh)
     doc = fitz.open(pdf_path)
     page = doc[page_index]
+    if page.rotation:  # same coordinate space as the extractor (see pdf_extractor.open_pdf)
+        try:
+            page.remove_rotation()
+        except Exception:  # pragma: no cover
+            pass
     clip = spec.get("clip")
     rect = fitz.Rect(clip) & page.rect if clip else page.rect
     zoom = LONG_SIDE_PX / max(rect.width, rect.height)

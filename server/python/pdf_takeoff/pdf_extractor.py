@@ -992,6 +992,21 @@ RED = (0.85, 0.1, 0.1)
 BLUE = (0.05, 0.35, 0.85)
 
 
+def open_pdf(path: str):
+    """Open a PDF with each page's /Rotate applied to its content. CAD exports often save a sheet
+    rotated: the page then reports its rotated size while get_drawings()/get_text() return
+    unrotated coordinates, so views, shapes and tiles land in the wrong place. remove_rotation()
+    keeps the sheet's look and puts everything in one coordinate space (in memory only)."""
+    doc = fitz.open(path)
+    for page in doc:
+        if page.rotation:
+            try:
+                page.remove_rotation()
+            except Exception:  # pragma: no cover - very old PyMuPDF: keep the page as it is
+                pass
+    return doc
+
+
 def render_tiles(doc_path: str, page_index: int, polygons: List[dict], views: List[dict],
                  out_dir: str, texts: Optional[List[dict]] = None) -> None:
     """
@@ -999,7 +1014,7 @@ def render_tiles(doc_path: str, page_index: int, polygons: List[dict], views: Li
     once, then render each view as one or more tiles. Labels avoid the
     drawing's own text so tags like "200" stay readable.
     """
-    doc = fitz.open(doc_path)
+    doc = open_pdf(doc_path)
     page = doc[page_index]
     font_pt = 13.0 / TILE_ZOOM
     shapes = [p for p in polygons if p.get("kind") != "line"]
@@ -1354,7 +1369,7 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
 def _analyse_one(job: tuple) -> Tuple[dict, List[str]]:
     """Worker: analyse one page in its own process (opens the document itself)."""
     path, i, out_dir, max_polygons, max_per_view, max_text_lines = job
-    doc = fitz.open(path)
+    doc = open_pdf(path)
     warnings: List[str] = []
     try:
         page = analyse_page(path, doc, i, out_dir, max_polygons, max_per_view, max_text_lines, warnings)
@@ -1373,7 +1388,7 @@ def worker_count(pages: int) -> int:
 def analyse_pdf(path: str, out_dir: str, max_pages: int, max_polygons: int,
                 max_per_view: int, max_text_lines: int) -> dict:
     os.makedirs(out_dir, exist_ok=True)
-    doc = fitz.open(path)
+    doc = open_pdf(path)
     result = {"file": os.path.basename(path), "page_count": doc.page_count,
               "pages_analysed": min(doc.page_count, max_pages), "pages": [], "warnings": []}
     if doc.is_encrypted:
