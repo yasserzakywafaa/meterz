@@ -65,7 +65,8 @@
     "workflowTabsAria": "تبويبات سير عمل المشروع",
     "unsavedChangesTitle": "تغييرات غير محفوظة",
     "unsavedChangesMessage": "لديك تغييرات غير محفوظة في جدول الكميات. سيؤدي التبديل بين التبويبات إلى تجاهلها.",
-    "discardChanges": "تجاهل التغييرات"
+    "discardChanges": "تجاهل التغييرات",
+    "advancedMode": "متقدم"
   },
   "createProject": {
     "title": "إنشاء مشروع جديد",
@@ -398,7 +399,7 @@
   },
   "boq": {
     "title": "Bill of Quantities",
-    "subtitle": "أضف بنوداً من تبويب حصر الكميات (ارفع DWG/DXF واحفظ في المشروع) أو أضف صفوفاً في الجدول أدناه. ثم ولّد الأوصاف واملأ الأسعار وصدّر.",
+    "subtitle": "الخرسانة وحديد التسليح محسوبة من مخططاتك. راجع التنبيهات وعدّل أي بند ثم صدّر.",
     "generateDescriptions": "توليد الأوصاف",
     "generating": "جارٍ التوليد…",
     "generateDescriptionsTooltip": "يولّد الذكاء الاصطناعي أوصافاً متوافقة مع SMM لكل بند BOQ.",
@@ -460,11 +461,22 @@
       "selectUnit": "اختر الوحدة",
       "addRow": "إضافة صف",
       "deleteRow": "حذف الصف"
+    },
+    "headline": {
+      "concrete": "الخرسانة",
+      "steel": "حديد التسليح",
+      "openTakeoff": "عرض الحصر",
+      "warnings_one": "نقطة واحدة للمراجعة قبل الإرسال",
+      "warnings_other": "{{count}} نقاط للمراجعة قبل الإرسال",
+      "warnings_zero": "{{count}} نقاط للمراجعة قبل الإرسال",
+      "warnings_two": "{{count}} نقاط للمراجعة قبل الإرسال",
+      "warnings_few": "{{count}} نقاط للمراجعة قبل الإرسال",
+      "warnings_many": "{{count}} نقاط للمراجعة قبل الإرسال"
     }
   },
   "bulkUpload": {
     "title": "حصر الكميات",
-    "subtitle": "ارفع ملفات DWG/DXF (أو أرشيف ZIP) لربط طبقات CAD قبل حساب الكميات، أو ارفع مخططات PDF متجهية ودع الذكاء الاصطناعي يقرأ اللوحات. ستراجع ما وجده قبل إنشاء Bill of Quantities.",
+    "subtitle": "أضف مخططات DWG/DXF (أو ملف ZIP) واضغط إنشاء جدول الكميات: تُكتشف الطبقات وتُحسب الكميات ويُحفظ الجدول تلقائياً. ملفات PDF المتجهة مدعومة أيضاً: يقرأ الذكاء الاصطناعي اللوحات وتراجع النتيجة.",
     "dropZone": {
       "processing": "جارٍ المعالجة…",
       "dropFiles": "أفلت الملفات هنا",
@@ -483,7 +495,14 @@
       "processFiles_other": "معالجة {{count}} ملفات",
       "aiReading": "الذكاء الاصطناعي يقرأ المخططات…",
       "runAiTakeoff_one": "تشغيل الحصر بالذكاء الاصطناعي على {{count}} ملف PDF",
-      "runAiTakeoff_other": "تشغيل الحصر بالذكاء الاصطناعي على {{count}} ملفات PDF"
+      "runAiTakeoff_other": "تشغيل الحصر بالذكاء الاصطناعي على {{count}} ملفات PDF",
+      "makeBoq_one": "إنشاء جدول الكميات",
+      "makeBoq_other": "إنشاء جدول الكميات من {{count}} ملفات",
+      "checkLayers": "مراجعة الطبقات أولاً",
+      "makeBoq_zero": "إنشاء جدول الكميات من {{count}} ملفات",
+      "makeBoq_two": "إنشاء جدول الكميات من {{count}} ملفات",
+      "makeBoq_few": "إنشاء جدول الكميات من {{count}} ملفات",
+      "makeBoq_many": "إنشاء جدول الكميات من {{count}} ملفات"
     },
     "fileStatus": {
       "pending": "قيد الانتظار",

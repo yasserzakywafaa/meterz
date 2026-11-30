@@ -30,7 +30,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
 import { BoqItem } from "src/shared/types/boq";
-import { BoqTableEditable } from "./shared";
+import { AggregatedBoqResult } from "src/shared/types/bulkUpload";
+import { BoqTableEditable, QtoHeadline } from "./shared";
 import END_POINTS from "src/application/shared/endpoints";
 import GetAppIcon from "@mui/icons-material/GetApp";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
@@ -47,9 +48,20 @@ import { useTranslation } from "react-i18next";
 interface ProjectBoqViewProps {
   onDirtyChange?: (dirty: boolean) => void;
   onNavigateToSettings?: () => void;
+  /** Show AI descriptions, pricing, financial summary and "Learn from this project". */
+  advanced?: boolean;
+  /** Takeoff measured in this session (its warnings are shown under the totals). */
+  lastResult?: AggregatedBoqResult | null;
+  onOpenTakeoff?: () => void;
 }
 
-const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewProps) => {
+const ProjectBoqView = ({
+  onDirtyChange,
+  onNavigateToSettings,
+  advanced = false,
+  lastResult,
+  onOpenTakeoff,
+}: ProjectBoqViewProps) => {
   const { t } = useTranslation("dashboard");
   const { projectId } = useParams<{ projectId: string }>();
   const {
@@ -320,6 +332,11 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
 
   return (
     <Box>
+      <QtoHeadline
+        summary={project?.boq?.qtoSummary}
+        lastResult={lastResult}
+        onOpenTakeoff={onOpenTakeoff}
+      />
       <Box
         sx={{
           display: "flex",
@@ -363,7 +380,8 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
           </Box>
 
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-            {/* Primary AI actions - promoted from dropdown */}
+            {/* AI actions and pricing: Advanced only */}
+            {advanced && (<>
             <Tooltip title={t("boq.generateDescriptionsTooltip")}>
               <span>
                 <Button
@@ -391,12 +409,14 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 </Button>
               </span>
             </Tooltip>
+            </>)}
 
             <Tooltip title={t("boq.exportTooltip")}>
               <span>
                 <Button
-                  variant="outlined"
+                  variant={advanced ? "outlined" : "contained"}
                   size="medium"
+                  startIcon={advanced ? undefined : <GetAppIcon />}
                   onClick={(e) => setActionsAnchor(e.currentTarget)}
                   endIcon={<MoreVertIcon />}
                   disabled={items.length === 0}
@@ -448,6 +468,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 </ListItemIcon>
                 <ListItemText primary={t("boq.exportPdf")} />
               </MenuItem>
+              {advanced && (
               <MenuItem
                 disabled={items.length === 0 || learningFromProject}
                 onClick={() => {
@@ -467,6 +488,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   secondary={t("boq.learnFromProjectSecondary")}
                 />
               </MenuItem>
+              )}
             </Menu>
 
             {/* Save button */}
@@ -485,7 +507,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
               </span>
             </Tooltip>
           </Box>
-          {(project?.resources?.length ?? 0) === 0 && (
+          {advanced && (project?.resources?.length ?? 0) === 0 && (
             <Typography variant="caption" sx={{
               color: "text.secondary"
             }}>
@@ -497,7 +519,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         <BoqTableEditable items={items} onItemsChange={setItems} currency={currency} />
       </Box>
       {/* Financial summary — only shown when BOQ has items */}
-      {items.length > 0 && (
+      {advanced && items.length > 0 && (
         <Paper
           sx={{
             p: 2,

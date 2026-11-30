@@ -13,6 +13,8 @@ interface FileStagingAreaProps {
   onRemoveFile: (fileId: string) => void;
   onClearAll: () => void;
   onStartProcessing: () => void;
+  /** DWG/DXF only: open the layer table before measuring. */
+  onCheckLayers?: () => void;
   formatFileSize: (bytes: number) => string;
 }
 
@@ -22,6 +24,7 @@ const FileStagingArea = ({
   onRemoveFile,
   onClearAll,
   onStartProcessing,
+  onCheckLayers,
   formatFileSize,
 }: FileStagingAreaProps) => {
   const { t } = useTranslation("dashboard");
@@ -108,7 +111,25 @@ const FileStagingArea = ({
         ))}
       </Box>
       {/* Start Processing Button */}
-      <Box sx={{ mt: 2, display: "flex", justifyContent: "flex-end" }}>
+      <Box
+        sx={{
+          mt: 2,
+          display: "flex",
+          justifyContent: "flex-end",
+          alignItems: "center",
+          gap: 2,
+          flexWrap: "wrap",
+        }}
+      >
+        {onCheckLayers && !allPdf && !hasZipFile && (
+          <Button
+            variant="text"
+            onClick={onCheckLayers}
+            disabled={isProcessing || files.length === 0}
+          >
+            {t("bulkUpload.staging.checkLayers")}
+          </Button>
+        )}
         <Button
           variant="contained"
           size="large"
@@ -131,7 +152,7 @@ const FileStagingArea = ({
               ? t("bulkUpload.staging.runAiTakeoff", { count: files.length })
               : hasZipFile
                 ? t("bulkUpload.staging.processZip")
-                : t("bulkUpload.staging.processFiles", { count: files.length })}
+                : t("bulkUpload.staging.makeBoq", { count: files.length })}
         </Button>
       </Box>
     </Paper>

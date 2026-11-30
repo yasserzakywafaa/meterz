@@ -61,7 +61,8 @@
     "workflowTabsAria": "Projekt-Workflow-Tabs",
     "unsavedChangesTitle": "Nicht gespeicherte Änderungen",
     "unsavedChangesMessage": "Sie haben nicht gespeicherte Änderungen in der LV-Tabelle. Beim Wechseln der Tabs gehen diese verloren.",
-    "discardChanges": "Änderungen verwerfen"
+    "discardChanges": "Änderungen verwerfen",
+    "advancedMode": "Erweitert"
   },
   "createProject": {
     "title": "Neues Projekt erstellen",
@@ -378,7 +379,7 @@
   },
   "boq": {
     "title": "Bill of Quantities",
-    "subtitle": "Fügen Sie Positionen aus dem Tab Mengenermittlung hinzu (DWG/DXF hochladen und in Projekt speichern) oder fügen Sie Zeilen in der Tabelle unten hinzu. Dann Beschreibungen generieren, Preise ausfüllen und exportieren.",
+    "subtitle": "Beton und Stahl aus Ihren Zeichnungen ermittelt. Prüfen Sie die Hinweise, bearbeiten Sie Zeilen und exportieren Sie.",
     "generateDescriptions": "Beschreibungen generieren",
     "generating": "Wird generiert…",
     "generateDescriptionsTooltip": "KI generiert SMM-konforme Beschreibungen für jede BOQ-Position.",
@@ -440,11 +441,18 @@
       "selectUnit": "Einheit wählen",
       "addRow": "Zeile hinzufügen",
       "deleteRow": "Zeile löschen"
+    },
+    "headline": {
+      "concrete": "Beton",
+      "steel": "Stahl",
+      "openTakeoff": "Mengenermittlung ansehen",
+      "warnings_one": "1 Punkt vor dem Versand prüfen",
+      "warnings_other": "{{count}} Punkte vor dem Versand prüfen"
     }
   },
   "bulkUpload": {
     "title": "Mengenermittlung",
-    "subtitle": "Laden Sie DWG/DXF-Dateien (oder ein ZIP) hoch, um CAD-Layer vor der Mengenberechnung zuzuordnen, oder laden Sie Vektor-PDF-Zeichnungen hoch und lassen Sie die KI die Blätter lesen. Sie prüfen die Ergebnisse, bevor das LV erstellt wird.",
+    "subtitle": "Legen Sie Ihre DWG/DXF-Zeichnungen (oder ein ZIP) ab und klicken Sie auf LV erstellen: Layer werden erkannt, Mengen ermittelt und das LV gespeichert. Vektor-PDFs gehen auch: Die KI liest die Pläne, Sie prüfen das Ergebnis.",
     "dropZone": {
       "processing": "Wird verarbeitet…",
       "dropFiles": "Dateien hier ablegen",
@@ -463,7 +471,10 @@
       "processFiles_other": "{{count}} Dateien verarbeiten",
       "aiReading": "KI liest die Zeichnungen…",
       "runAiTakeoff_one": "KI-Mengenermittlung für {{count}} PDF starten",
-      "runAiTakeoff_other": "KI-Mengenermittlung für {{count}} PDFs starten"
+      "runAiTakeoff_other": "KI-Mengenermittlung für {{count}} PDFs starten",
+      "makeBoq_one": "LV erstellen",
+      "makeBoq_other": "LV aus {{count}} Dateien erstellen",
+      "checkLayers": "Zuerst Layer prüfen"
     },
     "fileStatus": {
       "pending": "Ausstehend",
