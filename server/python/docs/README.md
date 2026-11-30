@@ -338,6 +338,42 @@ Callouts that cannot be measured (no spread, no bar line, mesh outside any slab 
 
 Estimated (pending) steel is **not added to totals**.
 
+### Hybrid takeoff measures (`--hybrid-dir`)
+
+`dwg_hybrid.py` writes, per view, what the AI reads and what the code measured. Besides closed
+outlines and linework per layer it reports:
+
+- **Outlines from loose lines**: lines whose ends stop where a member crosses (footing edges stopping
+  at the tie beam drawn over them) are joined, straight gaps and hidden corners up to 0.8 m, after
+  snapping endpoints to 0.5 mm. `outline_n` / `outline_m2` (everything enclosed) and `inner_m2` (the
+  innermost outlines: the RC footing inside its plain concrete; the slab panels between beams).
+- **Linework outside other layers' outlines** (`outside`): e.g. the tie beam edges outside the
+  footings, both outside the innermost and the outer outlines. A layer whose faces form one
+  connected patch (a grid, a slab outline) never cuts anything.
+
+The calculator uses them through `clip_layer` (tie beams between footings, blinding between the plain
+concrete) and for a slab on grade measured on the ground beam linework (panels between the beams).
+
+## BIM models (`../bim_takeoff/bim_reader.py`)
+
+Reads a Revit project (`.rvt`, with the Apache-2.0 `rvt` reader: no Revit needed) or an IFC model
+(`.ifc`, with IfcOpenShell) and prints the structural elements between `QTO_JSON_START` /
+`QTO_JSON_END`: category (footing, plain concrete, tie beam, beam, column, slab, slab on grade, RC
+wall / parapet, or `excluded` with a note), level and the floor it serves, section and size, plan
+position, the geometry source, and the reinforcement written in parameters (`10T12`, `T12-200`,
+`4T16`). No quantities: `server/src/services/bimTakeoff/` measures them with the drawing calculator.
+
+- Revit 2023 and later: real shapes where Revit saved them; older files: bounding boxes (exact for
+  rectangular members; slab areas flagged as upper bounds).
+- IFC: volumes from base quantities or the geometry, so L-shaped slabs are exact.
+- Checks: masonry walls are left out; a floor lying on top of another floor of the same level is
+  left out and flagged; bar values repeated unchanged across 3+ types of different sizes are the
+  family's defaults and are dropped; a member typed as a tie beam but framing an upper floor is a beam;
+  tie beam lengths outside the RC footings / plain concrete are measured in plan.
+
+Tests: `cd server/python/bim_takeoff && python3 -m unittest discover -s tests -v` and
+`cd server && yarn test:bim-takeoff`.
+
 ## 🛠️ Development
 
 - The Python script expects a file path as the first argument.
