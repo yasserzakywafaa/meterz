@@ -244,10 +244,47 @@ def _greedy_match(cost: List[List[float]], max_cost: float) -> Dict[int, int]:
     return out
 
 
+MAX_BLOCK_DEPTH = 4
+MAX_FLAT_ENTITIES = 300_000
+
+
+def flatten_inserts(entities, depth: int = 0, budget: Optional[List[int]] = None):
+    """Yield the entities with block references expanded into world coordinates.
+
+    Many drawing sets keep whole plans (outlines, bar callouts, spread lines) inside
+    blocks placed in model space; reading only top-level entities misses them.
+    Geometry on layer 0 inside a block takes the layer of its block reference.
+    Nesting depth and the total count are capped so a runaway block can't stall a run.
+    """
+    budget = budget if budget is not None else [MAX_FLAT_ENTITIES]
+    for e in entities:
+        if budget[0] <= 0:
+            return
+        if e.dxftype() != "INSERT":
+            budget[0] -= 1
+            yield e
+            continue
+        if depth >= MAX_BLOCK_DEPTH:
+            continue
+        try:
+            parts = list(e.virtual_entities())
+        except Exception:
+            continue
+        ref_layer = e.dxf.get("layer", "0")
+        for v in parts:
+            try:
+                if v.dxf.get("layer", "0") == "0":
+                    v.dxf.layer = ref_layer
+            except Exception:
+                pass
+        yield from flatten_inserts(parts, depth + 1, budget)
+
+
 def takeoff_from_annotations(msp, mm_per_unit: float = 1.0) -> AnnotationTakeoff:
-    """Read rebar callouts in model space and turn them into bar quantities."""
+    """Read rebar callouts in model space (including inside blocks) and turn them into bar quantities."""
     res = AnnotationTakeoff()
     s = mm_per_unit or 1.0
+    msp = list(flatten_inserts(msp))
 
     texts: List[_Text] = []
     lines: List[Tuple[Tuple[float, float], Tuple[float, float], str]] = []
