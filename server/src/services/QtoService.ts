@@ -472,6 +472,19 @@ export const hybridBoqItems = (h: { lines: HybridTakeoff["lines"] }): BoqItem[] 
     g.basis.push(`${l.tag || l.floor || ""} ${l.basis}`.trim());
     groups.set(key, g);
   }
+  // construction order, as a QS reads a BOQ: substructure up to the roof
+  const ORDER = [
+    "Plain concrete (blinding) under footings", "Isolated footings", "Combined footings", "Strip footings", "Raft",
+    "Tie beams", "Plain concrete (blinding) under tie beams", "Slab on grade", "Columns", "Walls", "Core walls",
+    "Beams", "Suspended slabs", "Drop panels", "Stairs", "Parapet walls", "Other concrete",
+  ];
+  const rank = (key: string) => {
+    const k = ORDER.indexOf(key.split("|")[0]);
+    return k < 0 ? ORDER.length : k;
+  };
+  const sorted = [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
+  groups.clear();
+  for (const [k, g] of sorted) groups.set(k, g);
   const items: BoqItem[] = [];
   let i = 1;
   for (const [key, g] of groups) {
