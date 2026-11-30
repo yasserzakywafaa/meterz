@@ -146,20 +146,10 @@ const bboxOverlapArea = (a: number[], b: number[]): number => {
   return w > 0 && h > 0 ? w * h : 0;
 };
 
-/**
- * Work out the real-world mm per PDF point for one view, cross-checking the
- * stated scale against a written dimension when the AI found one.
- */
-export const resolveViewScale = (page: PdfDraftPage, view: PdfDraftView): PdfPageScaleResult => {
-  const printFactor = page.printScaleFactor && page.printScaleFactor > 0 ? page.printScaleFactor : 1;
-  const paperMmPerPt = PT_TO_MM / printFactor;
-  const stated = view.scale?.ratio && view.scale.ratio > 0 ? view.scale.ratio : null;
-  const base = { pageIndex: page.pageIndex, viewId: view.id, system: view.scale?.system ?? null };
-  const name = view.title ? `"${view.title}"` : `view ${view.id}`;
-
-  // Every written dimension the AI matched to a shape implies a scale.
+/** The scales the written dimensions the AI matched to shapes imply for one view. */
+const impliedRatios = (page: PdfDraftPage, view: PdfDraftView, paperMmPerPt: number): number[] => {
   const checks = view.scaleChecks?.length ? view.scaleChecks : view.scaleCheck ? [view.scaleCheck] : [];
-  const impliedAll: number[] = [];
+  const out: number[] = [];
   for (const c of checks) {
     const poly = page.polygons.find((p) => p.id === c.polygonId);
     if (!poly || !(c.dimensionMm > 0)) continue;
@@ -169,8 +159,54 @@ export const resolveViewScale = (page: PdfDraftPage, view: PdfDraftView): PdfPag
         : c.edge === "width"
           ? poly.bbox[2] - poly.bbox[0]
           : poly.bbox[3] - poly.bbox[1];
-    if (lenPt > 0) impliedAll.push(c.dimensionMm / (lenPt * paperMmPerPt));
+    if (lenPt > 0) out.push(c.dimensionMm / (lenPt * paperMmPerPt));
   }
+  return out;
+};
+
+/**
+ * A sheet printed at another size than drawn (fit to page): every written dimension on it implies
+ * the stated scale times the same factor. With at least 2 dimensions on the sheet agreeing on one
+ * factor (within 2%), more than the scale tolerance away from 1, and fewer agreeing with the
+ * stated scales, that factor is the sheet's. 1 when there is no such evidence.
+ */
+export const sheetPrintFactor = (page: PdfDraftPage): number => {
+  const printFactor = page.printScaleFactor && page.printScaleFactor > 0 ? page.printScaleFactor : 1;
+  const paperMmPerPt = PT_TO_MM / printFactor;
+  const factors: number[] = [];
+  for (const v of page.views || []) {
+    const stated = v.scale?.ratio && v.scale.ratio > 0 ? v.scale.ratio : null;
+    if (!stated || v.scale.source === "user") continue;
+    for (const r of impliedRatios(page, v, paperMmPerPt)) factors.push(r / stated);
+  }
+  if (factors.length < 2) return 1;
+  const sorted = [...factors].sort((a, b) => a - b);
+  const median = sorted[Math.floor((sorted.length - 1) / 2)];
+  const cluster = factors.filter((f) => Math.abs(f - median) / median <= 0.02);
+  const atOne = factors.filter((f) => Math.abs(f - 1) <= SCALE_TOLERANCE);
+  if (Math.abs(median - 1) <= SCALE_TOLERANCE || cluster.length < 2 || cluster.length <= atOne.length) return 1;
+  return cluster.reduce((a, b) => a + b, 0) / cluster.length;
+};
+
+/**
+ * Work out the real-world mm per PDF point for one view, cross-checking the
+ * stated scale against a written dimension when the AI found one. sheetFactor: the sheet was
+ * printed at another size (sheetPrintFactor): the stated scale is corrected by it.
+ */
+export const resolveViewScale = (page: PdfDraftPage, view: PdfDraftView, sheetFactor = 1): PdfPageScaleResult => {
+  const printFactor = page.printScaleFactor && page.printScaleFactor > 0 ? page.printScaleFactor : 1;
+  const paperMmPerPt = PT_TO_MM / printFactor;
+  const written = view.scale?.ratio && view.scale.ratio > 0 ? view.scale.ratio : null;
+  const rescaled = written && view.scale.source !== "user" && sheetFactor !== 1;
+  const stated = written && rescaled ? round(written * sheetFactor, 2) : written;
+  const base = { pageIndex: page.pageIndex, viewId: view.id, system: view.scale?.system ?? null };
+  const name = view.title ? `"${view.title}"` : `view ${view.id}`;
+  const note = rescaled
+    ? ` The sheet is printed at another size than drawn: the written dimensions give 1:${round(stated!, 1)} for the stated 1:${written}, and quantities use that.`
+    : "";
+
+  // Every written dimension the AI matched to a shape implies a scale.
+  const impliedAll = impliedRatios(page, view, paperMmPerPt);
   const sorted = [...impliedAll].sort((a, b) => a - b);
   const implied: number | null = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null;
 
@@ -199,7 +235,8 @@ export const resolveViewScale = (page: PdfDraftPage, view: PdfDraftView): PdfPag
         impliedRatio: round(agreeing[0], 2),
         message:
           `Stated 1:${stated} for ${name} matches ${agreeing.length} written dimension(s) (1:${round(agreeing[0], 1)})` +
-          (disagreeing ? `; ${disagreeing} other dimension(s) disagree — probably not full length, check.` : "."),
+          (disagreeing ? `; ${disagreeing} other dimension(s) disagree — probably not full length, check.` : ".") +
+          note,
       };
     }
     const off = impliedAll.filter((r) => Math.abs(r - stated) / stated > SCALE_TOLERANCE).sort((x, y) => x - y);
@@ -223,7 +260,9 @@ export const resolveViewScale = (page: PdfDraftPage, view: PdfDraftView): PdfPag
       mmPerPt: paperMmPerPt * stated,
       status: "stated",
       impliedRatio: null,
-      message: `Scale of ${name} read from the drawing but not cross-checked against a dimension.`,
+      message: rescaled
+        ? `Scale of ${name} read from the drawing (1:${written}) and corrected like the rest of the sheet.${note}`
+        : `Scale of ${name} read from the drawing but not cross-checked against a dimension.`,
     };
   }
 
@@ -403,6 +442,13 @@ export const computePdfTakeoff = (
 
   for (const page of draft.pages) {
     const pageLabel = `p.${page.pageNumber}`;
+    const pageFactor = sheetPrintFactor(page);
+    if (pageFactor !== 1) {
+      warnings.push(
+        `${draft.fileName} ${pageLabel}: printed at another size than drawn — the written dimensions put every scale ` +
+          `×${round(pageFactor, 3)} (e.g. 1:100 → 1:${round(100 * pageFactor, 1)}); quantities use the corrected scales.`,
+      );
+    }
     for (const w of page.warnings || []) warnings.push(`${draft.fileName} ${pageLabel}: ${w}`);
 
     // Bar schedules don't need a scale.
@@ -452,7 +498,7 @@ export const computePdfTakeoff = (
       const repeat = Math.max(1, Math.round(view.repeat || 1));
       const issues = (page.reviewIssues || []).filter((i) => !i.dismissed && i.polygonId);
 
-      const scale = resolveViewScale(page, view);
+      const scale = resolveViewScale(page, view, pageFactor);
       pageScales.push(scale);
       const where = `${draft.fileName} ${pageLabel}${view.title ? ` ${view.title}` : ""}`;
       if (scale.message && scale.status !== "verified") warnings.push(`${where}: ${scale.message}`);

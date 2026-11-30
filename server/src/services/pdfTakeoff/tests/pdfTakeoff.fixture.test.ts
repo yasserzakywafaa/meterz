@@ -33,7 +33,7 @@ import {
   SHEET_SCHEMA,
   VIEW_SCHEMA,
 } from "../sheetLabeller";
-import { barKgPerM, computePdfTakeoff, DEFAULT_STEEL_RATES_KG_M3, polygonPerimeter, resolveViewScale } from "../PdfQuantityCalculator";
+import { barKgPerM, computePdfTakeoff, DEFAULT_STEEL_RATES_KG_M3, polygonPerimeter, resolveViewScale, sheetPrintFactor } from "../PdfQuantityCalculator";
 import { buildSetContext, setContextFromDrafts } from "../setContext";
 import { sanitizeProjectData } from "../sheetLabeller";
 import { M3_TO_CY, parseScales, usBarDiameterMm } from "../units";
@@ -663,10 +663,34 @@ const wholeSet = async (dir: string) => {
   console.log("✓ whole set: two files share schedules and levels; review pass on the overlay");
 };
 
+/** A sheet printed at another size (fit to page): the written dimensions all say 1:110 for a stated 1:100. */
+const rescaledSheet = () => {
+  const PT = 25.4 / 72;
+  // a 100 pt wide shape per view, dimensioned 3880.8 mm → 1:110 at 100 pt
+  const view = (id: string, dim: number | null) => ({
+    id, title: id, scale: { ratio: 100, source: "ai", system: "metric" }, repeat: 1,
+    scaleChecks: dim ? [{ polygonId: `p-${id}`, edge: "width", dimensionMm: dim }] : [],
+  });
+  const poly = (id: string) => ({ id: `p-${id}`, label: id, points: [[0, 0], [100, 0], [100, 50], [0, 50]], area_pt2: 5000, bbox: [0, 0, 100, 50], centroid: [50, 25], layer: null, viewId: id });
+  const page = (dims: Array<number | null>) =>
+    ({ pageIndex: 0, pageNumber: 1, views: dims.map((d, i) => view(`v${i + 1}`, d)), polygons: dims.map((_, i) => poly(`v${i + 1}`)) }) as any;
+  const d110 = 110 * 100 * PT;
+  const two = page([d110, d110, null]);
+  near(sheetPrintFactor(two), 1.1, 0.001, "two dimensions agree on x1.10");
+  const s3 = resolveViewScale(two, two.views[2], sheetPrintFactor(two));
+  near(s3.ratioUsed!, 110, 0.01, "a view without its own dimension is corrected like the sheet");
+  const s1 = resolveViewScale(two, two.views[0], sheetPrintFactor(two));
+  assert.strictEqual(s1.status, "verified", s1.message || "");
+  assert.strictEqual(sheetPrintFactor(page([d110, null])), 1, "one dimension is not enough");
+  assert.strictEqual(sheetPrintFactor(page([d110, 100 * 100 * PT, 100 * 100 * PT])), 1, "most dimensions confirm the stated scale");
+  console.log("✓ rescaled sheet: written dimensions correct the stated scale for the whole sheet");
+};
+
 const run = async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pdf_takeoff_test_"));
   try {
     scaleParsing();
+    rescaledSheet();
     await simpleSheet(dir);
     await denseSheet(dir);
     await imperialSheet(dir);

@@ -21,7 +21,7 @@ import { aggregateResults, AggregatedBoqResult, FileResult, TenderMetadata } fro
 import { extractPdf } from "./pdfTakeoff/pdfExtractor";
 import { execFile } from "child_process";
 import { labelViews, PendingAnswerError, readSheet, reviewSheet, SheetReading } from "./pdfTakeoff/sheetLabeller";
-import { computePdfTakeoff, PdfComputation } from "./pdfTakeoff/PdfQuantityCalculator";
+import { computePdfTakeoff, PdfComputation, sheetPrintFactor } from "./pdfTakeoff/PdfQuantityCalculator";
 import { buildSetContext, setContextFromDrafts } from "./pdfTakeoff/setContext";
 import { countViewTags, placeElements } from "./pdfTakeoff/placement";
 import type {
@@ -167,7 +167,9 @@ export const buildDraft = async (
       source: "ai" as const,
     }));
     // Elements the AI pointed at but the code had not outlined.
-    const placed = placeElements(page, views, polygons, elements, l.placements || [], set?.tagDimensions ?? l.tagDimensions);
+    // a sheet printed at another size: placed footprints are drawn at the corrected scale too
+    const sheetFactor = sheetPrintFactor({ printScaleFactor: page.print_scale_factor, views, polygons } as PdfDraftPage);
+    const placed = placeElements(page, views, polygons, elements, l.placements || [], set?.tagDimensions ?? l.tagDimensions, sheetFactor);
     polygons.push(...placed.polygons);
     elements.push(...placed.elements);
     pages.push({

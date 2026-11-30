@@ -688,8 +688,13 @@ export const sanitizeViewPass = (
     }
     if (!m || typeof m !== "object") continue;
     const elementType = oneOf<PdfElementType>(m.elementType, PDF_ELEMENT_TYPES, "other");
-    if (elementType === "other" || elementType === "opening") continue;
+    if (elementType === "other") continue;
     const shape = oneOf(m.shape, ["point", "line", "box"] as const, "point");
+    // an opening needs an area: a box, or a point with its size
+    if (elementType === "opening" && (shape === "line" || (shape === "point" && !(num(m.widthMm) && num(m.lengthMm))))) {
+      warnings.push(`Opening not deducted (no outline or size given): ${str(m.evidence) || str(m.tag) || "void"}`);
+      continue;
+    }
     const points = (Array.isArray(m.points) ? m.points : [])
       .filter((p: unknown) => Array.isArray(p) && p.length >= 2 && p.every((v) => typeof v === "number" && Number.isFinite(v)))
       .map((p: number[]) => [Math.max(0, Math.min(100, p[0])), Math.max(0, Math.min(100, p[1]))])

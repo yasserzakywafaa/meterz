@@ -67,6 +67,7 @@ export const placeElements = (
   elements: PdfReviewElement[],
   placements: Array<PdfPlacement & { viewId: string }>,
   tagDims: PdfTagDimension[],
+  sheetFactor = 1,
 ): PlacementResult => {
   const out: PlacementResult = { polygons: [], elements: [], warnings: [] };
   const printFactor = page.print_scale_factor && page.print_scale_factor > 0 ? page.print_scale_factor : 1;
@@ -83,7 +84,8 @@ export const placeElements = (
     const frame = tile?.clip ?? view.bbox;
     const toPt = (p: number[]) => [frame[0] + (p[0] / 100) * (frame[2] - frame[0]), frame[1] + (p[1] / 100) * (frame[3] - frame[1])];
     const pts = pl.points.map(toPt);
-    const mmPerPt = dview?.scale.ratio ? (PT_TO_MM / printFactor) * dview.scale.ratio : null;
+    const ratio = dview?.scale.ratio ? dview.scale.ratio * (dview.scale.source === "user" ? 1 : sheetFactor) : null;
+    const mmPerPt = ratio ? (PT_TO_MM / printFactor) * ratio : null;
     const inView = polygons.filter((p) => p.viewId === pl.viewId);
     const tag = pl.tag ? tags.get(normTag(pl.tag)) : undefined;
     const where = `${pl.elementType}${pl.tag ? ` ${pl.tag}` : ""}`;
@@ -156,8 +158,10 @@ export const placeElements = (
     const lMm = pl.lengthMm ?? tag?.lengthMm ?? wMm;
     const footprintPt2 = wMm && lMm && mmPerPt ? (wMm / mmPerPt) * (lMm / mmPerPt) : null;
     const maxArea = footprintPt2 ? footprintPt2 * 4 : 0.02 * (view.bbox[2] - view.bbox[0]) * (view.bbox[3] - view.bbox[1]);
+    // not a column neck or a dimension dot: at least a quarter of the expected footprint, or 2 x 2 mm of paper
+    const minArea = footprintPt2 ? footprintPt2 / 4 : Math.pow(2 / (PT_TO_MM / printFactor), 2);
     const under = inView
-      .filter((p) => p.kind !== "line" && !labelled.has(p.id) && p.area_pt2 <= maxArea && pointInPolygon(pts[0], p.points))
+      .filter((p) => p.kind !== "line" && !labelled.has(p.id) && p.area_pt2 <= maxArea && p.area_pt2 >= minArea && pointInPolygon(pts[0], p.points))
       .sort((x, y) => x.area_pt2 - y.area_pt2)[0];
     if (under) {
       // an unlabelled shape is there after all: use it
