@@ -336,6 +336,28 @@ const regionTexts = (page: PdfPageExtraction, region: string): string[] =>
     .filter((t) => (t.region || "sheet") === region)
     .map((t) => `[${pct(t.bbox[0], page.width_pt)},${pct(t.bbox[1], page.height_pt)}] ${t.text}`);
 
+/**
+ * A view's text as rows: lines on one baseline joined left to right with " | ", top to bottom,
+ * so a schedule the extractor did not parse as a table still reads as one (mark | size | bars).
+ */
+export const regionRows = (page: PdfPageExtraction, region: string): string[] => {
+  const ts = page.texts.filter((t) => (t.region || "sheet") === region);
+  if (!ts.length) return [];
+  const hs = ts.map((t) => t.bbox[3] - t.bbox[1]).filter((h) => h > 0).sort((a, b) => a - b);
+  const tol = 0.6 * (hs[Math.floor(hs.length / 2)] || 1);
+  const cy = (t: (typeof ts)[number]) => (t.bbox[1] + t.bbox[3]) / 2;
+  const rows: Array<{ y: number; cells: typeof ts }> = [];
+  for (const t of [...ts].sort((a, b) => cy(a) - cy(b))) {
+    const last = rows[rows.length - 1];
+    if (last && Math.abs(cy(t) - last.y) <= tol) last.cells.push(t);
+    else rows.push({ y: cy(t), cells: [t] });
+  }
+  return rows.map((r) => {
+    const cells = r.cells.sort((a, b) => a.bbox[0] - b.bbox[0]);
+    return `[${pct(cells[0].bbox[0], page.width_pt)},${pct(cells[0].bbox[1], page.height_pt)}] ${cells.map((c) => c.text).join(" | ")}`;
+  });
+};
+
 const tableText = (page: PdfPageExtraction, maxChars: number): string => {
   const parts = page.tables.map(
     (t) => `Table ${t.id}${t.truncated ? " (truncated)" : ""}:\n${t.rows.map((r) => r.join(" | ")).join("\n")}`,
@@ -356,8 +378,7 @@ export const buildSheetContext = (page: PdfPageExtraction, maxTextChars: number)
     dashed_lines: v.line_count || 0,
   }));
   const budget = Math.max(2000, maxTextChars);
-  const viewText = page.views.flatMap((v) => [`-- text in/near ${v.id} --`, ...regionTexts(page, v.id).slice(0, 60)]);
-  return [
+  const head = [
     `Sheet ${page.page_number}: ${mm(page.width_pt)}x${mm(page.height_pt)} mm paper${page.paper_size ? ` (${page.paper_size})` : ""}.`,
     page.print_scale_factor
       ? `Note: the title block states another paper size; software corrects lengths by x${page.print_scale_factor}.`
@@ -366,7 +387,22 @@ export const buildSheetContext = (page: PdfPageExtraction, maxTextChars: number)
     page.title_block ? `Title block text:\n${takeText(regionTexts(page, "title_block"), budget * 0.1).join("\n")}` : "",
     `Sheet notes and other text:\n${takeText(regionTexts(page, "sheet"), budget * 0.35).join("\n")}`,
     page.tables.length ? `Tables:\n${tableText(page, budget * 0.35)}` : "",
-    `View text (first lines per view):\n${takeText(viewText, budget * 0.2).join("\n")}`,
+  ];
+  // view text gets what the rest left (at least a fifth), shared in proportion to each view's
+  // text with at least 400 characters each, so a busy plan does not crowd out a schedule
+  const used = head.reduce((n, h) => n + h.length + 2, 0);
+  const viewShare = Math.max(0.2 * budget, budget - used);
+  const rowsBy = page.views.map((v) => regionRows(page, v.id));
+  const chars = rowsBy.map((rs) => rs.reduce((n, r) => n + r.length + 1, 0));
+  const total = chars.reduce((a, b) => a + b, 0) || 1;
+  const fits = total <= viewShare;
+  const viewText = page.views.flatMap((v, i) => [
+    `-- text in/near ${v.id} --`,
+    ...(fits ? rowsBy[i] : takeText(rowsBy[i], Math.max(400, (viewShare * chars[i]) / total))),
+  ]);
+  return [
+    ...head,
+    `View text (rows, cells left to right separated by |${fits ? "" : "; first rows per view"}):\n${viewText.join("\n")}`,
   ]
     .filter(Boolean)
     .join("\n\n");

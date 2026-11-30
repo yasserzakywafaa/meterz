@@ -681,6 +681,31 @@ def detect_border(closed: List[dict], rect) -> List[List[float]]:
     return borders
 
 
+def _edges(bb: List[float]) -> List[List[float]]:
+    """The four sides of a rectangle as thin boxes."""
+    x0, y0, x1, y1 = bb
+    return [[x0, y0, x0, y1], [x1, y0, x1, y1], [x0, y0, x1, y0], [x0, y1, x1, y1]]
+
+
+def inner_frame(long_items: List[List[float]], rect) -> Optional[List[float]]:
+    """The innermost sheet border, from the long border lines near each edge (within 12% of
+    it). Sheets often have a reference strip (1, 2, 3... / A, B, C...) between an outer and an
+    inner border; anything outside the inner one is sheet furniture. None when no side has
+    border lines (then nothing is dropped on that side)."""
+    W, H = rect.width, rect.height
+    band_x, band_y = 0.12 * W, 0.12 * H
+    vert = [((b[0] + b[2]) / 2) for b in long_items if (b[3] - b[1]) > 0.85 * H and (b[2] - b[0]) < 0.02 * W]
+    horz = [((b[1] + b[3]) / 2) for b in long_items if (b[2] - b[0]) > 0.85 * W and (b[3] - b[1]) < 0.02 * H]
+    left = [x for x in vert if x <= rect.x0 + band_x]
+    right = [x for x in vert if x >= rect.x1 - band_x]
+    top = [y for y in horz if y <= rect.y0 + band_y]
+    bottom = [y for y in horz if y >= rect.y1 - band_y]
+    if not (left or right or top or bottom):
+        return None
+    return [max(left) if left else rect.x0, max(top) if top else rect.y0,
+            min(right) if right else rect.x1, min(bottom) if bottom else rect.y1]
+
+
 def detect_title_block(lines: List[dict], closed: List[dict], rect) -> Optional[List[float]]:
     """Smallest rectangle containing most title-block keywords (DRAWN, CHECKED, DWG NO...)."""
     hits = [l for l in lines if TITLE_BLOCK_RE.search(l["text"])]
@@ -863,15 +888,18 @@ def group_regions(regions: List[List[float]], anchors: List[dict], rect) -> List
     # rest of a footing plan) belong to that view.
     page_area = rect.width * rect.height
     still_loose = []
+    # distances to each view as it was before any piece was added, so pieces don't chain
+    # outwards one after another (a frame's reference strip once grew a plan over the whole sheet)
+    cores = {ai: _union(members + [anchors[ai]["bbox"]]) for ai, members in groups.items()}
     for r in loose:
         small = (r[2] - r[0]) * (r[3] - r[1]) < 0.02 * page_area
         best = None
         if small:
-            for ai, members in groups.items():
-                d = _rect_distance(r, _union(members + [anchors[ai]["bbox"]]))
+            for ai in groups:
+                d = _rect_distance(r, cores[ai])
                 if best is None or d < best[0]:
                     best = (d, ai)
-        if best is not None and best[0] <= 1.5 * reach:
+        if best is not None and best[0] <= 0.5 * reach:
             groups[best[1]].append(r)
         else:
             still_loose.append(r)
@@ -1187,7 +1215,13 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
              if not any(bbox_contains(bd, bb, 0) and (bb[2] - bb[0]) * (bb[3] - bb[1]) > 0.5 * page_area
                         for bd in borders)]
     # border lines themselves span the sheet; drop very long thin items
+    long_items = [bb for bb in items if (bb[2] - bb[0]) > 0.85 * rect.width or (bb[3] - bb[1]) > 0.85 * rect.height]
     items = [bb for bb in items if not ((bb[2] - bb[0]) > 0.85 * rect.width or (bb[3] - bb[1]) > 0.85 * rect.height)]
+    # the frame's grid reference strip (1, 2, 3... / A, B, C... between the outer and inner border)
+    # is not drawing content: keep only what lies inside the inner frame
+    frame = inner_frame(long_items + [e for bd in borders for e in _edges(bd)], rect)
+    if frame:
+        items = [bb for bb in items if point_in_bbox(((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2), frame)]
     regions = cluster_views(rect, items, exclusions)
     anchors = find_view_anchors(lines, exclusions)
     grouped = group_regions(regions, anchors, rect)

@@ -82,6 +82,25 @@ const simpleSheet = async (dir: string) => {
   assert.ok(SHEET_SCHEMA.required.length === 7 && VIEW_SCHEMA.required.length === 6);
   console.log("✓ simple: extraction");
 
+  // the same sheet saved with /Rotate 90 (common in CAD exports): one coordinate space, same shapes
+  const rotatedPath = path.join(dir, "fixture_rotated.pdf");
+  execFileSync("python3", ["-c", `
+import sys
+try:
+    import pymupdf as fitz
+except ImportError:
+    import fitz
+d = fitz.open(sys.argv[1]); d[0].set_rotation(90); d.save(sys.argv[2])`, pdfPath, rotatedPath]);
+  const rot = (await extractPdf(rotatedPath, path.join(dir, "out_rot"))).pages[0];
+  assert.strictEqual(rot.views.length, 1, "rotated: one view");
+  const areas = (p: typeof page) => p.polygons.map((x) => Math.round(x.area_pt2)).sort((a, b) => a - b);
+  assert.deepStrictEqual(areas(rot), areas(page), "rotated: same shapes");
+  assert.ok(rot.width_pt > rot.height_pt === page.height_pt > page.width_pt, "rotated: page size turned");
+  assert.ok(rot.polygons.every((x) => x.bbox[2] <= rot.width_pt + 1 && x.bbox[3] <= rot.height_pt + 1), "rotated: shapes inside the page");
+  const vb = rot.views[0].bbox;
+  assert.ok(rot.polygons.every((x) => x.bbox[0] >= vb[0] - 1 && x.bbox[2] <= vb[2] + 1), "rotated: shapes inside their view");
+  console.log("✓ rotated sheet: same shapes in one coordinate space");
+
   const [slab] = idsByArea(page, 96);
   const [voidId] = idsByArea(page, 6);
   const [wall] = idsByArea(page, 1.2);
