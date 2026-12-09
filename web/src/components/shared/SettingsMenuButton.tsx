@@ -1,11 +1,19 @@
 import * as React from "react";
 
-import { Box, ListItemIcon, Typography } from "@mui/material";
+import { Box, Divider, ListItemIcon, ListSubheader, Typography } from "@mui/material";
 import { Dispatch, SetStateAction } from "react";
-import { InstallMobileOutlined, RefreshOutlined, Settings } from "@mui/icons-material";
+import {
+  CheckRounded,
+  DarkModeOutlined,
+  InstallMobileOutlined,
+  LightModeOutlined,
+  RefreshOutlined,
+  Settings,
+  SettingsBrightnessOutlined,
+} from "@mui/icons-material";
 
 import { LanguageSwitcher } from "@yasserzakywafaa/client-core/web/i18n";
-import { ThemeSwitcher } from "@yasserzakywafaa/client-core/web";
+import { useThemeSwitcher } from "@yasserzakywafaa/client-core/web";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import { SupportedLang } from "@yasserzakywafaa/client-core";
@@ -14,6 +22,12 @@ import { useApplicationContext } from "src/application/store/Provider";
 import { useDetectBrowserType } from "@yasserzakywafaa/client-core/web";
 import { useLocaleContext } from "@yasserzakywafaa/client-core/web/i18n";
 import { useTranslation } from "react-i18next";
+
+const THEME_ICONS = {
+  system: <SettingsBrightnessOutlined fontSize="medium" color="secondary" />,
+  light: <LightModeOutlined fontSize="medium" color="secondary" />,
+  dark: <DarkModeOutlined fontSize="medium" color="secondary" />,
+};
 
 export interface SettingsMenuButtonProps {
   children?: JSX.Element;
@@ -31,6 +45,8 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
   const { isInStandaloneMode } = useDetectBrowserType();
   const { changeLocale } = useLocaleContext();
   const [element, setElement] = React.useState<null | HTMLElement>(null);
+  // Headless client-core theme state: each option is its own menu item so arrow keys reach it.
+  const theme = useThemeSwitcher({ value: themePreference, onChange: handleThemePreferenceChange, t });
 
   const isOpen = Boolean(element);
 
@@ -97,11 +113,26 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
         variant="menu"
         onClose={handleCloseMenu}
       >
-        <ThemeSwitcher
-          value={themePreference}
-          onChange={handleThemePreferenceChange}
-          accentColor={primaryColor}
-        />
+        <ListSubheader disableSticky sx={{ lineHeight: "32px", bgcolor: "transparent" }}>
+          {theme.label}
+        </ListSubheader>
+        {theme.options.map((option) => (
+          <MenuItem
+            key={option.value}
+            role="menuitemradio"
+            aria-checked={option.selected}
+            selected={option.selected}
+            sx={{ ...buttonHoverStylePrimary }}
+            onClick={option.select}
+          >
+            <ListItemIcon>{THEME_ICONS[option.value]}</ListItemIcon>
+            <Typography variant="body1" sx={{ flex: 1 }}>
+              {option.label}
+            </Typography>
+            {option.selected && <CheckRounded fontSize="small" sx={{ ml: 2 }} />}
+          </MenuItem>
+        ))}
+        <Divider />
 
         <LanguageSwitcher
           styles={{ ...buttonHoverStylePrimary }}
