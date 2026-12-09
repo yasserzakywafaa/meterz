@@ -1205,10 +1205,10 @@
   dependencies:
     "@rolldown/pluginutils" "^1.0.1"
 
-"@yasserzakywafaa/client-core@0.11.0":
-  version "0.11.0"
-  resolved "https://npm.pkg.github.com/download/@yasserzakywafaa/client-core/0.11.0/cd289cb2a5bfa7a8a98ad993336a8ea46ece40e8#cd289cb2a5bfa7a8a98ad993336a8ea46ece40e8"
-  integrity sha512-rtFgtLEUOvfUGicAZOJlclcEWbj7mdvO/5JIUOqrM8c4kM+SEIq1P19rwHn/As92/m4Ior/sQIClOAoEJRUShg==
+"@yasserzakywafaa/client-core@1.0.0":
+  version "1.0.0"
+  resolved "https://npm.pkg.github.com/download/@yasserzakywafaa/client-core/1.0.0/6e08b7769661756638f7e5dbd2f8ca189d2a36ee#6e08b7769661756638f7e5dbd2f8ca189d2a36ee"
+  integrity sha512-RDmjkvwgLoNyEefD0M9O39ErhmaMkDnC3UvrCxkYAg2S5gVHChxYRVD6aaL5ky8zHsQkKgf9VWD4C45kS04qow==
 
 "@zeit/schemas@2.36.0":
   version "2.36.0"
