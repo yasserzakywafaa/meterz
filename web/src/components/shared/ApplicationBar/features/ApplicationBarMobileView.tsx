@@ -13,7 +13,7 @@ import {
   Button,
   Divider,
   Drawer,
-  MenuItem,
+  ListItemButton,
   Typography,
 } from "@mui/material";
 
@@ -113,7 +113,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
             onClose={handleSetDrawer(false)}
           >
             <Box
-              role="menu"
+              component="nav"
               sx={{
                 p: 1,
                 pt: 2,
@@ -126,7 +126,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
               }}
             >
               <Box>
-                <MenuItem
+                <ListItemButton
                   className={`menu-item`}
                   onClick={handleOnMenuItemClick("features")}
                 >
@@ -143,9 +143,9 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                   >
                     {t("nav.features")}
                   </Typography>
-                </MenuItem>
+                </ListItemButton>
 
-                <MenuItem
+                <ListItemButton
                   className={`menu-item`}
                   onClick={handleOnMenuItemClick("create")}
                 >
@@ -155,9 +155,9 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                     sx={{ mr: 1 }}
                   />
                   <Typography variant="body1">{t("nav.createProject")}</Typography>
-                </MenuItem>
+                </ListItemButton>
 
-                <MenuItem
+                <ListItemButton
                   className={`menu-item`}
                   onClick={handleOnMenuItemClick("how-it-works")}
                 >
@@ -174,9 +174,9 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                   >
                     {t("nav.howItWorks")}
                   </Typography>
-                </MenuItem>
+                </ListItemButton>
 
-                <MenuItem
+                <ListItemButton
                   className={`menu-item`}
                   onClick={handleOnMenuItemClick("blog")}
                 >
@@ -191,7 +191,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                   >
                     {t("nav.blog")}
                   </Typography>
-                </MenuItem>
+                </ListItemButton>
 
                 {/* <Divider
                   orientation="horizontal"
@@ -199,7 +199,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                   sx={{ my: 1, width: "30%", mx: "2rem" }}
                 />
 
-                <MenuItem
+                <ListItemButton
                   className={`menu-item`}
                   onClick={handleOnMenuItemClick("pricing")}
                 >
@@ -216,7 +216,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                   >
                     Pricing
                   </Typography>
-                </MenuItem> */}
+                </ListItemButton> */}
 
                 <Divider
                   orientation="horizontal"
@@ -224,7 +224,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                   sx={{ my: 1, width: "30%", mx: "2rem" }}
                 />
 
-                <MenuItem
+                <ListItemButton
                   className={`menu-item`}
                   onClick={handleOnMenuItemClick("contact")}
                 >
@@ -241,19 +241,19 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                   >
                     {t("nav.contact")}
                   </Typography>
-                </MenuItem>
+                </ListItemButton>
               </Box>
 
               <Box sx={{
                 marginBottom: "1rem"
               }}>
                 {auth.isAuthenticated ? (
-                  <MenuItem>
+                  <ListItemButton>
                     <UserAccountMenuButton user={auth.user as User} />
-                  </MenuItem>
+                  </ListItemButton>
                 ) : (
                   <>
-                    <MenuItem
+                    <ListItemButton
                       onClick={() => {
                         trackEvent("sign_up", {
                           method: "modal_open",
@@ -270,9 +270,9 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                       <Typography variant="body1" sx={{ whiteSpace: "nowrap" }}>
                         {t("nav.register")}
                       </Typography>
-                    </MenuItem>
+                    </ListItemButton>
 
-                    <MenuItem
+                    <ListItemButton
                       onClick={() => {
                         trackEvent("login", {
                           method: "modal_open",
@@ -289,11 +289,11 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                       <Typography variant="body1" sx={{ whiteSpace: "nowrap" }}>
                         {t("nav.login")}
                       </Typography>
-                    </MenuItem>
+                    </ListItemButton>
                   </>
                 )}
 
-                <MenuItem>
+                <ListItemButton>
                   <SettingsMenuButton
                     setIsInstallAppDialogOpen={setIsInstallAppDialogOpen}
                   >
@@ -301,7 +301,7 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                       {t("settings.menu")}
                     </Typography>
                   </SettingsMenuButton>
-                </MenuItem>
+                </ListItemButton>
               </Box>
             </Box>
           </Drawer>
