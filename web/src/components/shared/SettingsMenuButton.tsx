@@ -114,7 +114,7 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
         variant="menu"
         onClose={handleCloseMenu}
       >
-        <ListSubheader id={themeHeadingId} disableSticky sx={{ lineHeight: "32px", bgcolor: "transparent" }}>
+        <ListSubheader role="presentation" id={themeHeadingId} disableSticky sx={{ lineHeight: "32px", bgcolor: "transparent" }}>
           {theme.label}
         </ListSubheader>
         {theme.options.map((option) => (
