@@ -27,7 +27,8 @@
     "themeDark": "Dunkel",
     "themeToggle": "Design-Umschalter",
     "install": "Installieren",
-    "refreshApp": "App aktualisieren"
+    "refreshApp": "App aktualisieren",
+    "language": "Sprache"
   },
   "footer": {
     "taglineIntro": "Bei <brand>meterz.ai</brand> sind wir für Unternehmen da, die ihren Ausschreibungsprozess optimieren möchten. Unsere KI-gestützte Plattform hilft Unternehmen, intelligente Ausschreibungsprozesse zu verwalten und Leistungsverzeichnisse (BOQ) in Minuten zu erstellen.",

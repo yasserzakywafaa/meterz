@@ -27,7 +27,8 @@
     "themeDark": "Dark",
     "themeToggle": "Theme toggle button",
     "install": "Install",
-    "refreshApp": "Refresh App"
+    "refreshApp": "Refresh App",
+    "language": "Language"
   },
   "footer": {
     "taglineIntro": "At <brand>meterz.ai</brand>, we help quantity surveyors and construction teams go from CAD drawings to tender-ready Bill of Quantities (BOQ) — with AI-assisted descriptions, live pricing, and team workspaces.",

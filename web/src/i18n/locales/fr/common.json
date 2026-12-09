@@ -27,7 +27,8 @@
     "themeDark": "Sombre",
     "themeToggle": "Bouton de changement de thème",
     "install": "Installer",
-    "refreshApp": "Actualiser l'application"
+    "refreshApp": "Actualiser l'application",
+    "language": "Langue"
   },
   "footer": {
     "taglineIntro": "Chez <brand>meterz.ai</brand>, nous sommes conçus pour les entreprises qui souhaitent simplifier leur processus d'appels d'offres. Notre plateforme propulsée par l'IA aide les entreprises à gérer des appels d'offres intelligents et à générer des devis quantitatifs (BOQ) en quelques minutes.",
