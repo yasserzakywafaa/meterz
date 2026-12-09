@@ -47,6 +47,7 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
   const [element, setElement] = React.useState<null | HTMLElement>(null);
   // Headless client-core theme state: each option is its own menu item so arrow keys reach it.
   const theme = useThemeSwitcher({ value: themePreference, onChange: handleThemePreferenceChange, t });
+  const themeHeadingId = React.useId();
 
   const isOpen = Boolean(element);
 
@@ -113,16 +114,16 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
         variant="menu"
         onClose={handleCloseMenu}
       >
-        <ListSubheader disableSticky sx={{ lineHeight: "32px", bgcolor: "transparent" }}>
+        <ListSubheader id={themeHeadingId} disableSticky sx={{ lineHeight: "32px", bgcolor: "transparent" }}>
           {theme.label}
         </ListSubheader>
         {theme.options.map((option) => (
           <MenuItem
             key={option.value}
             role="menuitemradio"
+            aria-describedby={themeHeadingId}
             aria-checked={option.selected}
             selected={option.selected}
-            sx={{ ...buttonHoverStylePrimary }}
             onClick={option.select}
           >
             <ListItemIcon>{THEME_ICONS[option.value]}</ListItemIcon>
