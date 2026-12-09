@@ -125,6 +125,10 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
             aria-checked={option.selected}
             selected={option.selected}
             onClick={option.select}
+            // Enter selects and closes (WAI-ARIA menu pattern); Space selects and keeps the menu open.
+            onKeyDown={(event) => {
+              if (event.key === "Enter") handleCloseMenu();
+            }}
           >
             <ListItemIcon>{THEME_ICONS[option.value]}</ListItemIcon>
             <Typography variant="body1" sx={{ flex: 1 }}>
