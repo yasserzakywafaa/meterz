@@ -89,11 +89,19 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
   return (
     <>
       <Box
+        component="button"
+        type="button"
         id="settings-button"
+        aria-label={t("settings.menu")}
         aria-haspopup="true"
         aria-expanded={isOpen ? "true" : undefined}
-        aria-controls={isOpen ? "settings-button" : undefined}
+        aria-controls={isOpen ? "settings-menu" : undefined}
         sx={{
+          border: 0,
+          p: 0,
+          bgcolor: "transparent",
+          color: "inherit",
+          font: "inherit",
           display: "flex",
           alignItems: "center",
           cursor: "pointer",
@@ -125,9 +133,13 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
             aria-checked={option.selected}
             selected={option.selected}
             onClick={option.select}
-            // Enter selects and closes (WAI-ARIA menu pattern); Space selects and keeps the menu open.
+            // Enter selects on press and closes on release, so a held Enter cannot reopen the menu;
+            // Space selects and keeps the menu open (WAI-ARIA menu pattern).
             onKeyDown={(event) => {
-              if (event.key === "Enter") handleCloseMenu();
+              if (event.key === "Enter" && !event.repeat) event.currentTarget.dataset.enterDown = "true";
+            }}
+            onKeyUp={(event) => {
+              if (event.key === "Enter" && event.currentTarget.dataset.enterDown) handleCloseMenu();
             }}
           >
             <ListItemIcon>{THEME_ICONS[option.value]}</ListItemIcon>
