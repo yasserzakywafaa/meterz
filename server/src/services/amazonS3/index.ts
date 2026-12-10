@@ -11,7 +11,7 @@ import type { Readable } from "stream";
 
 // Create an S3 client
 const s3Client = new S3Client({
-  region: CONFIG.HOST_AWS_REGION ?? "eu-west-2",
+  region: CONFIG.HOST_AWS_REGION ?? "eu-central-1",
   credentials: {
     accessKeyId: CONFIG.HOST_AWS_ACCESS_KEY ?? "",
     secretAccessKey: CONFIG.HOST_AWS_SECRET_KEY ?? "",
