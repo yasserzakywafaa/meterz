@@ -10,7 +10,7 @@ import CONFIG from "../../config";
 export const LOGO_S3_KEY = "meterz/assets/logo/meterz_logo.webp";
 
 // Logo URL constant
-export const LOGO_URL = `https://${CONFIG.HOST_AWS_S3_BUCKET_NAME}.s3.${CONFIG.HOST_AWS_REGION ?? "eu-west-2"}.amazonaws.com/${LOGO_S3_KEY}`;
+export const LOGO_URL = `https://${CONFIG.HOST_AWS_S3_BUCKET_NAME}.s3.${CONFIG.HOST_AWS_REGION ?? "eu-central-1"}.amazonaws.com/${LOGO_S3_KEY}`;
 
 // Template cache
 const templateCache: Map<string, HandlebarsTemplateDelegate> = new Map();
