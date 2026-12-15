@@ -13,7 +13,22 @@ import { useTranslation } from "react-i18next";
 
 // The phone form pulls in mui-tel-input and libphonenumber-js (~470 KB of source):
 // load it only when someone opens "by phone", not with every page.
-const PhoneOtpAuthForm = lazy(() => import("src/components/shared/Auth/PhoneOtpAuthForm"));
+// If the chunk can't load (offline, or a tab left open across a deploy), show a refresh
+// button in place of the form instead of letting the error unmount the whole app.
+const PhoneOtpAuthForm = lazy(() =>
+  import("src/components/shared/Auth/PhoneOtpAuthForm").catch(() => ({
+    default: PhoneFormUnavailable,
+  })),
+);
+
+function PhoneFormUnavailable() {
+  const { t } = useTranslation("common");
+  return (
+    <Button fullWidth variant="outlined" onClick={() => window.location.reload()}>
+      {t("settings.refreshApp")}
+    </Button>
+  );
+}
 
 interface PhoneAuthProps {
   authType?: "login" | "register";
