@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""
+Rebar schedules exported from Revit (or typed by a QS) → steel by element, floor and bar size.
+
+A Revit office that models its reinforcement sends the bar lists with the model: one Excel or CSV
+schedule per element and floor ("حصر حديد سقف البدروم", "Raft rebar schedule"...). Each row is a bar
+set: partition, rebar number, mark, quantity, bar diameter, bar length, the number of identical
+members ("NUMBERS OF RFT") and usually the weight Revit computed. This reader:
+
+- finds the header row and its columns by name (English or Arabic, any order);
+- takes each row's weight from the schedule when it gives one (Revit groups identical sets, so the
+  weight column is the only reliable total for grouped rows), otherwise quantity × length × members
+  × the bar's unit weight;
+- tells detail schedules from summaries (rows of "<varies>") and from copies (a bending schedule or
+  an "extras" sheet whose bars are all in another schedule), so no bar is counted twice;
+- names each schedule's element group and floor from its title and partition.
+
+Usage: python3 rebar_schedule.py <file.xlsx|file.csv> [...]   (JSON between QTO_JSON_START / QTO_JSON_END)
+"""
+
+from __future__ import annotations
+
+import collections
+import csv
+import io
+import json
+import os
+import re
+import statistics
+import sys
+from typing import Any, Dict, List, Optional, Tuple
+
+# kg per metre: d² / 162.2 (steel 7850 kg/m³)
+def kg_per_m(d: float) -> float:
+    return d * d / 162.2
+
+
+HEADERS = {
+    "partition": r"^(partition|no|القسم|الجزء)$",
+    "rebar_no": r"(rebar\s*number|bar\s*mark|^mark\s*no|رقم\s*السيخ)",
+    "comments": r"^(comments?|ملاحظات)$",
+    "mark": r"^(mark|label|العنصر|العلامة)$",
+    "quantity": r"^(quantity|qty|no\.?\s*of\s*bars|عدد\s*الاسياخ|العدد)$",
+    "dia": r"(bar\s*diameter|diameter|^dia\b|^ø|القطر)",
+    "length": r"(bar\s*length|total\s*bar\s*length|^length|الطول)",
+    "members": r"(numbers?\s*of\s*rft|no\.?\s*of\s*members|members|عدد\s*العناصر|التكرار)",
+    "weight": r"(w[-\s]*total|total\s*weight|^weight|weight\s*\(kg\)|الوزن)",
+}
+
+GROUPS = [  # (BOQ group, pattern on the schedule's title and partition)
+    ("Raft", r"(RAFT|لبش|\bMAT\b)"),
+    ("Isolated footings", r"(FOOTING|FOUNDATION|قواعد|قاعدة)"),
+    ("Stairs", r"(STAIR|سلم|سلالم|درج)"),
+    ("Walls", r"(\bRW|RETAIN|سانده|ساندة|حوائط|حائط|WALL)"),
+    ("Core walls", r"(CORE|SHEAR|\bSW\d|كور)"),
+    ("Columns", r"(COL|اعمد|أعمد|عمود)"),
+    ("Beams", r"(BEAM|كمر)"),
+    ("Suspended slabs", r"(SLAB|سقف|بلاط|اسقف)"),
+]
+
+FLOORS = [  # (floor, pattern) – Arabic schedule titles name the floor in words
+    ("Foundation", r"(لبش|RAFT|FOUND|قواعد)"),
+    ("Basement", r"(بدروم|BASEMENT|\bB\d?\b)"),
+    ("Ground floor", r"(ارضي|أرضي|GROUND|\bGF\b)"),
+    ("First floor", r"(الاول|الأول|FIRST|\b1ST\b)"),
+    ("Second floor", r"(الثاني|SECOND|\b2ND\b)"),
+    ("Third floor", r"(الثالث|THIRD|\b3RD\b)"),
+    ("Fourth floor", r"(الرابع|FOURTH|\b4TH\b)"),
+    ("Roof", r"(سطح|ROOF)"),
+]
+
+VARIES = re.compile(r"varies|متغير", re.I)
+NUM = re.compile(r"-?\d+(?:[.,]\d+)?")
+
+
+def _num(v: Any) -> Optional[float]:
+    if v is None or isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    s = str(v).strip()
+    if not s or VARIES.search(s):
+        return None
+    m = NUM.search(s.replace(",", "") if s.count(",") and "." in s else s.replace(",", "."))
+    return float(m.group(0)) if m else None
+
+
+def _rows(path: str) -> Tuple[str, List[List[Any]]]:
+    """(sheet title, rows) of the first sheet that has data."""
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".csv":
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        text = raw.decode("utf-8-sig", errors="replace")
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t") if text.strip() else csv.excel
+        return os.path.splitext(os.path.basename(path))[0], [r for r in csv.reader(io.StringIO(text), dialect)]
+    import openpyxl  # noqa: WPS433
+
+    wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    for ws in wb.worksheets:
+        rows = [list(r) for r in ws.iter_rows(values_only=True)]
+        if any(any(c not in (None, "") for c in r) for r in rows):
+            return ws.title, rows
+    return "", []
+
+
+def _header(rows: List[List[Any]]) -> Tuple[int, Dict[str, int]]:
+    """Index of the header row and the column of each field."""
+    best = (-1, {})
+    for i, r in enumerate(rows[:15]):
+        cols: Dict[str, int] = {}
+        for j, c in enumerate(r):
+            name = str(c or "").strip().lower()
+            if not name:
+                continue
+            for field, pat in HEADERS.items():
+                if field not in cols and re.search(pat, name, re.I):
+                    cols[field] = j
+                    break
+        if "dia" in cols and len(cols) > len(best[1]):
+            best = (i, cols)
+    return best
+
+
+def _match(table, text: str, default: str) -> str:
+    for name, pat in table:
+        if re.search(pat, text, re.I):
+            return name
+    return default
+
+
+def read_schedule(path: str) -> Dict[str, Any]:
+    sheet, rows = _rows(path)
+    name = os.path.basename(path)
+    out: Dict[str, Any] = {"file": name, "title": "", "rows": 0, "kind": "detail", "kg": 0.0, "given_total_kg": None,
+                           "by_dia": {}, "unmeasured_rows": 0, "group": "", "floor": "", "signatures": [], "notes": []}
+    hi, cols = _header(rows)
+    if hi < 0:
+        out["kind"] = "not_a_schedule"
+        out["notes"].append("no bar diameter column found")
+        return out
+    title = " ".join(str(c) for r in rows[:hi] for c in r if c not in (None, "")) or sheet or os.path.splitext(name)[0]
+    out["title"] = title.strip()
+    data = rows[hi + 1:]
+    lengths = [v for r in data for v in [_num(r[cols["length"]]) if "length" in cols and cols["length"] < len(r) else None] if v]
+    mm = bool(lengths) and statistics.median(lengths) > 60  # lengths in mm
+    partitions: collections.Counter = collections.Counter()
+    by_dia: Dict[int, float] = collections.defaultdict(float)
+    varies = 0
+    n = 0
+
+    def cell(r, f):
+        j = cols.get(f)
+        return r[j] if j is not None and j < len(r) else None
+
+    for r in data:
+        vals = [c for c in r if c not in (None, "")]
+        if not vals:
+            continue
+        joined = " ".join(str(c) for c in vals)
+        dia = _num(cell(r, "dia"))
+        if re.search(r"grand\s*total|الاجمالي|الإجمالي|total", joined, re.I) or dia is None:
+            # a total row: "Grand total: 1379 | 60351.12" or a lone number under the weight column
+            w = _num(cell(r, "weight"))
+            nums = [x for x in (_num(c) for c in vals) if x is not None]
+            if w or nums:
+                out["given_total_kg"] = w if w else max(nums)
+            continue
+        d = int(round(dia))
+        if not 6 <= d <= 50:
+            continue
+        n += 1
+        part = str(cell(r, "partition") or "").strip()
+        if part and not VARIES.search(part):
+            partitions[part] += 1
+        q, ln, mem, w = _num(cell(r, "quantity")), _num(cell(r, "length")), _num(cell(r, "members")), _num(cell(r, "weight"))
+        # a summary groups bars across members: its partition or mark reads "<varies>". A floor's
+        # schedule grouped by mark (length "<varies>", weight given) is still a detail schedule.
+        if VARIES.search(str(cell(r, "partition") or "")) or ("mark" in cols and VARIES.search(str(cell(r, "mark") or ""))):
+            varies += 1
+        if ln is not None and mm:
+            ln /= 1000
+        if w is not None and w > 0:
+            kg = w
+        elif q and ln:
+            kg = q * ln * (mem or 1) * kg_per_m(d)
+        else:
+            out["unmeasured_rows"] += 1
+            kg = 0.0
+        by_dia[d] += kg
+        out["signatures"].append("|".join(str(x) for x in (part, cell(r, "rebar_no"), d, ln and round(ln, 3), q, cell(r, "mark"))))
+    out["rows"] = n
+    out["kg"] = round(sum(by_dia.values()), 2)
+    out["by_dia"] = {str(k): round(v, 2) for k, v in sorted(by_dia.items())}
+    out["has_weights"] = "weight" in cols
+    if n and varies >= max(2, 0.5 * n):
+        out["kind"] = "summary"
+    part = partitions.most_common(1)[0][0] if partitions else ""
+    stem = os.path.splitext(name)[0]
+    text = f"{out['title']} {part} {stem}"
+    out["partition"] = part
+    out["group"] = _match(GROUPS, text, "Other reinforcement")
+    out["floor"] = _match(FLOORS, out["title"], "") or _match(FLOORS, stem, "") or _match(FLOORS, part, "")
+    if out["given_total_kg"] and out["kg"] and abs(out["given_total_kg"] - out["kg"]) > max(5, 0.01 * out["kg"]):
+        out["notes"].append(f"rows add up to {out['kg']:.0f} kg, the sheet's total says {out['given_total_kg']:.0f} kg")
+    return out
+
+
+def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Detail schedules count; copies and summaries are listed and used as checks."""
+    det = [s for s in schedules if s["kind"] == "detail" and s["rows"]]
+    # a copy: (nearly) every bar of it is in a bigger schedule – a bending schedule without weights,
+    # or an "extras" sheet cut out of a floor's schedule
+    for s in sorted(det, key=lambda s: s["rows"]):
+        mine = set(s["signatures"])
+        if not mine:
+            continue
+        for o in det:
+            if o is s or o["kind"] != "detail" or o["rows"] < s["rows"]:
+                continue
+            if o["rows"] == s["rows"] and (o.get("has_weights") or 0) <= (s.get("has_weights") or 0):
+                continue
+            other = set(o["signatures"])
+            # compare without the rebar number when a bending schedule renumbers the bars
+            loose = lambda xs: {"|".join(x.split("|")[i] for i in (0, 2, 3, 4)) for x in xs}  # noqa: E731
+            share = max(len(mine & other) / len(mine), len(loose(mine) & loose(other)) / len(loose(mine)))
+            if share >= 0.85:
+                s["kind"] = "copy"
+                s["copy_of"] = o["file"]
+                s["notes"].append(f"{share:.0%} of its bars are in {o['file']}: not counted again")
+                break
+    counted = [s for s in schedules if s["kind"] == "detail" and s["rows"]]
+    lines: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    by_dia: Dict[str, float] = collections.defaultdict(float)
+    for s in counted:
+        k = (s["group"], s["floor"])
+        ln = lines.setdefault(k, {"group": s["group"], "floor": s["floor"], "kg": 0.0, "by_dia": collections.defaultdict(float), "files": []})
+        ln["kg"] += s["kg"]
+        ln["files"].append(s["file"])
+        for d, v in s["by_dia"].items():
+            ln["by_dia"][d] += v
+            by_dia[d] += v
+    checks = []
+    for s in schedules:
+        if s["kind"] != "summary":
+            continue
+        same = [c for c in counted if c["group"] == s["group"]]
+        total = sum(c["kg"] for c in same)
+        checks.append({"summary": s["file"], "summary_kg": round(s["kg"] or s["given_total_kg"] or 0, 1), "group": s["group"],
+                       "detail_kg": round(total, 1), "detail_files": [c["file"] for c in same]})
+    order = [g for g, _ in GROUPS] + ["Other reinforcement"]
+    floors = [f for f, _ in FLOORS] + [""]
+    out_lines = sorted(lines.values(), key=lambda l: (order.index(l["group"]), floors.index(l["floor"]) if l["floor"] in floors else 99))
+    for l in out_lines:
+        l["kg"] = round(l["kg"], 1)
+        l["by_dia"] = {d: round(v, 1) for d, v in sorted(l["by_dia"].items(), key=lambda kv: int(kv[0]))}
+    for s in schedules:
+        s.pop("signatures", None)
+    return {
+        "schedules": schedules,
+        "lines": out_lines,
+        "by_dia": {d: round(v, 1) for d, v in sorted(by_dia.items(), key=lambda kv: int(kv[0]))},
+        "total_kg": round(sum(l["kg"] for l in out_lines), 1),
+        "checks": checks,
+    }
+
+
+def main(argv: List[str]) -> int:
+    if len(argv) < 2:
+        print("usage: rebar_schedule.py <schedule.xlsx|.csv> [...]", file=sys.stderr)
+        return 2
+    scheds = []
+    for p in argv[1:]:
+        try:
+            scheds.append(read_schedule(p))
+        except Exception as exc:  # one unreadable file does not stop the others
+            scheds.append({"file": os.path.basename(p), "kind": "error", "rows": 0, "kg": 0.0, "notes": [f"{type(exc).__name__}: {exc}"[:300]],
+                           "signatures": [], "by_dia": {}})
+    print("QTO_JSON_START")
+    print(json.dumps(combine(scheds), ensure_ascii=False, default=str))
+    print("QTO_JSON_END")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

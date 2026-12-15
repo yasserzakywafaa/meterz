@@ -1,0 +1,85 @@
+"""Tests for the rebar schedule reader (synthetic schedules only: client files stay out of the repository).
+
+Run: cd server/python/bim_takeoff && python3 -m unittest discover -s tests -v
+"""
+
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+import rebar_schedule as S  # noqa: E402
+
+HDR = ["Partition", "Rebar Number", "Comments", "Mark", "Quantity", "Bar Diameter", "Bar Length", "NUMBERS OF RFT", "W-TOTAL"]
+
+
+def xlsx(path, title, header, rows, total=None):
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append([title])
+    ws.append(header)
+    for r in rows:
+        ws.append(r)
+    if total is not None:
+        ws.append(["Grand total: %d" % len(rows)] + [None] * (len(header) - 2) + [total])
+    wb.save(path)
+
+
+class ScheduleTest(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+
+    def p(self, n):
+        return os.path.join(self.d, n)
+
+    def test_weights_groups_floors(self):
+        # weight given → used as is; grouped rows (length "<varies>") keep their weight
+        xlsx(self.p("raft.xlsx"), "حصر حديد اللبشة", HDR, [
+            ["RAFT", 1, "B1", "", 60, 16, 12, 1, 1136.16],
+            ["RAFT", 2, "B1", "", 10, 10, "<varies>", 1, 50.0],
+        ], total=1186.16)
+        xlsx(self.p("cols.xlsx"), "حصر حديد اعمدة الارضي", HDR, [
+            ["COLS2", 3, "", "C1", 4, 16, 3, 2, ""],  # no weight: 4 × 3 m × 2 members × 1.578 kg/m
+        ])
+        out = S.combine([S.read_schedule(self.p("raft.xlsx")), S.read_schedule(self.p("cols.xlsx"))])
+        lines = {(l["group"], l["floor"]): l["kg"] for l in out["lines"]}
+        self.assertAlmostEqual(lines[("Raft", "Foundation")], 1186.2, places=1)
+        self.assertAlmostEqual(lines[("Columns", "Ground floor")], 4 * 3 * 2 * 16 * 16 / 162.2, places=1)
+
+    def test_copies_and_summaries_not_counted_twice(self):
+        rows = [["WALL-ST", i, "", "", 22, 10, 12, 1, 162.9] for i in range(10)]
+        xlsx(self.p("walls.xlsx"), "حصر حديد اشاير حوائط سانده البدروم", HDR, rows)
+        # a bending schedule of the same bars, without weights
+        xlsx(self.p("walls_bbs.xlsx"), "حصر حديد اشاير حوائط سانده البدروم BBS",
+             ["Partition", "Rebar Number", "Quantity", "Bar Diameter", "Bar Length", "Bending Detail"],
+             [["WALL-ST", i, 22, 10, 12, "Bending Detail"] for i in range(10)])
+        # a summary across members: partition and mark "<varies>"
+        xlsx(self.p("all.xlsx"), "حصر حديد الحوائط كل الادوار", HDR,
+             [["<varies>", "<varies>", "", "<varies>", "<varies>", 10, "<varies>", 1, 1629.0],
+              ["<varies>", "<varies>", "", "<varies>", "<varies>", 12, "<varies>", 1, 10.0]])
+        out = S.combine([S.read_schedule(self.p(n)) for n in ("walls.xlsx", "walls_bbs.xlsx", "all.xlsx")])
+        kinds = {s["file"]: s["kind"] for s in out["schedules"]}
+        self.assertEqual(kinds, {"walls.xlsx": "detail", "walls_bbs.xlsx": "copy", "all.xlsx": "summary"})
+        self.assertAlmostEqual(out["total_kg"], 1629.0, places=1)
+        self.assertEqual(out["checks"][0]["detail_kg"], 1629.0)
+
+    def test_csv_and_mm_lengths(self):
+        with open(self.p("beams.csv"), "w", encoding="utf-8") as f:
+            f.write("Bar Mark,Bar Diameter,Quantity,Bar Length,Members\nB1,20,4,6000,3\n")
+        out = S.combine([S.read_schedule(self.p("beams.csv"))])
+        self.assertAlmostEqual(out["total_kg"], 4 * 6 * 3 * 20 * 20 / 162.2, places=0)
+        self.assertEqual(out["lines"][0]["group"], "Beams")
+
+    def test_not_a_schedule(self):
+        with open(self.p("notes.csv"), "w") as f:
+            f.write("Item,Description\n1,Excavation\n")
+        s = S.read_schedule(self.p("notes.csv"))
+        self.assertEqual(s["kind"], "not_a_schedule")
+
+
+if __name__ == "__main__":
+    unittest.main()

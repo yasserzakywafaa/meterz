@@ -96,5 +96,37 @@ class IfcTest(unittest.TestCase):
         self.assertEqual(m["tie_beam_clips"]["TB1"], {"total": 6.0, "inner": 4.0, "outer": 3.6})
 
 
+class RevitNamingTest(unittest.TestCase):
+    """Conventions of Revit offices that name types by size (SLAB 25, RAFT 90, RW1 35, 240 mm)."""
+
+    def test_thickness_from_name(self):
+        self.assertEqual(R.thickness_from_name("SLAB 25"), 0.25)
+        self.assertEqual(R.thickness_from_name("RAFT-PC-10"), 0.10)
+        self.assertEqual(R.thickness_from_name("240 mm"), 0.24)
+        self.assertEqual(R.thickness_from_name("Generic floor"), 0.0)
+
+    def test_retaining_and_shear_walls_are_concrete(self):
+        for name in ("RW1 35", "RW3-30", "SW1 30", "SW-1", "RAMP-25"):
+            self.assertTrue(R.RC_WALL_RE.search(name), name)
+        self.assertFalse(R.RC_WALL_RE.search("Block 20"))
+
+    def test_thickening_inside_raft_counts_only_its_extra_depth(self):
+        base = el("raft", "RAFT 70", x=0, y=0, z=-5.2, bbox=(60.0, 50.0, 0.7))
+        thick = el("raft", "RAFT 90", x=5, y=5, z=-5.2, bbox=(3.0, 3.0, 0.9))
+        pit = el("raft", "RAFT 100", x=8, y=8, z=-6.5, bbox=(2.0, 4.0, 1.0))  # below the base raft: all of it
+        m = {"elements": [base, thick, pit], "warnings": []}
+        R.deduct_stacked_pieces(m)
+        self.assertAlmostEqual(base["depth"], 0.7)
+        self.assertAlmostEqual(thick["depth"], 0.2)
+        self.assertAlmostEqual(pit["depth"], 1.0)
+
+    def test_floor_without_outline_is_listed_not_measured(self):
+        s = el("slab", "SLAB 35", bbox=(0.0, 0.0, 0.35), floor="FIRST SLAB")
+        m = {"elements": [s], "warnings": []}
+        R.drop_unmeasurable_floors(m)
+        self.assertEqual(s["category"], "excluded")
+        self.assertIn("1 floor(s) have no readable outline", m["warnings"][0])
+
+
 if __name__ == "__main__":
     unittest.main()
