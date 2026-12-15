@@ -191,7 +191,7 @@ const PrivacyPolicyPage = () => {
           <Typography variant="h6" color="primary">
             Types of Data Collected
           </Typography>
-          <Typography variant="subtitle1">Personal Data</Typography>
+          <Typography variant="subtitle1" component="h6">Personal Data</Typography>
           <Typography paragraph>
             While using Our Service, We may ask you to provide Us with certain
             personally identifiable information that can be used to contact or
@@ -207,7 +207,7 @@ const PrivacyPolicyPage = () => {
             </ListItem>
           </List>
 
-          <Typography variant="subtitle1">Usage Data</Typography>
+          <Typography variant="subtitle1" component="h6">Usage Data</Typography>
           <Typography paragraph>
             Usage Data is collected automatically when using the Service.
           </Typography>
@@ -232,7 +232,7 @@ const PrivacyPolicyPage = () => {
             mobile device.
           </Typography>
 
-          <Typography variant="subtitle1">
+          <Typography variant="subtitle1" component="h6">
             Tracking Technologies and Cookies
           </Typography>
           <Typography paragraph>

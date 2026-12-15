@@ -59,6 +59,7 @@ const FinalCTASection = () => {
 
           <Typography
             variant="h6"
+            component="p"
             sx={{
               color: "text.secondary",
               maxWidth: 600,

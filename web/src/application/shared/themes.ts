@@ -72,6 +72,12 @@ export const theme = createTheme({
     fontFamily: languagesFonts.join(", "),
   },
   components: {
+    MuiTypography: {
+      defaultProps: {
+        // subtitle1/2 are styled text, not headings (MUI maps them to <h6> by default).
+        variantMapping: { subtitle1: "p", subtitle2: "p" },
+      },
+    },
     MuiList: {
       styleOverrides: {
         root: {
