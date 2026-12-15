@@ -217,9 +217,9 @@ export const modelToElements = (model: BimModel) => {
         el.count = 1;
         el.length_m = r3(el.length_m + e.length);
       });
-    } else if (c === "wall") {
-      const key = `wall|${e.tag}|${e.floor}|${cm(e.width)}|${cm(e.height)}`;
-      add(key, () => ({ ...base("wall", e), width_m: r3(e.width), height_m: r3(e.height), bars: toBars(e.bars, 0, 0) }), e, (el) => {
+    } else if (c === "wall" || c === "core_wall") {
+      const key = `${c}|${e.tag}|${e.floor}|${cm(e.width)}|${cm(e.height)}`;
+      add(key, () => ({ ...base(c, e), width_m: r3(e.width), height_m: r3(e.height), bars: toBars(e.bars, 0, 0) }), e, (el) => {
         el.count = 1;
         el.length_m = r3(el.length_m + e.length);
       });

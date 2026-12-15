@@ -38,6 +38,8 @@ export interface ScheduleLine {
   kg: number;
   by_dia: Record<string, number>;
   files: string[];
+  /** rows with a bar size but no weight, or no quantity and length: their steel is missing from `kg` */
+  unmeasured_rows?: number;
 }
 
 export interface RebarSchedules {
@@ -53,15 +55,23 @@ export interface RebarSchedules {
   checks: Array<{ summary: string; summary_kg: number; group: string; detail_kg: number; detail_files: string[] }>;
 }
 
+const READ_TIMEOUT_MS = 120_000;
+
 export const readSchedules = (paths: string[]): Promise<RebarSchedules> =>
   new Promise((resolve, reject) => {
     const py = spawn("python3", [SCRIPT, ...paths], { stdio: ["ignore", "pipe", "pipe"] });
+    // a schedule is read in seconds: a workbook that takes minutes is not one
+    const timer = setTimeout(() => py.kill("SIGKILL"), READ_TIMEOUT_MS);
     let out = "";
     let err = "";
     py.stdout.on("data", (d) => (out += d.toString()));
     py.stderr.on("data", (d) => (err += d.toString()));
-    py.on("error", reject);
+    py.on("error", (e) => {
+      clearTimeout(timer);
+      reject(e);
+    });
     py.on("close", (code) => {
+      clearTimeout(timer);
       const a = out.indexOf("QTO_JSON_START");
       const b = out.indexOf("QTO_JSON_END");
       if (a < 0 || b < 0) {
@@ -133,7 +143,8 @@ export const scheduleCoverage = (s: RebarSchedules, items: BoqItem[]) => {
     const g = l.group.toLowerCase();
     const e = scheduled.get(g) || { t: 0, wholeGroup: false, floors: [] };
     e.t += l.kg / 1000;
-    if (!l.floor) e.wholeGroup = true;
+    // a sheet with unweighed rows gives less than its group: it replaces measured steel only by weight
+    if (!l.floor && !((l.unmeasured_rows || 0) > 0)) e.wholeGroup = true;
     else e.floors.push(l.floor);
     scheduled.set(g, e);
   }

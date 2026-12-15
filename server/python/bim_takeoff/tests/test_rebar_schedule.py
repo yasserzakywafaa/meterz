@@ -102,6 +102,34 @@ class ScheduleTest(unittest.TestCase):
         s = S.read_schedule(self.p("beams.xlsx"))
         self.assertAlmostEqual(s["kg"], 20 * 16 * 16 / 162.2, places=1)
 
+    def test_explicit_length_units_win_over_the_size_rule(self):
+        # metres in the header: 800 m of 16 mm bar, not 0.8 m
+        xlsx(self.p("raft.xlsx"), "Raft schedule", ["Mark", "Bar Diameter", "Total Bar Length (m)"], [["R1", 16, 800], ["R2", 16, 900]])
+        self.assertAlmostEqual(S.read_schedule(self.p("raft.xlsx"))["kg"], 1700 * 16 * 16 / 162.2, places=0)
+        # millimetres in the cells
+        xlsx(self.p("cols.xlsx"), "Columns", ["Mark", "Quantity", "Bar Diameter", "Bar Length"], [["C1", 4, 16, "50 mm"], ["C2", 4, 16, "40 mm"]])
+        self.assertAlmostEqual(S.read_schedule(self.p("cols.xlsx"))["kg"], 4 * 0.09 * 16 * 16 / 162.2, places=2)
+
+    def test_basements_are_not_copies_of_each_other(self):
+        rows = [["WALLS", i, "", "RW1", 4, 16, 3, 1, 18.9] for i in range(5)]
+        xlsx(self.p("b1.xlsx"), "BASEMENT 1 RETAINING WALLS", HDR, rows)
+        xlsx(self.p("b2.xlsx"), "BASEMENT 2 RETAINING WALLS", HDR, rows)
+        out = S.combine([S.read_schedule(self.p(n)) for n in ("b1.xlsx", "b2.xlsx")])
+        self.assertEqual([s["kind"] for s in out["schedules"]], ["detail", "detail"])
+        self.assertAlmostEqual(out["total_kg"], 10 * 18.9, places=1)
+        self.assertEqual([l["floor"] for l in out["lines"]], ["Basement"])
+
+    def test_csv_with_a_title_the_sniffer_cannot_read(self):
+        with open(self.p("slab.csv"), "w", encoding="utf-8") as f:
+            f.write("Slab schedule, level 2: typical\nBar Mark;Bar Diameter;Quantity;Bar Length\nS1;12;10;5\n")
+        s = S.read_schedule(self.p("slab.csv"))
+        self.assertAlmostEqual(s["kg"], 10 * 5 * 12 * 12 / 162.2, places=1)
+
+    def test_unweighed_rows_are_counted_on_the_line(self):
+        xlsx(self.p("beams.xlsx"), "Beams", ["Mark", "Quantity", "Bar Diameter", "Bar Length"], [["B1", 4, 16, 6], ["B2", None, 16, None]])
+        out = S.combine([S.read_schedule(self.p("beams.xlsx"))])
+        self.assertEqual(out["lines"][0]["unmeasured_rows"], 1)
+
     def test_specific_groups_first(self):
         for title, group in (("CORE WALLS", "Core walls"), ("SHEAR WALL SW1", "Core walls"),
                              ("TIE BEAMS", "Tie beams"), ("حصر حديد الميد", "Tie beams"),

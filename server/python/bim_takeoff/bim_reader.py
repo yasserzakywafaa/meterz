@@ -34,15 +34,19 @@ BAR_SPACING_RE = re.compile(r"^\s*[TRYØ]\s*(\d{1,2})\s*(?:[-@/]|\s+@?\s*)(\d{2,
 PLAIN_RE = re.compile(r"(\bP\.?C\b|PC[-_ ]|PLAIN|LEAN|BLINDING)", re.I)
 MASONRY_RE = re.compile(r"(CMU|BLOCK|BRICK|MASONRY|HOLLOW|AAC|GYPSUM|PARTITION|STUD|CURTAIN|GLAZ)", re.I)
 RC_WALL_RE = re.compile(r"(\bRC\b|RC[-_ ]|CONCRETE|C\d{2}|PARPT|PARAPET|SHEAR|RETAIN|CORE|\bRW\d*\b|\bSW[-_ ]?\d|RAMP)", re.I)
+# shear / core walls: the BOQ (and the rebar schedules) list them apart from other walls
+CORE_WALL_RE = re.compile(r"(CORE|SHEAR|\bSW[-_ ]?\d)", re.I)
 PARAPET_RE = re.compile(r"(PARPT|PARAPET|UPSTAND)", re.I)
 SOG_RE = re.compile(r"(ON[-_ ]?GRADE|SOG\b|GROUND[-_ ]?SLAB|GROUND[-_ ]?BEARING|BASESLAB)", re.I)
 TIE_RE = re.compile(r"(\bTB\d*|TIE[-_ ]?BEAM|GROUND[-_ ]?BEAM|GRADE[-_ ]?BEAM|PLINTH)", re.I)
 FOUNDATION_LEVEL_RE = re.compile(r"(FOUND|FOOTING|FDN|FNDN|PILE|BASEMENT[-_ ]?SLAB)", re.I)
 STRIP_RE = re.compile(r"(STRIP|WALL[-_ ]?FOUND|CONTINUOUS)", re.I)
 RAFT_RE = re.compile(r"(RAFT|\bMAT\b|لبشة|لبشه)", re.I)
-# thickness written in a type name: "240 mm", "SLAB 25", "RAFT 90", "RAFT-PC-10" (cm)
+# thickness written in a type name: "240 mm", "25 cm", "SLAB 25", "RAFT 90", "RAFT-PC-10" (bare: cm up
+# to 100, so "SLAB 200" / "FLOOR 150" are millimetres)
 THK_MM_RE = re.compile(r"(\d{2,4})\s*mm\b", re.I)
-THK_CM_RE = re.compile(r"(?:SLAB|RAFT|PC|SOG|FLOOR|TOPPING|STAIR)[-_ ]*(\d{1,3})\s*(?:cm)?\s*$", re.I)
+THK_CM_EXPLICIT_RE = re.compile(r"(\d{1,3}(?:\.\d)?)\s*cm\b", re.I)
+THK_BARE_RE = re.compile(r"(?:SLAB|RAFT|PC|SOG|FLOOR|TOPPING|STAIR)[-_ ]*(\d{1,4})\s*$", re.I)
 
 
 def thickness_from_name(name: str) -> float:
@@ -51,9 +55,16 @@ def thickness_from_name(name: str) -> float:
     m = THK_MM_RE.search(name)
     if m and 50 <= int(m.group(1)) <= 3000:
         return int(m.group(1)) / 1000
-    m = THK_CM_RE.search(name)
-    if m and 5 <= int(m.group(1)) <= 300:
-        return int(m.group(1)) / 100
+    m = THK_CM_EXPLICIT_RE.search(name)
+    if m and 5 <= float(m.group(1)) <= 300:
+        return float(m.group(1)) / 100
+    m = THK_BARE_RE.search(name)
+    if m:
+        v = int(m.group(1))
+        if 5 <= v <= 100:
+            return v / 100
+        if 100 < v <= 3000:
+            return v / 1000
     return 0.0
 
 
@@ -225,7 +236,8 @@ def read_rvt(path: str) -> Dict[str, Any]:
         elif ifc == "IFCWALL":
             rc = bool(RC_WALL_RE.search(text)) and not MASONRY_RE.search(text)
             thk = min(w, dp)
-            el.update(category="wall" if rc else "excluded", length=max(w, dp), width=thk, depth=0.0, height=h,
+            wall = "core_wall" if CORE_WALL_RE.search(text) else "wall"
+            el.update(category=wall if rc else "excluded", length=max(w, dp), width=thk, depth=0.0, height=h,
                       tag=("parapet" if PARAPET_RE.search(text) else type_name or mark),
                       bars=parse_bars(named, "wall"),
                       note="" if rc else "not concrete (masonry/partition): not measured")
@@ -264,9 +276,9 @@ def _place_floors(elements: List[Dict[str, Any]], levels: Dict[str, float]) -> N
         if not lv:
             e["floor"] = e.get("level") or ""
             continue
-        if e["category"] in ("beam", "slab", "slab_on_grade", "wall"):
+        if e["category"] in ("beam", "slab", "slab_on_grade", "wall", "core_wall"):
             # beams and slabs: their top; walls and parapets: their base (they stand on a floor)
-            top = e["z"] + (e["bbox"][2] if e["category"] == "beam" else e["depth"] if e["category"] != "wall" else 0.0)
+            top = e["z"] + (e["bbox"][2] if e["category"] == "beam" else e["depth"] if e["category"] not in ("wall", "core_wall") else 0.0)
             e["floor"] = min(lv, key=lambda kv: abs(kv[1] - top))[0]
         else:
             e["floor"] = e.get("level") or lv[0][0]
@@ -337,11 +349,12 @@ def read_ifc(path: str) -> Dict[str, Any]:
                 depth = q.get("depth") or q.get("width") or bx[2]
             elif cat0 == "wall":
                 concrete = bool(re.search(r"concrete|beton|\bRC\b|C\d{2}", mat + " " + text, re.I))
-                cat = "wall" if (concrete or RC_WALL_RE.search(text)) and not MASONRY_RE.search(mat + " " + text) else "excluded"
+                rc = (concrete or RC_WALL_RE.search(text)) and not MASONRY_RE.search(mat + " " + text)
+                cat = ("core_wall" if CORE_WALL_RE.search(text) else "wall") if rc else "excluded"
                 width = q.get("width") or min(bx[0], bx[1])
                 depth = 0.0
             named = [(k, str(v)) for ps in psets.values() for k, v in ps.items() if isinstance(v, str)]
-            kind = {"footing": "footing", "slab": "slab", "slab_on_grade": "slab", "wall": "wall", "column": "column"}.get(cat, "beam")
+            kind = {"footing": "footing", "slab": "slab", "slab_on_grade": "slab", "wall": "wall", "core_wall": "wall", "column": "column"}.get(cat, "beam")
             area = q.get("netarea") or q.get("grossarea") or (shape["plan_area"] if shape else 0.0)
             elements.append({
                 "id": p.GlobalId, "ifc_type": p.is_a().upper(), "name": p.Name or "", "type_name": type_name,
@@ -351,7 +364,7 @@ def read_ifc(path: str) -> Dict[str, Any]:
                 "geometry": "ifc quantities" if q.get("netvolume") or q.get("grossvolume") else ("ifc geometry" if shape else "none"),
                 "exact_profile": bool(vol), "material": mat, "category": cat,
                 "length": length, "width": width if cat not in ("column",) else min(bx[0], bx[1]) or width,
-                "depth": depth if cat != "column" else 0.0, "height": (q.get("height") or bx[2]) if cat in ("column", "wall") else 0.0,
+                "depth": depth if cat != "column" else 0.0, "height": (q.get("height") or bx[2]) if cat in ("column", "wall", "core_wall") else 0.0,
                 "area": area if cat in ("slab", "slab_on_grade", "footing", "blinding", "raft") else 0.0,
                 "volume": round(vol, 4) if vol else 0.0,
                 "tag": type_name or (p.Name or ""), "bars": [] if cat in ("blinding", "excluded") else parse_bars(named, kind),

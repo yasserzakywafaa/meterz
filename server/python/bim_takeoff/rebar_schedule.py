@@ -73,6 +73,16 @@ FLOORS = [  # (floor, pattern) – Arabic schedule titles name the floor in word
     ("Roof", r"(سطح|ROOF)"),
 ]
 
+# the specific level for the copy check: two basements are both "Basement" in the BOQ, but B1's
+# schedule is not a copy of B2's
+ORDINALS = {"اول": 1, "الاول": 1, "الأول": 1, "ثاني": 2, "الثاني": 2, "ثالث": 3, "الثالث": 3, "رابع": 4, "الرابع": 4}
+LEVEL_RE = re.compile(r"(?:BASEMENT|بدروم|\bB)\s*[-_ ]?\s*(\d{1,2}|اول|الاول|الأول|ثاني|الثاني|ثالث|الثالث|رابع|الرابع)\b", re.I)
+
+# a workbook is read up to these sizes: a schedule has a few thousand rows at most
+MAX_SHEETS = 40
+MAX_ROWS = 20000
+MAX_COLS = 80
+
 VARIES = re.compile(r"varies|متغير", re.I)
 NUM = re.compile(r"-?\d+(?:[.,]\d+)?")
 
@@ -89,6 +99,16 @@ def _num(v: Any) -> Optional[float]:
     return float(m.group(0)) if m else None
 
 
+def _unit(text: str) -> str:
+    """"mm" or "m" when a header or cell names the unit ("Bar Length (mm)", "12.5 m"), else ""."""
+    t = text.strip().lower()
+    if re.search(r"(\bmm\b|ملم|مم\b|millimet)", t):
+        return "mm"
+    if re.search(r"(\(m\)|\[m\]|\bin\s+m\b|\d\s*m$|\bmetres?\b|\bmeters?\b|متر|\(م\))", t):
+        return "m"
+    return ""
+
+
 def _sheets(path: str) -> List[Tuple[str, List[List[Any]]]]:
     """(sheet title, rows) of every sheet that has data: a workbook may hold a cover or summary tab
     and one tab per floor."""
@@ -97,16 +117,36 @@ def _sheets(path: str) -> List[Tuple[str, List[List[Any]]]]:
         with open(path, "rb") as fh:
             raw = fh.read()
         text = raw.decode("utf-8-sig", errors="replace")
-        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t") if text.strip() else csv.excel
-        return [(os.path.splitext(os.path.basename(path))[0], [r for r in csv.reader(io.StringIO(text), dialect)])]
+        try:
+            dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t") if text.strip() else csv.excel
+        except csv.Error:
+            # a title or preamble can confuse the sniffer: take the separator used most in the first lines
+            head = "\n".join(text.splitlines()[:30])
+            sep = max(",;\t", key=head.count)
+
+            class dialect(csv.excel):  # noqa: N801
+                delimiter = sep
+        rows = []
+        for r in csv.reader(io.StringIO(text), dialect):
+            rows.append(r[:MAX_COLS])
+            if len(rows) >= MAX_ROWS:
+                break
+        return [(os.path.splitext(os.path.basename(path))[0], rows)]
     import openpyxl  # noqa: WPS433
 
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
     sheets = []
-    for ws in wb.worksheets:
-        rows = [list(r) for r in ws.iter_rows(values_only=True)]
-        if any(any(c not in (None, "") for c in r) for r in rows):
-            sheets.append((ws.title, rows))
+    try:
+        for ws in wb.worksheets[:MAX_SHEETS]:
+            rows = []
+            for r in ws.iter_rows(values_only=True, max_col=MAX_COLS):
+                rows.append(list(r))
+                if len(rows) >= MAX_ROWS:
+                    break
+            if any(any(c not in (None, "") for c in r) for r in rows):
+                sheets.append((ws.title, rows))
+    finally:
+        wb.close()
     return sheets
 
 
@@ -171,10 +211,22 @@ def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
     def col_values(f):
         return [v for r in data for v in [_num(r[cols[f]]) if f in cols and cols[f] < len(r) else None] if v]
 
-    lengths = col_values("length")
-    mm = bool(lengths) and statistics.median(lengths) > 60  # lengths in mm
-    totals = col_values("total_length")
-    total_mm = bool(totals) and statistics.median(totals) > 600  # a set's total length in mm
+    def in_mm(f, threshold):
+        """Whether a length column is in millimetres: its header or cells say so, else by size."""
+        if f not in cols:
+            return False
+        unit = _unit(str(rows[hi][cols[f]] or ""))
+        if not unit:
+            cells = [str(r[cols[f]]) for r in data[:200] if cols[f] < len(r) and isinstance(r[cols[f]], str)]
+            units = [u for u in (_unit(c) for c in cells) if u]
+            unit = max(set(units), key=units.count) if units else ""
+        if unit:
+            return unit == "mm"
+        values = col_values(f)
+        return bool(values) and statistics.median(values) > threshold
+
+    mm = in_mm("length", 60)  # a bar's length in mm
+    total_mm = in_mm("total_length", 600)  # a set's total length in mm
     partitions: collections.Counter = collections.Counter()
     by_dia: Dict[int, float] = collections.defaultdict(float)
     varies = 0
@@ -238,9 +290,22 @@ def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
     out["partition"] = part
     out["group"] = _match(GROUPS, text, "Other reinforcement")
     out["floor"] = _match(FLOORS, out["title"], "") or _match(FLOORS, stem, "") or _match(FLOORS, part, "")
+    out["level"] = _level(out["floor"], out["title"], stem, part)
     if out["given_total_kg"] and out["kg"] and abs(out["given_total_kg"] - out["kg"]) > max(5, 0.01 * out["kg"]):
         out["notes"].append(f"rows add up to {out['kg']:.0f} kg, the sheet's total says {out['given_total_kg']:.0f} kg")
     return out
+
+
+def _level(floor: str, *texts: str) -> str:
+    """The floor with its number when it has one: "Basement 2" for B2 / بدروم ثاني."""
+    if floor != "Basement":
+        return floor
+    for t in texts:
+        m = LEVEL_RE.search(t or "")
+        if m:
+            n = m.group(1)
+            return f"Basement {ORDINALS.get(n, n)}"
+    return floor
 
 
 def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -262,6 +327,10 @@ def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
                     continue
             # a copy is of the same element group and floor: other floors can share bar sets
             if s.get("floor") and o.get("floor") and s["floor"] != o["floor"]:
+                continue
+            # B1 and B2 are both "Basement": numbered levels must match too
+            sl, ol = s.get("level") or "", o.get("level") or ""
+            if sl != s.get("floor") and ol != o.get("floor") and sl != ol:
                 continue
             if s["group"] != o["group"] and "Other reinforcement" not in (s["group"], o["group"]):
                 continue
@@ -297,8 +366,9 @@ def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
     by_dia: Dict[str, float] = collections.defaultdict(float)
     for s in counted:
         k = (s["group"], s["floor"])
-        ln = lines.setdefault(k, {"group": s["group"], "floor": s["floor"], "kg": 0.0, "by_dia": collections.defaultdict(float), "files": []})
+        ln = lines.setdefault(k, {"group": s["group"], "floor": s["floor"], "kg": 0.0, "by_dia": collections.defaultdict(float), "files": [], "unmeasured_rows": 0})
         ln["kg"] += s["kg"]
+        ln["unmeasured_rows"] += s.get("unmeasured_rows", 0)
         ln["files"].append(s["file"])
         for d, v in s["by_dia"].items():
             ln["by_dia"][d] += v

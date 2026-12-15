@@ -68,6 +68,9 @@ import { classify, compareBoq, groupOf, readClientBoq } from "../BoqCompareServi
   // a sheet with no weights replaces nothing
   const empty = { ...sched, lines: [{ group: "Walls", floor: "", kg: 0, by_dia: {}, files: ["e.xlsx"] }] } as RebarSchedules;
   assert.strictEqual(scheduleCoverage(empty, measured).replaced.size, 0);
+  // nor does one whose rows are partly unweighed, unless it weighs at least the measured steel
+  const partly = { ...sched, lines: [{ group: "Walls", floor: "", kg: 2000, by_dia: {}, files: ["p.xlsx"], unmeasured_rows: 40 }] } as RebarSchedules;
+  assert.strictEqual(scheduleCoverage(partly, measured).replaced.size, 0);
 
   // a full set of floor schedules weighing at least the measured steel is used, with a note to check
   const full = { ...sched, lines: [{ group: "Columns", floor: "Ground floor", kg: 125000, by_dia: {}, files: ["c.xlsx"] }] } as RebarSchedules;

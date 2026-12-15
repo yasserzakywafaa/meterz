@@ -104,11 +104,20 @@ class RevitNamingTest(unittest.TestCase):
         self.assertEqual(R.thickness_from_name("RAFT-PC-10"), 0.10)
         self.assertEqual(R.thickness_from_name("240 mm"), 0.24)
         self.assertEqual(R.thickness_from_name("Generic floor"), 0.0)
+        # a bare number above 100 is millimetres, not centimetres
+        self.assertEqual(R.thickness_from_name("SLAB 200"), 0.20)
+        self.assertEqual(R.thickness_from_name("FLOOR 150"), 0.15)
+        self.assertEqual(R.thickness_from_name("Topping 7.5 cm"), 0.075)
 
     def test_retaining_and_shear_walls_are_concrete(self):
         for name in ("RW1 35", "RW3-30", "SW1 30", "SW-1", "RAMP-25"):
             self.assertTrue(R.RC_WALL_RE.search(name), name)
         self.assertFalse(R.RC_WALL_RE.search("Block 20"))
+        # shear / core walls go to "Core walls", like their rebar schedules
+        for name in ("SW1 30", "SHEAR WALL 25", "CORE-30"):
+            self.assertTrue(R.CORE_WALL_RE.search(name), name)
+        for name in ("RW1 35", "RC WALL 20"):
+            self.assertFalse(R.CORE_WALL_RE.search(name), name)
 
     def test_thickening_inside_raft_counts_only_its_extra_depth(self):
         base = el("raft", "RAFT 70", x=0, y=0, z=-5.2, bbox=(60.0, 50.0, 0.7))
