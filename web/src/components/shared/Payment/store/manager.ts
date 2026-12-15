@@ -5,7 +5,9 @@ import axios, { AxiosResponse } from "axios";
 import END_POINTS from "src/application/shared/endpoints";
 import { PaymentStore } from "./store";
 import { getAxiosError } from "src/shared/utils/getAxiosError";
-import { loadStripe } from "@stripe/stripe-js";
+// "/pure" defers injecting js.stripe.com until loadStripe() is first called (checkout),
+// instead of on import: Stripe.js is ~1.2 MB and the homepage never needs it.
+import { loadStripe } from "@stripe/stripe-js/pure";
 import { isPrerendering } from "@yasserzakywafaa/client-core/web";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";

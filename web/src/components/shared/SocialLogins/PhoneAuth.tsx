@@ -3,13 +3,17 @@ import {
   AccordionDetails,
   AccordionSummary,
   Button,
+  CircularProgress,
 } from "@mui/material";
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 
 import { Phone } from "@mui/icons-material";
-import PhoneOtpAuthForm from "src/components/shared/Auth/PhoneOtpAuthForm";
 import { primaryColor } from "src/application/shared/themes";
 import { useTranslation } from "react-i18next";
+
+// The phone form pulls in mui-tel-input and libphonenumber-js (~470 KB of source):
+// load it only when someone opens "by phone", not with every page.
+const PhoneOtpAuthForm = lazy(() => import("src/components/shared/Auth/PhoneOtpAuthForm"));
 
 interface PhoneAuthProps {
   authType?: "login" | "register";
@@ -24,6 +28,8 @@ const PhoneAuth: React.FC<PhoneAuthProps> = ({
 }) => {
   const { t } = useTranslation("auth");
   const [expanded, setExpanded] = useState(false);
+  // Load the form on first open, then keep it mounted so typed values survive closing.
+  const [formLoaded, setFormLoaded] = useState(false);
   const [isWaitingForOtp, setIsWaitingForOtp] = useState(false);
   const isRegister = authType === "register";
   const label = isRegister ? t("registerByPhone") : t("loginByPhone");
@@ -34,10 +40,12 @@ const PhoneAuth: React.FC<PhoneAuthProps> = ({
   ) => {
     if (expanded && isWaitingForOtp && !isExpanded) return;
     setExpanded(isExpanded);
+    if (isExpanded) setFormLoaded(true);
   };
 
   const handlePhoneAuthClick = () => {
     setExpanded(!expanded);
+    setFormLoaded(true);
   };
 
   return (
@@ -80,11 +88,15 @@ const PhoneAuth: React.FC<PhoneAuthProps> = ({
       >
         <AccordionSummary sx={{ display: "none", border: "none" }} />
         <AccordionDetails sx={{ p: 2 }}>
-          <PhoneOtpAuthForm
-            authType={authType}
-            onAuthSuccess={onAuthSuccess}
-            onWaitingForOtp={setIsWaitingForOtp}
-          />
+          {formLoaded && (
+            <Suspense fallback={<CircularProgress size={24} sx={{ display: "block", mx: "auto" }} />}>
+              <PhoneOtpAuthForm
+                authType={authType}
+                onAuthSuccess={onAuthSuccess}
+                onWaitingForOtp={setIsWaitingForOtp}
+              />
+            </Suspense>
+          )}
         </AccordionDetails>
       </Accordion>
     </>
