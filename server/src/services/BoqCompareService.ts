@@ -105,13 +105,47 @@ export const classify = (description: string, unit: string): ClientRow["kind"] =
   return "other";
 };
 
+/** CSV rows (RFC 4180): quoted fields may hold the separator, doubled quotes and line breaks. */
+export const parseCsv = (text: string, sep = ","): string[][] => {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"' && cell === "") quoted = true;
+    else if (ch === sep) {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else cell += ch;
+  }
+  if (cell !== "" || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+};
+
 /** The rows of a client BOQ (first sheet with a description column). */
 export const readClientBoq = async (buffer: Buffer, fileName: string): Promise<{ sheet: string; rows: ClientRow[] }> => {
   let tables: Array<{ name: string; rows: unknown[][] }> = [];
   if (/\.csv$/i.test(fileName)) {
     const text = buffer.toString("utf8").replace(/^﻿/, "");
-    const sep = (text.split("\n")[0].match(/;/g) || []).length > (text.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
-    tables = [{ name: fileName, rows: text.split(/\r?\n/).map((l) => l.split(sep).map((c) => c.replace(/^"|"$/g, ""))) }];
+    const first = text.split("\n")[0];
+    const sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ";" : ",";
+    tables = [{ name: fileName, rows: parseCsv(text, sep) }];
   } else {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buffer as unknown as Parameters<ExcelJS.Workbook["xlsx"]["load"]>[0]);

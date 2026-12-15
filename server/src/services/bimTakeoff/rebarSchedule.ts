@@ -28,6 +28,8 @@ export interface ScheduleFile {
   floor: string;
   partition?: string;
   copy_of?: string;
+  /** a copy's bars that are not in the schedule it copies: they are counted */
+  extra_kg?: number;
   unmeasured_rows: number;
   notes: string[];
 }

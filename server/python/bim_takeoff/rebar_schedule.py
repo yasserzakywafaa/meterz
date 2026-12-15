@@ -59,6 +59,8 @@ GROUPS = [  # (BOQ group, pattern on the schedule's title and partition)
     ("Walls", r"(\bRW|RETAIN|سانده|ساندة|حوائط|حائط|WALL)"),
     ("Columns", r"(COL|اعمد|أعمد|عمود)"),
     ("Beams", r"(BEAM|كمر)"),
+    # "GROUND SLAB" is often the ground floor's suspended slab: only explicit on-grade names here
+    ("Slab on grade", r"(ON[-_ ]?GRADE|\bSOG\b|GROUND[-_ ]?BEARING|على\s*(ال)?(ارض|أرض|التربة))"),
     ("Suspended slabs", r"(SLAB|سقف|بلاط|اسقف)"),
 ]
 
@@ -107,6 +109,16 @@ def _unit(text: str) -> str:
     if re.search(r"(\(m\)|\[m\]|\bin\s+m\b|\d\s*m$|\bmetres?\b|\bmeters?\b|متر|\(م\))", t):
         return "m"
     return ""
+
+
+def _weight_unit(text: str) -> float:
+    """kg per unit a weight header or cell names: 1000 for tonnes, 1 for kg, 0 when it names none."""
+    t = text.strip().lower()
+    if re.search(r"(\bkgs?\b|كجم|كيلو|kilo)", t):
+        return 1.0
+    if re.search(r"(\(t\)|\[t\]|\btons?\b|\btonnes?\b|\d\s*t$|طن)", t):
+        return 1000.0
+    return 0.0
 
 
 def _sheets(path: str) -> List[Tuple[str, List[List[Any]]]]:
@@ -175,8 +187,41 @@ def _match(table, text: str, default: str) -> str:
     return default
 
 
+def _split_by_partition(s: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """A detail sheet whose Partition column names several element groups (a Revit export of beams
+    and columns together) becomes one schedule per group, "file.xlsx › Beams"; rows with a blank or
+    unknown partition stay with the sheet's own group."""
+    rows = s.pop("_rows", [])
+    named = {g for g, *_ in rows if g}
+    if s.get("kind") != "detail" or len(named | {s["group"]}) < 2 or not named:
+        return [s]
+    by: Dict[str, List[Tuple[str, int, float, int]]] = collections.defaultdict(list)
+    for r in rows:
+        by[r[0] or s["group"]].append(r)
+    if len(by) < 2:
+        return [s]
+    out = []
+    for g, rs in by.items():
+        dia: Dict[int, float] = collections.defaultdict(float)
+        for _, d, kg, _i in rs:
+            dia[d] += kg
+        t = dict(s)
+        t.update(file=f"{s['file']} › {g}", group=g, rows=len(rs), kg=round(sum(dia.values()), 2),
+                 by_dia={str(k): round(v, 2) for k, v in sorted(dia.items())}, given_total_kg=None,
+                 unmeasured_rows=sum(1 for r in rs if r[2] <= 0),
+                 signatures=[s["signatures"][i] for *_, i in rs], row_kg=[s["row_kg"][i] for *_, i in rs],
+                 notes=list(s["notes"]) + [f"rows of partition {g} in {s['file']}"])
+        out.append(t)
+    return out
+
+
 def read_schedules(path: str) -> List[Dict[str, Any]]:
-    """One schedule per sheet with data; a workbook with several is named "file.xlsx › sheet"."""
+    """One schedule per sheet with data (and per element group when a sheet's partitions name
+    several); a workbook with several sheets is named "file.xlsx › sheet"."""
+    return [t for s in _read_sheets(path) for t in _split_by_partition(s)]
+
+
+def _read_sheets(path: str) -> List[Dict[str, Any]]:
     sheets = _sheets(path)
     name = os.path.basename(path)
     if not sheets:
@@ -199,7 +244,7 @@ def read_schedule(path: str) -> Dict[str, Any]:
 
 def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
     out: Dict[str, Any] = {"file": name, "title": "", "rows": 0, "kind": "detail", "kg": 0.0, "given_total_kg": None,
-                           "by_dia": {}, "unmeasured_rows": 0, "group": "", "floor": "", "signatures": [], "notes": []}
+                           "by_dia": {}, "unmeasured_rows": 0, "group": "", "floor": "", "signatures": [], "row_kg": [], "_rows": [], "notes": []}
     hi, cols = _header(rows)
     if hi < 0:
         out["kind"] = "not_a_schedule"
@@ -225,6 +270,20 @@ def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
         values = col_values(f)
         return bool(values) and statistics.median(values) > threshold
 
+    def kg_per_unit() -> float:
+        """Weights in tonnes ("Total Weight (t)") are turned into kg; kg is the default."""
+        if "weight" not in cols:
+            return 1.0
+        unit = _weight_unit(str(rows[hi][cols["weight"]] or ""))
+        if not unit:
+            cells = [str(r[cols["weight"]]) for r in data[:200] if cols["weight"] < len(r) and isinstance(r[cols["weight"]], str)]
+            units = [u for u in (_weight_unit(c) for c in cells) if u]
+            unit = max(set(units), key=units.count) if units else 1.0
+        return unit
+
+    w_kg = kg_per_unit()
+    if w_kg != 1.0:
+        out["notes"].append("weights read in tonnes")
     mm = in_mm("length", 60)  # a bar's length in mm
     total_mm = in_mm("total_length", 600)  # a set's total length in mm
     partitions: collections.Counter = collections.Counter()
@@ -247,7 +306,7 @@ def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
             w = _num(cell(r, "weight"))
             nums = [x for x in (_num(c) for c in vals) if x is not None]
             if w or nums:
-                out["given_total_kg"] = w if w else max(nums)
+                out["given_total_kg"] = w * w_kg if w else max(nums) * w_kg
             continue
         d = int(round(dia))
         if not 6 <= d <= 50:
@@ -267,7 +326,7 @@ def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
         if tl is not None and total_mm:
             tl /= 1000
         if w is not None and w > 0:
-            kg = w
+            kg = w * w_kg
         elif tl:
             # already quantity x length: only the members it repeats over multiply it
             kg = tl * (mem or 1) * kg_per_m(d)
@@ -277,6 +336,8 @@ def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
             out["unmeasured_rows"] += 1
             kg = 0.0
         by_dia[d] += kg
+        out["row_kg"].append(kg)
+        out["_rows"].append((_match(GROUPS, part, "") if part and not VARIES.search(part) else "", d, kg, len(out["signatures"])))
         out["signatures"].append("|".join(str(x) for x in (part, cell(r, "rebar_no"), d, ln and round(ln, 3), q, cell(r, "mark"))))
     out["rows"] = n
     out["kg"] = round(sum(by_dia.values()), 2)
@@ -337,40 +398,52 @@ def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
             other = set(o["signatures"])
             # compare without the rebar number when a bending schedule renumbers the bars
             # fields: partition, bar number, diameter, length, quantity, member mark
+            def key(x, keep):
+                return "|".join(x.split("|")[i] for i in keep) if keep else x
+
             def share_on(keep):
-                pick = lambda xs: {"|".join(x.split("|")[i] for i in keep) for x in xs}  # noqa: E731
-                m = pick(mine)
-                return len(m & pick(other)) / len(m) if m else 0.0
+                m = {key(x, keep) for x in mine}
+                return len(m & {key(x, keep) for x in other}) / len(m) if m else 0.0
 
             strict = len(mine & other) / len(mine)
             marks = all(x.split("|")[5] not in ("", "None") for x in mine | other)
             if marks:
                 # different members can share bar sets: the marks must match, or the bar numbers must
                 # (a sheet cut out of a floor's schedule and relabelled keeps its bar numbers)
-                same_marks = share_on((0, 2, 3, 4, 5))
-                same_numbers = share_on((0, 1, 2, 3, 4))
-                share = max(strict, same_marks, same_numbers)
-                relabelled = share >= 0.85 and max(strict, same_marks) < 0.85
+                tries = [(strict, None), (share_on((0, 2, 3, 4, 5)), (0, 2, 3, 4, 5)), (share_on((0, 1, 2, 3, 4)), (0, 1, 2, 3, 4))]
+                share, keep = max(tries, key=lambda t: t[0])
+                relabelled = share >= 0.85 and max(tries[0][0], tries[1][0]) < 0.85
             else:
                 # a bending schedule without marks may renumber the bars
-                share = max(strict, share_on((0, 2, 3, 4)))
+                share, keep = max([(strict, None), (share_on((0, 2, 3, 4)), (0, 2, 3, 4))], key=lambda t: t[0])
                 relabelled = False
             if share >= 0.85:
                 s["kind"] = "copy"
                 s["copy_of"] = o["file"]
                 s["notes"].append(f"{share:.0%} of its bars are in {o['file']}"
                                   + (" under other member marks" if relabelled else "") + ": not counted again")
+                # the bars that are not in the other schedule still count
+                theirs = {key(x, keep) for x in other}
+                extra = collections.defaultdict(float)
+                for sig, kg in zip(s["signatures"], s.get("row_kg") or []):
+                    if key(sig, keep) not in theirs:
+                        extra[sig.split("|")[2]] += kg
+                if sum(extra.values()) > 0:
+                    s["extra_kg"] = round(sum(extra.values()), 2)
+                    s["extra_by_dia"] = {d: round(v, 2) for d, v in extra.items()}
+                    s["notes"].append(f"its other bars ({s['extra_kg']:.0f} kg) are not in {o['file']} and are counted")
                 break
     counted = [s for s in schedules if s["kind"] == "detail" and s["rows"]]
     lines: Dict[Tuple[str, str], Dict[str, Any]] = {}
     by_dia: Dict[str, float] = collections.defaultdict(float)
-    for s in counted:
+    for s in counted + [s for s in schedules if s["kind"] == "copy" and s.get("extra_kg")]:
+        copy = s["kind"] == "copy"
         k = (s["group"], s["floor"])
         ln = lines.setdefault(k, {"group": s["group"], "floor": s["floor"], "kg": 0.0, "by_dia": collections.defaultdict(float), "files": [], "unmeasured_rows": 0})
-        ln["kg"] += s["kg"]
-        ln["unmeasured_rows"] += s.get("unmeasured_rows", 0)
+        ln["kg"] += s["extra_kg"] if copy else s["kg"]
+        ln["unmeasured_rows"] += 0 if copy else s.get("unmeasured_rows", 0)
         ln["files"].append(s["file"])
-        for d, v in s["by_dia"].items():
+        for d, v in (s["extra_by_dia"] if copy else s["by_dia"]).items():
             ln["by_dia"][d] += v
             by_dia[d] += v
     checks = []
@@ -389,6 +462,8 @@ def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
         l["by_dia"] = {d: round(v, 1) for d, v in sorted(l["by_dia"].items(), key=lambda kv: int(kv[0]))}
     for s in schedules:
         s.pop("signatures", None)
+        s.pop("row_kg", None)
+        s.pop("_rows", None)
     return {
         "schedules": schedules,
         "lines": out_lines,

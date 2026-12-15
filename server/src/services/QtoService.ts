@@ -657,7 +657,10 @@ export const applyBim = async (
     if (drawingLines.length) {
       const tags = beamTagsOf(modelLines);
       const onDrawings = new Set(drawingLines.map((l) => boqGroup(l, beamTagsOf(drawingLines))));
-      const onlyModel = modelLines.filter((l) => (l.concrete_m3 > 0 || l.area_m2 > 0) && !onDrawings.has(boqGroup(l, tags)));
+      // drawings may bill shear walls under "Walls": the model's "Core walls" are then on the drawings too
+      const WALLS = ["Walls", "Core walls"];
+      const shown = (g: string) => onDrawings.has(g) || (WALLS.includes(g) && WALLS.some((w) => onDrawings.has(w)));
+      const onlyModel = modelLines.filter((l) => (l.concrete_m3 > 0 || l.area_m2 > 0) && !shown(boqGroup(l, tags)));
       if (onlyModel.length) {
         const extra = hybridBoqItems({ lines: onlyModel })
           .filter((i) => !/^t(onnes)?$/i.test(i.unit || ""))

@@ -49,8 +49,11 @@ THK_CM_EXPLICIT_RE = re.compile(r"(\d{1,3}(?:\.\d)?)\s*cm\b", re.I)
 THK_BARE_RE = re.compile(r"(?:SLAB|RAFT|PC|SOG|FLOOR|TOPPING|STAIR)[-_ ]*(\d{1,4})\s*$", re.I)
 
 
-def thickness_from_name(name: str) -> float:
-    """Thickness (m) written in a floor type's name, 0 when none: Revit offices name floor types by it."""
+def thickness_from_name(name: str, model: float = 0.0) -> float:
+    """Thickness (m) written in a floor type's name, 0 when none: Revit offices name floor types by it.
+
+    A bare number ("SLAB 25", "FLOOR 100") may be cm or mm: the reading nearer the model's stored
+    thickness is taken; without one, cm up to 100 and mm above."""
     name = (name or "").strip()
     m = THK_MM_RE.search(name)
     if m and 50 <= int(m.group(1)) <= 3000:
@@ -61,6 +64,9 @@ def thickness_from_name(name: str) -> float:
     m = THK_BARE_RE.search(name)
     if m:
         v = int(m.group(1))
+        readings = [x for x, ok in ((v / 100, 5 <= v <= 300), (v / 1000, 50 <= v <= 3000)) if ok]
+        if model > 0 and readings:
+            return min(readings, key=lambda x: abs(math.log(x / model)))
         if 5 <= v <= 100:
             return v / 100
         if 100 < v <= 3000:
@@ -217,7 +223,7 @@ def read_rvt(path: str) -> Dict[str, Any]:
                       height=0.0, tag=mark or type_name, bars=parse_bars(named, "beam"))
         elif ifc == "IFCSLAB":
             model_thk = round(float(fields.get("m_slab_type_thickness") or 0) * FT, 4)
-            name_thk = thickness_from_name(type_name)
+            name_thk = thickness_from_name(type_name, model_thk)
             # the type name wins: a generic "240 mm" floor stored with no thickness, or a "RAFT-PC-10"
             # whose stored value is the whole compound type, would otherwise read its bounding box
             thk = name_thk or model_thk or h

@@ -108,6 +108,10 @@ class RevitNamingTest(unittest.TestCase):
         self.assertEqual(R.thickness_from_name("SLAB 200"), 0.20)
         self.assertEqual(R.thickness_from_name("FLOOR 150"), 0.15)
         self.assertEqual(R.thickness_from_name("Topping 7.5 cm"), 0.075)
+        # a bare number is read the way nearer the model's thickness
+        self.assertEqual(R.thickness_from_name("FLOOR 100", 0.1), 0.10)
+        self.assertEqual(R.thickness_from_name("SLAB 25", 0.25), 0.25)
+        self.assertEqual(R.thickness_from_name("RAFT-PC-10", 0.8), 0.10)
 
     def test_retaining_and_shear_walls_are_concrete(self):
         for name in ("RW1 35", "RW3-30", "SW1 30", "SW-1", "RAMP-25"):

@@ -6,7 +6,7 @@
 import { scheduleCoverage, steelGroupOf, type RebarSchedules } from "../bimTakeoff/rebarSchedule";
 import assert from "assert";
 import ExcelJS from "exceljs";
-import { classify, compareBoq, groupOf, readClientBoq } from "../BoqCompareService";
+import { classify, compareBoq, groupOf, parseCsv, readClientBoq } from "../BoqCompareService";
 
 (async () => {
   assert.strictEqual(groupOf("حديد تسليح الاعمدة"), "Columns");
@@ -95,6 +95,13 @@ import { classify, compareBoq, groupOf, readClientBoq } from "../BoqCompareServi
   assert.strictEqual(imp.rows.find((r) => r.kind === "concrete" && r.group === "Raft")!.ours, 76.46);
   assert.strictEqual(imp.rows.find((r) => r.kind === "steel" && r.group === "Raft")!.ours, 9.07);
   assert.strictEqual(steelGroupOf(measured[1]), "core walls");
+
+  // a CSV with quoted fields holding commas, doubled quotes and a line break
+  const csv = 'Item,Description,Unit,Qty\n1,"Concrete C35, columns",m3,120\n2,"Reinforcement to ""raft""\nall bars",t,"1,5"\n';
+  assert.deepStrictEqual(parseCsv(csv)[2], ["2", 'Reinforcement to "raft"\nall bars', "t", "1,5"]);
+  const fromCsv = await readClientBoq(Buffer.from(csv), "client.csv");
+  assert.strictEqual(fromCsv.rows[0].quantity, 120, "a comma inside quotes does not shift the columns");
+  assert.strictEqual(fromCsv.rows[0].group, "Columns");
 
   console.log("All BOQ comparison tests passed");
 })().catch((err) => {

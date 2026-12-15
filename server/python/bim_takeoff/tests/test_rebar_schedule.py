@@ -130,6 +130,33 @@ class ScheduleTest(unittest.TestCase):
         out = S.combine([S.read_schedule(self.p("beams.xlsx"))])
         self.assertEqual(out["lines"][0]["unmeasured_rows"], 1)
 
+    def test_weights_in_tonnes(self):
+        xlsx(self.p("raft.xlsx"), "Raft", ["Mark", "Bar Diameter", "Total Weight (t)"], [["R1", 16, 30], ["R2", 18, 2.5]])
+        self.assertAlmostEqual(S.read_schedule(self.p("raft.xlsx"))["kg"], 32500, places=0)
+
+    def test_one_sheet_of_several_partitions(self):
+        xlsx(self.p("gf.xlsx"), "Ground floor", HDR, [["BEAMS", 1, "", "B1", 4, 16, 6, 1, 40.0],
+                                                     ["COLUMNS", 2, "", "C1", 4, 16, 3, 1, 20.0],
+                                                     ["COLUMNS", 3, "", "C2", 4, 16, 3, 1, 20.0]])
+        out = S.combine(S.read_schedules(self.p("gf.xlsx")))
+        self.assertEqual({(l["group"], l["kg"]) for l in out["lines"]}, {("Beams", 40.0), ("Columns", 40.0)})
+
+    def test_a_copys_own_bars_still_count(self):
+        rows = [["SLAB", i, "", "S1", 4, 12, 5, 1, 17.8] for i in range(30)]
+        xlsx(self.p("slab.xlsx"), "Ground floor slab", HDR, rows)
+        # an extras sheet: 18 bars cut out of the floor's schedule plus 2 of its own
+        xlsx(self.p("extra.xlsx"), "Ground floor slab extras", HDR, rows[:18] + [["SLAB", 90, "", "S9", 2, 16, 4, 1, 12.6], ["SLAB", 91, "", "S9", 2, 16, 4, 1, 12.6]])
+        out = S.combine([S.read_schedule(self.p(n)) for n in ("slab.xlsx", "extra.xlsx")])
+        extra = [s for s in out["schedules"] if s["file"] == "extra.xlsx"][0]
+        self.assertEqual(extra["kind"], "copy")
+        self.assertAlmostEqual(out["total_kg"], 30 * 17.8 + 2 * 12.6, places=1)
+
+    def test_slab_on_grade_is_its_own_group(self):
+        self.assertEqual(S._match(S.GROUPS, "SLAB ON GRADE", ""), "Slab on grade")
+        self.assertEqual(S._match(S.GROUPS, "SOG-1", ""), "Slab on grade")
+        # La Vie's ground floor slab is suspended over the basement
+        self.assertEqual(S._match(S.GROUPS, "حصر حديد سقف الارضي GROUND SLAB", ""), "Suspended slabs")
+
     def test_specific_groups_first(self):
         for title, group in (("CORE WALLS", "Core walls"), ("SHEAR WALL SW1", "Core walls"),
                              ("TIE BEAMS", "Tie beams"), ("حصر حديد الميد", "Tie beams"),
