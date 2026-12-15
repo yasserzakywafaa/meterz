@@ -208,16 +208,23 @@
     <script nonce="%NONCE_PLACEHOLDER%">
       (function () {
         var hosts = ["meterz.swisslii.com"];
-        var internal = false;
+        var params = new URLSearchParams(location.search);
+        var flag = params.get("internal");
+        var internal = flag === "1";
         try {
-          var flag = new URLSearchParams(location.search).get("internal");
           if (flag === "1") localStorage.setItem("swisslii_internal", "1");
-          if (flag === "0") localStorage.removeItem("swisslii_internal");
-          internal = localStorage.getItem("swisslii_internal") === "1";
+          else if (flag === "0") localStorage.removeItem("swisslii_internal");
+          else internal = localStorage.getItem("swisslii_internal") === "1";
         } catch (e) {}
+        // Drop the flag from the address bar, so a shared link never opts its recipient out.
+        if (flag !== null) {
+          params.delete("internal");
+          var query = params.toString();
+          history.replaceState(history.state, "", location.pathname + (query ? "?" + query : "") + location.hash);
+        }
         var bot =
           navigator.webdriver === true ||
-          /bot[\/;_)-]|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|pingdom|uptime|monitor|playwright|puppeteer|phantomjs|prerender|externalhit/i.test(
+          /googlebot|bingbot|adsbot|applebot|twitterbot|linkedinbot|duckduckbot|yandex(bot|images)|baiduspider|slackbot|discordbot|telegrambot|petalbot|semrushbot|ahrefsbot|mj12bot|dotbot|bytespider|gptbot|claudebot|perplexitybot|compatible;[^)]*bot|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|pingdom|uptime|monitor|playwright|puppeteer|phantomjs|prerender|externalhit/i.test(
             navigator.userAgent || "",
           );
         window.gaAllowed = hosts.indexOf(location.hostname) !== -1 && !bot && !internal;
