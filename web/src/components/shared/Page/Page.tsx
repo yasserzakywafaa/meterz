@@ -1,7 +1,7 @@
 import "./Page.scss";
 
 import { CSSProperties, useEffect } from "react";
-import { Box, Container, ContainerTypeMap, Divider } from "@mui/material";
+import { Container, ContainerTypeMap, Divider } from "@mui/material";
 import {
   black,
   darkTheme,
@@ -23,6 +23,7 @@ import { scrollToTop } from "@yasserzakywafaa/client-core/web";
 import { PageSeoConfig, usePageSeo } from "@yasserzakywafaa/client-core/web/seo";
 import { useAppResolvedThemeMode } from "src/application/hooks/useAppResolvedThemeMode";
 import { useApplicationContext } from "src/application/store/Provider";
+import { MainLandmark } from "./MainLandmark";
 
 export interface PageProps {
   title: string;
@@ -178,7 +179,7 @@ const Page = (params: PageProps) => {
 
         <ScrollToTopButton />
 
-        <Box component="main">{children}</Box>
+        <MainLandmark>{children}</MainLandmark>
 
         {isPageLoading && <LoaderSpinner position="fixed" />}
 
