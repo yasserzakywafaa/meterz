@@ -99,7 +99,7 @@ const Footer = () => {
                   gap: 1,
                 }}
               >
-                <Typography component="h5" variant="h5">
+                <Typography component="h2" variant="h5">
                   {t("footer.product")}
                 </Typography>
 
@@ -139,7 +139,7 @@ const Footer = () => {
                   gap: 1,
                 }}
               >
-                <Typography component="h4" variant="h5">
+                <Typography component="h2" variant="h5">
                   {t("footer.company")}
                 </Typography>
 
