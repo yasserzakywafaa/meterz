@@ -1,7 +1,7 @@
 import "./Page.scss";
 
 import { CSSProperties, useEffect } from "react";
-import { Container, ContainerTypeMap, Divider } from "@mui/material";
+import { Box, Container, ContainerTypeMap, Divider } from "@mui/material";
 import {
   black,
   darkTheme,
@@ -178,7 +178,7 @@ const Page = (params: PageProps) => {
 
         <ScrollToTopButton />
 
-        <>{children}</>
+        <Box component="main">{children}</Box>
 
         {isPageLoading && <LoaderSpinner position="fixed" />}
 
