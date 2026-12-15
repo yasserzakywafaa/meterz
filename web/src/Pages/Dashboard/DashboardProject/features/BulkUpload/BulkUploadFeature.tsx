@@ -5,7 +5,7 @@ import {
 } from "./components";
 import { Box, Step, StepLabel, Stepper, Typography } from "@mui/material";
 
-import { DisciplineTrade } from "src/shared/types/bulkUpload";
+import { AggregatedBoqResult, DisciplineTrade } from "src/shared/types/bulkUpload";
 import { useBulkUploadContext } from "./store/Provider";
 import { useDashboardProjectContext } from "../../store/Provider";
 import { useEffect } from "react";
@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 
 interface BulkUploadFeatureProps {
   projectId?: string;
-  onBoqSaved?: () => Promise<void>;
+  onBoqSaved?: (result?: AggregatedBoqResult) => Promise<void>;
 }
 
 const CAD_STEP_KEYS = ["stage", "mapLayers", "results"];
@@ -59,6 +59,16 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
   const STEPS = (isPdfFlow ? PDF_STEP_KEYS : CAD_STEP_KEYS).map((k) =>
     t(`bulkUpload.steps.${k}`),
   );
+
+  // One click: measure, save to the project BOQ and open the BOQ tab.
+  // Without a project (or when saving fails) the results step stays open.
+  const makeBoq = async (checkLayers = false) => {
+    const result = await manager.makeBoq({ checkLayers });
+    if (!result || !projectId) return;
+    if (await manager.handleSaveToProject(projectId, result)) {
+      await onBoqSaved?.(result);
+    }
+  };
 
   // Results step
   if (state.currentStep === "results" && state.aggregatedResult) {
@@ -172,7 +182,8 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
         isProcessing={state.isProcessing}
         onRemoveFile={store.removeFile}
         onClearAll={store.clearFiles}
-        onStartProcessing={manager.startBulkProcessing}
+        onStartProcessing={() => makeBoq()}
+        onCheckLayers={() => makeBoq(true)}
         formatFileSize={manager.formatFileSize}
       />
     </Box>

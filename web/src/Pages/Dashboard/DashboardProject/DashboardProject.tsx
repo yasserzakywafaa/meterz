@@ -8,12 +8,14 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  FormControlLabel,
   Grid,
   IconButton,
   Paper,
   Step,
   StepLabel,
   Stepper,
+  Switch,
   Tab,
   Tabs,
   TextField,
@@ -34,6 +36,7 @@ import ProjectBoqView from "./features/ProjectBoqView";
 import ProjectResourcesForm from "./features/ProjectResourcesForm";
 import ProjectSettingsForm from "./features/ProjectSettingsForm";
 import { Resource } from "src/shared/types/resource";
+import { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import SaveIcon from "@mui/icons-material/Save";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { primaryColor } from "src/application/shared/themes";
@@ -64,11 +67,24 @@ const TAB_SETTINGS = 0;
 const TAB_QTO = 1;
 const TAB_BOQ = 2;
 
+// Simple mode (default): Upload → Make BOQ → Export. Advanced shows Settings,
+// Resources, AI descriptions, pricing and the financial advisor.
+const ADVANCED_KEY = "meterz.project.advanced";
+const readAdvanced = (): boolean => {
+  try {
+    return window.localStorage.getItem(ADVANCED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
 const DashboardProject = () => {
   const { t } = useTranslation("dashboard");
   const { t: tCommon } = useTranslation("common");
   const { projectId } = useParams<{ projectId: string }>();
-  const [tabValue, setTabValue] = useState(TAB_SETTINGS);
+  const [tabValue, setTabValue] = useState(TAB_QTO);
+  const [advanced, setAdvancedState] = useState(readAdvanced);
+  const [lastQtoResult, setLastQtoResult] = useState<AggregatedBoqResult | null>(null);
   const [initialTabSet, setInitialTabSet] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
@@ -127,11 +143,25 @@ const DashboardProject = () => {
   }, [project?.resources]);
 
   // Callback for BulkUpload to refresh project + navigate to BOQ tab
-  const handleBoqSavedFromQto = useCallback(async () => {
-    if (!projectId) return;
-    await handleGetProjectsById(projectId);
-    setTabValue(TAB_BOQ);
-  }, [projectId, handleGetProjectsById]);
+  const handleBoqSavedFromQto = useCallback(
+    async (result?: AggregatedBoqResult) => {
+      if (!projectId) return;
+      if (result) setLastQtoResult(result);
+      await handleGetProjectsById(projectId);
+      setTabValue(TAB_BOQ);
+    },
+    [projectId, handleGetProjectsById],
+  );
+
+  const setAdvanced = (on: boolean) => {
+    setAdvancedState(on);
+    try {
+      window.localStorage.setItem(ADVANCED_KEY, on ? "1" : "0");
+    } catch {
+      /* private mode: keep it for this visit only */
+    }
+    if (!on && tabValue === TAB_SETTINGS) setTabValue(TAB_QTO);
+  };
 
   // Track BOQ dirty state
   const setBoqDirty = useCallback((dirty: boolean) => {
@@ -464,13 +494,17 @@ const DashboardProject = () => {
           },
         }}
       >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
         <Tabs
           value={tabValue}
           onChange={handleTabChange}
           variant="scrollable"
           aria-label={t("project.workflowTabsAria")}
+          sx={{ flex: "1 1 auto", minWidth: 0 }}
         >
+          {advanced && (
           <Tab
+            value={TAB_SETTINGS}
             label={
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 {t("project.tabSettings")}
@@ -488,7 +522,9 @@ const DashboardProject = () => {
             id="qto-tab-0"
             aria-controls="qto-tabpanel-0"
           />
+          )}
           <Tab
+            value={TAB_QTO}
             label={
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 {t("project.tabQuantityTakeoff")}
@@ -503,6 +539,7 @@ const DashboardProject = () => {
             aria-controls="qto-tabpanel-1"
           />
           <Tab
+            value={TAB_BOQ}
             label={
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 {t("project.tabBoq")}
@@ -519,6 +556,18 @@ const DashboardProject = () => {
             aria-controls="qto-tabpanel-2"
           />
         </Tabs>
+        <FormControlLabel
+          control={
+            <Switch
+              size="small"
+              checked={advanced}
+              onChange={(e) => setAdvanced(e.target.checked)}
+            />
+          }
+          label={t("project.advancedMode")}
+          sx={{ mr: 0, color: "text.secondary" }}
+        />
+        </Box>
       </Box>
       {/* Tab 0: Settings */}
       <TabPanel value={tabValue} index={TAB_SETTINGS}>
@@ -553,7 +602,13 @@ const DashboardProject = () => {
       <TabPanel value={tabValue} index={TAB_BOQ}>
         <ProjectBoqView
           onDirtyChange={setBoqDirty}
-          onNavigateToSettings={() => setTabValue(TAB_SETTINGS)}
+          onNavigateToSettings={() => {
+            setAdvanced(true);
+            setTabValue(TAB_SETTINGS);
+          }}
+          advanced={advanced}
+          lastResult={lastQtoResult}
+          onOpenTakeoff={() => setTabValue(TAB_QTO)}
         />
       </TabPanel>
       {/* Unsaved Changes Dialog */}

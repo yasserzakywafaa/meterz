@@ -39,7 +39,17 @@ export interface BulkUploadManager {
   handlePrescan: () => Promise<void>;
   // Processing (with optional layer mapping overrides)
   startBulkProcessing: () => Promise<void>;
-  startBulkProcessingWithMapping: (mapping: LayerMapping, enableTextMining: boolean) => Promise<void>;
+  startBulkProcessingWithMapping: (
+    mapping: LayerMapping,
+    enableTextMining: boolean,
+  ) => Promise<AggregatedBoqResult | null>;
+  /**
+   * One click: DWG/DXF files are pre-scanned and measured straight away with the
+   * auto-detected layer mapping. Opens the layer table instead when asked to
+   * (`checkLayers`) or when no concrete or steel layer was detected. Resolves with
+   * the result when the BOQ was measured, else null (layer table, PDF or ZIP flow).
+   */
+  makeBoq: (opts?: { checkLayers?: boolean }) => Promise<AggregatedBoqResult | null>;
   startZipProcessing: (zipFile: File) => Promise<void>;
   // PDF + AI takeoff
   startPdfTakeoff: () => Promise<void>;
@@ -50,7 +60,8 @@ export interface BulkUploadManager {
   editPdfAndRecompute: (update: (block: PdfTakeoffBlock) => PdfTakeoffBlock) => Promise<void>;
   confirmPdfReview: () => Promise<void>;
   // Save to project
-  handleSaveToProject: (projectId: string) => Promise<void>;
+  /** Saves the result (default: the one in the store) as the project BOQ; true when saved. */
+  handleSaveToProject: (projectId: string, result?: AggregatedBoqResult) => Promise<boolean>;
   // Utilities
   formatFileSize: (bytes: number) => string;
 }
@@ -232,21 +243,12 @@ export const useBulkUploadManager = (
     });
   };
 
-  // Pre-scan staged files to extract layer info for the mapping step
-  const handlePrescan = async (): Promise<void> => {
+  // Pre-scan staged files and build the default mapping from auto-detection.
+  // Stores both; returns null when the pre-scan failed.
+  const prescan = async (): Promise<
+    { data: PrescanResponse; mapping: LayerMapping } | null
+  > => {
     const { stagedFiles } = store.state;
-
-    if (stagedFiles.length === 0) {
-      Notify({ content: "No files to scan", type: ToastTypes.Error });
-      return;
-    }
-
-    // ZIP files skip the layer mapping step (can't pre-scan easily)
-    if (stagedFiles.length === 1 && stagedFiles[0].name.toLowerCase().endsWith(".zip")) {
-      await startZipProcessing(stagedFiles[0].file);
-      return;
-    }
-
     store.setIsProcessing(true);
 
     const formDataBody = new FormData();
@@ -273,7 +275,7 @@ export const useBulkUploadManager = (
 
       store.setPrescanResult(response.data);
       store.setLayerMapping(defaultMapping);
-      store.setCurrentStep("map-layers");
+      return { data: response.data, mapping: defaultMapping };
     } catch (error) {
       console.error("Pre-scan error:", error);
       Notify({
@@ -283,16 +285,35 @@ export const useBulkUploadManager = (
             : "Pre-scan failed — check file format",
         type: ToastTypes.Error,
       });
+      return null;
     } finally {
       store.setIsProcessing(false);
     }
+  };
+
+  // Pre-scan staged files, then open the layer mapping step
+  const handlePrescan = async (): Promise<void> => {
+    const { stagedFiles } = store.state;
+
+    if (stagedFiles.length === 0) {
+      Notify({ content: "No files to scan", type: ToastTypes.Error });
+      return;
+    }
+
+    // ZIP files skip the layer mapping step (can't pre-scan easily)
+    if (stagedFiles.length === 1 && stagedFiles[0].name.toLowerCase().endsWith(".zip")) {
+      await startZipProcessing(stagedFiles[0].file);
+      return;
+    }
+
+    if (await prescan()) store.setCurrentStep("map-layers");
   };
 
   // Run full QTO with user-confirmed layer mapping
   const startBulkProcessingWithMapping = async (
     mapping: LayerMapping,
     enableTextMining: boolean,
-  ): Promise<void> => {
+  ): Promise<AggregatedBoqResult | null> => {
     const { stagedFiles, formData } = store.state;
 
     store.setIsProcessing(true);
@@ -343,6 +364,7 @@ export const useBulkUploadManager = (
 
       processResult(response.data);
       store.setCurrentStep("results");
+      return response.data;
     } catch (error) {
       console.error("Bulk upload error:", error);
       Notify({
@@ -354,6 +376,7 @@ export const useBulkUploadManager = (
               : "Failed to process files",
         type: ToastTypes.Error,
       });
+      return null;
     } finally {
       store.setIsProcessing(false);
       store.setCurrentFileIndex(null);
@@ -696,14 +719,17 @@ export const useBulkUploadManager = (
     }
   };
 
-  const handleSaveToProject = async (projectId: string): Promise<void> => {
-    const result = store.state.aggregatedResult;
+  const handleSaveToProject = async (
+    projectId: string,
+    resultOverride?: AggregatedBoqResult,
+  ): Promise<boolean> => {
+    const result = resultOverride ?? store.state.aggregatedResult;
     if (!result?.mergedBoq?.items?.length) {
       Notify({
         content: "No BOQ data to save. Process files first.",
         type: ToastTypes.Error,
       });
-      return;
+      return false;
     }
     try {
       await axios.put(
@@ -731,6 +757,7 @@ export const useBulkUploadManager = (
         content: "BOQ saved to project successfully",
         type: ToastTypes.Success,
       });
+      return true;
     } catch (error) {
       console.error("Save BOQ to project failed:", error);
       Notify({
@@ -740,10 +767,44 @@ export const useBulkUploadManager = (
             : "Failed to save BOQ to project",
         type: ToastTypes.Error,
       });
+      return false;
     }
   };
 
+  const makeBoq = async (
+    opts: { checkLayers?: boolean } = {},
+  ): Promise<AggregatedBoqResult | null> => {
+    const { stagedFiles } = store.state;
+    if (stagedFiles.length === 0) {
+      Notify({ content: "No files to process", type: ToastTypes.Error });
+      return null;
+    }
+    const isZip =
+      stagedFiles.length === 1 && stagedFiles[0].name.toLowerCase().endsWith(".zip");
+    if (isZip || stagedFiles.every((f) => isPdf(f.name))) {
+      await startBulkProcessing();
+      return null;
+    }
+
+    const scanned = await prescan();
+    if (!scanned) return null;
+    const materials = Object.values(scanned.mapping).map((m) => m.material);
+    const hasMaterial = materials.includes("concrete") || materials.includes("steel");
+    if (opts.checkLayers || !hasMaterial) {
+      if (!hasMaterial) {
+        Notify({
+          content: "No concrete or steel layer was recognised. Please choose the layers once.",
+          type: ToastTypes.Warning,
+        });
+      }
+      store.setCurrentStep("map-layers");
+      return null;
+    }
+    return startBulkProcessingWithMapping(scanned.mapping, store.state.enableTextMining);
+  };
+
   return {
+    makeBoq,
     handleFilesSelected,
     validateFile,
     handlePrescan,

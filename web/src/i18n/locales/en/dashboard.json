@@ -61,7 +61,8 @@
     "workflowTabsAria": "Project workflow tabs",
     "unsavedChangesTitle": "Unsaved changes",
     "unsavedChangesMessage": "You have unsaved changes in the BOQ table. Switching tabs will discard them.",
-    "discardChanges": "Discard changes"
+    "discardChanges": "Discard changes",
+    "advancedMode": "Advanced"
   },
   "createProject": {
     "title": "Create New Project",
@@ -378,7 +379,7 @@
   },
   "boq": {
     "title": "Bill of Quantities",
-    "subtitle": "Add items from the Quantity Takeoff tab (upload DWG/DXF and save to project) or add rows in the table below. Then generate descriptions, fill rates, and export.",
+    "subtitle": "Concrete and steel measured from your drawings. Check the warnings, edit any row, then export.",
     "generateDescriptions": "Generate descriptions",
     "generating": "Generating…",
     "generateDescriptionsTooltip": "AI generates SMM-compliant descriptions for each BOQ item.",
@@ -440,11 +441,18 @@
       "selectUnit": "Select unit",
       "addRow": "Add row",
       "deleteRow": "Delete row"
+    },
+    "headline": {
+      "concrete": "Concrete",
+      "steel": "Steel",
+      "openTakeoff": "See takeoff",
+      "warnings_one": "1 thing to check before you send this BOQ",
+      "warnings_other": "{{count}} things to check before you send this BOQ"
     }
   },
   "bulkUpload": {
     "title": "Quantity Takeoff",
-    "subtitle": "Upload DWG/DXF files (or a ZIP) to map CAD layers before quantities are calculated, or upload vector PDF drawings and let AI read the sheets. You'll review what it found before the BOQ is built.",
+    "subtitle": "Drop your DWG/DXF drawings (or a ZIP) and click Make BOQ: layers are detected, quantities measured and the BOQ saved for you. Vector PDFs work too: AI reads the sheets and you review what it found.",
     "dropZone": {
       "processing": "Processing…",
       "dropFiles": "Drop files here",
@@ -463,7 +471,10 @@
       "processFiles_other": "Process {{count}} Files",
       "aiReading": "AI is reading the drawings…",
       "runAiTakeoff_one": "Run AI Takeoff on {{count}} PDF",
-      "runAiTakeoff_other": "Run AI Takeoff on {{count}} PDFs"
+      "runAiTakeoff_other": "Run AI Takeoff on {{count}} PDFs",
+      "makeBoq_one": "Make BOQ",
+      "makeBoq_other": "Make BOQ from {{count}} files",
+      "checkLayers": "Check layers first"
     },
     "fileStatus": {
       "pending": "Pending",
