@@ -28,12 +28,9 @@
     │   │   │   │   │   │   ├── ProjectSettingsForm.tsx    # location, budget, risk, SMM, contingency
     │   │   │   │   │   │   ├── ProjectResourcesForm.tsx   # resource library (material/labor/plant)
     │   │   │   │   │   │   ├── ProjectBoqView.tsx          # BOQ table, generate descriptions, pricing, financial summary, export
-    │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload (file drop, staging, layer mapping, results)
-    │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx   # 3-step Stepper: Stage → Map Layers (DWG) / Review AI Takeoff (PDF) → Results
-    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileStagingArea, AggregatedResults (confidence report)
-    │   │   │   │   │   │   │   ├── LayerMappingStep/       # NEW: Layer mapping UI (pre-scan → user assignment → Run QTO)
-    │   │   │   │   │   │   │   │   ├── LayerMappingStep.tsx    # Container: stats, back/run buttons
-    │   │   │   │   │   │   │   │   └── LayerMappingTable.tsx   # MUI table: per-layer material/thickness/diameter/element-type
+    │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload (file drop, staging, results)
+    │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx   # Stepper: Stage → (PDF: Check AI takeoff) → Results
+    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileStagingArea, AggregatedResults, SteelResults (steel first + client BOQ compare)
     │   │   │   │   │   │   │   ├── PdfReviewStep/          # PDF + AI takeoff review
     │   │   │   │   │   │   │   │   ├── PdfReviewStep.tsx       # Totals, warnings, recalculate/confirm
     │   │   │   │   │   │   │   │   └── PdfSheetReview.tsx      # Sheet preview with outlines + editable element table

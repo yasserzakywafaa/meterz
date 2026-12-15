@@ -40,13 +40,16 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
  * Multiply one file's steel by the number of floors its plan represents.
  * This is the only place a review finding changes a quantity, and only when the QS clicks Apply.
  */
+/** The steel comes from rebar schedules: a drawing's floor multiplier no longer applies to it. */
+const steelFromSchedules = (result: AggregatedBoqResult) => (result.rebarSchedules?.used_kg ?? result.rebarSchedules?.total_kg ?? 0) > 0;
+
 export const applySteelMultiplier = (
   result: AggregatedBoqResult,
   fileIndex: number,
   factor: number,
 ): AggregatedBoqResult => {
   const file = result.fileResults[fileIndex];
-  if (!file?.qtoResult.success || factor < 2) return result;
+  if (!file?.qtoResult.success || factor < 2 || steelFromSchedules(result)) return result;
   const steel = file.qtoResult.qto.summary.steel;
   const addedT = steel.weight_tonnes * (factor - 1);
   const addedM = steel.length_m * (factor - 1);
@@ -222,7 +225,7 @@ const DwgReviewPanel = ({ result, onResultChange }: DwgReviewPanelProps) => {
                 severity={mult.applied ? "success" : "warning"}
                 sx={{ mb: 1.5 }}
                 action={
-                  !mult.applied && onResultChange ? (
+                  !mult.applied && onResultChange && !steelFromSchedules(result) ? (
                     <Tooltip title={`Multiply this file's steel by ${mult.factor}`}>
                       <Button color="inherit" size="small" onClick={() => onResultChange(applySteelMultiplier(result, index, mult.factor))}>
                         Apply ×{mult.factor}
@@ -233,7 +236,9 @@ const DwgReviewPanel = ({ result, onResultChange }: DwgReviewPanelProps) => {
               >
                 {mult.applied
                   ? `Steel multiplied by ${mult.factor} (typical floors).`
-                  : `This plan may represent ${mult.factor} floors: “${mult.evidence}”. The steel total is for one floor.`}
+                  : steelFromSchedules(result)
+                    ? `This plan may represent ${mult.factor} floors: “${mult.evidence}”. The steel comes from the rebar schedules, so check that they list every floor.`
+                    : `This plan may represent ${mult.factor} floors: “${mult.evidence}”. The steel total is for one floor.`}
               </Alert>
             )}
 

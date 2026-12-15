@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { BulkUploadState, BulkUploadStep, ENGINEER_MODE_KEY, getBulkUploadInitialState } from "./state";
+import { BulkUploadState, BulkUploadStep, getBulkUploadInitialState } from "./state";
 import {
   AggregatedBoqResult,
   FileUploadStatus,
-  LayerMapping,
-  PrescanResponse,
   QtoResult,
   StagedFile,
   TenderFormData,
@@ -34,16 +32,12 @@ export interface BulkUploadStore {
   setAggregatedResult: (result: AggregatedBoqResult | null) => void;
   // Layer mapping pipeline
   setCurrentStep: (step: BulkUploadStep) => void;
-  setPrescanResult: (result: PrescanResponse | null) => void;
-  setLayerMapping: (mapping: LayerMapping) => void;
-  setEnableTextMining: (enabled: boolean) => void;
   setSteelUpliftFactors: (factors: SteelUpliftFactors | undefined) => void;
   // PDF + AI takeoff
   setPdfTakeoff: (block: PdfTakeoffBlock | null) => void;
   setPdfPreviews: (previews: Record<string, string>) => void;
   updatePdfDraft: (fileName: string, update: (draft: PdfTakeoffDraft) => PdfTakeoffDraft) => void;
   setPdfDirty: (dirty: boolean) => void;
-  setPdfEngineerMode: (on: boolean) => void;
   setEngineerFigures: (figures: BulkUploadState["engineerFigures"]) => void;
   // Reset
   reset: () => void;
@@ -161,18 +155,6 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setState((prev) => ({ ...prev, currentStep: step }));
   };
 
-  const setPrescanResult = (result: PrescanResponse | null) => {
-    setState((prev) => ({ ...prev, prescanResult: result }));
-  };
-
-  const setLayerMapping = (mapping: LayerMapping) => {
-    setState((prev) => ({ ...prev, layerMapping: mapping }));
-  };
-
-  const setEnableTextMining = (enabled: boolean) => {
-    setState((prev) => ({ ...prev, enableTextMining: enabled }));
-  };
-
   const setSteelUpliftFactors = (factors: SteelUpliftFactors | undefined) => {
     setState((prev) => ({ ...prev, steelUpliftFactors: factors }));
   };
@@ -209,15 +191,6 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setState((prev) => ({ ...prev, pdfDirty: dirty }));
   };
 
-  const setPdfEngineerMode = (on: boolean) => {
-    try {
-      window.localStorage.setItem(ENGINEER_MODE_KEY, on ? "1" : "0");
-    } catch {
-      /* private window: remembered for this page only */
-    }
-    setState((prev) => ({ ...prev, pdfEngineerMode: on }));
-  };
-
   const setEngineerFigures = (engineerFigures: BulkUploadState["engineerFigures"]) => {
     setState((prev) => ({ ...prev, engineerFigures }));
   };
@@ -243,15 +216,11 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setCurrentFileIndex,
     setAggregatedResult,
     setCurrentStep,
-    setPrescanResult,
-    setLayerMapping,
-    setEnableTextMining,
     setSteelUpliftFactors,
     setPdfTakeoff,
     setPdfPreviews,
     updatePdfDraft,
     setPdfDirty,
-    setPdfEngineerMode,
     setEngineerFigures,
     reset,
   };

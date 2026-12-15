@@ -5,7 +5,8 @@
     "projects": "Projects",
     "howItWorks": "How It Works",
     "admin": "Admin",
-    "users": "Users"
+    "users": "Users",
+    "marketPrices": "Market prices"
   },
   "overview": {
     "welcomeBack": "Welcome back, {{name}}!",
@@ -444,13 +445,13 @@
   },
   "bulkUpload": {
     "title": "Quantity Takeoff",
-    "subtitle": "Upload DWG/DXF files (or a ZIP) to map CAD layers before quantities are calculated, or upload vector PDF drawings and let AI read the sheets. You'll review what it found before the BOQ is built.",
+    "subtitle": "Upload your project: DWG/DXF drawings, PDF drawings, a Revit or IFC model, and the rebar schedules if you have them. Meterz works out the steel and concrete and builds the BOQ.",
     "dropZone": {
       "processing": "Processing…",
       "dropFiles": "Drop files here",
       "waitForProcessing": "Please wait until processing is complete",
-      "dragHint": "DWG/DXF files, a ZIP archive, or vector PDF drawings · Click or drag and drop",
-      "fileLimits": ".dwg, .dxf, .zip or .pdf · Max 50MB per file · Max 10 PDFs per AI takeoff"
+      "dragHint": "Drawings (DWG, DXF, PDF), models (RVT, IFC), rebar schedules (XLSX, CSV) or a ZIP · Click or drag and drop",
+      "fileLimits": "Up to 100 MB per drawing, 500 MB per model · Max 10 PDFs per AI takeoff"
     },
     "staging": {
       "stagedFiles": "Staged Files ({{count}})",
@@ -506,7 +507,6 @@
     },
     "steps": {
       "stage": "Stage Files",
-      "mapLayers": "Map Layers",
       "reviewAi": "Review AI Takeoff",
       "results": "Results"
     },

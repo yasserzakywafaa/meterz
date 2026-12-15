@@ -184,4 +184,12 @@ dashboardRoutes.post(
   DashboardController.pdfTakeoffRecompute,
 );
 
+// Client BOQ against the takeoff (no AI)
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.QTO.COMPARE_BOQ,
+  authMiddleware,
+  multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, fieldSize: 5 * 1024 * 1024 } }).single("clientBoq"),
+  DashboardController.compareClientBoq,
+);
+
 export default dashboardRoutes;

@@ -9,7 +9,6 @@ import { DisciplineTrade } from "src/shared/types/bulkUpload";
 import { useBulkUploadContext } from "./store/Provider";
 import { useDashboardProjectContext } from "../../store/Provider";
 import { useEffect } from "react";
-import LayerMappingStep from "./LayerMappingStep/LayerMappingStep";
 import PdfReviewStep from "./PdfReviewStep/PdfReviewStep";
 import { useTranslation } from "react-i18next";
 
@@ -18,7 +17,7 @@ interface BulkUploadFeatureProps {
   onBoqSaved?: () => Promise<void>;
 }
 
-const CAD_STEP_KEYS = ["stage", "mapLayers", "results"];
+const CAD_STEP_KEYS = ["stage", "results"];
 const PDF_STEP_KEYS = ["stage", "reviewAi", "results"];
 
 const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) => {
@@ -64,7 +63,7 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
   if (state.currentStep === "results" && state.aggregatedResult) {
     return (
       <>
-        <Stepper activeStep={2} sx={{ mb: 3 }}>
+        <Stepper activeStep={STEPS.length - 1} sx={{ mb: 3 }}>
           {STEPS.map((label) => (
             <Step key={label}>
               <StepLabel>{label}</StepLabel>
@@ -99,22 +98,6 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
           ))}
         </Stepper>
         <PdfReviewStep />
-      </>
-    );
-  }
-
-  // Layer mapping step
-  if (state.currentStep === "map-layers") {
-    return (
-      <>
-        <Stepper activeStep={1} sx={{ mb: 3 }}>
-          {STEPS.map((label) => (
-            <Step key={label}>
-              <StepLabel>{label}</StepLabel>
-            </Step>
-          ))}
-        </Stepper>
-        <LayerMappingStep />
       </>
     );
   }

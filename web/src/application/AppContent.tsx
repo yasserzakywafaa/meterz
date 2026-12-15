@@ -90,6 +90,10 @@ const DashboardWorkspacePage = lazy(
   () => import("../Pages/Dashboard/DashboardWorkspace/DashboardWorkspace"),
 );
 
+const DashboardMarketPricesPage = lazy(
+  () => import("../Pages/Dashboard/DashboardMarketPrices/DashboardMarketPrices"),
+);
+
 const DashboardAdminUsersPage = lazy(
   () =>
     import("../Pages/Dashboard/Admin/DashboardAdminUsers/DashboardAdminUsers"),
@@ -181,6 +185,11 @@ const AppContent = () => {
                 <Route
                   path={routes.dashboard.workspace}
                   element={<DashboardWorkspacePage />}
+                />
+
+                <Route
+                  path={routes.dashboard.marketPrices}
+                  element={<DashboardMarketPricesPage />}
                 />
 
                 <Route

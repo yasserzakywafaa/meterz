@@ -99,6 +99,23 @@ const endToEnd = async () => {
     assert.ok(alone.mergedBoq.items.some((i) => /blinding\) under footings/.test(i.description)));
     assert.strictEqual(alone.fileResults[0].qtoResult.metadata?.source, "bim");
     console.log("✓ end to end: generated IFC → model takeoff → BOQ");
+
+    // a rebar schedule with the model: its steel replaces the steel of the groups it covers
+    const csv = "Partition,Mark,Quantity,Bar Diameter,Bar Length,NUMBERS OF RFT\nCOLS,C1,8,16,3.5,4\n";
+    const withSchedule = await QtoService.processMultipleFiles(
+      [
+        { originalname: "villa.ifc", buffer: fs.readFileSync(ifc) },
+        { originalname: "حصر حديد اعمدة الارضي.csv", buffer: Buffer.from(csv) },
+      ] as Express.Multer.File[],
+      {},
+    );
+    const colKg = 8 * 3.5 * 4 * kgPerM(16);
+    const colItem = withSchedule.mergedBoq.items.find((i) => i.description === "Reinforcement steel: columns");
+    assert.ok(colItem && /rebar schedules/.test(colItem.notes), "column steel from the schedule");
+    near(colItem!.quantity, colKg / 1000, 0.01, "schedule weight");
+    assert.strictEqual(withSchedule.rebarSchedules?.schedules[0].file, "حصر حديد اعمدة الارضي.csv", "uploaded name kept");
+    assert.strictEqual(withSchedule.rebarSchedules?.lines[0].floor, "Ground floor");
+    console.log("✓ end to end: model + rebar schedule → steel from the schedule");
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

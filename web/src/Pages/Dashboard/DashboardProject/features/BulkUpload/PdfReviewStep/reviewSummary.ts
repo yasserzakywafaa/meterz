@@ -80,8 +80,27 @@ export interface ElementRef {
   polygonId: string;
 }
 
+/** A measured view whose scale could not be confirmed: the QS types the ratio. */
+export interface ScaleViewRef {
+  fileName: string;
+  pageIndex: number;
+  viewId: string;
+  label: string;
+  /** Ratio the drawing's dimensions suggest, as a hint. */
+  impliedRatio: number | null;
+  ratioUsed: number | null;
+}
+
+/** An element that needs a width and length, with a name the QS can find on the drawing. */
+export interface SizeRef extends ElementRef {
+  label: string;
+  tag: string | null;
+}
+
 export interface TakeoffFacts {
   counted: number;
+  scaleViews: ScaleViewRef[];
+  needsSizeLabelled: SizeRef[];
   needsHeight: ElementRef[];
   needsHeightTypes: PdfElementType[];
   needsSize: ElementRef[];
@@ -108,6 +127,8 @@ export const takeoffFacts = (block: PdfTakeoffBlock): TakeoffFacts => {
     needsHeight: [],
     needsHeightTypes: [],
     needsSize: [],
+    scaleViews: [],
+    needsSizeLabelled: [],
     aiPlaced: [],
     defaults: 0,
     lowConfidence: 0,
@@ -132,6 +153,14 @@ export const takeoffFacts = (block: PdfTakeoffBlock): TakeoffFacts => {
         heightTypes.add(r.elementType);
       } else if (r.needs === "size" && wanted) {
         f.needsSize.push({ fileName: file.fileName, pageIndex: r.pageIndex, polygonId: r.polygonId });
+        const page = file.draft.pages.find((p) => p.pageIndex === r.pageIndex);
+        f.needsSizeLabelled.push({
+          fileName: file.fileName,
+          pageIndex: r.pageIndex,
+          polygonId: r.polygonId,
+          tag: r.tag,
+          label: `${r.tag || r.elementType} · sheet ${page?.pageNumber ?? r.pageIndex + 1}`,
+        });
       } else if (r.included) {
         f.counted++;
         if (r.dimensionSource === "default") f.defaults++;
@@ -148,7 +177,21 @@ export const takeoffFacts = (block: PdfTakeoffBlock): TakeoffFacts => {
         if (e.source === "ai-placed") f.aiPlaced.push({ fileName: file.fileName, pageIndex: page.pageIndex, polygonId: e.polygonId });
       }
       const scales = file.pageScales.filter((s) => s.pageIndex === page.pageIndex);
-      if (measured && scales.some((s) => s.status === "mismatch" || s.status === "missing")) f.scaleProblems.push(ref);
+      if (measured && scales.some((s) => s.status === "mismatch" || s.status === "missing")) {
+        f.scaleProblems.push(ref);
+        for (const s of scales) {
+          if ((s.status !== "mismatch" && s.status !== "missing") || !s.viewId) continue;
+          const view = page.views.find((v) => v.id === s.viewId);
+          f.scaleViews.push({
+            fileName: file.fileName,
+            pageIndex: page.pageIndex,
+            viewId: s.viewId,
+            label: `Sheet ${page.pageNumber}${view?.title ? ` · ${view.title}` : ""}`,
+            impliedRatio: s.impliedRatio ? Math.round(s.impliedRatio) : null,
+            ratioUsed: s.ratioUsed,
+          });
+        }
+      }
       else if (measured && scales.some((s) => s.status === "stated")) f.scaleUnchecked.push(ref);
       const open = (page.reviewIssues ?? []).filter((i) => !i.dismissed);
       f.aiErrors += open.filter((i) => i.severity === "error").length;
@@ -263,6 +306,37 @@ const editElements = (
 /** Give every column/wall without a height the same storey height. */
 export const applyHeight = (block: PdfTakeoffBlock, refs: ElementRef[], heightMm: number): PdfTakeoffBlock =>
   editElements(block, refs, (e) => ({ ...e, heightMm, source: "user" }));
+
+/** Width and length typed for elements the drawing gives no size for. */
+export const applySize = (block: PdfTakeoffBlock, refs: ElementRef[], widthMm: number, lengthMm: number): PdfTakeoffBlock =>
+  editElements(block, refs, (e) => ({ ...e, widthMm, lengthMm, source: "user" }));
+
+/** Scale typed for one view (1 : ratio). */
+export const applyViewScale = (block: PdfTakeoffBlock, ref: ScaleViewRef, ratio: number): PdfTakeoffBlock => ({
+  ...block,
+  files: block.files.map((file) =>
+    file.fileName !== ref.fileName
+      ? file
+      : {
+          ...file,
+          draft: {
+            ...file.draft,
+            pages: file.draft.pages.map((page) =>
+              page.pageIndex !== ref.pageIndex
+                ? page
+                : {
+                    ...page,
+                    views: page.views.map((v) =>
+                      v.id === ref.viewId
+                        ? { ...v, scale: { ...v.scale, ratio, source: "user" as const, confidence: "high" as const } }
+                        : v,
+                    ),
+                  },
+            ),
+          },
+        },
+  ),
+});
 
 /** Accept or reject every AI-placed element (same as the per-sheet buttons). */
 export const decideAiPlaced = (block: PdfTakeoffBlock, refs: ElementRef[], accept: boolean): PdfTakeoffBlock =>

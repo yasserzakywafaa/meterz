@@ -95,7 +95,7 @@ const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
         ref={fileInputRef}
         type="file"
         multiple
-        accept=".dwg,.dxf,.zip,.pdf,.rvt,.ifc"
+        accept=".dwg,.dxf,.zip,.pdf,.rvt,.ifc,.xlsx,.xlsm,.csv"
         style={{ display: "none" }}
         onChange={handleFileInputChange}
         disabled={disabled}

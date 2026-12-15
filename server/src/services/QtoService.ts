@@ -8,6 +8,7 @@ import { reviewDwgViews } from "./dwgReview";
 import { loadPackage, runHybridTakeoff, type HybridTakeoff } from "./dwgHybrid";
 import { beamTagsOf, boqGroup } from "./dwgHybrid/calculator";
 import { crossCheck, isModelFile, runBimTakeoff, type BimTakeoff, type CrossCheckRow } from "./bimTakeoff";
+import { scheduleCoverage, steelGroupOf, isScheduleFile, readSchedules, scheduleBoqItems, type RebarSchedules } from "./bimTakeoff/rebarSchedule";
 import type { LayerInfo, LayerMapping, UpliftMapping } from "../models/types/qto";
 
 // Types for bulk processing
@@ -75,6 +76,9 @@ export interface AggregatedBoqResult {
   bimError?: string;
   /** Model against drawings, per BOQ group, when both were uploaded. */
   crossCheck?: CrossCheckRow[];
+  /** Rebar schedules (.xlsx / .csv bar lists) in the upload: they set the steel of the groups they cover. */
+  rebarSchedules?: RebarSchedules;
+  scheduleError?: string;
 }
 
 export interface TenderMetadata {
@@ -653,7 +657,10 @@ export const applyBim = async (
     if (drawingLines.length) {
       const tags = beamTagsOf(modelLines);
       const onDrawings = new Set(drawingLines.map((l) => boqGroup(l, beamTagsOf(drawingLines))));
-      const onlyModel = modelLines.filter((l) => (l.concrete_m3 > 0 || l.area_m2 > 0) && !onDrawings.has(boqGroup(l, tags)));
+      // drawings may bill shear walls under "Walls": the model's "Core walls" are then on the drawings too
+      const WALLS = ["Walls", "Core walls"];
+      const shown = (g: string) => onDrawings.has(g) || (WALLS.includes(g) && WALLS.some((w) => onDrawings.has(w)));
+      const onlyModel = modelLines.filter((l) => (l.concrete_m3 > 0 || l.area_m2 > 0) && !shown(boqGroup(l, tags)));
       if (onlyModel.length) {
         const extra = hybridBoqItems({ lines: onlyModel })
           .filter((i) => !/^t(onnes)?$/i.test(i.unit || ""))
@@ -671,6 +678,71 @@ export const applyBim = async (
   }
   aggregated.fileResults.push(...takeoffs.map(bimFileResult));
   aggregated.metadata.filesProcessed = aggregated.fileResults.length;
+  return aggregated;
+};
+
+/**
+ * Rebar schedules in the upload: for each element group they cover, their steel replaces the steel
+ * computed from the drawings or the model (a schedule lists the bars actually detailed). Groups they
+ * do not cover keep the computed steel.
+ */
+export const applySchedules = async (
+  aggregated: AggregatedBoqResult,
+  schedules: Array<{ path: string; name: string }>,
+): Promise<AggregatedBoqResult> => {
+  if (!schedules.length) return aggregated;
+  let s: RebarSchedules;
+  try {
+    s = await readSchedules(schedules.map((f) => f.path));
+  } catch (err) {
+    aggregated.scheduleError = err instanceof Error ? err.message : "The rebar schedules could not be read";
+    return aggregated;
+  }
+  // the temp names back to the uploaded names
+  const byTemp = new Map(schedules.map((f) => [path.basename(f.path), f.name]));
+  // a workbook with several sheets comes back as "temp.xlsx › Sheet"
+  const rename = (n: string) => {
+    const [file, ...sheet] = n.split(" › ");
+    return [byTemp.get(file) || file, ...sheet].join(" › ");
+  };
+  for (const f of s.schedules) {
+    f.file = rename(f.file);
+    if (f.copy_of) f.copy_of = rename(f.copy_of);
+    f.notes = f.notes.map((x) => [...byTemp].reduce((t, [a, b]) => t.split(a).join(b), x));
+  }
+  for (const l of s.lines) l.files = l.files.map(rename);
+  for (const c of s.checks) {
+    c.summary = rename(c.summary);
+    c.detail_files = c.detail_files.map(rename);
+  }
+  aggregated.rebarSchedules = s;
+  if (!s.total_kg) {
+    aggregated.scheduleError = "No bars could be read from the uploaded spreadsheets (expected columns: bar diameter, quantity, bar length or weight).";
+    return aggregated;
+  }
+  // the floors each measured steel group comes from: the drawings' lines, else the model's
+  const measuredLines = aggregated.hybrid?.lines?.length ? aggregated.hybrid.lines : (aggregated.bim || []).flatMap((t) => t.lines);
+  const tags = beamTagsOf(measuredLines);
+  const measuredFloors = new Map<string, string[]>();
+  for (const l of measuredLines) {
+    if (!(l.steel_kg > 0)) continue;
+    const g = boqGroup(l, tags).toLowerCase();
+    measuredFloors.set(g, [...(measuredFloors.get(g) || []), l.floor]);
+  }
+  const { replaced, replaceUngrouped, notes } = scheduleCoverage(s, aggregated.mergedBoq.items, measuredFloors);
+  const isTonnes = (i: BoqItem) => /^t(onnes)?$/i.test(i.unit || "");
+  const kept = aggregated.mergedBoq.items.filter((i) => {
+    if (!isTonnes(i)) return true;
+    const g = steelGroupOf(i);
+    return g ? !replaced.has(g) : !replaceUngrouped;
+  });
+  const keptSteelT = kept.filter(isTonnes).reduce((t, i) => t + (i.quantity || 0), 0);
+  const usedKg = s.lines.filter((l) => replaced.has(l.group.toLowerCase())).reduce((t, l) => t + l.kg, 0);
+  const items = [...kept.filter((i) => !isTonnes(i)), ...scheduleBoqItems(s, replaced), ...kept.filter(isTonnes)];
+  aggregated.mergedBoq = { items: items.map((i, k) => ({ ...i, item_no: String(k + 1) })) };
+  aggregated.totalSteel = { ...aggregated.totalSteel, weight_tonnes: Math.round((keptSteelT + usedKg / 1000) * 100) / 100 };
+  s.kept = notes;
+  s.used_kg = Math.round(usedKg * 10) / 10;
   return aggregated;
 };
 
@@ -700,8 +772,10 @@ export const processMultipleFiles = async (
   const tempDir = os.tmpdir();
   const fileResults: FileResult[] = [];
   const tempFiles: string[] = [];
-  const drawings = files.filter((f) => !isModelFile(f.originalname));
+  const drawings = files.filter((f) => !isModelFile(f.originalname) && !isScheduleFile(f.originalname));
   const models: Array<{ path: string; name: string }> = [];
+  const schedules: Array<{ path: string; name: string }> = [];
+  let scheduleDir: string | null = null;
   const hybridDir = drawings.length ? await hybridRoot() : null;
 
   try {
@@ -710,6 +784,17 @@ export const processMultipleFiles = async (
       await fs.promises.writeFile(p, m.buffer);
       tempFiles.push(p);
       models.push({ path: p, name: m.originalname });
+    }
+    const scheduleFiles = files.filter((x) => isScheduleFile(x.originalname));
+    if (scheduleFiles.length) {
+      // under their own names: a schedule's title (floor, element) is often only in its file name
+      scheduleDir = await fs.promises.mkdtemp(path.join(tempDir, "qto_rebar_"));
+      for (const [k, f] of scheduleFiles.entries()) {
+        const base = path.basename(f.originalname).replace(/[\\/:*?"<>|]/g, "_");
+        const p = path.join(scheduleDir, schedules.some((x) => path.basename(x.path) === base) ? `${k}_${base}` : base);
+        await fs.promises.writeFile(p, f.buffer);
+        schedules.push({ path: p, name: f.originalname });
+      }
     }
     for (let i = 0; i < drawings.length; i++) {
       const file = drawings[i];
@@ -750,9 +835,10 @@ export const processMultipleFiles = async (
     const aggregated = drawings.length
       ? await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(drawings.map((f) => f.originalname)))
       : aggregateResults([], metadata);
-    return await applyBim(aggregated, models);
+    return await applySchedules(await applyBim(aggregated, models), schedules);
   } finally {
     await dropHybridRoot(hybridDir);
+    if (scheduleDir) await fs.promises.rm(scheduleDir, { recursive: true, force: true }).catch(() => undefined);
     // Cleanup temp files
     for (const tempFile of tempFiles) {
       try {
@@ -800,6 +886,10 @@ export const processZipFile = async (
       (e) => !e.isDirectory && isModelFile(e.entryName) && !e.entryName.startsWith("__MACOSX") && !e.entryName.includes("/."),
     );
 
+    const scheduleEntries = entries.filter(
+      (e) => !e.isDirectory && isScheduleFile(e.entryName) && !e.entryName.startsWith("__MACOSX") && !e.entryName.includes("/.") && !path.basename(e.entryName).startsWith("~$"),
+    );
+
     if (dwgEntries.length === 0 && modelEntries.length === 0) {
       throw new Error("No DWG/DXF files or BIM models (.rvt/.ifc) found in ZIP archive");
     }
@@ -844,7 +934,8 @@ export const processZipFile = async (
     const aggregated = dwgEntries.length
       ? await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(dwgEntries.map((e) => e.entryName)))
       : aggregateResults([], metadata);
-    return await applyBim(aggregated, modelEntries.map((e) => ({ path: path.join(tempDir, e.entryName), name: path.basename(e.entryName) })));
+    const withBim = await applyBim(aggregated, modelEntries.map((e) => ({ path: path.join(tempDir, e.entryName), name: path.basename(e.entryName) })));
+    return await applySchedules(withBim, scheduleEntries.map((e) => ({ path: path.join(tempDir, e.entryName), name: path.basename(e.entryName) })));
   } finally {
     await dropHybridRoot(hybridDir);
     // Cleanup temp directory

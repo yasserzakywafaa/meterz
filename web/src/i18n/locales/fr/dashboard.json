@@ -5,7 +5,8 @@
     "projects": "Projets",
     "howItWorks": "Comment ça marche",
     "admin": "Admin",
-    "users": "Utilisateurs"
+    "users": "Utilisateurs",
+    "marketPrices": "Prix du marché"
   },
   "overview": {
     "welcomeBack": "Bon retour, {{name}} !",
@@ -444,13 +445,13 @@
   },
   "bulkUpload": {
     "title": "Relevé de quantités",
-    "subtitle": "Téléversez des fichiers DWG/DXF (ou un ZIP) pour associer les calques CAO avant le calcul des quantités, ou téléversez des plans PDF vectoriels et laissez l'IA lire les feuilles. Vous vérifierez ses résultats avant la création du DQE.",
+    "subtitle": "Importez votre projet : plans DWG/DXF ou PDF, une maquette Revit ou IFC, et les nomenclatures d'armatures si vous les avez. Meterz calcule l'acier et le béton et prépare le DQE.",
     "dropZone": {
       "processing": "Traitement…",
       "dropFiles": "Déposez les fichiers ici",
       "waitForProcessing": "Veuillez patienter jusqu'à la fin du traitement",
-      "dragHint": "Fichiers DWG/DXF, archive ZIP ou plans PDF vectoriels · Cliquez ou glissez-déposez",
-      "fileLimits": ".dwg, .dxf, .zip ou .pdf · 50 Mo max par fichier · 10 PDF max par métré IA"
+      "dragHint": "Plans (DWG, DXF, PDF), maquettes (RVT, IFC), nomenclatures d'armatures (XLSX, CSV) ou un ZIP · Cliquez ou glissez-déposez",
+      "fileLimits": "Jusqu'à 100 Mo par plan, 500 Mo par maquette · 10 PDF max. par métré IA"
     },
     "staging": {
       "stagedFiles": "Fichiers en attente ({{count}})",
@@ -506,7 +507,6 @@
     },
     "steps": {
       "stage": "Préparer les fichiers",
-      "mapLayers": "Associer les calques",
       "reviewAi": "Vérifier le métré IA",
       "results": "Résultats"
     },

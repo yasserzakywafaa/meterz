@@ -131,12 +131,19 @@ const END_POINTS = {
       EXPORT_BOQ_PDF: (projectId: string) =>
         `/api/v1/dashboard/projects/${projectId}/boq/export/pdf`,
     },
+    MARKET_PRICES: {
+      LIST: "/api/v1/market-prices",
+      HISTORY: "/api/v1/market-prices/history",
+      REFRESH: "/api/v1/market-prices/refresh",
+    },
     QTO: {
       BULK_UPLOAD: "/api/v1/qto/bulk-upload",
       PROCESS_ZIP: "/api/v1/qto/process-zip",
       PRE_SCAN: "/api/v1/qto/pre-scan",
       PDF_TAKEOFF: "/api/v1/qto/pdf-takeoff",
       PDF_TAKEOFF_RECOMPUTE: "/api/v1/qto/pdf-takeoff/recompute",
+      /** Client BOQ (.xlsx / .csv) against the takeoff's BOQ, steel and concrete per element. */
+      COMPARE_BOQ: "/api/v1/qto/compare-boq",
       /** Background jobs (PDF takeoff): status for polling, result when done, the user's active job. */
       JOBS_ACTIVE: "/api/v1/qto/jobs/active",
       JOB: "/api/v1/qto/jobs/:jobId",

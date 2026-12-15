@@ -1,4 +1,5 @@
 import "./DashboardLayout.scss";
+import ShowChartIcon from "@mui/icons-material/ShowChart";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -99,6 +100,11 @@ const DashboardLayout = () => {
       label: t("nav.projects"),
       path: routes.dashboard.projects.base,
       icon: <ArticleIcon />,
+    },
+    {
+      label: t("nav.marketPrices"),
+      path: routes.dashboard.marketPrices,
+      icon: <ShowChartIcon />,
     },
     {
       label: t("nav.howItWorks"),

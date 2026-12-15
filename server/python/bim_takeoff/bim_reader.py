@@ -33,13 +33,45 @@ BAR_COUNT_RE = re.compile(r"^\s*(?:(\d{1,2})\s*[xX×]\s*)?(\d{1,3})\s*[TRYØ]\s*
 BAR_SPACING_RE = re.compile(r"^\s*[TRYØ]\s*(\d{1,2})\s*(?:[-@/]|\s+@?\s*)(\d{2,3})\s*$", re.I)       # T12-200, T10@150
 PLAIN_RE = re.compile(r"(\bP\.?C\b|PC[-_ ]|PLAIN|LEAN|BLINDING)", re.I)
 MASONRY_RE = re.compile(r"(CMU|BLOCK|BRICK|MASONRY|HOLLOW|AAC|GYPSUM|PARTITION|STUD|CURTAIN|GLAZ)", re.I)
-RC_WALL_RE = re.compile(r"(\bRC\b|RC[-_ ]|CONCRETE|C\d{2}|PARPT|PARAPET|SHEAR|RETAIN|CORE)", re.I)
+RC_WALL_RE = re.compile(r"(\bRC\b|RC[-_ ]|CONCRETE|C\d{2}|PARPT|PARAPET|SHEAR|RETAIN|CORE|\bRW\d*\b|\bSW[-_ ]?\d|RAMP)", re.I)
+# shear / core walls: the BOQ (and the rebar schedules) list them apart from other walls
+CORE_WALL_RE = re.compile(r"(CORE|SHEAR|\bSW[-_ ]?\d)", re.I)
 PARAPET_RE = re.compile(r"(PARPT|PARAPET|UPSTAND)", re.I)
 SOG_RE = re.compile(r"(ON[-_ ]?GRADE|SOG\b|GROUND[-_ ]?SLAB|GROUND[-_ ]?BEARING|BASESLAB)", re.I)
 TIE_RE = re.compile(r"(\bTB\d*|TIE[-_ ]?BEAM|GROUND[-_ ]?BEAM|GRADE[-_ ]?BEAM|PLINTH)", re.I)
 FOUNDATION_LEVEL_RE = re.compile(r"(FOUND|FOOTING|FDN|FNDN|PILE|BASEMENT[-_ ]?SLAB)", re.I)
 STRIP_RE = re.compile(r"(STRIP|WALL[-_ ]?FOUND|CONTINUOUS)", re.I)
-RAFT_RE = re.compile(r"(RAFT|\bMAT\b)", re.I)
+RAFT_RE = re.compile(r"(RAFT|\bMAT\b|لبشة|لبشه)", re.I)
+# thickness written in a type name: "240 mm", "25 cm", "SLAB 25", "RAFT 90", "RAFT-PC-10" (bare: cm up
+# to 100, so "SLAB 200" / "FLOOR 150" are millimetres)
+THK_MM_RE = re.compile(r"(\d{2,4})\s*mm\b", re.I)
+THK_CM_EXPLICIT_RE = re.compile(r"(\d{1,3}(?:\.\d)?)\s*cm\b", re.I)
+THK_BARE_RE = re.compile(r"(?:SLAB|RAFT|PC|SOG|FLOOR|TOPPING|STAIR)[-_ ]*(\d{1,4})\s*$", re.I)
+
+
+def thickness_from_name(name: str, model: float = 0.0) -> float:
+    """Thickness (m) written in a floor type's name, 0 when none: Revit offices name floor types by it.
+
+    A bare number ("SLAB 25", "FLOOR 100") may be cm or mm: the reading nearer the model's stored
+    thickness is taken; without one, cm up to 100 and mm above."""
+    name = (name or "").strip()
+    m = THK_MM_RE.search(name)
+    if m and 50 <= int(m.group(1)) <= 3000:
+        return int(m.group(1)) / 1000
+    m = THK_CM_EXPLICIT_RE.search(name)
+    if m and 5 <= float(m.group(1)) <= 300:
+        return float(m.group(1)) / 100
+    m = THK_BARE_RE.search(name)
+    if m:
+        v = int(m.group(1))
+        readings = [x for x, ok in ((v / 100, 5 <= v <= 300), (v / 1000, 50 <= v <= 3000)) if ok]
+        if model > 0 and readings:
+            return min(readings, key=lambda x: abs(math.log(x / model)))
+        if 5 <= v <= 100:
+            return v / 100
+        if 100 < v <= 3000:
+            return v / 1000
+    return 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -190,20 +222,43 @@ def read_rvt(path: str) -> Dict[str, Any]:
             el.update(category="tie_beam" if tie else "beam", length=length, width=b or min(w, dp), depth=hh or h,
                       height=0.0, tag=mark or type_name, bars=parse_bars(named, "beam"))
         elif ifc == "IFCSLAB":
-            thk = round(float(fields.get("m_slab_type_thickness") or 0) * FT, 4) or h
-            sog = bool(SOG_RE.search(text))
-            el.update(category="slab_on_grade" if sog else "slab", length=max(w, dp), width=min(w, dp),
-                      depth=thk, height=0.0, tag=type_name or mark, area=w * dp, bars=parse_bars(named, "slab"))
+            model_thk = round(float(fields.get("m_slab_type_thickness") or 0) * FT, 4)
+            name_thk = thickness_from_name(type_name, model_thk)
+            # the type name wins: a generic "240 mm" floor stored with no thickness, or a "RAFT-PC-10"
+            # whose stored value is the whole compound type, would otherwise read its bounding box
+            thk = name_thk or model_thk or h
+            if name_thk and model_thk and abs(name_thk - model_thk) > 0.02:
+                warnings.append(f"Floor type {type_name}: {model_thk:.2f} m in the model, {name_thk:.2f} m in its name; the name is used.")
+            if PLAIN_RE.search(text) and not re.search(r"SLAB\s*\d", type_name, re.I):
+                el.update(category="blinding", length=max(w, dp), width=min(w, dp), depth=thk, height=0.0,
+                          tag=type_name or "PC", area=w * dp, bars=[])
+            elif RAFT_RE.search(type_name or name):
+                el.update(category="raft", length=max(w, dp), width=min(w, dp), depth=thk, height=0.0,
+                          tag=type_name or "RAFT", area=w * dp, bars=parse_bars(named, "footing"))
+            else:
+                sog = bool(SOG_RE.search(text))
+                el.update(category="slab_on_grade" if sog else "slab", length=max(w, dp), width=min(w, dp),
+                          depth=thk, height=0.0, tag=type_name or mark, area=w * dp, bars=parse_bars(named, "slab"))
         elif ifc == "IFCWALL":
             rc = bool(RC_WALL_RE.search(text)) and not MASONRY_RE.search(text)
             thk = min(w, dp)
-            el.update(category="wall" if rc else "excluded", length=max(w, dp), width=thk, depth=0.0, height=h,
+            wall = "core_wall" if CORE_WALL_RE.search(text) else "wall"
+            el.update(category=wall if rc else "excluded", length=max(w, dp), width=thk, depth=0.0, height=h,
                       tag=("parapet" if PARAPET_RE.search(text) else type_name or mark),
                       bars=parse_bars(named, "wall"),
                       note="" if rc else "not concrete (masonry/partition): not measured")
         elif ifc in ("IFCSTAIR", "IFCSTAIRFLIGHT", "IFCRAMP"):
-            el.update(category="stair", length=max(w, dp), width=min(w, dp), depth=0.0, height=h, tag=type_name or mark,
-                      bars=[], volume=0.0)
+            if not (w and dp):
+                continue  # the stair itself: its flights and landings carry the concrete
+            # a flight: its sloped run × width × (waist + half a riser). The box height is the rise,
+            # not a thickness, so the box volume would count the air under the flight.
+            run = max(w, dp)
+            slope = math.hypot(run, h) if h and h < 6 else run
+            waist = thickness_from_name(type_name) or 0.2
+            depth = round(waist + 0.08, 3)
+            el.update(category="stair", length=round(slope, 3), width=min(w, dp), depth=depth, height=0.0,
+                      tag=type_name or "Stair flight", bars=[], volume=round(slope * min(w, dp) * depth, 3),
+                      note="flight: sloped length × width × (waist + half riser), an estimate")
         else:
             continue
         elements.append(el)
@@ -227,9 +282,9 @@ def _place_floors(elements: List[Dict[str, Any]], levels: Dict[str, float]) -> N
         if not lv:
             e["floor"] = e.get("level") or ""
             continue
-        if e["category"] in ("beam", "slab", "slab_on_grade", "wall"):
+        if e["category"] in ("beam", "slab", "slab_on_grade", "wall", "core_wall"):
             # beams and slabs: their top; walls and parapets: their base (they stand on a floor)
-            top = e["z"] + (e["bbox"][2] if e["category"] == "beam" else e["depth"] if e["category"] != "wall" else 0.0)
+            top = e["z"] + (e["bbox"][2] if e["category"] == "beam" else e["depth"] if e["category"] not in ("wall", "core_wall") else 0.0)
             e["floor"] = min(lv, key=lambda kv: abs(kv[1] - top))[0]
         else:
             e["floor"] = e.get("level") or lv[0][0]
@@ -300,11 +355,12 @@ def read_ifc(path: str) -> Dict[str, Any]:
                 depth = q.get("depth") or q.get("width") or bx[2]
             elif cat0 == "wall":
                 concrete = bool(re.search(r"concrete|beton|\bRC\b|C\d{2}", mat + " " + text, re.I))
-                cat = "wall" if (concrete or RC_WALL_RE.search(text)) and not MASONRY_RE.search(mat + " " + text) else "excluded"
+                rc = (concrete or RC_WALL_RE.search(text)) and not MASONRY_RE.search(mat + " " + text)
+                cat = ("core_wall" if CORE_WALL_RE.search(text) else "wall") if rc else "excluded"
                 width = q.get("width") or min(bx[0], bx[1])
                 depth = 0.0
             named = [(k, str(v)) for ps in psets.values() for k, v in ps.items() if isinstance(v, str)]
-            kind = {"footing": "footing", "slab": "slab", "slab_on_grade": "slab", "wall": "wall", "column": "column"}.get(cat, "beam")
+            kind = {"footing": "footing", "slab": "slab", "slab_on_grade": "slab", "wall": "wall", "core_wall": "wall", "column": "column"}.get(cat, "beam")
             area = q.get("netarea") or q.get("grossarea") or (shape["plan_area"] if shape else 0.0)
             elements.append({
                 "id": p.GlobalId, "ifc_type": p.is_a().upper(), "name": p.Name or "", "type_name": type_name,
@@ -314,7 +370,7 @@ def read_ifc(path: str) -> Dict[str, Any]:
                 "geometry": "ifc quantities" if q.get("netvolume") or q.get("grossvolume") else ("ifc geometry" if shape else "none"),
                 "exact_profile": bool(vol), "material": mat, "category": cat,
                 "length": length, "width": width if cat not in ("column",) else min(bx[0], bx[1]) or width,
-                "depth": depth if cat != "column" else 0.0, "height": (q.get("height") or bx[2]) if cat in ("column", "wall") else 0.0,
+                "depth": depth if cat != "column" else 0.0, "height": (q.get("height") or bx[2]) if cat in ("column", "wall", "core_wall") else 0.0,
                 "area": area if cat in ("slab", "slab_on_grade", "footing", "blinding", "raft") else 0.0,
                 "volume": round(vol, 4) if vol else 0.0,
                 "tag": type_name or (p.Name or ""), "bars": [] if cat in ("blinding", "excluded") else parse_bars(named, kind),
@@ -454,15 +510,66 @@ def check_overlaps(model: Dict[str, Any]) -> None:
                 model["warnings"].append(f"Floor {a['tag'] or a['id']} on {a.get('floor')} lies on top of {b['tag'] or b['id']}: left out (check it is not a structural slab).")
 
 
+def drop_unmeasurable_floors(model: Dict[str, Any]) -> None:
+    """Floors whose outline the file does not give in a readable form come out with no size: they are
+    left out by name and counted in one warning, never measured as zero."""
+    n: Dict[str, int] = collections.Counter()
+    for e in model["elements"]:
+        if e["category"] in ("slab", "slab_on_grade", "raft", "blinding") and not (e["bbox"][0] and e["bbox"][1]):
+            # IFC quantity sets can give the volume (or area and depth) without a readable shape
+            if (e.get("volume") or 0) > 0 or ((e.get("area") or 0) > 0 and (e.get("depth") or 0) > 0):
+                continue
+            e["category"] = "excluded"
+            e["note"] = "outline not readable in this file: not measured"
+            n[f"{e['tag'] or 'floor'} ({e.get('floor') or e.get('level')})"] += 1
+    if n:
+        total = sum(n.values())
+        listed = ", ".join(f"{v} × {k}" for k, v in sorted(n.items(), key=lambda kv: -kv[1])[:8])
+        model["warnings"].append(
+            f"{total} floor(s) have no readable outline in this file and are not measured: {listed}"
+            f"{'…' if len(n) > 8 else ''}. Take their concrete from the drawings, or export the model to IFC "
+            "(Revit: File → Export → IFC) and upload the .ifc for exact geometry.")
+
+
+def deduct_stacked_pieces(model: Dict[str, Any]) -> None:
+    """Raft thickenings, pits and plain-concrete pieces are often modelled as extra floors overlapping the
+    main raft (or blinding): the part of a piece that shares height with a larger piece of the same kind
+    under or around it is already in that piece, so only the rest is measured."""
+    for cat in ("raft", "blinding"):
+        pcs = sorted([e for e in model["elements"] if e["category"] == cat and e["bbox"][0] and e["bbox"][1]],
+                     key=lambda e: -(e["bbox"][0] * e["bbox"][1]))
+        for i, a in enumerate(pcs):
+            for b in pcs[:i]:
+                share = _plan_share(a, b)
+                if share < 0.8:
+                    continue
+                a0, a1 = a["z"], a["z"] + a["depth"]
+                b0, b1 = b["z"], b["z"] + b["depth"]
+                ov = max(0.0, min(a1, b1) - max(a0, b0))
+                if ov <= 0.005:
+                    continue
+                # only the part of the plan over b shares height: an overhang keeps its full depth
+                new = round(max(0.0, a["depth"] - ov * share), 3)
+                a["note"] = (f"{a['depth']:.2f} m piece {share:.0%} inside {b['tag'] or cat} ({b['depth']:.2f} m): "
+                             f"{ov:.2f} m shared over that part, {new:.2f} m average depth measured")
+                a["depth"] = new
+                break
+
+
 def _inside(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
     """At least 80% of a's plan lies over b's."""
+    return _plan_share(a, b) >= 0.8
+
+
+def _plan_share(a: Dict[str, Any], b: Dict[str, Any]) -> float:
+    """Share of a's plan (bounding box) that lies over b's."""
     ax0, ax1 = a["x"] - a["bbox"][0] / 2, a["x"] + a["bbox"][0] / 2
     ay0, ay1 = a["y"] - a["bbox"][1] / 2, a["y"] + a["bbox"][1] / 2
     bx0, bx1 = b["x"] - b["bbox"][0] / 2, b["x"] + b["bbox"][0] / 2
     by0, by1 = b["y"] - b["bbox"][1] / 2, b["y"] + b["bbox"][1] / 2
     ov = max(0.0, min(ax1, bx1) - max(ax0, bx0)) * max(0.0, min(ay1, by1) - max(ay0, by0))
     area = (ax1 - ax0) * (ay1 - ay0)
-    return area > 0 and ov >= 0.8 * area
+    return ov / area if area > 0 else 0.0
 
 
 def tie_beam_clips(model: Dict[str, Any]) -> Dict[str, Dict[str, float]]:
@@ -559,11 +666,14 @@ def read_model(path: str) -> Dict[str, Any]:
         raise ValueError(f"Not a BIM model: {os.path.basename(path)} (.rvt or .ifc)")
     model["file"] = os.path.basename(path)
     fix_tie_beams(model)
+    drop_unmeasurable_floors(model)
+    deduct_stacked_pieces(model)
     check_overlaps(model)
     drop_placeholder_bars(model)
     model["tie_beam_clips"] = tie_beam_clips(model)
     counts = collections.Counter(e["category"] for e in model["elements"])
     model["counts"] = dict(counts)
+    model["warnings"] = list(dict.fromkeys(model["warnings"]))
     if not model["elements"]:
         model["warnings"].append("No structural elements could be read from this model.")
     return model
