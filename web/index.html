@@ -202,9 +202,31 @@
       };
     </script>
 
+    <!-- Real visitors only: production host, no crawlers or automated browsers
+         (Lighthouse, PageSpeed, Playwright, uptime monitors), no team devices.
+         Open any page with ?internal=1 once to stop counting that browser; ?internal=0 undoes it. -->
+    <script nonce="%NONCE_PLACEHOLDER%">
+      (function () {
+        var hosts = ["meterz.swisslii.com"];
+        var internal = false;
+        try {
+          var flag = new URLSearchParams(location.search).get("internal");
+          if (flag === "1") localStorage.setItem("swisslii_internal", "1");
+          if (flag === "0") localStorage.removeItem("swisslii_internal");
+          internal = localStorage.getItem("swisslii_internal") === "1";
+        } catch (e) {}
+        var bot =
+          navigator.webdriver === true ||
+          /bot[\/;_)-]|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|pingdom|uptime|monitor|playwright|puppeteer|phantomjs|prerender|externalhit/i.test(
+            navigator.userAgent || "",
+          );
+        window.gaAllowed = hosts.indexOf(location.hostname) !== -1 && !bot && !internal;
+      })();
+    </script>
+
     <!-- Google Analytics 4 (production only) -->
     <script nonce="%NONCE_PLACEHOLDER%">
-      if ("%REACT_APP_ENV%" === "production" && "%REACT_APP_GOOGLE_ANALYTICS_ID%") {
+      if (window.gaAllowed && "%REACT_APP_ENV%" === "production" && "%REACT_APP_GOOGLE_ANALYTICS_ID%") {
         const gaScript = document.createElement("script");
         gaScript.async = true;
         gaScript.nonce = "%NONCE_PLACEHOLDER%";
