@@ -41,6 +41,11 @@ export interface PriceStore {
   /** Most recent quotes first. */
   find(q: { country?: string; material?: string; region?: string; sinceDay?: string }): Promise<MarketPrice[]>;
   lastFetch(country: string): Promise<Date | null>;
+  /**
+   * Atomically claim a country's fetch: true only when its last fetch (or claim) is older than
+   * `notAfter`, so overlapping refreshes (a user and the daily job) never run the model twice.
+   */
+  claim(country: string, notAfter: Date): Promise<boolean>;
   setLastFetch(country: string, at: Date, error?: string): Promise<void>;
 }
 
@@ -48,6 +53,8 @@ export interface PriceStore {
 const MAX_AGE_DAYS = 120;
 /** A country is not fetched again within this window unless forced. */
 const REFETCH_HOURS = 20;
+/** Even a forced fetch waits for one still running (a fetch takes a minute or two). */
+const RUNNING_MINUTES = 10;
 
 export const today = (d = new Date()): string => d.toISOString().slice(0, 10);
 
@@ -207,8 +214,8 @@ export const createMarketPriceService = (store: PriceStore, fetcher: QuoteFetche
   const refreshCountry = async (code: string, force = false): Promise<RefreshResult> => {
     const country = countryByCode(code);
     if (!country) return { country: code, status: "failed", quotes: 0, error: "Unknown country" };
-    const last = await store.lastFetch(country.code);
-    if (!force && last && Date.now() - last.getTime() < REFETCH_HOURS * 3_600_000) {
+    const window = force ? RUNNING_MINUTES * 60_000 : REFETCH_HOURS * 3_600_000;
+    if (!(await store.claim(country.code, new Date(Date.now() - window)))) {
       return { country: country.code, status: "skipped", quotes: 0 };
     }
     const day = today();
@@ -297,6 +304,12 @@ export const memoryPriceStore = (): PriceStore => {
     async setLastFetch(c, at) {
       fetches.set(c, at);
     },
+    async claim(c, notAfter) {
+      const last = fetches.get(c);
+      if (last && last > notAfter) return false;
+      fetches.set(c, new Date());
+      return true;
+    },
   };
 };
 
@@ -333,6 +346,20 @@ export const mongoPriceStore = (): PriceStore => {
     },
     async setLastFetch(c, at, error) {
       await runs().updateOne({ _id: c }, { $set: { at, error: error || null } }, { upsert: true });
+    },
+    async claim(c, notAfter) {
+      try {
+        // matches only a stale (or missing) run; a recent one makes the upsert hit the unique _id
+        await runs().updateOne(
+          { _id: c, $or: [{ at: { $lte: notAfter } }, { at: { $exists: false } }] },
+          { $set: { at: new Date(), error: null } },
+          { upsert: true },
+        );
+        return true;
+      } catch (err: any) {
+        if (err?.code === 11000) return false;
+        throw err;
+      }
     },
   };
 };

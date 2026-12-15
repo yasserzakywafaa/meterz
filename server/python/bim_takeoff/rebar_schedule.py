@@ -218,7 +218,15 @@ def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
         for o in det:
             if o is s or o["kind"] != "detail" or o["rows"] < s["rows"]:
                 continue
-            if o["rows"] == s["rows"] and (o.get("has_weights") or 0) <= (s.get("has_weights") or 0):
+            if o["rows"] == s["rows"]:
+                # same size: the one with weights stays; with equal weights, the first by file name
+                ow, sw = bool(o.get("has_weights")), bool(s.get("has_weights"))
+                if ow < sw or (ow == sw and o["file"] > s["file"]):
+                    continue
+            # a copy is of the same element group and floor: other floors can share bar sets
+            if s.get("floor") and o.get("floor") and s["floor"] != o["floor"]:
+                continue
+            if s["group"] != o["group"] and "Other reinforcement" not in (s["group"], o["group"]):
                 continue
             other = set(o["signatures"])
             # compare without the rebar number when a bending schedule renumbers the bars

@@ -8,7 +8,7 @@ import { reviewDwgViews } from "./dwgReview";
 import { loadPackage, runHybridTakeoff, type HybridTakeoff } from "./dwgHybrid";
 import { beamTagsOf, boqGroup } from "./dwgHybrid/calculator";
 import { crossCheck, isModelFile, runBimTakeoff, type BimTakeoff, type CrossCheckRow } from "./bimTakeoff";
-import { coveredBy, isScheduleFile, readSchedules, scheduleBoqItems, type RebarSchedules } from "./bimTakeoff/rebarSchedule";
+import { scheduleCoverage, steelGroupOf, isScheduleFile, readSchedules, scheduleBoqItems, type RebarSchedules } from "./bimTakeoff/rebarSchedule";
 import type { LayerInfo, LayerMapping, UpliftMapping } from "../models/types/qto";
 
 // Types for bulk processing
@@ -713,12 +713,16 @@ export const applySchedules = async (
     aggregated.scheduleError = "No bars could be read from the uploaded spreadsheets (expected columns: bar diameter, quantity, bar length or weight).";
     return aggregated;
   }
-  const covered = coveredBy(s);
-  const kept = aggregated.mergedBoq.items.filter((i) => !covered(i));
-  const keptSteelT = kept.filter((i) => /^t(onnes)?$/i.test(i.unit || "")).reduce((t, i) => t + (i.quantity || 0), 0);
-  const items = [...kept.filter((i) => !/^t(onnes)?$/i.test(i.unit || "")), ...scheduleBoqItems(s), ...kept.filter((i) => /^t(onnes)?$/i.test(i.unit || ""))];
+  const { replaced, partial } = scheduleCoverage(s, aggregated.mergedBoq.items);
+  const isTonnes = (i: BoqItem) => /^t(onnes)?$/i.test(i.unit || "");
+  const kept = aggregated.mergedBoq.items.filter((i) => !replaced.has(steelGroupOf(i) ?? ""));
+  const keptSteelT = kept.filter(isTonnes).reduce((t, i) => t + (i.quantity || 0), 0);
+  const usedKg = s.lines.filter((l) => replaced.has(l.group.toLowerCase())).reduce((t, l) => t + l.kg, 0);
+  const items = [...kept.filter((i) => !isTonnes(i)), ...scheduleBoqItems(s, replaced), ...kept.filter(isTonnes)];
   aggregated.mergedBoq = { items: items.map((i, k) => ({ ...i, item_no: String(k + 1) })) };
-  aggregated.totalSteel = { ...aggregated.totalSteel, weight_tonnes: Math.round((keptSteelT + s.total_kg / 1000) * 100) / 100 };
+  aggregated.totalSteel = { ...aggregated.totalSteel, weight_tonnes: Math.round((keptSteelT + usedKg / 1000) * 100) / 100 };
+  s.kept = partial;
+  s.used_kg = Math.round(usedKg * 10) / 10;
   return aggregated;
 };
 

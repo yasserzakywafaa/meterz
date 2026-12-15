@@ -84,6 +84,9 @@ const run = async () => {
   const r2 = await svc.refreshCountry("EG");
   assert.strictEqual(r2.status, "skipped");
   assert.strictEqual(calls, 1);
+  // forced, but the last run may still be going: skipped
+  assert.strictEqual((await svc.refreshCountry("EG", true)).status, "skipped");
+  await store.setLastFetch("EG", new Date(Date.now() - 3_600_000));
   await svc.refreshCountry("EG", true);
   assert.strictEqual(calls, 2);
 
@@ -97,6 +100,17 @@ const run = async () => {
 
   const hist = await svc.history("EG", "rebar", 3650);
   assert.deepStrictEqual(hist.map((h) => h.price), [40000, 41400]);
+
+  // Two refreshes at once: one model call
+  let slow = 0;
+  const racing = createMarketPriceService(memoryPriceStore(), async () => {
+    slow += 1;
+    await new Promise((r) => setTimeout(r, 20));
+    return { quotes: [q({ published_on: today() })] };
+  });
+  const both = await Promise.all([racing.refreshCountry("EG"), racing.refreshCountry("EG", true)]);
+  assert.strictEqual(slow, 1);
+  assert.deepStrictEqual(both.map((b) => b.status).sort(), ["fetched", "skipped"]);
 
   // A failing fetch is reported, not thrown
   const bad = createMarketPriceService(memoryPriceStore(), async () => {

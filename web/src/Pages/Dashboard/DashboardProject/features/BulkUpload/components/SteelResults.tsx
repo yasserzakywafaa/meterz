@@ -166,6 +166,11 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
                           : s.notes.join("; ")}
                   </Typography>
                 ))}
+              {(sched.kept ?? []).map((k) => (
+                <Alert key={k} severity="info" sx={{ mt: 1.5 }}>
+                  {k}
+                </Alert>
+              ))}
               {sched.checks.map((c) => {
                 const gap = c.summary_kg - c.detail_kg;
                 return Math.abs(gap) > Math.max(50, 0.01 * c.summary_kg) ? (

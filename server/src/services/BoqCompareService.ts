@@ -172,6 +172,8 @@ const ourGroups = (items: BoqItem[]) => {
     const steel = /^t(onnes)?$/.test(u);
     const cubic = /m³|m3/.test(u);
     if (!steel && !cubic) continue;
+    // excavation, backfill, fill and the like are m³ but not concrete
+    if (cubic && !/concrete|blinding|screed|\bpcc\b|\brcc\b|خرسان/i.test(i.description)) continue;
     const text = i.description.replace(/^(reinforcement steel|reinforced concrete):\s*/i, "");
     const plain = /plain concrete|blinding/i.test(i.description);
     const group = plain ? "Plain concrete" : groupOf(text) || text;

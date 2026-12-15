@@ -13,6 +13,8 @@ import { useBulkUploadContext } from "../store/Provider";
 import { formatLength, parseLength, toVolume, UnitSystem } from "./lengths";
 import {
   applyHeight,
+  applySize,
+  applyViewScale,
   compareFigure,
   concreteBreakdown,
   decideAiPlaced,
@@ -87,6 +89,8 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
     return heights.find((h) => h > 0) ?? 3000;
   }, [pdfTakeoff]);
   const [heightText, setHeightText] = useState(() => formatLength(statedHeight, unitSystem));
+  const [scaleText, setScaleText] = useState<Record<string, string>>({});
+  const [sizeText, setSizeText] = useState<Record<string, { w: string; l: string }>>({});
 
   if (!pdfTakeoff || !facts) return null;
 
@@ -105,8 +109,40 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
     needs.push(
       <NeedRow
         key="scale"
-        text={`The scale could not be confirmed on ${s.slice(0, 3).map(sheetName).join(", ")}${s.length > 3 ? ` and ${s.length - 3} more` : ""}. Areas on ${s.length === 1 ? "that sheet" : "those sheets"} may be wrong.`}
+        text={`The scale could not be confirmed on ${s.slice(0, 3).map(sheetName).join(", ")}${s.length > 3 ? ` and ${s.length - 3} more` : ""}. Areas on ${s.length === 1 ? "that sheet" : "those sheets"} may be wrong: type the scale written under the view.`}
       >
+        <Stack spacing={1} sx={{ width: "100%" }}>
+          {facts.scaleViews.slice(0, 6).map((v) => {
+            const key = `${v.fileName}#${v.pageIndex}#${v.viewId}`;
+            const ratio = parseFloat(scaleText[key] ?? "");
+            const ok = Number.isFinite(ratio) && ratio > 0;
+            return (
+              <Box key={key} sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+                <Typography variant="body2" sx={{ minWidth: 180 }}>
+                  {v.label}
+                </Typography>
+                <Typography variant="body2">1 :</Typography>
+                <TextField
+                  size="small"
+                  value={scaleText[key] ?? ""}
+                  label="Scale"
+                  placeholder={v.impliedRatio ? String(v.impliedRatio) : v.ratioUsed ? String(v.ratioUsed) : "100"}
+                  onChange={(e) => setScaleText((t) => ({ ...t, [key]: e.target.value }))}
+                  disabled={isProcessing}
+                  sx={{ width: 100 }}
+                />
+                <Button
+                  size="small"
+                  variant="contained"
+                  disabled={isProcessing || !ok}
+                  onClick={() => manager.editPdfAndRecompute((b) => applyViewScale(b, v, ratio))}
+                >
+                  Apply
+                </Button>
+              </Box>
+            );
+          })}
+        </Stack>
       </NeedRow>,
     );
   }
@@ -166,6 +202,48 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
   if (facts.needsSize.length) {
     needs.push(
       <NeedRow key="size" text={`${facts.needsSize.length} element(s) need a width and length before they can be counted.`}>
+        <Stack spacing={1} sx={{ width: "100%" }}>
+          {facts.needsSizeLabelled.slice(0, 8).map((r) => {
+            const key = `${r.fileName}#${r.pageIndex}#${r.polygonId}`;
+            const t = sizeText[key] ?? { w: "", l: "" };
+            const w = parseLength(t.w, unitSystem);
+            const l = parseLength(t.l, unitSystem);
+            // the same tag elsewhere gets the same size (footing F1 is F1 on every sheet)
+            const sameTag = r.tag ? facts.needsSizeLabelled.filter((o) => o.tag === r.tag) : [r];
+            return (
+              <Box key={key} sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+                <Typography variant="body2" sx={{ minWidth: 180 }}>
+                  {r.label}
+                </Typography>
+                {(["w", "l"] as const).map((k) => (
+                  <TextField
+                    key={k}
+                    size="small"
+                    label={`${k === "w" ? "Width" : "Length"} (${imperial ? "ft-in" : "mm"})`}
+                    value={t[k]}
+                    onChange={(e) => setSizeText((s) => ({ ...s, [key]: { ...t, [k]: e.target.value } }))}
+                    error={!!t[k].trim() && parseLength(t[k], unitSystem) == null}
+                    disabled={isProcessing}
+                    sx={{ width: 130 }}
+                  />
+                ))}
+                <Button
+                  size="small"
+                  variant="contained"
+                  disabled={isProcessing || w == null || l == null}
+                  onClick={() => manager.editPdfAndRecompute((b) => applySize(b, sameTag, w!, l!))}
+                >
+                  {sameTag.length > 1 ? `Apply to ${sameTag.length}` : "Apply"}
+                </Button>
+              </Box>
+            );
+          })}
+          {facts.needsSizeLabelled.length > 8 && (
+            <Typography variant="caption" color="text.secondary">
+              {facts.needsSizeLabelled.length - 8} more after these are filled in.
+            </Typography>
+          )}
+        </Stack>
       </NeedRow>,
     );
   }

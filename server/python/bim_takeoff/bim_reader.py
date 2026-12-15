@@ -497,6 +497,9 @@ def drop_unmeasurable_floors(model: Dict[str, Any]) -> None:
     n: Dict[str, int] = collections.Counter()
     for e in model["elements"]:
         if e["category"] in ("slab", "slab_on_grade", "raft", "blinding") and not (e["bbox"][0] and e["bbox"][1]):
+            # IFC quantity sets can give the volume (or area and depth) without a readable shape
+            if (e.get("volume") or 0) > 0 or ((e.get("area") or 0) > 0 and (e.get("depth") or 0) > 0):
+                continue
             e["category"] = "excluded"
             e["note"] = "outline not readable in this file: not measured"
             n[f"{e['tag'] or 'floor'} ({e.get('floor') or e.get('level')})"] += 1
@@ -518,29 +521,36 @@ def deduct_stacked_pieces(model: Dict[str, Any]) -> None:
                      key=lambda e: -(e["bbox"][0] * e["bbox"][1]))
         for i, a in enumerate(pcs):
             for b in pcs[:i]:
-                if not _inside(a, b):
+                share = _plan_share(a, b)
+                if share < 0.8:
                     continue
                 a0, a1 = a["z"], a["z"] + a["depth"]
                 b0, b1 = b["z"], b["z"] + b["depth"]
                 ov = max(0.0, min(a1, b1) - max(a0, b0))
                 if ov <= 0.005:
                     continue
-                new = round(max(0.0, a["depth"] - ov), 3)
-                a["note"] = (f"{a['depth']:.2f} m piece inside {b['tag'] or cat} ({b['depth']:.2f} m): "
-                             f"{ov:.2f} m shared, {new:.2f} m measured")
+                # only the part of the plan over b shares height: an overhang keeps its full depth
+                new = round(max(0.0, a["depth"] - ov * share), 3)
+                a["note"] = (f"{a['depth']:.2f} m piece {share:.0%} inside {b['tag'] or cat} ({b['depth']:.2f} m): "
+                             f"{ov:.2f} m shared over that part, {new:.2f} m average depth measured")
                 a["depth"] = new
                 break
 
 
 def _inside(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
     """At least 80% of a's plan lies over b's."""
+    return _plan_share(a, b) >= 0.8
+
+
+def _plan_share(a: Dict[str, Any], b: Dict[str, Any]) -> float:
+    """Share of a's plan (bounding box) that lies over b's."""
     ax0, ax1 = a["x"] - a["bbox"][0] / 2, a["x"] + a["bbox"][0] / 2
     ay0, ay1 = a["y"] - a["bbox"][1] / 2, a["y"] + a["bbox"][1] / 2
     bx0, bx1 = b["x"] - b["bbox"][0] / 2, b["x"] + b["bbox"][0] / 2
     by0, by1 = b["y"] - b["bbox"][1] / 2, b["y"] + b["bbox"][1] / 2
     ov = max(0.0, min(ax1, bx1) - max(ax0, bx0)) * max(0.0, min(ay1, by1) - max(ay0, by0))
     area = (ax1 - ax0) * (ay1 - ay0)
-    return area > 0 and ov >= 0.8 * area
+    return ov / area if area > 0 else 0.0
 
 
 def tie_beam_clips(model: Dict[str, Any]) -> Dict[str, Dict[str, float]]:

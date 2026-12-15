@@ -67,6 +67,17 @@ class ScheduleTest(unittest.TestCase):
         self.assertAlmostEqual(out["total_kg"], 1629.0, places=1)
         self.assertEqual(out["checks"][0]["detail_kg"], 1629.0)
 
+    def test_identical_exports_count_once_and_other_floors_stay(self):
+        rows = [["COLS", i, "", "C1", 4, 16, 3, 1, 18.9] for i in range(6)]
+        xlsx(self.p("cols_gf.xlsx"), "حصر حديد اعمدة الارضي", HDR, rows)
+        xlsx(self.p("cols_gf_copy.xlsx"), "حصر حديد اعمدة الارضي", HDR, rows)
+        # the first floor repeats the same bar sets: not a copy of the ground floor
+        xlsx(self.p("cols_1f.xlsx"), "حصر حديد اعمدة الاول", HDR, rows[:4])
+        out = S.combine([S.read_schedule(self.p(n)) for n in ("cols_gf.xlsx", "cols_gf_copy.xlsx", "cols_1f.xlsx")])
+        kinds = {s["file"]: s["kind"] for s in out["schedules"]}
+        self.assertEqual(kinds, {"cols_gf.xlsx": "detail", "cols_gf_copy.xlsx": "copy", "cols_1f.xlsx": "detail"})
+        self.assertAlmostEqual(out["total_kg"], 10 * 18.9, places=1)
+
     def test_csv_and_mm_lengths(self):
         with open(self.p("beams.csv"), "w", encoding="utf-8") as f:
             f.write("Bar Mark,Bar Diameter,Quantity,Bar Length,Members\nB1,20,4,6000,3\n")

@@ -46,6 +46,10 @@ export interface RebarSchedules {
   by_dia: Record<string, number>;
   total_kg: number;
   /** a summary schedule against the detail schedules of the same group */
+  /** Groups where the schedules cover only some floors: the measured steel was kept (set by QtoService). */
+  kept?: string[];
+  /** Steel taken from the schedules into the BOQ (kg), after `kept` groups are left out. */
+  used_kg?: number;
   checks: Array<{ summary: string; summary_kg: number; group: string; detail_kg: number; detail_files: string[] }>;
 }
 
@@ -73,9 +77,10 @@ export const readSchedules = (paths: string[]): Promise<RebarSchedules> =>
   });
 
 /** Steel BOQ items from the schedules: one per element group, the bar sizes and floors in the notes. */
-export const scheduleBoqItems = (s: RebarSchedules): BoqItem[] => {
+export const scheduleBoqItems = (s: RebarSchedules, only?: Set<string>): BoqItem[] => {
   const groups = new Map<string, { kg: number; dia: Map<string, number>; floors: string[] }>();
   for (const l of s.lines) {
+    if (only && !only.has(l.group.toLowerCase())) continue;
     const g = groups.get(l.group) || { kg: 0, dia: new Map<string, number>(), floors: [] };
     g.kg += l.kg;
     for (const [d, v] of Object.entries(l.by_dia)) g.dia.set(d, (g.dia.get(d) || 0) + v);
@@ -94,8 +99,45 @@ export const scheduleBoqItems = (s: RebarSchedules): BoqItem[] => {
   }));
 };
 
-/** Which steel BOQ items the schedules replace: those of the element groups they cover. */
-export const coveredBy = (s: RebarSchedules) => {
-  const groups = new Set(s.lines.map((l) => l.group.toLowerCase()));
-  return (item: BoqItem) => /^t(onnes)?$/i.test(item.unit || "") && [...groups].some((g) => item.description.toLowerCase().endsWith(g));
+const STEEL_PREFIX = /^reinforcement steel:\s*/i;
+const isSteel = (item: BoqItem) => /^t(onnes)?$/i.test(item.unit || "");
+
+/** The element group a steel BOQ line is for ("Reinforcement steel: columns" → "columns"). */
+export const steelGroupOf = (item: BoqItem): string | null =>
+  isSteel(item) && STEEL_PREFIX.test(item.description) ? item.description.replace(STEEL_PREFIX, "").trim().toLowerCase() : null;
+
+/**
+ * Which measured steel groups the schedules replace. Measured steel is one line per group (all
+ * floors together), so a schedule replaces a group only when it covers the whole group: one of its
+ * sheets names no floor, or it gives at least the measured weight. A schedule for some floors of a
+ * group that has more measured steel leaves the measured line and is reported instead, so steel of
+ * floors without a schedule is never dropped.
+ */
+export const scheduleCoverage = (s: RebarSchedules, items: BoqItem[]) => {
+  const measured = new Map<string, number>();
+  for (const i of items) {
+    const g = steelGroupOf(i);
+    if (g) measured.set(g, (measured.get(g) || 0) + (i.quantity || 0));
+  }
+  const scheduled = new Map<string, { t: number; wholeGroup: boolean; floors: string[] }>();
+  for (const l of s.lines) {
+    const g = l.group.toLowerCase();
+    const e = scheduled.get(g) || { t: 0, wholeGroup: false, floors: [] };
+    e.t += l.kg / 1000;
+    if (!l.floor) e.wholeGroup = true;
+    else e.floors.push(l.floor);
+    scheduled.set(g, e);
+  }
+  const replaced = new Set<string>();
+  const partial: string[] = [];
+  for (const [g, e] of scheduled) {
+    const m = measured.get(g) || 0;
+    if (!m || e.wholeGroup || e.t >= m * 0.98) replaced.add(g);
+    else
+      partial.push(
+        `${g}: the schedules (${e.floors.join(", ")}) give ${e.t.toFixed(2)} t, the measured steel for all floors is ${m.toFixed(2)} t. ` +
+          "The measured steel is kept; upload the schedules of every floor to use them.",
+      );
+  }
+  return { replaced, partial };
 };

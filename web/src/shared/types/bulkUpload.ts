@@ -115,6 +115,9 @@ export interface RebarSchedules {
   lines: Array<{ group: string; floor: string; kg: number; by_dia: Record<string, number>; files: string[] }>;
   by_dia: Record<string, number>;
   total_kg: number;
+  /** Groups where the schedules cover only some floors: measured steel kept. */
+  kept?: string[];
+  used_kg?: number;
   checks: Array<{ summary: string; summary_kg: number; group: string; detail_kg: number; detail_files: string[] }>;
 }
 

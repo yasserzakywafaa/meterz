@@ -3,6 +3,7 @@
  * groups from descriptions and section headings, kg → t, variance per group.
  * Run: cd server && yarn test:boq-compare
  */
+import { scheduleCoverage, steelGroupOf, type RebarSchedules } from "../bimTakeoff/rebarSchedule";
 import assert from "assert";
 import ExcelJS from "exceljs";
 import { classify, compareBoq, groupOf, readClientBoq } from "../BoqCompareService";
@@ -35,6 +36,9 @@ import { classify, compareBoq, groupOf, readClientBoq } from "../BoqCompareServi
     { item_no: "3", description: "Reinforced concrete: columns", quantity: 424, unit: "m³", notes: "" },
     { item_no: "4", description: "Reinforcement steel: raft", quantity: 205.29, unit: "tonnes", notes: "" },
     { item_no: "5", description: "Reinforcement steel: columns", quantity: 116.49, unit: "tonnes", notes: "" },
+    // earthworks are m³ but not concrete
+    { item_no: "6", description: "Excavation for foundations", quantity: 900, unit: "m³", notes: "" },
+    { item_no: "7", description: "Backfill around foundations with excavated material", quantity: 500, unit: "m³", notes: "" },
   ];
   const c = compareBoq(ours, client);
   const row = (kind: string, group: string) => c.rows.find((r) => r.kind === kind && r.group === group)!;
@@ -44,6 +48,24 @@ import { classify, compareBoq, groupOf, readClientBoq } from "../BoqCompareServi
   assert.strictEqual(row("concrete", "Plain concrete").client, 300);
   assert.strictEqual(c.totals.steel.ours, 321.78);
   assert.strictEqual(c.rows[0].kind, "steel", "steel first");
+  // schedules replace a measured group only when they cover it: exact group, every floor
+  const sched = {
+    schedules: [], by_dia: {}, total_kg: 70000, checks: [],
+    lines: [
+      { group: "Walls", floor: "", kg: 30000, by_dia: { "12": 30000 }, files: ["w.xlsx"] },
+      { group: "Columns", floor: "Ground floor", kg: 40000, by_dia: { "16": 40000 }, files: ["c.xlsx"] },
+    ],
+  } as unknown as RebarSchedules;
+  const measured = [
+    { item_no: "1", description: "Reinforcement steel: walls", quantity: 25, unit: "tonnes", notes: "" },
+    { item_no: "2", description: "Reinforcement steel: core walls", quantity: 9, unit: "tonnes", notes: "" },
+    { item_no: "3", description: "Reinforcement steel: columns", quantity: 120, unit: "tonnes", notes: "" },
+  ];
+  const cov = scheduleCoverage(sched, measured);
+  assert.deepStrictEqual([...cov.replaced], ["walls"], "core walls are not walls; columns of one floor do not replace all floors");
+  assert.strictEqual(cov.partial.length, 1);
+  assert.strictEqual(steelGroupOf(measured[1]), "core walls");
+
   console.log("All BOQ comparison tests passed");
 })().catch((err) => {
   console.error(err);

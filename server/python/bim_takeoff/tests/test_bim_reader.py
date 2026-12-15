@@ -127,6 +127,22 @@ class RevitNamingTest(unittest.TestCase):
         self.assertEqual(s["category"], "excluded")
         self.assertIn("1 floor(s) have no readable outline", m["warnings"][0])
 
+    def test_overhanging_piece_keeps_depth_outside_the_raft(self):
+        base = el("raft", "RAFT 70", x=0, y=0, z=-5.2, bbox=(10.0, 10.0, 0.7))
+        # 4 x 4 m piece, 3.2 m of its 4 m width over the base raft (80%), same 0.7 m height
+        edge = el("raft", "RAFT 70", x=3.8, y=0, z=-5.2, bbox=(4.0, 4.0, 0.7))
+        m = {"elements": [base, edge], "warnings": []}
+        R.deduct_stacked_pieces(m)
+        self.assertAlmostEqual(edge["depth"], 0.7 * 0.2, places=3)  # only the 20% outside is new concrete
+
+    def test_ifc_floor_with_quantities_is_kept(self):
+        s = el("slab", "SLAB 25", bbox=(0.0, 0.0, 0.0))
+        s["volume"] = 12.5
+        m = {"elements": [s], "warnings": []}
+        R.drop_unmeasurable_floors(m)
+        self.assertEqual(s["category"], "slab")
+        self.assertEqual(m["warnings"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
