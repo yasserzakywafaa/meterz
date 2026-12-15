@@ -5,7 +5,8 @@
     "projects": "المشاريع",
     "howItWorks": "كيف يعمل",
     "admin": "الإدارة",
-    "users": "المستخدمون"
+    "users": "المستخدمون",
+    "marketPrices": "أسعار السوق"
   },
   "overview": {
     "welcomeBack": "مرحبًا بعودتك، {{name}}!",

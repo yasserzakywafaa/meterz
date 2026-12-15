@@ -131,6 +131,11 @@ const END_POINTS = {
       EXPORT_BOQ_PDF: (projectId: string) =>
         `/api/v1/dashboard/projects/${projectId}/boq/export/pdf`,
     },
+    MARKET_PRICES: {
+      LIST: "/api/v1/market-prices",
+      HISTORY: "/api/v1/market-prices/history",
+      REFRESH: "/api/v1/market-prices/refresh",
+    },
     QTO: {
       BULK_UPLOAD: "/api/v1/qto/bulk-upload",
       PROCESS_ZIP: "/api/v1/qto/process-zip",

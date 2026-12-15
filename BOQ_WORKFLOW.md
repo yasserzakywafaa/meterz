@@ -56,25 +56,16 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 2. **(Optional)** Fill **tender form** fields: tender reference ID, submission deadline, discipline.
 3. **Upload files:**
    - **DWG or DXF:** drag-and-drop or select one or more drawing files (up to 30).
-   - **ZIP:** upload a single ZIP archive; the server extracts and processes each file inside (ZIP skips the Layer Mapping step).
+   - **ZIP:** upload a single ZIP archive; the server extracts and processes each file inside .
 4. **Review staged files** in the list; remove any or clear all, then click **Start processing**.
 
-### Step 2: Map Layers
+### Step 2: Takeoff runs
 
-5. **Pre-scan runs:** the server performs a fast layer-only scan of all uploaded files and returns a layer inventory (name, entity count, entity types, auto-detected material, thickness/diameter hints) — no quantity math yet.
-6. **Layer Mapping table** is shown with one row per unique layer found across all files:
-
-   | Layer Name | Entity Count | Entity Types | Auto-Detected | Assign As | Thickness (mm) | Diameter (mm) | Element Type |
-   |---|---|---|---|---|---|---|---|
-
-7. **Review each layer:**
-   - **Assign As** dropdown: Concrete / Steel / Deduction / Annotation / Ignore. All layers must be assigned — the Run QTO button stays disabled while any layer is "Unknown".
-   - **Thickness**: shown for concrete/deduction layers. Pre-filled from layer name hints; required for concrete layers without a hint in the name.
-   - **Diameter**: shown for steel layers. Pre-filled from layer name hints; must be confirmed if no hint was found.
-   - **Element Type**: optional hint (slab / wall / beam / column / foundation / etc.) that drives per-element uplift factor selection.
+5. Processing starts straight away: there is no layer-mapping step any more. Layers are classified from their names (NCS prefixes, element words) and the hybrid takeoff (AI reads the drawing, code measures).
+6. **Revit rebar schedules:** `.xlsx` / `.csv` schedules exported from Revit can be dropped in with the model or drawings; their steel replaces the measured steel for the elements they cover (see CLAUDE.md).
+7. **Client's BOQ:** on the results page, upload the client's BOQ (xlsx/csv) to compare steel and concrete per element group.
 8. **Read rebar callouts (text mining)** — ON by default. Bar-set tags (`T12-150` + `L=` + spread), counted bars (`3T16T&B` next to a drawn bar) and slab meshes (`T12@150 B` inside a slab outline) are measured and added to steel totals; callouts that would need an assumed span or length are listed for review only.
    - **QS checks & AI review** (results page): rule checks run on every DWG with callouts (slab outline not closed, repeated plans with different slab areas, steel rate per m², unmeasured callouts, beams tagged but not detailed). The takeoff is then drawn over the plan with an id on every item and a vision model reviews each view; its findings are flags with the drawing text that supports them. Dismiss what does not apply; a proposed typical-floor multiplier only changes the steel when you click **Apply**. The overlay images can be opened from the panel.
-9. Click **Run QTO** to submit the full QTO with all confirmed layer assignments.
 
 ### Step 3: View Results
 
@@ -88,7 +79,7 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
     - Void Deductions applied
     - Text Mining status
 11. **Aggregated BOQ** table: merged line items (description, quantity, unit) from all successful files.
-12. **Summary cards:** total concrete (volume m³, weight tonnes, area m²) and total steel (length m, weight tonnes).
+12. **Steel first:** steel (t), concrete (m³) and kg/m³, steel by element and bar size; the Confidence Report and other measurement panels sit under **How it was measured**.
 13. **Save to project:** click **Save to project** so the merged BOQ is written to the current project.
 14. **BOQ tab:** switch to the **BOQ** tab to see the populated items; rate/amount stay empty until you run **Fill rates from prices** (see §5).
 
@@ -101,10 +92,10 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
   - **Filtering:** annotation, ignore, and grid layers are excluded.
 - **Aggregation:** Items from all processed files are merged by **description + unit**: same line has quantities summed; item numbers are renumbered into a single BOQ.
 
-**Technical:** Client: **Quantity Takeoff** tab → `BulkUploadFeature` (Stepper: Stage → Map Layers → Results); pre-scan via `POST .../qto/pre-scan`; full QTO via `POST .../qto/bulk-upload` (with `overrides` JSON field) or `POST .../qto/process-zip`. Server: `QtoService.prescanMultipleFiles()` for layer inventory; `QtoService.processMultipleFiles(overrides)` passes `--layer-map`, `--thickness-map`, `--diameter-map`, `--uplift-map`, `--text-mining` args to Python subprocess. Python: `ezdxf` + LibreDWG; see `server/python/docs/README.md` for parser CLI flags, layer conventions, and confidence metadata.
+**Technical:** Client: **Quantity Takeoff** tab → `BulkUploadFeature` (Stepper: Stage → Results); full QTO via `POST .../qto/bulk-upload` (with `overrides` JSON field) or `POST .../qto/process-zip`. Server: `QtoService.prescanMultipleFiles()` for layer inventory; `QtoService.processMultipleFiles(overrides)` passes `--layer-map`, `--thickness-map`, `--diameter-map`, `--uplift-map`, `--text-mining` args to Python subprocess. Python: `ezdxf` + LibreDWG; see `server/python/docs/README.md` for parser CLI flags, layer conventions, and confidence metadata.
 
 **Void/Opening Deductions:**
-Assign any layer as `Deduction` in the Layer Mapping table. Closed polylines on deduction layers are subtracted from enclosing concrete element areas via centroid point-in-polygon test. The number of deductions applied is reported in the Confidence Report.
+Layers named as openings/voids are deductions. Closed polylines on deduction layers are subtracted from enclosing concrete element areas via centroid point-in-polygon test. The number of deductions applied is reported in the Confidence Report.
 
 **Steel Uplift Factors:**
 Configure per-element steel uplift percentages in **Project Settings → Steel uplift factors** (Slab, Beam, Column, Wall, Foundation, Default). These replace the old flat 27.5% uplift and are automatically included in QTO requests as `upliftMap`.
@@ -211,7 +202,8 @@ Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam d
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| POST | `/api/v1/qto/pre-scan` | Fast layer inventory (multipart, `dwgFiles`) — returns layer names, entity counts, auto-detected materials, hints |
+| POST | `/api/v1/qto/compare-boq` | Compare with the client's BOQ (multipart `clientBoq` + `items` JSON) |
+| GET | `/api/v1/market-prices` | Public material prices per country (daily) |
 | POST | `/api/v1/qto/bulk-upload` | Upload DWG/DXF files (multipart, `dwgFiles` + optional `overrides` JSON field) |
 | POST | `/api/v1/qto/process-zip` | Upload ZIP archive of CAD files (multipart, `zipFile` + optional `overrides` JSON field) |
 | POST | `/api/v1/qto/pdf-takeoff` | AI takeoff from vector PDFs (multipart, `pdfFiles` + optional `options` JSON, `projectId`) — starts a background job, responds 202 `{ job }` |

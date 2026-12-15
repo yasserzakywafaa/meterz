@@ -13,6 +13,8 @@ import handleCorsConfig from "./cors-config";
 import helmet from "helmet";
 import { initializePassport } from "./services/passportService";
 import knowledgeBaseRoutes from "./routes/knowledgeBaseRoutes";
+import marketPriceRoutes from "./routes/marketPriceRoutes";
+import { createMarketPriceIndexes } from "./services/marketPrices/MarketPriceService";
 import openaiRoutes from "./routes/openaiRoutes";
 import paymentWebhooksRouter from "./routes/paymentsWebhooksRoutes";
 import paymentsRoutes from "./routes/paymentsRoutes";
@@ -88,6 +90,7 @@ expressApp.use(scheduleRoutes);
 expressApp.use(dashboardRoutes);
 expressApp.use(workspaceRoutes);
 expressApp.use(knowledgeBaseRoutes);
+expressApp.use(marketPriceRoutes);
 // MCP connector for AI tools (Claude, ChatGPT, the SwissLII gateway) + public blog read API, from server-core.
 // Settings from env: MCP_KEYS, MCP_SITE_NAME, MCP_SITE_ABOUT, BLOG_LANGUAGES, VERCEL_DEPLOY_HOOK_URL (see MCP.md).
 expressApp.use(createBlogMcp({ getDb: () => database, siteUrl: CONFIG.APP_URL }));
@@ -119,6 +122,11 @@ const startServer = async () => {
       if (interrupted) console.warn(`⚠ ${interrupted} QTO job(s) interrupted by a restart`);
     } catch (err) {
       console.error("❌ QTO jobs init:", err);
+    }
+    try {
+      await createMarketPriceIndexes();
+    } catch (err) {
+      console.error("❌ Market price indexes:", err);
     }
     // Await Agenda initialization
     await agendaInit();

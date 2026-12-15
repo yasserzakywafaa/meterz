@@ -25,6 +25,7 @@
     "pdf-takeoff:score": "ts-node src/services/pdfTakeoff/tests/score.ts",
     "test": "vitest run",
     "test:bim-takeoff": "ts-node src/services/tests/bimTakeoff.test.ts",
+    "test:market-prices": "ts-node src/services/tests/marketPrices.test.ts",
     "test:boq-compare": "ts-node src/services/tests/boqCompare.test.ts"
   },
   "dependencies": {

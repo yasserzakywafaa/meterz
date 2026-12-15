@@ -68,6 +68,12 @@ const CONFIG = {
   OPENROUTER_DEFAULT_MODEL_NAME: "openai/gpt-5-mini",
   OPENROUTER_WEB_BROWSE_MODEL:
     process.env.OPENROUTER_WEB_BROWSE_MODEL || "openai/gpt-5-mini:online",
+  // Public material prices (Market prices page): web-browsing model, fetched daily at 03:00 UTC
+  MARKET_PRICES_MODEL:
+    process.env.MARKET_PRICES_MODEL ||
+    process.env.OPENROUTER_WEB_BROWSE_MODEL ||
+    "openai/gpt-5-mini:online",
+  MARKET_PRICES_DAILY: process.env.MARKET_PRICES_DAILY !== "false",
   // Vision-capable model for PDF/drawing takeoff (images + files).
   // Verify the exact slug on OpenRouter before changing the default.
   OPENROUTER_VISION_MODEL_NAME:

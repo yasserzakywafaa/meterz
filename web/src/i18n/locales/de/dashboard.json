@@ -5,7 +5,8 @@
     "projects": "Projekte",
     "howItWorks": "So funktioniert's",
     "admin": "Admin",
-    "users": "Benutzer"
+    "users": "Benutzer",
+    "marketPrices": "Marktpreise"
   },
   "overview": {
     "welcomeBack": "Willkommen zurück, {{name}}!",

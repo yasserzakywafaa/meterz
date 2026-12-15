@@ -1,6 +1,8 @@
 import Agenda from "agenda";
 import { getMongoDbUri } from "../../models/mongoDb";
 import testScheduleJob from "./jobs/testSchedule";
+import CONFIG from "../../config";
+import { marketPrices } from "../marketPrices/MarketPriceService";
 
 // import cron from "node-cron";
 
@@ -17,6 +19,7 @@ import testScheduleJob from "./jobs/testSchedule";
 
 export enum AgendaJobsEnum {
   Test = "test",
+  MarketPrices = "market-prices-daily",
 }
 
 let agenda: Agenda | undefined;
@@ -31,7 +34,17 @@ const agendaInit = async (): Promise<void> => {
 
       agenda.define(AgendaJobsEnum.Test, testScheduleJob);
 
+      agenda.define(AgendaJobsEnum.MarketPrices, async () => {
+        const results = await marketPrices().refreshAll();
+        console.log("💹 Market prices:", results.map((r) => `${r.country} ${r.status} ${r.quotes}`).join(", "));
+      });
+
       await agenda.start();
+
+      if (CONFIG.MARKET_PRICES_DAILY && CONFIG.OPENROUTER_API_KEY) {
+        // Once a day at 03:00 UTC (one stored job, whatever the number of server instances)
+        await agenda.every("0 3 * * *", AgendaJobsEnum.MarketPrices, {}, { timezone: "UTC" });
+      }
       console.log("✅  Agenda has been initialized!");
     } catch (error) {
       console.error("❌  Error initializing Agenda:", error);

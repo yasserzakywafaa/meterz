@@ -48,6 +48,7 @@ export const routes = {
     base: "/dashboard",
     howItWorks: "/dashboard/how-it-works",
     workspace: "/dashboard/workspace",
+    marketPrices: "/dashboard/market-prices",
     user: {
       base: "/dashboard/users",
       profile: "/dashboard/users/profile",
