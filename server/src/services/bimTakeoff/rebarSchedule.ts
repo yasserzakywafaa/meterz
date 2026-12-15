@@ -46,7 +46,7 @@ export interface RebarSchedules {
   by_dia: Record<string, number>;
   total_kg: number;
   /** a summary schedule against the detail schedules of the same group */
-  /** Groups where the schedules cover only some floors: the measured steel was kept (set by QtoService). */
+  /** How the schedules and the measured steel were combined, for the QS to check (set by QtoService). */
   kept?: string[];
   /** Steel taken from the schedules into the BOQ (kg), after `kept` groups are left out. */
   used_kg?: number;
@@ -80,7 +80,7 @@ export const readSchedules = (paths: string[]): Promise<RebarSchedules> =>
 export const scheduleBoqItems = (s: RebarSchedules, only?: Set<string>): BoqItem[] => {
   const groups = new Map<string, { kg: number; dia: Map<string, number>; floors: string[] }>();
   for (const l of s.lines) {
-    if (only && !only.has(l.group.toLowerCase())) continue;
+    if (!(l.kg > 0) || (only && !only.has(l.group.toLowerCase()))) continue;
     const g = groups.get(l.group) || { kg: 0, dia: new Map<string, number>(), floors: [] };
     g.kg += l.kg;
     for (const [d, v] of Object.entries(l.by_dia)) g.dia.set(d, (g.dia.get(d) || 0) + v);
@@ -107,20 +107,29 @@ export const steelGroupOf = (item: BoqItem): string | null =>
   isSteel(item) && STEEL_PREFIX.test(item.description) ? item.description.replace(STEEL_PREFIX, "").trim().toLowerCase() : null;
 
 /**
- * Which measured steel groups the schedules replace. Measured steel is one line per group (all
+ * Which measured steel the schedules replace. Measured steel is one line per element group (all
  * floors together), so a schedule replaces a group only when it covers the whole group: one of its
- * sheets names no floor, or it gives at least the measured weight. A schedule for some floors of a
- * group that has more measured steel leaves the measured line and is reported instead, so steel of
- * floors without a schedule is never dropped.
+ * sheets names no floor, or it gives at least the measured weight (reported, so the QS can check the
+ * floors). A schedule for some floors of a group that has more measured steel leaves the measured
+ * line, so steel of floors without a schedule is never dropped. Lines with no weight replace nothing.
+ *
+ * A takeoff without element groups (one "Reinforcement Steel Bars" line, e.g. when the hybrid pass
+ * is off) is replaced only as a whole, when the schedules weigh at least as much as all measured steel.
  */
 export const scheduleCoverage = (s: RebarSchedules, items: BoqItem[]) => {
   const measured = new Map<string, number>();
+  let ungroupedT = 0;
+  let measuredT = 0;
   for (const i of items) {
+    if (!isSteel(i)) continue;
+    measuredT += i.quantity || 0;
     const g = steelGroupOf(i);
     if (g) measured.set(g, (measured.get(g) || 0) + (i.quantity || 0));
+    else ungroupedT += i.quantity || 0;
   }
   const scheduled = new Map<string, { t: number; wholeGroup: boolean; floors: string[] }>();
   for (const l of s.lines) {
+    if (!(l.kg > 0)) continue;
     const g = l.group.toLowerCase();
     const e = scheduled.get(g) || { t: 0, wholeGroup: false, floors: [] };
     e.t += l.kg / 1000;
@@ -129,15 +138,35 @@ export const scheduleCoverage = (s: RebarSchedules, items: BoqItem[]) => {
     scheduled.set(g, e);
   }
   const replaced = new Set<string>();
-  const partial: string[] = [];
+  const notes: string[] = [];
+  if (ungroupedT > 0) {
+    const schedT = [...scheduled.values()].reduce((t, e) => t + e.t, 0);
+    if (schedT >= measuredT * 0.98) {
+      for (const g of scheduled.keys()) replaced.add(g);
+      for (const g of measured.keys()) replaced.add(g);
+      return { replaced, replaceUngrouped: true, notes };
+    }
+    notes.push(
+      `The drawings' steel is not split by element (${measuredT.toFixed(2)} t in all) and the schedules give ${schedT.toFixed(2)} t, ` +
+        "so they cannot replace part of it: the measured steel is kept. Upload the schedules of every element and floor to use them.",
+    );
+    return { replaced, replaceUngrouped: false, notes };
+  }
   for (const [g, e] of scheduled) {
     const m = measured.get(g) || 0;
-    if (!m || e.wholeGroup || e.t >= m * 0.98) replaced.add(g);
-    else
-      partial.push(
+    if (!m || e.wholeGroup) replaced.add(g);
+    else if (e.t >= m * 0.98) {
+      replaced.add(g);
+      notes.push(
+        `${g}: the schedules (${e.floors.join(", ")}) give ${e.t.toFixed(2)} t against ${m.toFixed(2)} t measured, so they are used. ` +
+          "Check that they cover every floor.",
+      );
+    } else
+      notes.push(
         `${g}: the schedules (${e.floors.join(", ")}) give ${e.t.toFixed(2)} t, the measured steel for all floors is ${m.toFixed(2)} t. ` +
           "The measured steel is kept; upload the schedules of every floor to use them.",
       );
   }
-  return { replaced, partial };
+  return { replaced, replaceUngrouped: false, notes };
 };
+

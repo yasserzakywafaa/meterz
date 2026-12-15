@@ -697,7 +697,11 @@ export const applySchedules = async (
   }
   // the temp names back to the uploaded names
   const byTemp = new Map(schedules.map((f) => [path.basename(f.path), f.name]));
-  const rename = (n: string) => byTemp.get(n) || n;
+  // a workbook with several sheets comes back as "temp.xlsx › Sheet"
+  const rename = (n: string) => {
+    const [file, ...sheet] = n.split(" › ");
+    return [byTemp.get(file) || file, ...sheet].join(" › ");
+  };
   for (const f of s.schedules) {
     f.file = rename(f.file);
     if (f.copy_of) f.copy_of = rename(f.copy_of);
@@ -713,15 +717,19 @@ export const applySchedules = async (
     aggregated.scheduleError = "No bars could be read from the uploaded spreadsheets (expected columns: bar diameter, quantity, bar length or weight).";
     return aggregated;
   }
-  const { replaced, partial } = scheduleCoverage(s, aggregated.mergedBoq.items);
+  const { replaced, replaceUngrouped, notes } = scheduleCoverage(s, aggregated.mergedBoq.items);
   const isTonnes = (i: BoqItem) => /^t(onnes)?$/i.test(i.unit || "");
-  const kept = aggregated.mergedBoq.items.filter((i) => !replaced.has(steelGroupOf(i) ?? ""));
+  const kept = aggregated.mergedBoq.items.filter((i) => {
+    if (!isTonnes(i)) return true;
+    const g = steelGroupOf(i);
+    return g ? !replaced.has(g) : !replaceUngrouped;
+  });
   const keptSteelT = kept.filter(isTonnes).reduce((t, i) => t + (i.quantity || 0), 0);
   const usedKg = s.lines.filter((l) => replaced.has(l.group.toLowerCase())).reduce((t, l) => t + l.kg, 0);
   const items = [...kept.filter((i) => !isTonnes(i)), ...scheduleBoqItems(s, replaced), ...kept.filter(isTonnes)];
   aggregated.mergedBoq = { items: items.map((i, k) => ({ ...i, item_no: String(k + 1) })) };
   aggregated.totalSteel = { ...aggregated.totalSteel, weight_tonnes: Math.round((keptSteelT + usedKg / 1000) * 100) / 100 };
-  s.kept = partial;
+  s.kept = notes;
   s.used_kg = Math.round(usedKg * 10) / 10;
   return aggregated;
 };

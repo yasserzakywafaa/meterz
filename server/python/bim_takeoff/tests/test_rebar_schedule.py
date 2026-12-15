@@ -78,6 +78,48 @@ class ScheduleTest(unittest.TestCase):
         self.assertEqual(kinds, {"cols_gf.xlsx": "detail", "cols_gf_copy.xlsx": "copy", "cols_1f.xlsx": "detail"})
         self.assertAlmostEqual(out["total_kg"], 10 * 18.9, places=1)
 
+    def test_every_sheet_of_a_workbook(self):
+        import openpyxl
+        wb = openpyxl.Workbook()
+        cover = wb.active
+        cover.title = "Cover"
+        cover.append(["Project ARX", "Steel take-off"])
+        for title, kg in (("GF columns", 100.0), ("1F columns", 80.0)):
+            ws = wb.create_sheet(title)
+            ws.append([title])
+            ws.append(HDR)
+            ws.append(["COLS", 1, "", "C1", 4, 16, 3, 1, kg])
+        wb.save(self.p("cols.xlsx"))
+        scheds = S.read_schedules(self.p("cols.xlsx"))
+        self.assertEqual([s["file"] for s in scheds], ["cols.xlsx › GF columns", "cols.xlsx › 1F columns"])
+        out = S.combine(scheds)
+        self.assertAlmostEqual(out["total_kg"], 180.0, places=1)
+        self.assertEqual({l["floor"] for l in out["lines"]}, {"Ground floor", "First floor"})
+
+    def test_total_bar_length_is_not_multiplied_again(self):
+        xlsx(self.p("beams.xlsx"), "Beams schedule", ["Mark", "Quantity", "Bar Diameter", "Total Bar Length"],
+             [["B1", 5, 16, 20]])
+        s = S.read_schedule(self.p("beams.xlsx"))
+        self.assertAlmostEqual(s["kg"], 20 * 16 * 16 / 162.2, places=1)
+
+    def test_specific_groups_first(self):
+        for title, group in (("CORE WALLS", "Core walls"), ("SHEAR WALL SW1", "Core walls"),
+                             ("TIE BEAMS", "Tie beams"), ("حصر حديد الميد", "Tie beams"),
+                             ("RETAINING WALLS", "Walls"), ("BEAMS GF", "Beams")):
+            self.assertEqual(S._match(S.GROUPS, title, ""), group, title)
+
+    def test_different_members_with_the_same_bars_are_not_copies(self):
+        xlsx(self.p("c1.xlsx"), "اعمدة الارضي C1", HDR, [["COLS", i, "", "C1", 4, 16, 3, 1, 18.9] for i in range(5)])
+        xlsx(self.p("c2.xlsx"), "اعمدة الارضي C2", HDR, [["COLS", 10 + i, "", "C2", 4, 16, 3, 1, 18.9] for i in range(5)])
+        out = S.combine([S.read_schedule(self.p(n)) for n in ("c1.xlsx", "c2.xlsx")])
+        self.assertEqual([s["kind"] for s in out["schedules"]], ["detail", "detail"])
+        # the same bars under the same bar numbers, relabelled: a sheet cut out of the other
+        xlsx(self.p("extra.xlsx"), "اضافيات اعمدة الارضي", HDR, [["COLS", i, "", "PART01", 4, 16, 3, 1, 18.9] for i in range(2)])
+        out = S.combine([S.read_schedule(self.p(n)) for n in ("c1.xlsx", "extra.xlsx")])
+        extra = [s for s in out["schedules"] if s["file"] == "extra.xlsx"][0]
+        self.assertEqual(extra["kind"], "copy")
+        self.assertIn("under other member marks", extra["notes"][0])
+
     def test_csv_and_mm_lengths(self):
         with open(self.p("beams.csv"), "w", encoding="utf-8") as f:
             f.write("Bar Mark,Bar Diameter,Quantity,Bar Length,Members\nB1,20,4,6000,3\n")

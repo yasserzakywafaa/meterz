@@ -168,9 +168,13 @@ export const readClientBoq = async (buffer: Buffer, fileName: string): Promise<{
 const ourGroups = (items: BoqItem[]) => {
   const m = new Map<string, number>();
   for (const i of items) {
-    const u = (i.unit || "").toLowerCase();
-    const steel = /^t(onnes)?$/.test(u);
-    const cubic = /m³|m3/.test(u);
+    const u = (i.unit || "").toLowerCase().trim();
+    // imperial takeoffs bill concrete in CY and steel in US (short) tons
+    const usTons = /^(tons?|short\s*tons?)$/.test(u);
+    const cy = /^(cy|cu\.?\s*yd|yd3|yd³)$/.test(u);
+    const steel = /^t(onnes)?$/.test(u) || usTons;
+    const cubic = /m³|m3/.test(u) || cy;
+    const qty = (i.quantity || 0) * (usTons ? 0.90718474 : cy ? 0.764554858 : 1);
     if (!steel && !cubic) continue;
     // excavation, backfill, fill and the like are m³ but not concrete
     if (cubic && !/concrete|blinding|screed|\bpcc\b|\brcc\b|خرسان/i.test(i.description)) continue;
@@ -178,7 +182,7 @@ const ourGroups = (items: BoqItem[]) => {
     const plain = /plain concrete|blinding/i.test(i.description);
     const group = plain ? "Plain concrete" : groupOf(text) || text;
     const key = `${steel ? "steel" : "concrete"}|${group}`;
-    m.set(key, (m.get(key) || 0) + (i.quantity || 0));
+    m.set(key, (m.get(key) || 0) + qty);
   }
   return m;
 };

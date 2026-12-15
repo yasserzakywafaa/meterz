@@ -63,7 +63,34 @@ import { classify, compareBoq, groupOf, readClientBoq } from "../BoqCompareServi
   ];
   const cov = scheduleCoverage(sched, measured);
   assert.deepStrictEqual([...cov.replaced], ["walls"], "core walls are not walls; columns of one floor do not replace all floors");
-  assert.strictEqual(cov.partial.length, 1);
+  assert.strictEqual(cov.notes.length, 1);
+
+  // a sheet with no weights replaces nothing
+  const empty = { ...sched, lines: [{ group: "Walls", floor: "", kg: 0, by_dia: {}, files: ["e.xlsx"] }] } as RebarSchedules;
+  assert.strictEqual(scheduleCoverage(empty, measured).replaced.size, 0);
+
+  // a full set of floor schedules weighing at least the measured steel is used, with a note to check
+  const full = { ...sched, lines: [{ group: "Columns", floor: "Ground floor", kg: 125000, by_dia: {}, files: ["c.xlsx"] }] } as RebarSchedules;
+  const fc = scheduleCoverage(full, measured);
+  assert(fc.replaced.has("columns") && /Check that they cover every floor/.test(fc.notes[0]));
+
+  // steel not split by element: replaced only as a whole
+  const ungrouped = [{ item_no: "1", description: "Reinforcement Steel Bars", quantity: 100, unit: "tonnes", notes: "" }];
+  const ug = scheduleCoverage(sched, ungrouped);
+  assert.strictEqual(ug.replaceUngrouped, false, "70 t of schedules do not replace 100 t of unsplit steel");
+  assert.strictEqual(ug.replaced.size, 0);
+  assert.strictEqual(scheduleCoverage(sched, [{ ...ungrouped[0], quantity: 60 }]).replaceUngrouped, true);
+
+  // imperial takeoffs: CY and US tons converted
+  const imp = compareBoq(
+    [
+      { item_no: "1", description: "Reinforced concrete: raft", quantity: 100, unit: "CY", notes: "" },
+      { item_no: "2", description: "Reinforcement steel: raft", quantity: 10, unit: "tons", notes: "" },
+    ],
+    client,
+  );
+  assert.strictEqual(imp.rows.find((r) => r.kind === "concrete" && r.group === "Raft")!.ours, 76.46);
+  assert.strictEqual(imp.rows.find((r) => r.kind === "steel" && r.group === "Raft")!.ours, 9.07);
   assert.strictEqual(steelGroupOf(measured[1]), "core walls");
 
   console.log("All BOQ comparison tests passed");

@@ -42,17 +42,21 @@ HEADERS = {
     "mark": r"^(mark|label|العنصر|العلامة)$",
     "quantity": r"^(quantity|qty|no\.?\s*of\s*bars|عدد\s*الاسياخ|العدد)$",
     "dia": r"(bar\s*diameter|diameter|^dia\b|^ø|القطر)",
-    "length": r"(bar\s*length|total\s*bar\s*length|^length|الطول)",
+    # a total length is quantity x bar length already: checked before the per-bar length
+    "total_length": r"(total\s*(bar\s*)?length|الطول\s*الكلي|اجمالي\s*الطول|إجمالي\s*الطول)",
+    "length": r"(bar\s*length|^length|الطول)",
     "members": r"(numbers?\s*of\s*rft|no\.?\s*of\s*members|members|عدد\s*العناصر|التكرار)",
     "weight": r"(w[-\s]*total|total\s*weight|^weight|weight\s*\(kg\)|الوزن)",
 }
 
 GROUPS = [  # (BOQ group, pattern on the schedule's title and partition)
     ("Raft", r"(RAFT|لبش|\bMAT\b)"),
+    ("Tie beams", r"(TIE\s*BEAM|\bTB\d|GROUND\s*BEAM|ميد|سمل)"),
     ("Isolated footings", r"(FOOTING|FOUNDATION|قواعد|قاعدة)"),
     ("Stairs", r"(STAIR|سلم|سلالم|درج)"),
+    # first match wins: the specific groups come before the general ones
+    ("Core walls", r"(CORE|SHEAR|\bSW[-_ ]?\d|كور)"),
     ("Walls", r"(\bRW|RETAIN|سانده|ساندة|حوائط|حائط|WALL)"),
-    ("Core walls", r"(CORE|SHEAR|\bSW\d|كور)"),
     ("Columns", r"(COL|اعمد|أعمد|عمود)"),
     ("Beams", r"(BEAM|كمر)"),
     ("Suspended slabs", r"(SLAB|سقف|بلاط|اسقف)"),
@@ -62,10 +66,10 @@ FLOORS = [  # (floor, pattern) – Arabic schedule titles name the floor in word
     ("Foundation", r"(لبش|RAFT|FOUND|قواعد)"),
     ("Basement", r"(بدروم|BASEMENT|\bB\d?\b)"),
     ("Ground floor", r"(ارضي|أرضي|GROUND|\bGF\b)"),
-    ("First floor", r"(الاول|الأول|FIRST|\b1ST\b)"),
-    ("Second floor", r"(الثاني|SECOND|\b2ND\b)"),
-    ("Third floor", r"(الثالث|THIRD|\b3RD\b)"),
-    ("Fourth floor", r"(الرابع|FOURTH|\b4TH\b)"),
+    ("First floor", r"(الاول|الأول|FIRST|\b1ST\b|\b1F\b)"),
+    ("Second floor", r"(الثاني|SECOND|\b2ND\b|\b2F\b)"),
+    ("Third floor", r"(الثالث|THIRD|\b3RD\b|\b3F\b)"),
+    ("Fourth floor", r"(الرابع|FOURTH|\b4TH\b|\b4F\b)"),
     ("Roof", r"(سطح|ROOF)"),
 ]
 
@@ -85,23 +89,25 @@ def _num(v: Any) -> Optional[float]:
     return float(m.group(0)) if m else None
 
 
-def _rows(path: str) -> Tuple[str, List[List[Any]]]:
-    """(sheet title, rows) of the first sheet that has data."""
+def _sheets(path: str) -> List[Tuple[str, List[List[Any]]]]:
+    """(sheet title, rows) of every sheet that has data: a workbook may hold a cover or summary tab
+    and one tab per floor."""
     ext = os.path.splitext(path)[1].lower()
     if ext == ".csv":
         with open(path, "rb") as fh:
             raw = fh.read()
         text = raw.decode("utf-8-sig", errors="replace")
         dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t") if text.strip() else csv.excel
-        return os.path.splitext(os.path.basename(path))[0], [r for r in csv.reader(io.StringIO(text), dialect)]
+        return [(os.path.splitext(os.path.basename(path))[0], [r for r in csv.reader(io.StringIO(text), dialect)])]
     import openpyxl  # noqa: WPS433
 
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    sheets = []
     for ws in wb.worksheets:
         rows = [list(r) for r in ws.iter_rows(values_only=True)]
         if any(any(c not in (None, "") for c in r) for r in rows):
-            return ws.title, rows
-    return "", []
+            sheets.append((ws.title, rows))
+    return sheets
 
 
 def _header(rows: List[List[Any]]) -> Tuple[int, Dict[str, int]]:
@@ -129,9 +135,29 @@ def _match(table, text: str, default: str) -> str:
     return default
 
 
-def read_schedule(path: str) -> Dict[str, Any]:
-    sheet, rows = _rows(path)
+def read_schedules(path: str) -> List[Dict[str, Any]]:
+    """One schedule per sheet with data; a workbook with several is named "file.xlsx › sheet"."""
+    sheets = _sheets(path)
     name = os.path.basename(path)
+    if not sheets:
+        return [_read(name, "", [])]
+    if len(sheets) == 1:
+        return [_read(name, sheets[0][0], sheets[0][1])]
+    out = []
+    for title, rows in sheets:
+        s = _read(f"{name} › {title}", title, rows)
+        # a cover or notes tab without a bar table is not reported as a schedule
+        if s["kind"] != "not_a_schedule":
+            out.append(s)
+    return out or [_read(name, sheets[0][0], sheets[0][1])]
+
+
+def read_schedule(path: str) -> Dict[str, Any]:
+    """The first schedule of a file (one-sheet files and tests)."""
+    return read_schedules(path)[0]
+
+
+def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
     out: Dict[str, Any] = {"file": name, "title": "", "rows": 0, "kind": "detail", "kg": 0.0, "given_total_kg": None,
                            "by_dia": {}, "unmeasured_rows": 0, "group": "", "floor": "", "signatures": [], "notes": []}
     hi, cols = _header(rows)
@@ -142,8 +168,13 @@ def read_schedule(path: str) -> Dict[str, Any]:
     title = " ".join(str(c) for r in rows[:hi] for c in r if c not in (None, "")) or sheet or os.path.splitext(name)[0]
     out["title"] = title.strip()
     data = rows[hi + 1:]
-    lengths = [v for r in data for v in [_num(r[cols["length"]]) if "length" in cols and cols["length"] < len(r) else None] if v]
+    def col_values(f):
+        return [v for r in data for v in [_num(r[cols[f]]) if f in cols and cols[f] < len(r) else None] if v]
+
+    lengths = col_values("length")
     mm = bool(lengths) and statistics.median(lengths) > 60  # lengths in mm
+    totals = col_values("total_length")
+    total_mm = bool(totals) and statistics.median(totals) > 600  # a set's total length in mm
     partitions: collections.Counter = collections.Counter()
     by_dia: Dict[int, float] = collections.defaultdict(float)
     varies = 0
@@ -180,8 +211,14 @@ def read_schedule(path: str) -> Dict[str, Any]:
             varies += 1
         if ln is not None and mm:
             ln /= 1000
+        tl = _num(cell(r, "total_length"))
+        if tl is not None and total_mm:
+            tl /= 1000
         if w is not None and w > 0:
             kg = w
+        elif tl:
+            # already quantity x length: only the members it repeats over multiply it
+            kg = tl * (mem or 1) * kg_per_m(d)
         elif q and ln:
             kg = q * ln * (mem or 1) * kg_per_m(d)
         else:
@@ -230,12 +267,30 @@ def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
                 continue
             other = set(o["signatures"])
             # compare without the rebar number when a bending schedule renumbers the bars
-            loose = lambda xs: {"|".join(x.split("|")[i] for i in (0, 2, 3, 4)) for x in xs}  # noqa: E731
-            share = max(len(mine & other) / len(mine), len(loose(mine) & loose(other)) / len(loose(mine)))
+            # fields: partition, bar number, diameter, length, quantity, member mark
+            def share_on(keep):
+                pick = lambda xs: {"|".join(x.split("|")[i] for i in keep) for x in xs}  # noqa: E731
+                m = pick(mine)
+                return len(m & pick(other)) / len(m) if m else 0.0
+
+            strict = len(mine & other) / len(mine)
+            marks = all(x.split("|")[5] not in ("", "None") for x in mine | other)
+            if marks:
+                # different members can share bar sets: the marks must match, or the bar numbers must
+                # (a sheet cut out of a floor's schedule and relabelled keeps its bar numbers)
+                same_marks = share_on((0, 2, 3, 4, 5))
+                same_numbers = share_on((0, 1, 2, 3, 4))
+                share = max(strict, same_marks, same_numbers)
+                relabelled = share >= 0.85 and max(strict, same_marks) < 0.85
+            else:
+                # a bending schedule without marks may renumber the bars
+                share = max(strict, share_on((0, 2, 3, 4)))
+                relabelled = False
             if share >= 0.85:
                 s["kind"] = "copy"
                 s["copy_of"] = o["file"]
-                s["notes"].append(f"{share:.0%} of its bars are in {o['file']}: not counted again")
+                s["notes"].append(f"{share:.0%} of its bars are in {o['file']}"
+                                  + (" under other member marks" if relabelled else "") + ": not counted again")
                 break
     counted = [s for s in schedules if s["kind"] == "detail" and s["rows"]]
     lines: Dict[Tuple[str, str], Dict[str, Any]] = {}
@@ -280,7 +335,7 @@ def main(argv: List[str]) -> int:
     scheds = []
     for p in argv[1:]:
         try:
-            scheds.append(read_schedule(p))
+            scheds.extend(read_schedules(p))
         except Exception as exc:  # one unreadable file does not stop the others
             scheds.append({"file": os.path.basename(p), "kind": "error", "rows": 0, "kg": 0.0, "notes": [f"{type(exc).__name__}: {exc}"[:300]],
                            "signatures": [], "by_dia": {}})
