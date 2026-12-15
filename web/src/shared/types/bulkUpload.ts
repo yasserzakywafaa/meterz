@@ -92,6 +92,48 @@ export interface AggregatedBoqResult {
   bimError?: string;
   /** Model against drawings, per BOQ group, when both were uploaded. */
   crossCheck?: CrossCheckRow[];
+  /** Rebar schedules (.xlsx / .csv bar lists) in the upload: they set the steel of the groups they cover. */
+  rebarSchedules?: RebarSchedules;
+  scheduleError?: string;
+}
+
+export interface RebarScheduleFile {
+  file: string;
+  title: string;
+  kind: "detail" | "summary" | "copy" | "not_a_schedule" | "error";
+  rows: number;
+  kg: number;
+  given_total_kg: number | null;
+  group: string;
+  floor: string;
+  copy_of?: string;
+  notes: string[];
+}
+
+export interface RebarSchedules {
+  schedules: RebarScheduleFile[];
+  lines: Array<{ group: string; floor: string; kg: number; by_dia: Record<string, number>; files: string[] }>;
+  by_dia: Record<string, number>;
+  total_kg: number;
+  checks: Array<{ summary: string; summary_kg: number; group: string; detail_kg: number; detail_files: string[] }>;
+}
+
+/** A client's BOQ set against the takeoff (server: BoqCompareService). */
+export interface BoqComparison {
+  sheet: string;
+  rows: Array<{
+    kind: "steel" | "concrete";
+    group: string;
+    unit: string;
+    ours: number;
+    client: number;
+    diff: number;
+    diffPct: number | null;
+    clientRows: number[];
+  }>;
+  totals: { steel: { ours: number; client: number }; concrete: { ours: number; client: number } };
+  unassigned: Array<{ row: number; description: string; quantity: number; unit: string; kind: string }>;
+  readRows: number;
 }
 
 export interface BimTakeoff {
@@ -222,7 +264,7 @@ export interface QtoConfidenceMeta {
 // File validation constants
 export const MAX_FILE_SIZE_MB = 100;
 export const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
-export const ACCEPTED_FILE_EXTENSIONS = [".dwg", ".dxf", ".zip", ".rvt", ".ifc"];
+export const ACCEPTED_FILE_EXTENSIONS = [".dwg", ".dxf", ".zip", ".rvt", ".ifc", ".xlsx", ".xlsm", ".csv"];
 export const MAX_FILES_COUNT = 30;
 
 /** A rule-based check on a DWG takeoff (no AI). */

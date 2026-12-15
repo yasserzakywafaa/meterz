@@ -145,7 +145,7 @@ const END_POINTS = {
     QTO: {
       BULK_UPLOAD: `${publicApiUrl}/api/v1/qto/bulk-upload`,
       PROCESS_ZIP: `${publicApiUrl}/api/v1/qto/process-zip`,
-      PRE_SCAN: `${publicApiUrl}/api/v1/qto/pre-scan`,
+      COMPARE_BOQ: `${publicApiUrl}/api/v1/qto/compare-boq`,
       PDF_TAKEOFF: `${publicApiUrl}/api/v1/qto/pdf-takeoff`,
       PDF_TAKEOFF_RECOMPUTE: `${publicApiUrl}/api/v1/qto/pdf-takeoff/recompute`,
       JOBS_ACTIVE: `${publicApiUrl}/api/v1/qto/jobs/active`,

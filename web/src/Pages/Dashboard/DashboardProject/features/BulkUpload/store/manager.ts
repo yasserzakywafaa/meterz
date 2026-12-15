@@ -7,10 +7,8 @@ import {
 import {
   AggregatedBoqResult,
   FileUploadStatus,
-  LayerMapping,
   MAX_FILE_SIZE_BYTES,
   MAX_FILES_COUNT,
-  PrescanResponse,
   QtoOverrides,
   StagedFile,
 } from "src/shared/types/bulkUpload";
@@ -27,19 +25,17 @@ import { BulkUploadStore } from "./store";
 import { trackEvent } from "src/shared/utils/ga4";
 
 const isPdf = (name: string) => name.toLowerCase().endsWith(".pdf");
-const isCad = (name: string) => /\.(dwg|dxf|zip|rvt|ifc)$/i.test(name);
-/** BIM models: no layers to map, read directly. */
+const isCad = (name: string) => /\.(dwg|dxf|zip|rvt|ifc|xlsx|xlsm|csv)$/i.test(name);
+/** Revit / IFC models: large files, read on the server without Revit. */
 const isModel = (name: string) => /\.(rvt|ifc)$/i.test(name);
+const MAX_MODEL_SIZE_MB = 500;
 
 export interface BulkUploadManager {
   // File handling
   handleFilesSelected: (files: FileList | File[]) => void;
   validateFile: (file: File) => { valid: boolean; error?: string };
-  // Pre-scan (layer mapping step)
-  handlePrescan: () => Promise<void>;
-  // Processing (with optional layer mapping overrides)
+  // Processing
   startBulkProcessing: () => Promise<void>;
-  startBulkProcessingWithMapping: (mapping: LayerMapping, enableTextMining: boolean) => Promise<void>;
   startZipProcessing: (zipFile: File) => Promise<void>;
   // PDF + AI takeoff
   startPdfTakeoff: () => Promise<void>;
@@ -66,19 +62,20 @@ export const useBulkUploadManager = (
   // Validate a single file
   const validateFile = (file: File): { valid: boolean; error?: string } => {
     const ext = file.name.toLowerCase().split(".").pop();
-    const validExtensions = ["dwg", "dxf", "zip", "pdf", "rvt", "ifc"];
+    const validExtensions = ["dwg", "dxf", "zip", "pdf", "rvt", "ifc", "xlsx", "xlsm", "csv"];
 
     if (!ext || !validExtensions.includes(ext)) {
       return {
         valid: false,
-        error: `Invalid file type: .${ext}. Accepted: .dwg, .dxf, .zip, .pdf, .rvt, .ifc`,
+        error: `Invalid file type: .${ext}. Accepted: .dwg, .dxf, .zip, .pdf, .rvt, .ifc, and rebar schedules (.xlsx, .csv)`,
       };
     }
 
-    if (file.size > MAX_FILE_SIZE_BYTES) {
+    const maxBytes = isModel(file.name) ? MAX_MODEL_SIZE_MB * 1024 * 1024 : MAX_FILE_SIZE_BYTES;
+    if (file.size > maxBytes) {
       return {
         valid: false,
-        error: `File too large: ${formatFileSize(file.size)}. Max: 50MB`,
+        error: `File too large: ${formatFileSize(file.size)}. Max: ${formatFileSize(maxBytes)}`,
       };
     }
 
@@ -130,7 +127,7 @@ export const useBulkUploadManager = (
 
     if (dwgFiles.length === 0) {
       Notify({
-        content: "No valid DWG/DXF/PDF/RVT/IFC files selected",
+        content: "No valid drawings, models or rebar schedules selected",
         type: ToastTypes.Error,
       });
       return;
@@ -232,67 +229,9 @@ export const useBulkUploadManager = (
     });
   };
 
-  // Pre-scan staged files to extract layer info for the mapping step
-  const handlePrescan = async (): Promise<void> => {
-    const { stagedFiles } = store.state;
-
-    if (stagedFiles.length === 0) {
-      Notify({ content: "No files to scan", type: ToastTypes.Error });
-      return;
-    }
-
-    // ZIP files skip the layer mapping step (can't pre-scan easily)
-    if (stagedFiles.length === 1 && stagedFiles[0].name.toLowerCase().endsWith(".zip")) {
-      await startZipProcessing(stagedFiles[0].file);
-      return;
-    }
-
-    store.setIsProcessing(true);
-
-    const formDataBody = new FormData();
-    stagedFiles.forEach((sf) => {
-      formDataBody.append("dwgFiles", sf.file);
-    });
-
-    try {
-      const response = await axios.post<PrescanResponse>(
-        END_POINTS.DASHBOARD.QTO.PRE_SCAN,
-        formDataBody,
-        { headers: { "Content-Type": "multipart/form-data" } },
-      );
-
-      // Build default mapping pre-filled with auto-detected values
-      const defaultMapping: LayerMapping = {};
-      for (const layer of response.data.layers) {
-        defaultMapping[layer.name] = {
-          material: layer.autoDetected === "unknown" ? "ignore" : layer.autoDetected,
-          thicknessMm: layer.thicknessHint ?? undefined,
-          diameterMm: layer.diameterHint ?? undefined,
-        };
-      }
-
-      store.setPrescanResult(response.data);
-      store.setLayerMapping(defaultMapping);
-      store.setCurrentStep("map-layers");
-    } catch (error) {
-      console.error("Pre-scan error:", error);
-      Notify({
-        content:
-          axios.isAxiosError(error) && error.response?.data?.message
-            ? error.response.data.message
-            : "Pre-scan failed — check file format",
-        type: ToastTypes.Error,
-      });
-    } finally {
-      store.setIsProcessing(false);
-    }
-  };
-
-  // Run full QTO with user-confirmed layer mapping
-  const startBulkProcessingWithMapping = async (
-    mapping: LayerMapping,
-    enableTextMining: boolean,
-  ): Promise<void> => {
+  // Run the takeoff: drawings, models and rebar schedules together. Layers are recognised
+  // automatically (the AI reads the drawings), so there is no mapping step.
+  const runBulkProcessing = async (): Promise<void> => {
     const { stagedFiles, formData } = store.state;
 
     store.setIsProcessing(true);
@@ -314,23 +253,12 @@ export const useBulkUploadManager = (
     if (formData.discipline)
       formDataBody.append("discipline", formData.discipline);
 
-    // Build override maps from the layer mapping
-    const thicknessMap: Record<string, number> = {};
-    const diameterMap: Record<string, number> = {};
-    for (const [layerName, entry] of Object.entries(mapping)) {
-      if (entry.thicknessMm != null) thicknessMap[layerName] = entry.thicknessMm;
-      if (entry.diameterMm != null) diameterMap[layerName] = entry.diameterMm;
-    }
-
-    // Include project-level steel uplift factors if configured
+    // Project-level steel uplift factors, if configured
     const upliftMap = buildUpliftMap();
 
     const overrides: QtoOverrides = {
-      layerMap: mapping,
-      thicknessMap,
-      diameterMap,
       ...(upliftMap ? { upliftMap } : {}),
-      enableTextMining,
+      enableTextMining: true,
     };
     formDataBody.append("overrides", JSON.stringify(overrides));
 
@@ -614,7 +542,7 @@ export const useBulkUploadManager = (
     store.setCurrentStep("results");
   };
 
-  // Start bulk processing — triggers pre-scan (layer mapping step) first
+  // Start processing: PDF → AI takeoff and review; ZIP; everything else in one upload
   const startBulkProcessing = async (): Promise<void> => {
     const { stagedFiles } = store.state;
 
@@ -638,14 +566,7 @@ export const useBulkUploadManager = (
       return;
     }
 
-    // BIM models only (.rvt / .ifc): nothing to map, take them off directly
-    if (stagedFiles.every((f) => isModel(f.name))) {
-      await startBulkProcessingWithMapping({}, false);
-      return;
-    }
-
-    // Trigger pre-scan → navigates to layer mapping step on success
-    await handlePrescan();
+    await runBulkProcessing();
   };
 
   // Start ZIP processing
@@ -746,9 +667,7 @@ export const useBulkUploadManager = (
   return {
     handleFilesSelected,
     validateFile,
-    handlePrescan,
     startBulkProcessing,
-    startBulkProcessingWithMapping,
     startZipProcessing,
     startPdfTakeoff,
     resumePdfTakeoff,

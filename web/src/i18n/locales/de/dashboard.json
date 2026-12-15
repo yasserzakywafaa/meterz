@@ -444,13 +444,13 @@
   },
   "bulkUpload": {
     "title": "Mengenermittlung",
-    "subtitle": "Laden Sie DWG/DXF-Dateien (oder ein ZIP) hoch, um CAD-Layer vor der Mengenberechnung zuzuordnen, oder laden Sie Vektor-PDF-Zeichnungen hoch und lassen Sie die KI die Blätter lesen. Sie prüfen die Ergebnisse, bevor das LV erstellt wird.",
+    "subtitle": "Laden Sie Ihr Projekt hoch: DWG/DXF- oder PDF-Zeichnungen, ein Revit- oder IFC-Modell und, falls vorhanden, die Bewehrungslisten. Meterz ermittelt Stahl und Beton und erstellt das LV.",
     "dropZone": {
       "processing": "Wird verarbeitet…",
       "dropFiles": "Dateien hier ablegen",
       "waitForProcessing": "Bitte warten Sie, bis die Verarbeitung abgeschlossen ist",
-      "dragHint": "DWG/DXF-Dateien, ein ZIP-Archiv oder Vektor-PDF-Zeichnungen · Klicken oder per Drag & Drop",
-      "fileLimits": ".dwg, .dxf, .zip oder .pdf · Max. 50 MB pro Datei · Max. 10 PDFs pro KI-Mengenermittlung"
+      "dragHint": "Zeichnungen (DWG, DXF, PDF), Modelle (RVT, IFC), Bewehrungslisten (XLSX, CSV) oder ein ZIP · Klicken oder ziehen",
+      "fileLimits": "Bis 100 MB pro Zeichnung, 500 MB pro Modell · Max. 10 PDFs pro KI-Aufmaß"
     },
     "staging": {
       "stagedFiles": "Bereitgestellte Dateien ({{count}})",
@@ -506,7 +506,6 @@
     },
     "steps": {
       "stage": "Dateien bereitstellen",
-      "mapLayers": "Layer zuordnen",
       "reviewAi": "KI-Ergebnis prüfen",
       "results": "Ergebnisse"
     },

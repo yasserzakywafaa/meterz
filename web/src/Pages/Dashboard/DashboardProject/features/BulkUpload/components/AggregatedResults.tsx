@@ -1,11 +1,10 @@
-import { BoqTable, SummaryCard } from "../../shared";
+import { BoqTable } from "../../shared";
 import {
   Box,
   Button,
   Chip,
   CircularProgress,
   Collapse,
-  Grid,
   Paper,
   Table,
   TableBody,
@@ -27,6 +26,7 @@ import { useState } from "react";
 import DwgReviewPanel from "./DwgReviewPanel";
 import HybridTakeoffPanel from "./HybridTakeoffPanel";
 import BimTakeoffPanel from "./BimTakeoffPanel";
+import SteelResults from "./SteelResults";
 import { useTranslation } from "react-i18next";
 
 // ── Confidence Report Panel ──────────────────────────────────────────────
@@ -245,6 +245,7 @@ const AggregatedResults = ({
   const { t } = useTranslation("dashboard");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   const handleSave = async () => {
     if (!projectId || !onSaveToProject) return;
@@ -353,66 +354,33 @@ const AggregatedResults = ({
           </Box>
         </Box>
 
-        {/* Next Steps Guidance */}
-        {!saved && (
-          <Paper
-            sx={{
-              p: 2,
-              mb: 3,
-              borderRadius: 2,
-              bgcolor: "info.50",
-              border: "1px solid",
-              borderColor: "info.light",
-            }}
-          >
-            <Typography variant="subtitle2" gutterBottom sx={{
-              fontWeight: 600
-            }}>
-              {t("bulkUpload.results.nextSteps")}
-            </Typography>
-            <Typography variant="body2" component="div" sx={{ color: "text.secondary" }}>
-              <ol style={{ margin: 0, paddingLeft: 20 }}>
-                <li>{t("bulkUpload.results.nextStep1")}</li>
-                <li>{t("bulkUpload.results.nextStep2")}</li>
-                <li>{t("bulkUpload.results.nextStep3")}</li>
-              </ol>
-            </Typography>
-          </Paper>
-        )}
-
-        {/* Summary Cards */}
-        <Grid container spacing={2} sx={{ mb: 4 }}>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <SummaryCard
-              title={t("bulkUpload.results.totalConcreteVolume")}
-              value={result.totalConcrete.volume_m3}
-              unit="m³"
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <SummaryCard
-              title={t("bulkUpload.results.totalConcreteWeight")}
-              value={result.totalConcrete.weight_tonnes}
-              unit="tonnes"
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <SummaryCard
-              title={t("bulkUpload.results.totalSteelWeight")}
-              value={result.totalSteel.weight_tonnes}
-              unit="tonnes"
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <SummaryCard
-              title={t("bulkUpload.results.totalSteelLength")}
-              value={result.totalSteel.length_m}
-              unit="m"
-            />
-          </Grid>
-        </Grid>
       </Box>
 
+      <SteelResults result={result} />
+
+      {/* Bill of quantities */}
+      {result.mergedBoq?.items?.length > 0 && (
+        <Paper variant="outlined" sx={{ p: 2.5, mb: 3, borderColor: "divider" }}>
+          <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, color: "text.primary" }}>
+            {t("bulkUpload.results.mergedBoq")}
+          </Typography>
+          <BoqTable items={result.mergedBoq.items} showRateAmount={false} />
+        </Paper>
+      )}
+
+      {/* How each number was measured: for the engineer who wants to check, folded away */}
+      <Paper variant="outlined" sx={{ mb: 4, borderColor: "divider" }}>
+        <Box
+          onClick={() => setShowDetails((v) => !v)}
+          sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2.5, py: 1.5, cursor: "pointer" }}
+        >
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+            How it was measured
+          </Typography>
+          {showDetails ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+        </Box>
+        <Collapse in={showDetails} unmountOnExit>
+          <Box sx={{ p: 2.5, pt: 0 }}>
       <HybridTakeoffPanel result={result} />
       <BimTakeoffPanel result={result} />
 
@@ -456,29 +424,6 @@ const AggregatedResults = ({
 
       <DwgReviewPanel result={result} onResultChange={saved ? undefined : onResultChange} />
 
-      {/* Merged BOQ */}
-      {result.mergedBoq?.items?.length > 0 && (
-        <Paper
-          variant="outlined"
-          sx={{
-            p: 2.5,
-            mb: 4,
-            borderColor: "divider",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-          }}
-        >
-          <Typography
-            variant="h6"
-            gutterBottom
-            sx={{
-              fontWeight: 600,
-              color: "text.primary"
-            }}>
-            {t("bulkUpload.results.mergedBoq")}
-          </Typography>
-          <BoqTable items={result.mergedBoq.items} showRateAmount={false} />
-        </Paper>
-      )}
       {/* Per-File Breakdown */}
       <Typography
         variant="h6"
@@ -603,6 +548,9 @@ const AggregatedResults = ({
           </TableBody>
         </Table>
       </TableContainer>
+          </Box>
+        </Collapse>
+      </Paper>
     </Box>
   );
 };

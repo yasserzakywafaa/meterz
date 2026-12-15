@@ -19,6 +19,8 @@ import QtoService from "../services/QtoService";
 import type { QtoOverrides } from "../models/types/qto";
 import type { PdfTakeoffDraft, PdfTakeoffOptions } from "../models/types/pdfTakeoff";
 import PdfTakeoffService from "../services/PdfTakeoffService";
+import { compareBoq, readClientBoq } from "../services/BoqCompareService";
+import type { BoqItem } from "../models/types/boq";
 import { jobStore, newJob, publicJob, QtoJob, runJob } from "../services/qtoJobs";
 import CONFIG from "../config";
 import WorkspaceService from "../services/workspaceService";
@@ -797,6 +799,41 @@ const pdfTakeoffRecompute = async (
   }
 };
 
+/**
+ * Compare a client's BOQ (multipart `clientBoq`, .xlsx or .csv) with the takeoff's BOQ items
+ * (field `items`, JSON): steel and concrete per element group, with the variance.
+ */
+const compareClientBoq = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const file = (request as Request & { file?: Express.Multer.File }).file;
+    if (!file) {
+      response.status(400).json({ message: "Upload the client's BOQ (.xlsx or .csv)" });
+      return;
+    }
+    let items: BoqItem[];
+    try {
+      items = JSON.parse(String(request.body?.items || "[]"));
+    } catch {
+      response.status(400).json({ message: "Invalid takeoff items" });
+      return;
+    }
+    if (!Array.isArray(items)) {
+      response.status(400).json({ message: "Invalid takeoff items" });
+      return;
+    }
+    let client;
+    try {
+      client = await readClientBoq(file.buffer, file.originalname);
+    } catch (err) {
+      response.status(422).json({ message: err instanceof Error ? err.message : "Could not read the BOQ" });
+      return;
+    }
+    response.status(200).json(compareBoq(items, client));
+  } catch (error) {
+    next(error);
+  }
+};
+
 const DashboardController = {
   getUsersCount,
   getAllUsers,
@@ -828,6 +865,7 @@ const DashboardController = {
   processZipQto,
   pdfTakeoffQto,
   pdfTakeoffRecompute,
+  compareClientBoq,
   getQtoJob,
   getActiveQtoJob,
   getQtoJobResult,

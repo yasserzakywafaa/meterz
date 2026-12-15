@@ -24,8 +24,6 @@ import {
 
 interface PdfReviewSummaryProps {
   unitSystem: UnitSystem;
-  /** Switch to Engineer mode with this sheet open (or the first sheet that needs action). */
-  onOpenSheet: (sheet?: SheetRef) => void;
 }
 
 const LEVEL = {
@@ -56,7 +54,7 @@ const BigNumber = ({ label, value, unit, sub }: { label: string; value: string; 
   </Box>
 );
 
-const NeedRow = ({ text, children }: { text: string; children: React.ReactNode }) => (
+const NeedRow = ({ text, children }: { text: string; children?: React.ReactNode }) => (
   <Box
     sx={{
       display: "flex",
@@ -75,7 +73,7 @@ const NeedRow = ({ text, children }: { text: string; children: React.ReactNode }
   </Box>
 );
 
-const PdfReviewSummary = ({ unitSystem, onOpenSheet }: PdfReviewSummaryProps) => {
+const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
   const { store, manager } = useBulkUploadContext();
   const { pdfTakeoff, aggregatedResult, isProcessing, engineerFigures } = store.state;
   const facts = useMemo(() => (pdfTakeoff ? takeoffFacts(pdfTakeoff) : null), [pdfTakeoff]);
@@ -99,12 +97,6 @@ const PdfReviewSummary = ({ unitSystem, onOpenSheet }: PdfReviewSummaryProps) =>
   const heightMm = parseLength(heightText, unitSystem);
   const imperial = unitSystem === "imperial";
 
-  const firstOf = (refs: { fileName: string; pageIndex: number }[]): SheetRef | undefined => {
-    const r = refs[0];
-    if (!r) return undefined;
-    const page = pdfTakeoff.files.find((f) => f.fileName === r.fileName)?.draft.pages.find((p) => p.pageIndex === r.pageIndex);
-    return page ? { fileName: r.fileName, pageIndex: r.pageIndex, pageNumber: page.pageNumber, title: page.title } : undefined;
-  };
 
   // The few things that need the user, most important first (max 5)
   const needs: React.ReactNode[] = [];
@@ -115,9 +107,6 @@ const PdfReviewSummary = ({ unitSystem, onOpenSheet }: PdfReviewSummaryProps) =>
         key="scale"
         text={`The scale could not be confirmed on ${s.slice(0, 3).map(sheetName).join(", ")}${s.length > 3 ? ` and ${s.length - 3} more` : ""}. Areas on ${s.length === 1 ? "that sheet" : "those sheets"} may be wrong.`}
       >
-        <Button size="small" variant="outlined" onClick={() => onOpenSheet(s[0])}>
-          Check scale
-        </Button>
       </NeedRow>,
     );
   }
@@ -171,18 +160,12 @@ const PdfReviewSummary = ({ unitSystem, onOpenSheet }: PdfReviewSummaryProps) =>
         >
           Reject all
         </Button>
-        <Button size="small" onClick={() => onOpenSheet(firstOf(facts.aiPlaced))}>
-          Look at them
-        </Button>
       </NeedRow>,
     );
   }
   if (facts.needsSize.length) {
     needs.push(
       <NeedRow key="size" text={`${facts.needsSize.length} element(s) need a width and length before they can be counted.`}>
-        <Button size="small" variant="outlined" onClick={() => onOpenSheet(firstOf(facts.needsSize))}>
-          Enter sizes
-        </Button>
       </NeedRow>,
     );
   }
@@ -192,9 +175,6 @@ const PdfReviewSummary = ({ unitSystem, onOpenSheet }: PdfReviewSummaryProps) =>
         key="ai"
         text={`The AI check of the finished takeoff raised ${facts.aiErrors + facts.aiWarnings} point(s)${facts.aiErrors ? `, ${facts.aiErrors} of them possible errors` : ""}.`}
       >
-        <Button size="small" variant="outlined" onClick={() => onOpenSheet(facts.aiIssueSheets[0])}>
-          Review
-        </Button>
       </NeedRow>,
     );
   }
@@ -202,9 +182,6 @@ const PdfReviewSummary = ({ unitSystem, onOpenSheet }: PdfReviewSummaryProps) =>
     const s = facts.actionWarningSheets;
     needs.push(
       <NeedRow key="warn" text={`${s.length === 1 ? "One sheet has a note" : `${s.length} sheets have notes`} that may affect the quantities.`}>
-        <Button size="small" variant="outlined" onClick={() => onOpenSheet(s[0])}>
-          Open
-        </Button>
       </NeedRow>,
     );
   }
