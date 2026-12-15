@@ -41,6 +41,7 @@ import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import { routes } from "../../../application/routes";
 import { useApplicationContext } from "../../../application/store/Provider";
 import { useIsRtl } from "@yasserzakywafaa/client-core/web/i18n";
+import { InsideMainLandmark } from "src/components/shared/Page/MainLandmark";
 
 const DRAWER_WIDTH = 240;
 const APP_BAR_HEIGHT = 64; // Material-UI default Toolbar height
@@ -363,7 +364,9 @@ const DashboardLayout = () => {
         >
           <Notification />
           <ScrollToTopButton />
-          <Outlet />
+          <InsideMainLandmark>
+            <Outlet />
+          </InsideMainLandmark>
         </Box>
 
         <InstallAppModal
