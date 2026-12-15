@@ -112,6 +112,19 @@ export const scheduleBoqItems = (s: RebarSchedules, only?: Set<string>): BoqItem
 };
 
 const STEEL_PREFIX = /^reinforcement steel:\s*/i;
+/** The schedules' floor names (rebar_schedule.py FLOORS) from a drawing's or model's level name. */
+const FLOORS: Array<[string, RegExp]> = [
+  ["Foundation", /(لبش|RAFT|FOUND|FDN|قواعد)/i],
+  ["Basement", /(بدروم|BASEMENT|\bB\d?\b)/i],
+  ["Ground floor", /(ارضي|أرضي|GROUND|\bGF\b)/i],
+  ["First floor", /(الاول|الأول|FIRST|\b1ST\b|\b1F\b)/i],
+  ["Second floor", /(الثاني|SECOND|\b2ND\b|\b2F\b)/i],
+  ["Third floor", /(الثالث|THIRD|\b3RD\b|\b3F\b)/i],
+  ["Fourth floor", /(الرابع|FOURTH|\b4TH\b|\b4F\b)/i],
+  ["Roof", /(سطح|ROOF)/i],
+];
+export const floorOf = (text: string): string => FLOORS.find(([, re]) => re.test(text || ""))?.[0] ?? "";
+
 const isSteel = (item: BoqItem) => /^t(onnes)?$/i.test(item.unit || "");
 
 /** The element group a steel BOQ line is for ("Reinforcement steel: columns" → "columns"). */
@@ -121,14 +134,15 @@ export const steelGroupOf = (item: BoqItem): string | null =>
 /**
  * Which measured steel the schedules replace. Measured steel is one line per element group (all
  * floors together), so a schedule replaces a group only when it covers the whole group: one of its
- * sheets names no floor, or it gives at least the measured weight (reported, so the QS can check the
- * floors). A schedule for some floors of a group that has more measured steel leaves the measured
+ * sheets names no floor, or its floors include every floor the measured steel of the group comes from
+ * (`measuredFloors`, the drawings' or model's level names), or, when those cannot be matched, it gives
+ * at least the measured weight (with a note asking the QS to check the floors). A schedule for some floors of a group that has more measured steel leaves the measured
  * line, so steel of floors without a schedule is never dropped. Lines with no weight replace nothing.
  *
  * A takeoff without element groups (one "Reinforcement Steel Bars" line, e.g. when the hybrid pass
  * is off) is replaced only as a whole, when the schedules weigh at least as much as all measured steel.
  */
-export const scheduleCoverage = (s: RebarSchedules, items: BoqItem[]) => {
+export const scheduleCoverage = (s: RebarSchedules, items: BoqItem[], measuredFloors?: Map<string, string[]>) => {
   const measured = new Map<string, number>();
   let ungroupedT = 0;
   let measuredT = 0;
@@ -167,12 +181,26 @@ export const scheduleCoverage = (s: RebarSchedules, items: BoqItem[]) => {
   }
   for (const [g, e] of scheduled) {
     const m = measured.get(g) || 0;
-    if (!m || e.wholeGroup) replaced.add(g);
-    else if (e.t >= m * 0.98) {
+    if (!m || e.wholeGroup) {
+      replaced.add(g);
+      continue;
+    }
+    // the floors the measured steel comes from: when every one of them is named and has a schedule,
+    // the group is covered
+    const floors = (measuredFloors?.get(g) || []).map(floorOf);
+    if (floors.length && floors.every((f) => f && e.floors.includes(f))) {
+      replaced.add(g);
+      continue;
+    }
+    // otherwise the floors cannot be matched one by one: a model's levels are where members start
+    // ("RAFT", "S.O.G", "TANK T.O.C"), not the storeys a schedule names. Schedules weighing at least
+    // the measured steel are used, with a note asking the QS to check the floors
+    const missing = [...new Set(floors.filter((f) => f && !e.floors.includes(f)))];
+    if (e.t >= m * 0.98) {
       replaced.add(g);
       notes.push(
         `${g}: the schedules (${e.floors.join(", ")}) give ${e.t.toFixed(2)} t against ${m.toFixed(2)} t measured, so they are used. ` +
-          "Check that they cover every floor.",
+          (missing.length ? `The measured steel also lists ${missing.join(", ")}: check that a schedule covers it.` : "Check that they cover every floor."),
       );
     } else
       notes.push(

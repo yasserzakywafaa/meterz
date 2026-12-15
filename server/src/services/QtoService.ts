@@ -720,7 +720,16 @@ export const applySchedules = async (
     aggregated.scheduleError = "No bars could be read from the uploaded spreadsheets (expected columns: bar diameter, quantity, bar length or weight).";
     return aggregated;
   }
-  const { replaced, replaceUngrouped, notes } = scheduleCoverage(s, aggregated.mergedBoq.items);
+  // the floors each measured steel group comes from: the drawings' lines, else the model's
+  const measuredLines = aggregated.hybrid?.lines?.length ? aggregated.hybrid.lines : (aggregated.bim || []).flatMap((t) => t.lines);
+  const tags = beamTagsOf(measuredLines);
+  const measuredFloors = new Map<string, string[]>();
+  for (const l of measuredLines) {
+    if (!(l.steel_kg > 0)) continue;
+    const g = boqGroup(l, tags).toLowerCase();
+    measuredFloors.set(g, [...(measuredFloors.get(g) || []), l.floor]);
+  }
+  const { replaced, replaceUngrouped, notes } = scheduleCoverage(s, aggregated.mergedBoq.items, measuredFloors);
   const isTonnes = (i: BoqItem) => /^t(onnes)?$/i.test(i.unit || "");
   const kept = aggregated.mergedBoq.items.filter((i) => {
     if (!isTonnes(i)) return true;

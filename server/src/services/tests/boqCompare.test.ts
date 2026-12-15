@@ -72,10 +72,25 @@ import { classify, compareBoq, groupOf, parseCsv, readClientBoq } from "../BoqCo
   const partly = { ...sched, lines: [{ group: "Walls", floor: "", kg: 2000, by_dia: {}, files: ["p.xlsx"], unmeasured_rows: 40 }] } as RebarSchedules;
   assert.strictEqual(scheduleCoverage(partly, measured).replaced.size, 0);
 
-  // a full set of floor schedules weighing at least the measured steel is used, with a note to check
-  const full = { ...sched, lines: [{ group: "Columns", floor: "Ground floor", kg: 125000, by_dia: {}, files: ["c.xlsx"] }] } as RebarSchedules;
-  const fc = scheduleCoverage(full, measured);
+  // floor schedules replace a group when they list every floor its measured steel comes from
+  const floorsSched = {
+    ...sched,
+    lines: [
+      { group: "Columns", floor: "Ground floor", kg: 60000, by_dia: {}, files: ["gf.xlsx"] },
+      { group: "Columns", floor: "First floor", kg: 65000, by_dia: {}, files: ["1f.xlsx"] },
+    ],
+  } as RebarSchedules;
+  const both = new Map([["columns", ["01-GROUND", "02-FIRST"]]]);
+  assert(scheduleCoverage(floorsSched, measured, both).replaced.has("columns"));
+  assert.strictEqual(scheduleCoverage(floorsSched, measured, both).notes.length, 0, "matched floors need no check");
+  // a floor without a schedule is named in the note
+  const three = new Map([["columns", ["01-GROUND", "02-FIRST", "03-SECOND"]]]);
+  assert(/Second floor/.test(scheduleCoverage(floorsSched, measured, three).notes[0]));
+  // floors that cannot be matched: used when they weigh at least the measured steel, with a check
+  const fc = scheduleCoverage(floorsSched, measured, new Map([["columns", ["TANK T.O.C"]]]));
   assert(fc.replaced.has("columns") && /Check that they cover every floor/.test(fc.notes[0]));
+  const light = { ...floorsSched, lines: floorsSched.lines.slice(0, 1) } as RebarSchedules;
+  assert(!scheduleCoverage(light, measured).replaced.has("columns"), "60 t of schedules do not replace 120 t measured");
 
   // steel not split by element: replaced only as a whole
   const ungrouped = [{ item_no: "1", description: "Reinforcement Steel Bars", quantity: 100, unit: "tonnes", notes: "" }];
