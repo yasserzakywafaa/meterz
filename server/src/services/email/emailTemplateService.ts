@@ -5,12 +5,24 @@ import * as path from "path";
 import { BaseEmailData } from "./types";
 import CONFIG from "../../config";
 
-// Shared public assets live under "meterz/assets/" in the S3 bucket
-// (env-specific files live under "meterz/<env prefix>/", see amazonS3/index.ts).
-export const LOGO_S3_KEY = "meterz/assets/logo/meterz_logo.webp";
+import { getS3 } from "../amazonS3";
 
-// Logo URL constant
-export const LOGO_URL = `https://${CONFIG.HOST_AWS_S3_BUCKET_NAME}.s3.${CONFIG.HOST_AWS_REGION ?? "eu-central-1"}.amazonaws.com/${LOGO_S3_KEY}`;
+// Shared public assets live under the assets prefix (meterz/assets) in the S3 bucket
+// (env-specific files live under the env prefix, see amazonS3/index.ts).
+export const LOGO_ASSET_KEY = "logo/meterz_logo.webp";
+
+let logoUrl: string | undefined;
+/** Virtual-hosted URL of the email logo; empty when S3 is not configured. */
+export const getLogoUrl = (): string => {
+  if (logoUrl !== undefined) return logoUrl;
+  try {
+    const s3 = getS3();
+    logoUrl = s3.publicUrl(s3.key(LOGO_ASSET_KEY, "assets"));
+  } catch {
+    logoUrl = "";
+  }
+  return logoUrl;
+};
 
 // Template cache
 const templateCache: Map<string, HandlebarsTemplateDelegate> = new Map();
@@ -60,7 +72,7 @@ const registerPartials = (): void => {
 const registerHelpers = (): void => {
   // Logo URL helper
   Handlebars.registerHelper("logoUrl", () => {
-    return LOGO_URL;
+    return getLogoUrl();
   });
 
   // App URL helper
@@ -138,7 +150,7 @@ export const renderEmailTemplate = <T extends BaseEmailData>(
       ...data,
       appUrl: data.appUrl || CONFIG.APP_URL,
       docsUrl: data.docsUrl || CONFIG.APP_DOCS_LINK,
-      logoUrl: LOGO_URL,
+      logoUrl: getLogoUrl(),
       currentYear: currentYear,
     };
 
@@ -148,11 +160,4 @@ export const renderEmailTemplate = <T extends BaseEmailData>(
       `Failed to render email template ${templateName}: ${error.message}`,
     );
   }
-};
-
-/**
- * Get the logo URL
- */
-export const getLogoUrl = (): string => {
-  return LOGO_URL;
 };
