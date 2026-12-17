@@ -30,21 +30,16 @@ export type AnalyticsEventParams = Record<
   string | number | boolean | undefined
 >;
 
-const hasCookieConsent = (): boolean =>
-  localStorage.getItem(APP_CONSTANTS.LOCAL_STORAGE.COOKIE_CONSENT) === "accepted";
-
 const ga4Tracker = createGa4Tracker({
   isEnabled: () =>
     APP_CONSTANTS.IS_PROD &&
     Boolean(APP_CONSTANTS.GOOGLE_ANALYTICS_ID) &&
-    hasCookieConsent() &&
     !isPrerendering(),
 });
 
 export const isGa4Enabled = (): boolean =>
   APP_CONSTANTS.IS_PROD &&
   Boolean(APP_CONSTANTS.GOOGLE_ANALYTICS_ID) &&
-  hasCookieConsent() &&
   !isPrerendering();
 
 const cspNonce = (): string | undefined =>
@@ -55,8 +50,8 @@ const cspNonce = (): string | undefined =>
 /**
  * Options for <Analytics> (client-core): production host only, no bots, headless or
  * automated browsers, previews or team browsers opted out with ?internal=1.
- * Loading is not gated on cookie consent, same as the old index.html snippet;
- * custom events still are (isGa4Enabled).
+ * Consent is Google Consent Mode v2 from client-core: analytics granted by default, ads denied,
+ * Reject on the cookie banner sets analytics_storage to denied. Events are not gated here.
  */
 export const getGa4Options = (): LoadGa4Options => ({
   measurementId: APP_CONSTANTS.GOOGLE_ANALYTICS_ID,

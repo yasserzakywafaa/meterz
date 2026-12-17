@@ -42,6 +42,7 @@
   },
   "cookiePolicy": {
     "message": "By continuing to use this website, you agree to our use of cookies to improve your experience and analyze site traffic. See our <privacyLink>Privacy Policy</privacyLink> for more information.",
-    "ok": "OK"
+    "ok": "Accept",
+    "decline": "Reject"
   }
 }

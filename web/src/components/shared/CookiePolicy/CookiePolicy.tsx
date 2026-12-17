@@ -5,6 +5,7 @@ import { Trans, useTranslation } from "react-i18next";
 import APP_CONSTANTS from "src/application/shared/app_constants";
 import { routes } from "src/application/routes";
 import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
+import { setGa4Consent, type Ga4ConsentChoice } from "@yasserzakywafaa/client-core/web/analytics";
 import { Link as RouterLink } from "react-router-dom";
 import { useState } from "react";
 
@@ -17,8 +18,9 @@ const CookiePolicy = () => {
     () => !localStorage.getItem(CONSENT_KEY),
   );
 
-  const handleAcknowledge = () => {
-    localStorage.setItem(CONSENT_KEY, "accepted");
+  // Google Consent Mode v2 (client-core): stores the choice and updates analytics_storage at once.
+  const choose = (choice: Ga4ConsentChoice) => () => {
+    setGa4Consent(choice, CONSENT_KEY);
     setVisible(false);
   };
 
@@ -75,12 +77,20 @@ const CookiePolicy = () => {
           />
         </Typography>
 
-        <Box sx={{ mt: 2, position: "relative", zIndex: 2 }}>
+        <Box sx={{ mt: 2, display: "flex", gap: 1, position: "relative", zIndex: 2 }}>
+          <Button
+            variant="outlined"
+            color="primary"
+            size="small"
+            onClick={choose("declined")}
+          >
+            {t("cookiePolicy.decline")}
+          </Button>
           <Button
             variant="contained"
             color="primary"
             size="small"
-            onClick={handleAcknowledge}
+            onClick={choose("accepted")}
           >
             {t("cookiePolicy.ok")}
           </Button>

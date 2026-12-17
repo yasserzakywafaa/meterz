@@ -42,6 +42,7 @@
   },
   "cookiePolicy": {
     "message": "Durch die weitere Nutzung dieser Website stimmen Sie der Verwendung von Cookies zu, um Ihre Erfahrung zu verbessern und den Website-Verkehr zu analysieren. Weitere Informationen finden Sie in unserer <privacyLink>Datenschutzerklärung</privacyLink>.",
-    "ok": "OK"
+    "ok": "Akzeptieren",
+    "decline": "Ablehnen"
   }
 }
