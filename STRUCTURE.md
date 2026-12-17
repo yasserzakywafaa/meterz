@@ -119,7 +119,7 @@
     │   │   │   │   ├── templates/                 # Handlebars email templates
     │   │   │   │   └── utils/                     # Plain text generator
     │   │   │   ├── contact/                       # Contact form service
-    │   │   │   ├── amazonS3/                      # S3 upload service (workspace logos)
+    │   │   │   ├── amazonS3/                      # S3 upload service (server-core S3: workspace logos, KB files)
     │   │   │   ├── agenda/                        # Job scheduling (Agenda)
     │   │   │   │   ├── agendaService.ts
     │   │   │   │   └── jobs/

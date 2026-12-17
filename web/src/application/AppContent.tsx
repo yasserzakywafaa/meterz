@@ -8,7 +8,9 @@ import {
 } from "react-router-dom";
 import { lazy, useEffect } from "react";
 
+import { Analytics } from "@yasserzakywafaa/client-core/web/analytics";
 import { CssBaseline } from "@mui/material";
+import { getGa4Options } from "src/shared/utils/ga4";
 import CookiePolicy from "src/components/shared/CookiePolicy/CookiePolicy";
 import Ga4PageView from "src/components/analytics/Ga4PageView";
 import Ga4ScrollDepth from "src/components/analytics/Ga4ScrollDepth";
@@ -123,6 +125,7 @@ const AppContent = () => {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <Analytics {...getGa4Options()} />
 
       {state.isFetchingUserInfo && (
         <LoaderSpinner variant={LoaderVariantEnum.Dots} />
