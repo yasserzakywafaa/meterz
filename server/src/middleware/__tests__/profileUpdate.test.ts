@@ -24,3 +24,11 @@ describe("pickProfileUpdate", () => {
     expect(pickProfileUpdate({ preferences: { a: { b: { c: 1 } } } })).toEqual({ preferences: { a: { b: { c: 1 } } } });
   });
 });
+
+describe("pickProjectUpdate", () => {
+  it("keeps editable project fields, drops ownership", async () => {
+    const { pickProjectUpdate } = await import("../../services/projectService");
+    expect(pickProjectUpdate({ name: "P", workspaceId: "w2", userId: "u2", _id: "x" })).toEqual({ name: "P" });
+    expect(pickProjectUpdate({ workspaceId: "w2" })).toBeUndefined();
+  });
+});

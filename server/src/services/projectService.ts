@@ -1,3 +1,4 @@
+import { pickProfileUpdate } from "../utils/profileUpdate";
 import { Collection, ObjectId } from "mongodb";
 import {
   DBCollectionsEnum,
@@ -78,12 +79,32 @@ const updateProjectBoq = async (
   return result as Project | null;
 };
 
+/**
+ * What a project update may change. Ownership (userId, workspaceId), ids and
+ * the BOQ (its own endpoint) are server-owned: a member must not move a shared
+ * project to another workspace or take it over.
+ */
+export const PROJECT_UPDATE_FIELDS = [
+  "name",
+  "description",
+  "startDate",
+  "endDate",
+  "status",
+  "settings",
+  "resources",
+  "tenderInfo",
+] as const satisfies readonly (keyof UpdateProjectBody)[];
+
+/** The allowed subset of a project update; `undefined` when nothing allowed (or operator keys). */
+export const pickProjectUpdate = (body: unknown): UpdateProjectBody | undefined =>
+  pickProfileUpdate(body, PROJECT_UPDATE_FIELDS) as UpdateProjectBody | undefined;
+
 const updateProject = async (
   projectId: string,
   body: UpdateProjectBody,
 ): Promise<Project | null> => {
   const fieldsToUpdate: Partial<Project> = {
-    ...body,
+    ...(pickProjectUpdate(body) ?? {}),
     updatedAt: new Date().toISOString(),
   };
   const result = await updateDocument<Project>(
