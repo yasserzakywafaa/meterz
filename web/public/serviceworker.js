@@ -36,6 +36,12 @@ const onFetch = (event) => {
     return;
   }
 
+  // React Router's route manifest (/__manifest?paths=...) is per build and per
+  // path: never serve it from cache.
+  if (new URL(url).pathname === "/__manifest") {
+    return;
+  }
+
   // Network-first strategy with cache fallback BUT with special handling for navigation
   if (event.request.mode === "navigate") {
     // For navigation requests (page loads), ALWAYS try network first

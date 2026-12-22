@@ -44,5 +44,14 @@
     "message": "Durch die weitere Nutzung dieser Website stimmen Sie der Verwendung von Cookies zu, um Ihre Erfahrung zu verbessern und den Website-Verkehr zu analysieren. Weitere Informationen finden Sie in unserer <privacyLink>Datenschutzerklärung</privacyLink>.",
     "ok": "Akzeptieren",
     "decline": "Ablehnen"
+  },
+  "errorFallback": {
+    "kicker": "Seitenfehler",
+    "title": "Hoppla, da ist etwas schiefgelaufen",
+    "body": "Dieser Teil der Seite konnte nicht geladen werden. Laden Sie die Seite neu oder gehen Sie zur Startseite.",
+    "reload": "Neu laden",
+    "home": "Startseite",
+    "section": "Dieser Bereich konnte nicht geladen werden.",
+    "retry": "Erneut versuchen"
   }
 }

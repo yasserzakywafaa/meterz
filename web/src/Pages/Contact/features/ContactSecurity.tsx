@@ -3,7 +3,7 @@ import { Honeypot, Turnstile, useFormStartedAt } from "@yasserzakywafaa/client-c
 import { Box } from "@mui/material";
 import { useContactContext } from "../store/Provider";
 import { useEffect } from "react";
-import { useTheme } from "@mui/material/styles";
+import { useAppResolvedThemeMode } from "src/application/hooks/useAppResolvedThemeMode";
 
 /** Public Turnstile site key. Empty locally: no widget, and the server skips the check outside production. */
 export const TURNSTILE_SITE_KEY: string = import.meta.env.REACT_APP_TURNSTILE_SITE_KEY ?? "";
@@ -18,7 +18,7 @@ export const useContactVerified = () => {
 const ContactSecurity = () => {
   const { store } = useContactContext();
   const { startedAt } = useFormStartedAt();
-  const mode = useTheme().palette.mode;
+  const mode = useAppResolvedThemeMode();
   const { updateSecurity, turnstileRef } = store;
 
   useEffect(() => {

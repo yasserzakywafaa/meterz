@@ -1,5 +1,5 @@
 // Core utilities
-export { useSchemaOrg } from "@yasserzakywafaa/client-core/web";
+export { useSchemaOrg } from "./useSchemaOrg";
 export {
   getBaseUrl,
   getAbsoluteUrl,

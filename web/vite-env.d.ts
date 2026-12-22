@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
 
+/** ISO build time, injected by vite.config.ts `define`. */
+declare const __BUILD_DATE__: string;
+
 interface ImportMetaEnv {
   readonly REACT_APP_PORT: string;
   readonly REACT_APP_SERVER_PORT: string;

@@ -44,5 +44,14 @@
     "message": "By continuing to use this website, you agree to our use of cookies to improve your experience and analyze site traffic. See our <privacyLink>Privacy Policy</privacyLink> for more information.",
     "ok": "Accept",
     "decline": "Reject"
+  },
+  "errorFallback": {
+    "kicker": "Page error",
+    "title": "Oops, something went wrong",
+    "body": "This part of the page couldn't load. Reload to try again, or go back to the home page.",
+    "reload": "Reload",
+    "home": "Home",
+    "section": "This section couldn't load.",
+    "retry": "Try again"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "outputDirectory": "dist",
+  "framework": "react-router",
   "headers": [
     {
       "source": "/assets/(.*)",
@@ -9,6 +9,14 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/:page(login|register|logout|unauthorized|dashboard)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/:section(onboarding|dashboard)/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     }
   ],
   "redirects": [
@@ -30,15 +38,5 @@
       "destination": "/en/terms-and-conditions",
       "permanent": true
     }
-  ],
-  "routes": [
-    {
-      "src": "/assets/(.*)",
-      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
-      "continue": true
-    },
-    { "handle": "filesystem" },
-    { "src": "/assets/(.*)", "status": 404 },
-    { "src": "/(.*)", "dest": "/index.html" }
   ]
 }

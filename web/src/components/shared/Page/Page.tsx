@@ -1,13 +1,8 @@
 import "./Page.scss";
 
 import { CSSProperties, useEffect } from "react";
-import { Container, ContainerTypeMap, Divider } from "@mui/material";
-import {
-  black,
-  darkTheme,
-  lightTheme,
-  white,
-} from "src/application/shared/themes";
+import { Box, Container, ContainerTypeMap, Divider } from "@mui/material";
+import { black, white } from "src/application/shared/themes";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import APP_CONSTANTS from "src/application/shared/app_constants";
@@ -24,6 +19,8 @@ import { PageSeoConfig, usePageSeo } from "@yasserzakywafaa/client-core/web/seo"
 import { useAppResolvedThemeMode } from "src/application/hooks/useAppResolvedThemeMode";
 import { useApplicationContext } from "src/application/store/Provider";
 import { MainLandmark } from "./MainLandmark";
+import { ErrorBoundary } from "src/components/shared/ErrorBoundary";
+import { usePrerenderHead } from "./usePrerenderHead";
 
 export interface PageProps {
   title: string;
@@ -35,7 +32,12 @@ export interface PageProps {
   style?: CSSProperties;
   children?: React.ReactNode;
   containerProps?: OverridableComponent<ContainerTypeMap<{}, "div">>;
+  /** Extra head tags for the server-rendered HTML (after the page's own). */
+  prerenderHead?: Array<[string, string]>;
 }
+
+/** Stable reference: usePageSeo lists it as an effect dependency. */
+const getAppUrl = () => APP_CONSTANTS.APP_URL;
 
 const Page = (params: PageProps) => {
   const {
@@ -51,7 +53,7 @@ const Page = (params: PageProps) => {
   } = params;
   const {
     store: {
-      state: { isFetching, themePreference },
+      state: { isFetching },
       setPreviousUrl,
     },
     manager: { handleFetchUserInfo, handleSetAuthInfo },
@@ -105,17 +107,15 @@ const Page = (params: PageProps) => {
 
   useEffect(() => {
     // Update page color
-    localStorage.setItem(
-      APP_CONSTANTS.DESIGN.LOCAL_STORAGE_APP_THEME,
-      themePreference,
-    );
     const themeColorMetaTag = document.getElementById("theme-color");
     themeColorMetaTag &&
       themeColorMetaTag.setAttribute(
         "content",
         resolvedThemeMode === "dark" ? black : white,
       );
+  }, [resolvedThemeMode]);
 
+  useEffect(() => {
     if (!location.hash) scrollToTop();
 
     return () => {
@@ -141,11 +141,13 @@ const Page = (params: PageProps) => {
     }
   }, [location.hash]);
 
+  usePrerenderHead(params);
+
   usePageSeo({
     title,
     noIndex,
     seo,
-    getAppUrl: () => APP_CONSTANTS.APP_URL,
+    getAppUrl,
   });
 
   useEffect(() => {
@@ -157,13 +159,11 @@ const Page = (params: PageProps) => {
 
   return (
     <>
-      <div
-        style={{
-          background:
-            resolvedThemeMode === "dark"
-              ? darkTheme.palette.background.default
-              : lightTheme.palette.background.default,
-        }}
+      <Box
+        sx={(theme) => ({
+          background: black,
+          ...theme.applyStyles("light", { background: white }),
+        })}
       />
 
       <Container
@@ -179,7 +179,10 @@ const Page = (params: PageProps) => {
 
         <ScrollToTopButton />
 
-        <MainLandmark>{children}</MainLandmark>
+        <MainLandmark>
+          {/* A crash in the page's content keeps the header and footer. */}
+          <ErrorBoundary resetKey={location.pathname}>{children}</ErrorBoundary>
+        </MainLandmark>
 
         {isPageLoading && <LoaderSpinner position="fixed" />}
 

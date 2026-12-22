@@ -1,5 +1,3 @@
-import "./Contact.scss";
-
 import { Container, Grid, Typography } from "@mui/material";
 import {
   createBreadcrumbSchema,

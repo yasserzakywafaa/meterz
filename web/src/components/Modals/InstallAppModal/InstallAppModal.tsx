@@ -1,11 +1,9 @@
-import "./InstallAppModal.scss";
-
 import { Box, Dialog, DialogContent } from "@mui/material";
 
 import InstallWebAppOnAndroid from "./features/InstallWebAppOnAndroid";
 import InstallWebAppOnIos from "./features/InstallWebAppOnIos";
 import InstallWebAppOnMacOs from "./features/InstallWebAppOnMacOs";
-import { useDetectBrowserType } from "@yasserzakywafaa/client-core/web";
+import { useDetectBrowserType } from "src/shared/hooks/useDetectBrowserType";
 import InstallWebAppOnWindows from "./features/InstallWebAppOnWindows";
 
 interface InstallAppModalProps {

@@ -1,4 +1,5 @@
-import { createGa4Tracker, isPrerendering } from "@yasserzakywafaa/client-core/web";
+import { createGa4Tracker } from "@yasserzakywafaa/client-core/web";
+import { isServerRendering } from "@yasserzakywafaa/client-core/web/framework";
 import APP_CONSTANTS from "src/application/shared/app_constants";
 import type { LoadGa4Options } from "@yasserzakywafaa/client-core/web/analytics";
 
@@ -34,13 +35,13 @@ const ga4Tracker = createGa4Tracker({
   isEnabled: () =>
     APP_CONSTANTS.IS_PROD &&
     Boolean(APP_CONSTANTS.GOOGLE_ANALYTICS_ID) &&
-    !isPrerendering(),
+    !isServerRendering(),
 });
 
 export const isGa4Enabled = (): boolean =>
   APP_CONSTANTS.IS_PROD &&
   Boolean(APP_CONSTANTS.GOOGLE_ANALYTICS_ID) &&
-  !isPrerendering();
+  !isServerRendering();
 
 const cspNonce = (): string | undefined =>
   typeof document === "undefined"
@@ -55,7 +56,7 @@ const cspNonce = (): string | undefined =>
  */
 export const getGa4Options = (): LoadGa4Options => ({
   measurementId: APP_CONSTANTS.GOOGLE_ANALYTICS_ID,
-  enabled: APP_CONSTANTS.IS_PROD && Boolean(APP_CONSTANTS.GOOGLE_ANALYTICS_ID) && !isPrerendering(),
+  enabled: APP_CONSTANTS.IS_PROD && Boolean(APP_CONSTANTS.GOOGLE_ANALYTICS_ID) && !isServerRendering(),
   allowedHosts: ["meterz.swisslii.com"],
   nonce: cspNonce(),
 });

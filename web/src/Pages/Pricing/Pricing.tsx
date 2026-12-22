@@ -10,7 +10,7 @@ import { Pricing } from "src/components/shared/Pricing/Pricing";
 import PricingTable from "src/components/shared/Pricing/PricingTable";
 import { getCurrencyCode } from "@yasserzakywafaa/client-core";
 import { routes } from "src/application/routes";
-import { useDeviceSize } from "@yasserzakywafaa/client-core/web";
+import useDeviceSize from "src/shared/hooks/useDeviceSize";
 import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useMemo } from "react";
 import { usePaymentContext } from "src/components/shared/Payment/store/Provider";

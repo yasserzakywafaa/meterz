@@ -42,12 +42,14 @@ const SnackBarComponent = (props: SnackBarComponentProps) => {
       onClose={handleOnSnackBarClose}
     >
       <Card
-        sx={{
+        sx={(theme) => ({
           ...cardStyle,
-          backgroundColor: (theme) => theme.palette.background.paper,
-          color: (theme) =>
-            theme.palette.mode === "light" ? theme.palette.primary.main : white,
-        }}
+          backgroundColor: theme.vars.palette.background.paper,
+          color: white,
+          ...theme.applyStyles("light", {
+            color: theme.vars.palette.primary.main,
+          }),
+        })}
       >
         <CardContent sx={{ ...cardContentStyle, p: "0.75rem !important" }}>
           {cardContentText}
