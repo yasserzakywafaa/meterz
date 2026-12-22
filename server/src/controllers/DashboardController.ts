@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { SaveProjectBoqBody, UpdateProjectBody } from "../models/types/project";
+import { SaveProjectBoqBody } from "../models/types/project";
 import { AuthenticatedRequest } from "../middleware/authMiddleware";
 
 import BoqExportService from "../services/BoqExportService";
@@ -14,7 +14,7 @@ import {
   getValueEngineeringSuggestions,
 } from "../services/FinancialAdvisorService";
 import DashboardServices from "../services/dashboardService";
-import ProjectServices from "../services/projectService";
+import ProjectServices, { pickProjectUpdate } from "../services/projectService";
 import QtoService from "../services/QtoService";
 import type { QtoOverrides } from "../models/types/qto";
 import type { PdfTakeoffDraft, PdfTakeoffOptions } from "../models/types/pdfTakeoff";
@@ -299,7 +299,11 @@ const updateProject = async (
 ) => {
   try {
     const projectId = request.params.projectId as string;
-    const body = request.body as UpdateProjectBody;
+    const body = pickProjectUpdate(request.body);
+    if (!body) {
+      response.status(400).json({ message: "❌ Nothing to update" });
+      return;
+    }
     const project = await ProjectServices.updateProject(projectId, body);
     response.status(200).json({ results: project });
   } catch (error) {

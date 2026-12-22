@@ -1,4 +1,5 @@
 import { AuthProviderEnum, User, UserRole, getInitialUserData } from "../models/types";
+import { pickProfileUpdate } from "@yasserzakywafaa/server-core";
 import { NextFunction, Request, Response } from "express";
 import { AuthenticatedRequest } from "../middleware/authMiddleware";
 import { deleteUserAccount } from "../services/userDeletionService";
@@ -671,17 +672,24 @@ const updateUserInfo = async (
   response: Response,
   next: NextFunction,
 ) => {
-  const { userId, userInfoToUpdate } = request.body;
-
+  // Always the signed-in user (never a userId from the body), and only the
+  // profile fields a user may edit: role, workspaceId, subscription, status
+  // etc. are server-owned (the new admin and workspace guards trust them).
+  const signedIn = (request as Request & { user?: User }).user;
+  const userId = signedIn?._id?.toString();
   if (!userId) {
-    response.status(400).json({ message: "❌ 'userId' is required!" });
+    response.status(401).json({ message: "Unauthorized" });
+    return;
+  }
+
+  const updates = pickProfileUpdate(request.body?.userInfoToUpdate);
+  if (!updates) {
+    response.status(400).json({ message: "❌ Nothing to update" });
     return;
   }
 
   try {
-    const userDocument = (await updateUserInDb(userId, {
-      ...userInfoToUpdate,
-    })) as User;
+    const userDocument = (await updateUserInDb(userId, updates)) as User;
 
     response.status(200).json(userDocument);
   } catch (error) {

@@ -1,4 +1,6 @@
-import express, { Router } from "express";
+import { Router } from "express";
+
+// Auth comes from apiGuard in server.ts (pricing reads stay public).
 
 import END_POINTS from "../models/endpoints";
 import PaymentsController from "../controllers/PaymentsController";
@@ -23,11 +25,7 @@ paymentsRouter.post(
   PaymentsController.createCheckoutSession
 );
 
-paymentsRouter.post(
-  END_POINTS.PAYMENTS.WEBHOOK,
-  express.raw({ type: "application/json" }),
-  PaymentsController.webhook
-);
+// The Stripe webhook is mounted once, before express.json, in paymentsWebhooksRoutes.ts.
 
 paymentsRouter.get(
   END_POINTS.PAYMENTS.GET_CHECKOUT_SESSION_DATA,
@@ -41,7 +39,6 @@ paymentsRouter.get(
 
 paymentsRouter.post(
   END_POINTS.PAYMENTS.CANCEL_SUBSCRIPTION,
-  express.raw({ type: "application/json" }),
   PaymentsController.cancelSubscription
 );
 

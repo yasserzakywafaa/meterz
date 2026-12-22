@@ -9,6 +9,7 @@ import { SubscriptionPlanEnum, User } from "../models/types";
 import CONFIG from "./../config";
 import { GoogleAnalyticsPayload } from "src/models/types/googleAnalystics";
 import Stripe from "stripe";
+import { ObjectId } from "mongodb";
 import axios from "axios";
 import { getUserDataById } from "../utils/fetchData";
 
@@ -33,6 +34,30 @@ const webhookSecret = IS_DEV
 const stripe = new Stripe(secretKey ?? "", {
   typescript: true,
 });
+
+/** The signed-in user's id (set by authMiddleware), never a client-sent id. */
+const authedUserId = (request: Request): string | undefined => {
+  const user = (request as Request & { user?: { _id?: unknown; id?: unknown } }).user;
+  const id = user?._id ?? user?.id;
+  return id === undefined || id === null ? undefined : String(id);
+};
+
+const isAdmin = (request: Request): boolean => {
+  const role = (request as Request & { user?: { role?: string } }).user?.role;
+  return role === "admin" || role === "super_admin";
+};
+
+/** A subscription belongs to the user when its metadata or their profile says so. */
+const ownsSubscription = (
+  subscription: Stripe.Subscription,
+  userId: string,
+  user?: Partial<User> | null,
+): boolean => {
+  // Stripe metadata (set by the server at checkout) decides when present; the
+  // profile id is only a fallback for subscriptions without metadata.
+  if (subscription.metadata?.userId) return subscription.metadata.userId === userId;
+  return !!user?.subscription?.id && user.subscription.id === subscription.id;
+};
 
 export const config = async (
   request: Request,
@@ -118,11 +143,20 @@ export const createCheckoutSession = async (
   const {
     priceId,
     subscriptionPlan,
-    userId,
     success_url,
     cancel_url,
     googleAnalyticsClientId,
-  } = request.body.metadata;
+  } = request.body?.metadata ?? {};
+  // The session is always opened for the signed-in user (not a body userId).
+  const userId = authedUserId(request);
+  if (!userId) {
+    response.status(401).json({ message: "Not signed in" });
+    return;
+  }
+  if (!priceId) {
+    response.status(400).json({ message: "'priceId' is required" });
+    return;
+  }
   const user = await getUserDataById(userId);
 
   try {
@@ -221,21 +255,38 @@ export const webhook = async (
   response: Response,
   next: NextFunction,
 ): Promise<void> => {
+  if (!webhookSecret) {
+    console.error("❌  Stripe webhook secret is not configured; rejecting webhook.");
+    response.status(503).json({ message: "Webhook not configured" });
+    return;
+  }
+  const signature = request.headers["stripe-signature"];
+  if (typeof signature !== "string" || !signature) {
+    response.status(400).json({ message: "Missing Stripe signature" });
+    return;
+  }
+  // Signature checks need the exact raw bytes (express.raw on the webhook route).
+  if (!Buffer.isBuffer(request.body) && typeof request.body !== "string") {
+    response.status(400).json({ message: "Raw body required" });
+    return;
+  }
+
   let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(
-      request.body,
-      request.headers["stripe-signature"] as any,
-      webhookSecret ?? "",
-    );
-    await handleWebhookEvents(event);
-
-    response.json({ event, received: true });
+    event = stripe.webhooks.constructEvent(request.body, signature, webhookSecret);
   } catch (error) {
     console.error(`❌  Failed to verify Webhook signature!`, error);
-    response
-      .status(400)
-      .send(`❌  Failed to verify Webhook signature! ${error}`);
+    response.status(400).json({ message: "Invalid signature" });
+    return;
+  }
+
+  try {
+    await handleWebhookEvents(event);
+    response.json({ received: true });
+  } catch (error) {
+    // 5xx so Stripe retries the delivery.
+    console.error(`❌  Failed to handle webhook event ${event.type}`, error);
+    response.status(500).json({ message: "Webhook handling failed" });
   }
 };
 
@@ -525,17 +576,26 @@ export const getCheckoutSessionData = async (
   next: NextFunction,
 ): Promise<void> => {
   const sessionId = request.query.sessionId as string;
-  const userId = request.query.userId as string;
-  if (!sessionId) {
+  const userId = authedUserId(request);
+  if (!userId) {
+    response.status(401).json({ message: "Not signed in" });
+    return;
+  }
+  if (!sessionId || typeof sessionId !== "string") {
     response.status(400).json({ message: "❌ 'sessionId' is required!" });
     return;
   }
 
   try {
-    const user = await getUserDataById(userId);
     const session = await stripe.checkout.sessions.retrieve(sessionId, {
       expand: ["invoice", "subscription"],
     });
+    const owner = session.client_reference_id ?? session.metadata?.userId;
+    if (owner !== userId && !isAdmin(request)) {
+      response.status(404).json({ message: "Session not found" });
+      return;
+    }
+    const user = await getUserDataById(userId);
     const subscription = session.subscription as Stripe.Subscription;
     const subscriptionItem = subscription.items.data[0];
 
@@ -554,7 +614,12 @@ export const getSubscriptionDetails = async (
   next: NextFunction,
 ): Promise<void> => {
   const subscriptionId = request.query.subscriptionId as string;
-  if (!subscriptionId) {
+  const userId = authedUserId(request);
+  if (!userId) {
+    response.status(401).json({ message: "Not signed in" });
+    return;
+  }
+  if (!subscriptionId || typeof subscriptionId !== "string") {
     response.status(400).json({ message: "❌ 'subscriptionId' is required!" });
     return;
   }
@@ -562,6 +627,13 @@ export const getSubscriptionDetails = async (
   try {
     const subscription: Stripe.Subscription =
       await stripe.subscriptions.retrieve(subscriptionId);
+    if (!isAdmin(request)) {
+      const user = (await getDocumentFromDb(new ObjectId(userId), DBCollectionsEnum.users)) as User | null;
+      if (!ownsSubscription(subscription, userId, user)) {
+        response.status(404).json({ message: "Subscription not found" });
+        return;
+      }
+    }
 
     response.status(200).json(subscription);
   } catch (error) {
@@ -576,13 +648,28 @@ export const cancelSubscription = async (
   response: Response,
   next: NextFunction,
 ): Promise<void> => {
-  const { subscriptionId, userId, userProjectCount } = request.body;
+  const { subscriptionId, userProjectCount } = request.body ?? {};
+  // Always the signed-in user's own subscription (not a body userId).
+  const userId = authedUserId(request);
+  if (!userId) {
+    response.status(401).json({ message: "Not signed in" });
+    return;
+  }
+  if (!subscriptionId || typeof subscriptionId !== "string") {
+    response.status(400).json({ message: "'subscriptionId' is required" });
+    return;
+  }
+  if (!ObjectId.isValid(userId)) {
+    response.status(401).json({ message: "Not signed in" });
+    return;
+  }
   const user = (await getDocumentFromDb(
-    userId,
+    new ObjectId(userId),
     DBCollectionsEnum.users,
   )) as User | null;
 
   if (!user) {
+    response.status(404).json({ message: "User not found" });
     return;
   }
 
@@ -593,6 +680,11 @@ export const cancelSubscription = async (
   });
 
   try {
+    const current = await stripe.subscriptions.retrieve(subscriptionId);
+    if (!ownsSubscription(current, userId, user)) {
+      response.status(404).json({ message: "Subscription not found" });
+      return;
+    }
     const cancelSubscription = await stripe.subscriptions.update(
       subscriptionId,
       {
