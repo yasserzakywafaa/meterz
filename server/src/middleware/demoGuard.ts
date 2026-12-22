@@ -59,7 +59,7 @@ const refuse = (response: Response, status: number, message: string, retryAfterS
 };
 
 /** Request with the demo slot it holds; the controller releases it when the takeoff ends. */
-export type DemoRequest = Request & { releaseDemoSlot?: () => void };
+export type DemoRequest = Request & { releaseDemoSlot?: () => void; demoWorkStarted?: boolean };
 
 export const createDemoGuard = (store: RateLimitStore, limits: DemoLimits): RequestHandler => {
   const perVisitor = createRateLimiter({ store, prefix: "demo:ip:", windowMs: HOUR, max: limits.perHour });
@@ -105,18 +105,27 @@ const tooLarge = () => `The files are too large for the demo (max ${CONFIG.DEMO.
 
 /**
  * For the demo steps that run no AI but still take memory (recalculate, compare): the off switch, a
- * cap on the whole request, and how many run at once.
+ * cap on the whole request, and how many run at once. Wrap the handler in `holdingDemoSlot`.
  */
 export const createDemoActionGuard = ({ maxMb, concurrent }: { maxMb: number; concurrent: number }): RequestHandler => {
   let running = 0;
-  return (request, response, next) => {
+  return (request: DemoRequest, response, next) => {
     if (!CONFIG.DEMO.ENABLED) return refuse(response, 503, OFF);
     if (Number(request.headers["content-length"]) > maxMb * MB) {
       return refuse(response, 413, `This is too large for the demo (max ${maxMb} MB).`);
     }
     if (running >= concurrent) return refuse(response, 503, BUSY, 30);
     running++;
-    response.once("close", () => running--);
+    let held = true;
+    request.releaseDemoSlot = () => {
+      if (held) running--;
+      held = false;
+    };
+    // The upload failed or the visitor left before the work began. Once it has begun it runs on
+    // without them, so then only its end gives the place back.
+    response.once("close", () => {
+      if (!request.demoWorkStarted) request.releaseDemoSlot?.();
+    });
     // A request that declares no size is cut off at the same cap.
     let received = 0;
     request.on("data", (chunk: Buffer) => {
@@ -126,6 +135,20 @@ export const createDemoActionGuard = ({ maxMb, concurrent }: { maxMb: number; co
     next();
   };
 };
+
+/** Run a handler behind `createDemoActionGuard`, giving the demo slot back when its work ends. */
+export const holdingDemoSlot =
+  (handler: (request: Request, response: Response, next: NextFunction) => Promise<void>): RequestHandler =>
+  async (request: DemoRequest, response, next) => {
+    request.demoWorkStarted = true;
+    try {
+      await handler(request, response, next);
+    } catch (error) {
+      next(error);
+    } finally {
+      request.releaseDemoSlot?.();
+    }
+  };
 
 /** Multer memory storage with one size budget for all files of the request. */
 const budgetedMemoryStorage = (maxBytes: number): multer.StorageEngine => {

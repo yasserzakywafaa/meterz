@@ -4,7 +4,7 @@ import multer from "multer";
 import CONFIG from "../config";
 import DashboardController from "../controllers/DashboardController";
 import DemoController from "../controllers/DemoController";
-import { createDemoActionGuard, createDemoGuard, createDemoStore, demoUpload } from "../middleware/demoGuard";
+import { createDemoActionGuard, createDemoGuard, createDemoStore, demoUpload, holdingDemoSlot } from "../middleware/demoGuard";
 import END_POINTS from "../models/endpoints";
 import { database } from "../models/mongoDb";
 
@@ -62,7 +62,7 @@ demoRoutes.post(
   actionLimit,
   actionGuard,
   multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
-  DashboardController.pdfTakeoffRecompute,
+  holdingDemoSlot(DashboardController.pdfTakeoffRecompute),
 );
 
 demoRoutes.post(
@@ -70,7 +70,7 @@ demoRoutes.post(
   actionLimit,
   actionGuard,
   multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, fieldSize: 5 * 1024 * 1024 } }).single("clientBoq"),
-  DashboardController.compareClientBoq,
+  holdingDemoSlot(DashboardController.compareClientBoq),
 );
 
 export default demoRoutes;
