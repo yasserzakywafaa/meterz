@@ -2,6 +2,7 @@ import crypto from "crypto";
 import path from "path";
 import AdmZip from "adm-zip";
 import { uploadFileToS3 } from "./amazonS3";
+import { isSafeZipEntry, UNSAFE_ZIP_MESSAGE } from "./zipSafety";
 
 /** Files the demo accepts, with the type they are stored under (never the browser's: the files are public). */
 const CONTENT_TYPES: Record<string, string> = {
@@ -16,6 +17,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ".zip": "application/zip",
 };
 
+/** An upload to S3 that takes longer than this no longer keeps the demo slot. */
+const STORE_TIMEOUT_MS = 5 * 60_000;
 const MAX_ZIP_ENTRIES = 500;
 const MAX_UNZIPPED_BYTES = 1024 * 1024 * 1024;
 
@@ -46,6 +49,17 @@ export const storeDemoFiles = async (files: Express.Multer.File[]): Promise<stri
   });
 };
 
+/** Start storing the files; resolves when that has ended (or taken too long), never rejects. */
+export const storingDemoFiles = (files: Express.Multer.File[]): Promise<void> =>
+  new Promise((resolve) => {
+    const timer = setTimeout(resolve, STORE_TIMEOUT_MS);
+    timer.unref();
+    void storeDemoFiles(files).finally(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+
 /** Why a visitor's ZIP can't be opened safely (null: fine). Read from its directory, nothing is unpacked. */
 export const zipProblem = (buffer: Buffer): string | null => {
   let entries: AdmZip.IZipEntry[];
@@ -55,6 +69,7 @@ export const zipProblem = (buffer: Buffer): string | null => {
     return "The ZIP file could not be opened.";
   }
   if (entries.length > MAX_ZIP_ENTRIES) return `The ZIP has too many files (max ${MAX_ZIP_ENTRIES}).`;
+  if (!entries.every((e) => isSafeZipEntry(e.entryName))) return UNSAFE_ZIP_MESSAGE;
   // An entry is unpacked up to its declared size; one that declares none has no such cap.
   if (entries.some((e) => !e.isDirectory && e.header.size === 0 && e.header.compressedSize > 2)) {
     return "The ZIP file is damaged.";

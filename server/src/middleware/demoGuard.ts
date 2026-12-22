@@ -44,6 +44,9 @@ export const createDemoStore = (getDb: () => Db | Promise<Db>): RateLimitStore =
   };
 };
 
+const OFF = "The demo is switched off at the moment.";
+const BUSY = "The demo is busy with other visitors. Please try again in a few minutes.";
+
 export interface DemoLimits {
   perHour: number;
   perDay: number;
@@ -65,12 +68,12 @@ export const createDemoGuard = (store: RateLimitStore, limits: DemoLimits): Requ
 
   return async (request: DemoRequest, response: Response, next: NextFunction) => {
     try {
-      if (!CONFIG.DEMO.ENABLED) return refuse(response, 503, "The demo is switched off at the moment.");
+      if (!CONFIG.DEMO.ENABLED) return refuse(response, 503, OFF);
       if (Number(request.headers["content-length"]) > (CONFIG.DEMO.MAX_UPLOAD_MB + 1) * MB) {
         return refuse(response, 413, tooLarge());
       }
       if (running >= limits.concurrent) {
-        return refuse(response, 503, "The demo is busy with other visitors. Please try again in a few minutes.", 120);
+        return refuse(response, 503, BUSY, 120);
       }
       running++;
       let held = true;
@@ -99,6 +102,30 @@ export const createDemoGuard = (store: RateLimitStore, limits: DemoLimits): Requ
 };
 
 const tooLarge = () => `The files are too large for the demo (max ${CONFIG.DEMO.MAX_UPLOAD_MB} MB in total).`;
+
+/**
+ * For the demo steps that run no AI but still take memory (recalculate, compare): the off switch, a
+ * cap on the whole request, and how many run at once.
+ */
+export const createDemoActionGuard = ({ maxMb, concurrent }: { maxMb: number; concurrent: number }): RequestHandler => {
+  let running = 0;
+  return (request, response, next) => {
+    if (!CONFIG.DEMO.ENABLED) return refuse(response, 503, OFF);
+    if (Number(request.headers["content-length"]) > maxMb * MB) {
+      return refuse(response, 413, `This is too large for the demo (max ${maxMb} MB).`);
+    }
+    if (running >= concurrent) return refuse(response, 503, BUSY, 30);
+    running++;
+    response.once("close", () => running--);
+    // A request that declares no size is cut off at the same cap.
+    let received = 0;
+    request.on("data", (chunk: Buffer) => {
+      received += chunk.length;
+      if (received > maxMb * MB) request.destroy();
+    });
+    next();
+  };
+};
 
 /** Multer memory storage with one size budget for all files of the request. */
 const budgetedMemoryStorage = (maxBytes: number): multer.StorageEngine => {

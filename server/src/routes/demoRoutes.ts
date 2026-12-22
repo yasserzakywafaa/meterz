@@ -4,7 +4,7 @@ import multer from "multer";
 import CONFIG from "../config";
 import DashboardController from "../controllers/DashboardController";
 import DemoController from "../controllers/DemoController";
-import { createDemoGuard, createDemoStore, demoUpload } from "../middleware/demoGuard";
+import { createDemoActionGuard, createDemoGuard, createDemoStore, demoUpload } from "../middleware/demoGuard";
 import END_POINTS from "../models/endpoints";
 import { database } from "../models/mongoDb";
 
@@ -24,6 +24,8 @@ const FIFTEEN_MINUTES = 15 * 60_000;
 const slowDown = { message: "Too many requests. Please try again in a few minutes." };
 /** Recalculating and comparing: no AI, but some work. */
 const actionLimit = rateLimit({ windowMs: FIFTEEN_MINUTES, limit: 60, message: slowDown });
+/** One guard for both, so they share the places. The drafts of a PDF set can reach 40 MB. */
+const actionGuard = createDemoActionGuard({ maxMb: 45, concurrent: 4 });
 /** Progress polling: every 3 s is 300 in 15 minutes. */
 const pollLimit = rateLimit({ windowMs: FIFTEEN_MINUTES, limit: 1500, message: slowDown });
 
@@ -58,6 +60,7 @@ demoRoutes.get(END_POINTS.DEMO.JOB_RESULT, pollLimit, DemoController.asDemoVisit
 demoRoutes.post(
   END_POINTS.DEMO.PDF_TAKEOFF_RECOMPUTE,
   actionLimit,
+  actionGuard,
   multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
   DashboardController.pdfTakeoffRecompute,
 );
@@ -65,6 +68,7 @@ demoRoutes.post(
 demoRoutes.post(
   END_POINTS.DEMO.COMPARE_BOQ,
   actionLimit,
+  actionGuard,
   multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, fieldSize: 5 * 1024 * 1024 } }).single("clientBoq"),
   DashboardController.compareClientBoq,
 );

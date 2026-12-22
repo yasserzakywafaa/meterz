@@ -561,8 +561,12 @@ export const useBulkUploadManager = (
           await followJob(res.data.job);
           return;
         }
-      } catch {
-        /* expired: start fresh */
+      } catch (error) {
+        // only a job that is gone is forgotten; after a network or server error a reload can still find it
+        if (!axios.isAxiosError(error) || error.response?.status !== 404) {
+          Notify({ content: "Could not reach the server. Reload the page to pick up your takeoff.", type: ToastTypes.Error });
+          return;
+        }
       }
       demoJob.set(null);
       return;

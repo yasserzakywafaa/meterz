@@ -2,6 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { spawn } from "child_process";
+import { isSafeZipEntry, UNSAFE_ZIP_MESSAGE } from "./zipSafety";
 import AdmZip from "adm-zip";
 import CONFIG from "../config";
 import { reviewDwgViews } from "./dwgReview";
@@ -864,7 +865,8 @@ export const processZipFile = async (
     throw new Error("No ZIP file uploaded");
   }
 
-  const tempDir = path.join(os.tmpdir(), `qto_zip_${Date.now()}`);
+  // its own folder, also when two uploads arrive at the same moment
+  const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "qto_zip_"));
   const fileResults: FileResult[] = [];
   const hybridDir = await hybridRoot();
 
@@ -872,6 +874,8 @@ export const processZipFile = async (
     // Extract ZIP
     const zip = new AdmZip(zipFile.buffer);
     const entries = zip.getEntries();
+    // The readers below open entries by name inside tempDir.
+    if (!entries.every((e) => isSafeZipEntry(e.entryName))) throw new Error(UNSAFE_ZIP_MESSAGE);
 
     // Filter for DWG/DXF files only (ignore directories and non-CAD files)
     const dwgEntries = entries.filter(

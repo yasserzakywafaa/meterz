@@ -9,6 +9,7 @@ const h = vi.hoisted(() => {
   return {
     stored: [] as Array<{ key: string; type: string }>,
     s3Down: false,
+    s3Wait: null as Promise<void> | null,
     takeoff: vi.fn(),
     zip: vi.fn(),
     pdf: vi.fn(),
@@ -17,12 +18,13 @@ const h = vi.hoisted(() => {
 vi.mock("../../services/amazonS3", () => ({
   uploadFileToS3: async (key: string, _b: Buffer, type: string) => {
     if (h.s3Down) throw new Error("S3 down");
+    await h.s3Wait;
     h.stored.push({ key, type });
     return `https://bucket/${key}`;
   },
 }));
 vi.mock("../../services/QtoService", () => ({ default: { processMultipleFiles: h.takeoff, processZipFile: h.zip } }));
-vi.mock("../../services/PdfTakeoffService", () => ({ default: { processPdfFiles: h.pdf, recomputeFromDrafts: vi.fn() } }));
+vi.mock("../../services/PdfTakeoffService", () => ({ default: { processPdfFiles: h.pdf, recomputeFromDrafts: () => ({ ok: true }) } }));
 vi.mock("../../middleware/authMiddleware", () => ({
   authMiddleware: (_req: any, res: any) => res.status(401).json({ message: "Unauthorized" }),
 }));
@@ -62,6 +64,7 @@ afterAll(() => new Promise((r) => server.close(r)));
 beforeEach(() => {
   h.stored.length = 0;
   h.s3Down = false;
+  h.s3Wait = null;
   for (const f of [h.takeoff, h.zip, h.pdf]) f.mockReset().mockResolvedValue(RESULT);
 });
 
@@ -98,6 +101,68 @@ describe("demo takeoff", () => {
     expect((await post("process-zip", "zipFile", [["a.zip", "not a zip"]])).status).toBe(400);
     expect(h.zip).not.toHaveBeenCalled();
     expect((await post("process-zip", "zipFile", [["a.zip", zipOf("plans/a.dwg")]])).status).toBe(200);
+  });
+
+  it("refuses a ZIP whose file names leave the ZIP", async () => {
+    for (const name of ["../../../plan.dxf", "a/../../plan.dxf", "/tmp/aa/plan.dxf", "..\\..\\aa\\plan.dxf"]) {
+      // adm-zip cleans names when writing, so put the name in afterwards (same length)
+      const raw = zipOf("x".repeat(name.length - 4) + ".dxf").toString("latin1");
+      const zip = Buffer.from(raw.split("x".repeat(name.length - 4) + ".dxf").join(name), "latin1");
+      const res = await post("process-zip", "zipFile", [["a.zip", zip]]);
+      expect([name, res.status]).toEqual([name, 400]);
+      expect((await res.json()).message).toMatch(/outside the ZIP/);
+      // the dashboard's ZIP route goes through the same check
+      const { default: Qto } = await vi.importActual<typeof import("../../services/QtoService")>("../../services/QtoService");
+      await expect(Qto.processZipFile({ buffer: zip, originalname: "a.zip" } as any, {} as any)).rejects.toThrow(/outside the ZIP/);
+    }
+    expect(h.zip).not.toHaveBeenCalled();
+  });
+
+  it("holds the place until the files are in S3", async () => {
+    let done: () => void = () => undefined;
+    h.s3Wait = new Promise<void>((r) => (done = r));
+    const dwg = () => post("bulk-upload", "dwgFiles", [["a.dwg", "a"]]);
+    expect([(await dwg()).status, (await dwg()).status, (await dwg()).status]).toEqual([200, 200, 503]);
+    done();
+    await vi.waitFor(async () => expect((await dwg()).status).toBe(200));
+  });
+
+  it("applies the off switch and a size cap to recalculating and comparing", async () => {
+    const big = Buffer.alloc(46 * 1024 * 1024);
+    for (const [path, field] of [["pdf-takeoff/recompute", "drafts"], ["compare-boq", "clientBoq"]]) {
+      expect((await post(path, field, [["a.csv", big]])).status).toBe(413);
+      CONFIG.DEMO.ENABLED = false;
+      expect((await post(path, field, [["a.csv", "a"]])).status).toBe(503);
+      CONFIG.DEMO.ENABLED = true;
+    }
+    // no declared size: cut off at the cap
+    let sent = 0;
+    const stream = new ReadableStream({
+      pull(c) {
+        c.enqueue(new Uint8Array(1024 * 1024));
+        if (++sent === 100) c.close();
+      },
+    });
+    await expect(
+      fetch(`${base}/api/v1/demo/qto/compare-boq`, {
+        method: "POST",
+        body: stream,
+        duplex: "half",
+        headers: { "Content-Type": "multipart/form-data; boundary=x" },
+      } as RequestInit),
+    ).rejects.toThrow();
+  });
+
+  it("lets a normal recalculation and comparison through whole", async () => {
+    const csv = "Description,Unit,Quantity\n" + "Reinforced concrete to columns,m3,2\n".repeat(20_000);
+    const res = await post("compare-boq", "clientBoq", [["boq.csv", csv]]);
+    expect(res.status).toBe(200);
+    expect((await res.json()).totals.concrete.client).toBe(40_000);
+
+    const body = new FormData();
+    body.append("drafts", JSON.stringify([{ fileName: "a.pdf", pages: [], pad: "x".repeat(3_000_000) }]));
+    const recompute = await fetch(`${base}/api/v1/demo/qto/pdf-takeoff/recompute`, { method: "POST", body });
+    expect(recompute.status).toBe(200);
   });
 
   it("caps what one visitor can start", async () => {
