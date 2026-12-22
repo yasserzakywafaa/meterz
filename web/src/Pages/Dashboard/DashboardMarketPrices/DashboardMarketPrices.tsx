@@ -106,9 +106,9 @@ const HistoryChart = ({ points, currency, unit }: { points: Price[]; currency: s
   const sy = (v: number) => pad.t + (1 - (v - y0) / (y1 - y0)) * (H - pad.t - pad.b);
   const ticks = [y0, (y0 + y1) / 2, y1];
   const line = series.map((p, i) => `${i ? "L" : "M"}${sx(xs[i]).toFixed(1)},${sy(p.price).toFixed(1)}`).join("");
-  const color = theme.palette.primary.main;
-  const ink = theme.palette.text.secondary;
-  const grid = theme.palette.divider;
+  const color = theme.vars.palette.primary.main;
+  const ink = theme.vars.palette.text.secondary;
+  const grid = theme.vars.palette.divider;
   const h = hover != null ? series[hover] : null;
 
   const onMove = (e: React.MouseEvent<SVGRectElement>) => {
@@ -147,7 +147,7 @@ const HistoryChart = ({ points, currency, unit }: { points: Price[]; currency: s
         {h && (
           <g>
             <line x1={sx(xs[hover!])} x2={sx(xs[hover!])} y1={pad.t} y2={H - pad.b} stroke={ink} strokeWidth={1} strokeDasharray="3 3" />
-            <circle cx={sx(xs[hover!])} cy={sy(h.price)} r={5} fill={color} stroke={theme.palette.background.paper} strokeWidth={2} />
+            <circle cx={sx(xs[hover!])} cy={sy(h.price)} r={5} fill={color} stroke={theme.vars.palette.background.paper} strokeWidth={2} />
           </g>
         )}
         <rect
