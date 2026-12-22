@@ -13,6 +13,7 @@ vi.mock("../authMiddleware", () => ({
 const projects: Record<string, { userId?: string; workspaceId?: string }> = {
   "64b000000000000000000001": { userId: "u1", workspaceId: "w1" },
   "64b000000000000000000002": { userId: "u2", workspaceId: "w2" },
+  "64b000000000000000000003": { userId: "u1" },
 };
 vi.mock("../../services/projectService", () => ({
   default: { getProjectById: async (id: string) => projects[id] ?? null },
@@ -88,6 +89,14 @@ describe("project ownership", () => {
     expect(bad.status).toBe(400);
   });
 
+  it("a removed member loses access to workspace projects they created", async () => {
+    const removed = { _id: "u1", role: "user" };
+    const r = await run(requireProjectAccess("params"), { params: { projectId: "64b000000000000000000001" }, user: removed });
+    expect(r.status).toBe(404);
+    const personal = await run(requireProjectAccess("params"), { params: { projectId: "64b000000000000000000003" }, user: removed });
+    expect(personal.next).toHaveBeenCalled();
+  });
+
   it("binds listing and creation to the caller's workspace", async () => {
     expect((await run(bindOwnWorkspaceQuery, { query: { workspaceId: "w2" }, user })).status).toBe(403);
     const filled = await run(bindOwnWorkspaceQuery, { query: {}, user });
@@ -101,19 +110,29 @@ describe("OTP rate limits", () => {
   it("blocks the 6th send for one phone number, whatever the formatting", async () => {
     const [, shared] = createOtpRateLimit({ kind: "send", scope: "login", store: createMemoryRateLimitStore() });
     for (let i = 0; i < 5; i++) {
-      const r = await run(shared, { headers: { "x-forwarded-for": `10.1.0.${i}` }, body: { phoneNumber: "+41 79 123 45 67" } });
+      const r = await run(shared, { ip: `10.1.0.${i}`, body: { phoneNumber: "+41 79 123 45 67" } });
       expect(r.next).toHaveBeenCalled();
     }
-    const blocked = await run(shared, { headers: { "x-forwarded-for": "10.1.0.99" }, body: { phoneNumber: "+41791234567" } });
+    const blocked = await run(shared, { ip: "10.1.0.99", body: { phoneNumber: "+41791234567" } });
     expect(blocked.status).toBe(429);
+  });
+
+  it("counts 00- and +-prefixed forms of a number together", async () => {
+    const [, shared] = createOtpRateLimit({ kind: "send", scope: "login", store: createMemoryRateLimitStore() });
+    for (let i = 0; i < 5; i++) {
+      const phoneNumber = i % 2 ? "0041 79 123 45 67" : "+41791234567";
+      expect((await run(shared, { ip: `10.2.0.${i}`, body: { phoneNumber } })).next).toHaveBeenCalled();
+    }
+    expect((await run(shared, { ip: "10.2.0.9", body: { phoneNumber: "004915112345678" } })).next).toHaveBeenCalled();
+    expect((await run(shared, { ip: "10.2.0.10", body: { phoneNumber: "0041791234567" } })).status).toBe(429);
   });
 
   it("allows 10 verify attempts per phone, then 429", async () => {
     const [, shared] = createOtpRateLimit({ kind: "verify", scope: "login", store: createMemoryRateLimitStore() });
     for (let i = 0; i < 10; i++) {
-      expect((await run(shared, { headers: { "x-forwarded-for": `10.2.0.${i}` }, body: { phoneNumber: "351912345678" } })).next).toHaveBeenCalled();
+      expect((await run(shared, { ip: `10.3.0.${i}`, body: { phoneNumber: "+351912345678" } })).next).toHaveBeenCalled();
     }
-    expect((await run(shared, { headers: { "x-forwarded-for": "10.2.1.1" }, body: { phoneNumber: "351912345678" } })).status).toBe(429);
+    expect((await run(shared, { ip: "10.3.1.1", body: { phoneNumber: "+351 912 345 678" } })).status).toBe(429);
   });
 
   it("fails open when the store is down", async () => {

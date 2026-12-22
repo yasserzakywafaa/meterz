@@ -30,8 +30,14 @@ export const canAccessProject = (
 ): boolean => {
   if (!project) return false;
   if (isAdminUser(request)) return true;
-  const workspaceId = workspaceIdOf(request);
-  if (workspaceId && str(project.workspaceId) === workspaceId) return true;
+  // A workspace project belongs to the workspace: only current members reach
+  // it (a removed member who created it no longer does). A project without a
+  // workspace belongs to its creator.
+  const projectWorkspaceId = str(project.workspaceId);
+  if (projectWorkspaceId) {
+    const workspaceId = workspaceIdOf(request);
+    return !!workspaceId && projectWorkspaceId === workspaceId;
+  }
   const userId = userIdOf(request);
   return !!userId && str(project.userId) === userId;
 };

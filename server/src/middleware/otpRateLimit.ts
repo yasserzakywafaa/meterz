@@ -10,9 +10,9 @@
 import {
   createMongoRateLimitStore,
   createRateLimiter,
-  getClientIp,
   type RateLimitStore,
 } from "@yasserzakywafaa/server-core";
+import { PhoneOtpService } from "../services/PhoneOtpService";
 import type { Db } from "mongodb";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import rateLimit from "express-rate-limit";
@@ -25,11 +25,15 @@ export const OTP_LIMITS = {
   verify: { windowMs: 15 * MINUTE, perPhone: 10, perIp: 30 },
 } as const;
 
-/** Digits only, so "+41 79…" and "+4179…" share a counter. */
+/**
+ * The number as the OTP service will use it (spaces, dashes, "00" → "+"), so
+ * "+41 79…", "0041 79…" and "+4179…" share one counter. Numbers the service
+ * would refuse get no per-phone key (the per-IP limit still applies).
+ */
 export const phoneKey = (value: unknown): string | undefined => {
   if (typeof value !== "string") return undefined;
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 6 && digits.length <= 15 ? digits : undefined;
+  const normalized = PhoneOtpService.normalizePhoneNumber(value);
+  return PhoneOtpService.isValidPhoneNumber(normalized) ? normalized : undefined;
 };
 
 const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
@@ -68,7 +72,9 @@ export const createOtpRateLimit = ({ kind, scope, getDb, store }: OtpRateLimitOp
 
   const sharedLimit: RequestHandler = async (request: Request, response: Response, next: NextFunction) => {
     const s = getStore();
-    const ip = getClientIp(request.headers, request.socket?.remoteAddress) ?? "unknown";
+    // request.ip honours `trust proxy` (server.ts); raw forwarding headers
+    // are not trusted (a client could send a new one per request).
+    const ip = request.ip || request.socket?.remoteAddress || "unknown";
     const phone = phoneKey(request.body?.phoneNumber);
     const checks = [
       createRateLimiter({ store: s, prefix: `otp:${kind}:ip:`, windowMs: limits.windowMs, max: limits.perIp }).hit(ip),

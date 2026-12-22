@@ -52,8 +52,12 @@ const ownsSubscription = (
   subscription: Stripe.Subscription,
   userId: string,
   user?: Partial<User> | null,
-): boolean =>
-  subscription.metadata?.userId === userId || user?.subscription?.id === subscription.id;
+): boolean => {
+  // Stripe metadata (set by the server at checkout) decides when present; the
+  // profile id is only a fallback for subscriptions without metadata.
+  if (subscription.metadata?.userId) return subscription.metadata.userId === userId;
+  return !!user?.subscription?.id && user.subscription.id === subscription.id;
+};
 
 export const config = async (
   request: Request,
