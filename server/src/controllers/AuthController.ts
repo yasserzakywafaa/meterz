@@ -1,5 +1,5 @@
 import { AuthProviderEnum, User, UserRole, getInitialUserData } from "../models/types";
-import { pickProfileUpdate } from "../utils/profileUpdate";
+import { pickProfileUpdate } from "@yasserzakywafaa/server-core";
 import { NextFunction, Request, Response } from "express";
 import { AuthenticatedRequest } from "../middleware/authMiddleware";
 import { deleteUserAccount } from "../services/userDeletionService";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pickProfileUpdate } from "../../utils/profileUpdate";
+import { pickProfileUpdate } from "@yasserzakywafaa/server-core";
 
 describe("pickProfileUpdate", () => {
   it("keeps only editable profile fields", () => {

@@ -1,4 +1,4 @@
-import { pickProfileUpdate } from "../utils/profileUpdate";
+import { pickAllowedUpdate } from "@yasserzakywafaa/server-core";
 import { Collection, ObjectId } from "mongodb";
 import {
   DBCollectionsEnum,
@@ -97,7 +97,7 @@ export const PROJECT_UPDATE_FIELDS = [
 
 /** The allowed subset of a project update; `undefined` when nothing allowed (or operator keys). */
 export const pickProjectUpdate = (body: unknown): UpdateProjectBody | undefined =>
-  pickProfileUpdate(body, PROJECT_UPDATE_FIELDS) as UpdateProjectBody | undefined;
+  pickAllowedUpdate(body, PROJECT_UPDATE_FIELDS) as UpdateProjectBody | undefined;
 
 const updateProject = async (
   projectId: string,
