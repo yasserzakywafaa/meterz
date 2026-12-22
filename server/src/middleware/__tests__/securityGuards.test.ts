@@ -1,0 +1,128 @@
+import { createMemoryRateLimitStore } from "@yasserzakywafaa/server-core";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../authMiddleware", () => ({
+  // Signed in when the test sets `req.testUser`.
+  authMiddleware: (req: any, res: any, next: any) => {
+    if (!req.testUser) return res.status(401).json({ message: "Unauthorized" });
+    req.user = req.testUser;
+    next();
+  },
+}));
+
+const projects: Record<string, { userId?: string; workspaceId?: string }> = {
+  "64b000000000000000000001": { userId: "u1", workspaceId: "w1" },
+  "64b000000000000000000002": { userId: "u2", workspaceId: "w2" },
+};
+vi.mock("../../services/projectService", () => ({
+  default: { getProjectById: async (id: string) => projects[id] ?? null },
+}));
+
+import { apiGuard } from "../apiGuards";
+import { bindOwnWorkspaceQuery, bindProjectOwner, requireProjectAccess } from "../ownership";
+import { createOtpRateLimit } from "../otpRateLimit";
+
+const user = { _id: "u1", role: "user", workspaceId: "w1" };
+const admin = { _id: "a1", role: "admin", workspaceId: "w9" };
+
+const run = async (
+  handler: (req: any, res: any, next: any) => unknown,
+  req: Record<string, unknown>,
+) => {
+  let status: number | undefined;
+  const next = vi.fn();
+  const res: any = { setHeader: vi.fn() };
+  const fullReq: any = { headers: {}, socket: {}, query: {}, params: {}, body: {}, ...req };
+  await new Promise<void>((resolve) => {
+    res.status = (code: number) => ((status = code), res);
+    res.json = () => (resolve(), res);
+    next.mockImplementation(() => resolve());
+    handler(fullReq, res, next);
+  });
+  return { status, next, req: fullReq };
+};
+
+describe("apiGuard", () => {
+  const call = (method: string, path: string, testUser?: object) =>
+    run(apiGuard, { method, path, originalUrl: path, url: path, testUser });
+
+  it("rejects anonymous dashboard, qto, schedule and payment calls", async () => {
+    for (const [m, p] of [
+      ["GET", "/api/v1/dashboard/projects/get-user-projects"],
+      ["DELETE", "/api/v1/dashboard/users/delete/1"],
+      ["POST", "/api/v1/qto/bulk-upload"],
+      ["POST", "/api/v1/scheduled-projects"],
+      ["POST", "/api/v1/payments/create-checkout-session"],
+      ["GET", "/API/V1/DASHBOARD/admin/users"],
+    ]) {
+      expect((await call(m, p)).status, p).toBe(401);
+    }
+  });
+
+  it("keeps user management admin-only", async () => {
+    expect((await call("GET", "/api/v1/dashboard/admin/users", user)).status).toBe(403);
+    expect((await call("PUT", "/api/v1/dashboard/users/block/1", user)).status).toBe(403);
+    expect((await call("GET", "/api/v1/dashboard/admin/users", admin)).next).toHaveBeenCalled();
+    expect((await call("POST", "/api/v1/scheduled-projects", user)).status).toBe(403);
+  });
+
+  it("lets signed-in users reach their own dashboard routes", async () => {
+    expect((await call("GET", "/api/v1/dashboard/projects/get-user-projects", user)).next).toHaveBeenCalled();
+  });
+
+  it("leaves unrelated public routes alone", async () => {
+    expect((await call("GET", "/api/v1/dashboardx", undefined)).next).toHaveBeenCalled();
+    expect((await call("GET", "/api/v1/hello", undefined)).next).toHaveBeenCalled();
+  });
+});
+
+describe("project ownership", () => {
+  it("allows the project's workspace, hides others (404), admins pass", async () => {
+    const own = await run(requireProjectAccess("params"), { params: { projectId: "64b000000000000000000001" }, user });
+    expect(own.next).toHaveBeenCalled();
+    const other = await run(requireProjectAccess("params"), { params: { projectId: "64b000000000000000000002" }, user });
+    expect(other.status).toBe(404);
+    const asAdmin = await run(requireProjectAccess("query"), { query: { projectId: "64b000000000000000000002" }, user: admin });
+    expect(asAdmin.next).toHaveBeenCalled();
+    const bad = await run(requireProjectAccess("params"), { params: { projectId: "nope" }, user });
+    expect(bad.status).toBe(400);
+  });
+
+  it("binds listing and creation to the caller's workspace", async () => {
+    expect((await run(bindOwnWorkspaceQuery, { query: { workspaceId: "w2" }, user })).status).toBe(403);
+    const filled = await run(bindOwnWorkspaceQuery, { query: {}, user });
+    expect((filled.req.query as any).workspaceId).toBe("w1");
+    const created = await run(bindProjectOwner, { body: { name: "P", userId: "u2", workspaceId: "w2" }, user });
+    expect(created.req.body).toMatchObject({ name: "P", userId: "u1", workspaceId: "w1" });
+  });
+});
+
+describe("OTP rate limits", () => {
+  it("blocks the 6th send for one phone number, whatever the formatting", async () => {
+    const [, shared] = createOtpRateLimit({ kind: "send", scope: "login", store: createMemoryRateLimitStore() });
+    for (let i = 0; i < 5; i++) {
+      const r = await run(shared, { headers: { "x-forwarded-for": `10.1.0.${i}` }, body: { phoneNumber: "+41 79 123 45 67" } });
+      expect(r.next).toHaveBeenCalled();
+    }
+    const blocked = await run(shared, { headers: { "x-forwarded-for": "10.1.0.99" }, body: { phoneNumber: "+41791234567" } });
+    expect(blocked.status).toBe(429);
+  });
+
+  it("allows 10 verify attempts per phone, then 429", async () => {
+    const [, shared] = createOtpRateLimit({ kind: "verify", scope: "login", store: createMemoryRateLimitStore() });
+    for (let i = 0; i < 10; i++) {
+      expect((await run(shared, { headers: { "x-forwarded-for": `10.2.0.${i}` }, body: { phoneNumber: "351912345678" } })).next).toHaveBeenCalled();
+    }
+    expect((await run(shared, { headers: { "x-forwarded-for": "10.2.1.1" }, body: { phoneNumber: "351912345678" } })).status).toBe(429);
+  });
+
+  it("fails open when the store is down", async () => {
+    const [, shared] = createOtpRateLimit({
+      kind: "send",
+      scope: "login",
+      store: { hit: async () => { throw new Error("db down"); } },
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect((await run(shared, { body: { phoneNumber: "351912345678" } })).next).toHaveBeenCalled();
+  });
+});

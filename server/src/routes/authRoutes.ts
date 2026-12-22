@@ -1,5 +1,7 @@
 import AuthController from "../controllers/AuthController";
 import END_POINTS from "../models/endpoints";
+import { createOtpRateLimit } from "../middleware/otpRateLimit";
+import { database } from "../models/mongoDb";
 import { Router } from "express";
 import { authMiddleware } from "../middleware/authMiddleware";
 
@@ -19,18 +21,22 @@ authRouter.get(
 );
 authRouter.post(
   END_POINTS.AUTH.PHONE_REGISTER_SEND_OTP,
+  ...createOtpRateLimit({ kind: "send", scope: "register", getDb: () => database }),
   AuthController.sendPhoneRegisterOtp
 );
 authRouter.post(
   END_POINTS.AUTH.PHONE_REGISTER_VERIFY_OTP,
+  ...createOtpRateLimit({ kind: "verify", scope: "register", getDb: () => database }),
   AuthController.verifyPhoneRegisterOtp
 );
 authRouter.post(
   END_POINTS.AUTH.PHONE_LOGIN_SEND_OTP,
+  ...createOtpRateLimit({ kind: "send", scope: "login", getDb: () => database }),
   AuthController.sendPhoneLoginOtp
 );
 authRouter.post(
   END_POINTS.AUTH.PHONE_LOGIN_VERIFY_OTP,
+  ...createOtpRateLimit({ kind: "verify", scope: "login", getDb: () => database }),
   AuthController.verifyPhoneLoginOtp
 );
 

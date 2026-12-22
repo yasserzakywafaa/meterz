@@ -1,6 +1,11 @@
 import DashboardController from "../controllers/DashboardController";
 import END_POINTS from "../models/endpoints";
-import { authMiddleware } from "../middleware/authMiddleware";
+// Auth (and admin for users/admin sections) comes from apiGuard in server.ts.
+import {
+  bindOwnWorkspaceQuery,
+  bindProjectOwner,
+  requireProjectAccess,
+} from "../middleware/ownership";
 import { Router } from "express";
 import multer from "multer";
 import CONFIG from "../config";
@@ -46,12 +51,10 @@ dashboardRoutes.delete(
 // Overview (authenticated, workspace-scoped)
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.OVERVIEW.GET_PROJECTS_COUNT,
-  authMiddleware,
   DashboardController.getProjectsCount,
 );
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.OVERVIEW.GET_WORKSPACE_MEMBERS_COUNT,
-  authMiddleware,
   DashboardController.getWorkspaceMembersCount,
 );
 
@@ -59,6 +62,7 @@ dashboardRoutes.get(
 
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.PROJECTS.CREATE_PROJECT,
+  bindProjectOwner,
   DashboardController.createProject,
 );
 
@@ -69,56 +73,67 @@ dashboardRoutes.get(
 
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.PROJECTS.GET_USER_PROJECTS,
+  bindOwnWorkspaceQuery,
   DashboardController.getUserProjects,
 );
 
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.PROJECTS.GET_PROJECT_BY_ID,
+  requireProjectAccess("query"),
   DashboardController.getProjectById,
 );
 
 dashboardRoutes.put(
   END_POINTS.DASHBOARD.PROJECTS.UPDATE_PROJECT(":projectId"),
+  requireProjectAccess("params"),
   DashboardController.updateProject,
 );
 
 dashboardRoutes.delete(
   END_POINTS.DASHBOARD.PROJECTS.DELETE_PROJECT(":projectId"),
+  requireProjectAccess("params"),
   DashboardController.deleteProject,
 );
 
 dashboardRoutes.put(
   END_POINTS.DASHBOARD.PROJECTS.SAVE_PROJECT_BOQ(":projectId"),
+  requireProjectAccess("params"),
   DashboardController.saveProjectBoq,
 );
 
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.PROJECTS.SUGGEST_BOQ_DESCRIPTIONS(":projectId"),
+  requireProjectAccess("params"),
   DashboardController.suggestDescriptions,
 );
 
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.PROJECTS.RUN_BOQ_PRICING(":projectId"),
+  requireProjectAccess("params"),
   DashboardController.runPricing,
 );
 
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.PROJECTS.FINANCIAL_SUMMARY(":projectId"),
+  requireProjectAccess("params"),
   DashboardController.getFinancialSummary,
 );
 
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.PROJECTS.VALUE_ENGINEERING(":projectId"),
+  requireProjectAccess("params"),
   DashboardController.getValueEngineering,
 );
 
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.PROJECTS.EXPORT_BOQ_XLSX(":projectId"),
+  requireProjectAccess("params"),
   DashboardController.exportBoqXlsx,
 );
 
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.PROJECTS.EXPORT_BOQ_PDF(":projectId"),
+  requireProjectAccess("params"),
   DashboardController.exportBoqPdf,
 );
 
@@ -159,7 +174,6 @@ const pdfUpload = multer({
 
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF,
-  authMiddleware,
   (req, res, next) =>
     pdfUpload.array("pdfFiles", CONFIG.PDF_TAKEOFF.MAX_FILES)(req, res, (err: unknown) => {
       if (err) {
@@ -172,14 +186,13 @@ dashboardRoutes.post(
 );
 
 // Background QTO jobs (PDF takeoff): poll status, fetch result, resume the active one
-dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOBS_ACTIVE, authMiddleware, DashboardController.getActiveQtoJob);
-dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOB, authMiddleware, DashboardController.getQtoJob);
-dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOB_RESULT, authMiddleware, DashboardController.getQtoJobResult);
+dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOBS_ACTIVE, DashboardController.getActiveQtoJob);
+dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOB, DashboardController.getQtoJob);
+dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOB_RESULT, DashboardController.getQtoJobResult);
 
 // Recompute reviewed drafts (no AI). Multipart text fields avoid the 5 MB JSON limit.
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF_RECOMPUTE,
-  authMiddleware,
   multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
   DashboardController.pdfTakeoffRecompute,
 );
@@ -187,7 +200,6 @@ dashboardRoutes.post(
 // Client BOQ against the takeoff (no AI)
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.COMPARE_BOQ,
-  authMiddleware,
   multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, fieldSize: 5 * 1024 * 1024 } }).single("clientBoq"),
   DashboardController.compareClientBoq,
 );

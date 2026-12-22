@@ -17,6 +17,7 @@ import marketPriceRoutes from "./routes/marketPriceRoutes";
 import { createMarketPriceIndexes } from "./services/marketPrices/MarketPriceService";
 import openaiRoutes from "./routes/openaiRoutes";
 import paymentWebhooksRouter from "./routes/paymentsWebhooksRoutes";
+import { apiGuard } from "./middleware/apiGuards";
 import paymentsRoutes from "./routes/paymentsRoutes";
 import rateLimit from "express-rate-limit";
 import { createJobIndexes, jobStore } from "./services/qtoJobs";
@@ -79,6 +80,9 @@ expressApp.use(limiter);
 
 // Initialize Passport
 initializePassport();
+
+// Auth / role guards for whole route prefixes (dashboard, qto, payments, schedule).
+expressApp.use(apiGuard);
 
 // Mount API routes
 expressApp.use(testRoutes);
