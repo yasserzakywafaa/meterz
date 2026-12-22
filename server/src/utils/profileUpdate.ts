@@ -6,11 +6,26 @@
  */
 export const USER_EDITABLE_PROFILE_FIELDS = ["name", "picture", "preferences", "location", "timezone"] as const;
 
+/** Deeper than any real profile value; anything past it is rejected. */
+const MAX_DEPTH = 20;
+
+/**
+ * True when any key at any depth is a Mongo operator (`$...`) or dotted path,
+ * or the value nests deeper than MAX_DEPTH. Iterative, so deeply nested JSON
+ * can't overflow the stack.
+ */
 const hasOperatorKey = (value: unknown): boolean => {
-  if (!value || typeof value !== "object") return false;
-  return Object.entries(value as Record<string, unknown>).some(
-    ([key, nested]) => key.startsWith("$") || key.includes(".") || hasOperatorKey(nested),
-  );
+  const stack: Array<[unknown, number]> = [[value, 0]];
+  while (stack.length) {
+    const [current, depth] = stack.pop()!;
+    if (!current || typeof current !== "object") continue;
+    if (depth > MAX_DEPTH) return true;
+    for (const [key, nested] of Object.entries(current as Record<string, unknown>)) {
+      if (key.startsWith("$") || key.includes(".")) return true;
+      stack.push([nested, depth + 1]);
+    }
+  }
+  return false;
 };
 
 /** The allowed subset of `input`; `undefined` when it holds nothing allowed or contains Mongo operator keys. */

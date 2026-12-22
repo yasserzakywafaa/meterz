@@ -15,4 +15,12 @@ describe("pickProfileUpdate", () => {
     expect(pickProfileUpdate({ role: "admin" })).toBeUndefined();
     expect(pickProfileUpdate(null)).toBeUndefined();
   });
+
+  it("rejects very deep nesting without overflowing the stack", () => {
+    let deep: Record<string, unknown> = {};
+    for (let i = 0; i < 10_000; i++) deep = { a: deep };
+    expect(() => pickProfileUpdate({ preferences: deep })).not.toThrow();
+    expect(pickProfileUpdate({ preferences: deep })).toBeUndefined();
+    expect(pickProfileUpdate({ preferences: { a: { b: { c: 1 } } } })).toEqual({ preferences: { a: { b: { c: 1 } } } });
+  });
 });
