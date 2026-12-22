@@ -7,7 +7,7 @@ import type { Request } from "express";
 import END_POINTS from "../models/endpoints";
 import { UserRole } from "../models/types/user";
 import { authMiddleware } from "./authMiddleware";
-import { createPrefixGuard, requireRole } from "./routeGuards";
+import { createPrefixGuard, requireRole } from "@yasserzakywafaa/server-core";
 
 const adminOnly = requireRole(UserRole.admin, UserRole.super_admin);
 
