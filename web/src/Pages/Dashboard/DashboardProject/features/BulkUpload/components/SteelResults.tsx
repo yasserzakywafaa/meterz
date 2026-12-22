@@ -19,6 +19,7 @@ import axios from "src/application/shared/axiosConfig";
 import { isAxiosError } from "axios";
 import { useRef, useState } from "react";
 import END_POINTS from "src/application/shared/endpoints";
+import { useBulkUploadContext } from "../store/Provider";
 import { AggregatedBoqResult, BoqComparison } from "src/shared/types/bulkUpload";
 
 const fmt = (v: number, d = 2) => v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -53,6 +54,7 @@ const variance = (pct: number | null) => {
  * BOQ. Everything else (how each number was measured) stays in the details below.
  */
 const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
+  const { demo } = useBulkUploadContext();
   const steelItems = (result.mergedBoq?.items || []).filter((i) => /^t(onnes)?$/i.test(i.unit || "") && i.quantity > 0);
   const steelT = result.totalSteel.weight_tonnes;
   const concreteM3 = result.totalConcrete.volume_m3;
@@ -74,7 +76,7 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
       const body = new FormData();
       body.append("clientBoq", file);
       body.append("items", JSON.stringify(result.mergedBoq?.items || []));
-      const { data } = await axios.post<BoqComparison>(END_POINTS.DASHBOARD.QTO.COMPARE_BOQ, body, {
+      const { data } = await axios.post<BoqComparison>((demo ? END_POINTS.DEMO : END_POINTS.DASHBOARD).QTO.COMPARE_BOQ, body, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setCmp(data);

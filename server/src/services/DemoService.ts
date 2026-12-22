@@ -1,0 +1,69 @@
+import crypto from "crypto";
+import path from "path";
+import AdmZip from "adm-zip";
+import { uploadFileToS3 } from "./amazonS3";
+
+/** Files the demo accepts, with the type they are stored under (never the browser's: the files are public). */
+const CONTENT_TYPES: Record<string, string> = {
+  ".pdf": "application/pdf",
+  ".dwg": "application/acad",
+  ".dxf": "application/dxf",
+  ".rvt": "application/octet-stream",
+  ".ifc": "application/octet-stream",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".xlsm": "application/vnd.ms-excel.sheet.macroEnabled.12",
+  ".csv": "text/csv",
+  ".zip": "application/zip",
+};
+
+const MAX_ZIP_ENTRIES = 500;
+const MAX_UNZIPPED_BYTES = 1024 * 1024 * 1024;
+
+export const demoFileKey = (uploadId: string, index: number, fileName: string, now = new Date()): string => {
+  const safe = path.basename(fileName).replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(-120);
+  return `demo/${now.toISOString().slice(0, 10)}/${uploadId}/${index + 1}-${safe}`;
+};
+
+/**
+ * Keep the visitor's files in S3 under demo/<date>/<upload id>/. They belong to no user, workspace or
+ * project. Storing is best effort: the takeoff works from memory, so an S3 failure is only logged.
+ */
+export const storeDemoFiles = async (files: Express.Multer.File[]): Promise<string[]> => {
+  const uploadId = crypto.randomUUID();
+  const stored = await Promise.allSettled(
+    files.map(async (f, i) =>
+      uploadFileToS3(
+        demoFileKey(uploadId, i, f.originalname),
+        f.buffer,
+        CONTENT_TYPES[path.extname(f.originalname).toLowerCase()] || "application/octet-stream",
+      ),
+    ),
+  );
+  return stored.flatMap((r, i) => {
+    if (r.status === "fulfilled") return [r.value];
+    console.error(`❌ Demo file ${i + 1}/${files.length} was not stored in S3:`, r.reason);
+    return [];
+  });
+};
+
+/** Why a visitor's ZIP can't be opened safely (null: fine). Read from its directory, nothing is unpacked. */
+export const zipProblem = (buffer: Buffer): string | null => {
+  let entries: AdmZip.IZipEntry[];
+  try {
+    entries = new AdmZip(buffer).getEntries();
+  } catch {
+    return "The ZIP file could not be opened.";
+  }
+  if (entries.length > MAX_ZIP_ENTRIES) return `The ZIP has too many files (max ${MAX_ZIP_ENTRIES}).`;
+  // An entry is unpacked up to its declared size; one that declares none has no such cap.
+  if (entries.some((e) => !e.isDirectory && e.header.size === 0 && e.header.compressedSize > 2)) {
+    return "The ZIP file is damaged.";
+  }
+  if (entries.reduce((sum, e) => sum + e.header.size, 0) > MAX_UNZIPPED_BYTES) {
+    return "The ZIP is too large once unpacked (max 1 GB).";
+  }
+  if (!entries.some((e) => !e.isDirectory && /\.(dwg|dxf|rvt|ifc)$/i.test(e.entryName))) {
+    return "The ZIP has no DWG/DXF drawings or Revit/IFC models in it. Upload PDFs directly, without a ZIP.";
+  }
+  return null;
+};

@@ -2,6 +2,9 @@ import { Box, Button, Container, Typography } from "@mui/material";
 
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
+import { Link } from "react-router-dom";
+import { routes } from "src/application/routes";
 import { primaryColor } from "src/application/shared/themes";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
@@ -153,7 +156,18 @@ const HeroSection = () => {
             </Button>
 
             <Button
+              component={Link}
+              to={routes.demo}
               variant="outlined"
+              size="large"
+              onClick={() => trackEvent("cta_click", { cta: "hero_try_demo", source: "hero" })}
+              startIcon={<UploadFileIcon />}
+            >
+              {t("features.tryDemo")}
+            </Button>
+
+            <Button
+              variant="text"
               size="large"
               color="secondary"
               onClick={handleSeeHowItWorksClick}

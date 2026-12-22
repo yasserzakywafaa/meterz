@@ -8,7 +8,7 @@ import {
 import { SteelUpliftFactors } from "src/shared/types/project";
 import { PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
 
-export type BulkUploadStep = "stage" | "review-pdf" | "results";
+export type BulkUploadStep = "stage" | "review-pdf" | "review-cad" | "results";
 
 export interface BulkUploadState {
   stagedFiles: StagedFile[];

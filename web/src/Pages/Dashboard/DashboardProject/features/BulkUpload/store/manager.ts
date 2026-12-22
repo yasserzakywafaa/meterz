@@ -30,6 +30,29 @@ const isCad = (name: string) => /\.(dwg|dxf|zip|rvt|ifc|xlsx|xlsm|csv)$/i.test(n
 const isModel = (name: string) => /\.(rvt|ifc)$/i.test(name);
 const MAX_MODEL_SIZE_MB = 500;
 
+/** Demo limits, as on the server (DEMO_MAX_FILES, DEMO_MAX_UPLOAD_MB). */
+const DEMO_MAX_FILES = 10;
+const DEMO_MAX_UPLOAD_MB = 200;
+/** The visitor's PDF takeoff, to pick it up again after a reload (demo jobs have no account to find them by). */
+const DEMO_JOB_KEY = "meterz-demo-job";
+const demoJob = {
+  get: () => {
+    try {
+      return sessionStorage.getItem(DEMO_JOB_KEY);
+    } catch {
+      return null;
+    }
+  },
+  set: (jobId: string | null) => {
+    try {
+      if (jobId) sessionStorage.setItem(DEMO_JOB_KEY, jobId);
+      else sessionStorage.removeItem(DEMO_JOB_KEY);
+    } catch {
+      /* storage blocked: no resume after a reload */
+    }
+  },
+};
+
 export interface BulkUploadManager {
   // File handling
   handleFilesSelected: (files: FileList | File[]) => void;
@@ -41,6 +64,8 @@ export interface BulkUploadManager {
   startPdfTakeoff: () => Promise<void>;
   resumePdfTakeoff: (projectId?: string) => Promise<void>;
   stopPdfPolling: () => void;
+  /** Clear everything for a new upload. */
+  startOver: () => void;
   recomputePdfTakeoff: (block?: PdfTakeoffBlock) => Promise<void>;
   /** Apply an edit to the reviewed takeoff and recalculate straight away. */
   editPdfAndRecompute: (update: (block: PdfTakeoffBlock) => PdfTakeoffBlock) => Promise<void>;
@@ -58,7 +83,12 @@ const generateId = (): string => {
 
 export const useBulkUploadManager = (
   store: BulkUploadStore,
+  demo = false,
 ): BulkUploadManager => {
+  const api = demo ? END_POINTS.DEMO.QTO : END_POINTS.DASHBOARD.QTO;
+  // The demo always shows a review step; in the dashboard drawings and models go straight to the results.
+  const stepAfterCad = demo ? "review-cad" : "results";
+
   // Validate a single file
   const validateFile = (file: File): { valid: boolean; error?: string } => {
     const ext = file.name.toLowerCase().split(".").pop();
@@ -94,6 +124,17 @@ export const useBulkUploadManager = (
   // Handle files selected via input or drag/drop
   const handleFilesSelected = (files: FileList | File[]) => {
     const fileArray = Array.from(files);
+
+    if (demo) {
+      const total = [...store.state.stagedFiles, ...fileArray].reduce((sum, f) => sum + f.size, 0);
+      if (total > DEMO_MAX_UPLOAD_MB * 1024 * 1024) {
+        Notify({
+          content: `The demo takes up to ${DEMO_MAX_UPLOAD_MB} MB in total. These files are ${formatFileSize(total)}.`,
+          type: ToastTypes.Error,
+        });
+        return;
+      }
+    }
 
     // Check if it's a ZIP file
     const zipFile = fileArray.find((f) =>
@@ -147,9 +188,10 @@ export const useBulkUploadManager = (
 
     // Check max files limit
     const currentCount = store.state.stagedFiles.length;
-    if (currentCount + dwgFiles.length > MAX_FILES_COUNT) {
+    const maxFiles = demo ? DEMO_MAX_FILES : MAX_FILES_COUNT;
+    if (currentCount + dwgFiles.length > maxFiles) {
       Notify({
-        content: `Maximum ${MAX_FILES_COUNT} files allowed. You have ${currentCount} files staged.`,
+        content: `Maximum ${maxFiles} files allowed. You have ${currentCount} files staged.`,
         type: ToastTypes.Error,
       });
       return;
@@ -229,6 +271,15 @@ export const useBulkUploadManager = (
     });
   };
 
+  /** Drawings and models: the bar follows the upload, then the server reads the files. */
+  const showUploadProgress = (e: { loaded: number; total?: number }) => {
+    const pct = e.total ? Math.round((100 * e.loaded) / e.total) : 0;
+    store.state.stagedFiles.forEach((f) => {
+      if (pct >= 100) store.updateFileStatus(f.id, FileUploadStatus.PARSING);
+      else store.updateFileProgress(f.id, pct);
+    });
+  };
+
   // Run the takeoff: drawings, models and rebar schedules together. Layers are recognised
   // automatically (the AI reads the drawings), so there is no mapping step.
   const runBulkProcessing = async (): Promise<void> => {
@@ -264,15 +315,16 @@ export const useBulkUploadManager = (
 
     try {
       const response = await axios.post<AggregatedBoqResult>(
-        END_POINTS.DASHBOARD.QTO.BULK_UPLOAD,
+        api.BULK_UPLOAD,
         formDataBody,
-        { headers: { "Content-Type": "multipart/form-data" } },
+        { headers: { "Content-Type": "multipart/form-data" }, onUploadProgress: showUploadProgress },
       );
 
       processResult(response.data);
-      store.setCurrentStep("results");
+      store.setCurrentStep(stepAfterCad);
     } catch (error) {
       console.error("Bulk upload error:", error);
+      store.state.stagedFiles.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.PENDING));
       Notify({
         content:
           axios.isAxiosError(error) && error.response?.data?.message
@@ -353,6 +405,12 @@ export const useBulkUploadManager = (
     pollToken.current++;
   };
 
+  const startOver = () => {
+    stopPdfPolling();
+    if (demo) demoJob.set(null);
+    store.reset();
+  };
+
   const showJobProgress = (job: QtoJobView, idsByName: Map<string, string>) => {
     for (const f of job.progress.files) {
       const id = idsByName.get(f.fileName);
@@ -363,7 +421,8 @@ export const useBulkUploadManager = (
     }
   };
 
-  const failPdfJob = (idsByName: Map<string, string>, message: string) => {
+  const failPdfJob = (idsByName: Map<string, string>, message: string, forget = true) => {
+    if (demo && forget) demoJob.set(null);
     idsByName.forEach((id) => store.updateFileError(id, message));
     Notify({ content: message, type: ToastTypes.Error });
     store.setIsProcessing(false);
@@ -378,7 +437,7 @@ export const useBulkUploadManager = (
       if (token !== pollToken.current) return;
       let job: QtoJobView;
       try {
-        const res = await axios.get<{ job: QtoJobView }>(END_POINTS.DASHBOARD.QTO.JOB(jobId));
+        const res = await axios.get<{ job: QtoJobView }>(api.JOB(jobId));
         job = res.data.job;
         networkErrors = 0;
       } catch (error) {
@@ -387,7 +446,7 @@ export const useBulkUploadManager = (
           return;
         }
         if (++networkErrors >= 5) {
-          failPdfJob(idsByName, "Lost contact with the server. Reload the page to see the takeoff's progress.");
+          failPdfJob(idsByName, "Lost contact with the server. Reload the page to see the takeoff's progress.", false);
           return;
         }
         continue; // transient: try again on the next tick
@@ -401,7 +460,7 @@ export const useBulkUploadManager = (
       if (job.status !== "done") continue;
 
       try {
-        const res = await axios.get<PdfTakeoffResponse>(END_POINTS.DASHBOARD.QTO.JOB_RESULT(jobId));
+        const res = await axios.get<PdfTakeoffResponse>(api.JOB_RESULT(jobId));
         if (token !== pollToken.current) return;
         applyPdfTakeoffResponse(res.data);
         const anySuccess = res.data.fileResults.some((f) => f.qtoResult.success);
@@ -440,13 +499,14 @@ export const useBulkUploadManager = (
     if (projectId) body.append("projectId", projectId);
 
     try {
-      const response = await axios.post<{ job: QtoJobView }>(END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF, body, {
+      const response = await axios.post<{ job: QtoJobView }>(api.PDF_TAKEOFF, body, {
         headers: { "Content-Type": "multipart/form-data" },
         onUploadProgress: (e) => {
           const pct = e.total ? Math.round((UPLOAD_SHARE * e.loaded) / e.total) : 0;
           stagedFiles.forEach((f) => store.updateFileProgress(f.id, pct, "Uploading"));
         },
       });
+      if (demo) demoJob.set(response.data.job.jobId);
       showJobProgress(response.data.job, idsByName);
       void pollPdfJob(response.data.job.jobId, idsByName);
     } catch (error) {
@@ -492,6 +552,21 @@ export const useBulkUploadManager = (
   /** On opening the QTO tab: resume the user's running takeoff for this project, if any. */
   const resumePdfTakeoff = async (projectId?: string): Promise<void> => {
     if (store.state.isProcessing) return;
+    if (demo) {
+      const jobId = demoJob.get();
+      if (!jobId) return;
+      try {
+        const res = await axios.get<{ job: QtoJobView }>(api.JOB(jobId));
+        if (res.data.job.status !== "failed") {
+          await followJob(res.data.job);
+          return;
+        }
+      } catch {
+        /* expired: start fresh */
+      }
+      demoJob.set(null);
+      return;
+    }
     try {
       const res = await axios.get<{ job: QtoJobView | null }>(END_POINTS.DASHBOARD.QTO.JOBS_ACTIVE, {
         params: projectId ? { projectId } : undefined,
@@ -514,7 +589,7 @@ export const useBulkUploadManager = (
     body.append("options", JSON.stringify(pdfOptions()));
     try {
       const response = await axios.post<PdfTakeoffResponse>(
-        END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF_RECOMPUTE,
+        api.PDF_TAKEOFF_RECOMPUTE,
         body,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
@@ -575,6 +650,7 @@ export const useBulkUploadManager = (
 
     store.setIsProcessing(true);
     store.setAggregatedResult(null);
+    store.state.stagedFiles.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.UPLOADING));
 
     const formDataBody = new FormData();
     formDataBody.append("zipFile", zipFile);
@@ -592,16 +668,19 @@ export const useBulkUploadManager = (
 
     try {
       const response = await axios.post<AggregatedBoqResult>(
-        END_POINTS.DASHBOARD.QTO.PROCESS_ZIP,
+        api.PROCESS_ZIP,
         formDataBody,
         {
           headers: { "Content-Type": "multipart/form-data" },
+          onUploadProgress: showUploadProgress,
         },
       );
 
       processResult(response.data);
+      store.setCurrentStep(stepAfterCad);
     } catch (error) {
       console.error("ZIP upload error:", error);
+      store.state.stagedFiles.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.PENDING));
       Notify({
         content:
           axios.isAxiosError(error) && error.response?.data?.message
@@ -672,6 +751,7 @@ export const useBulkUploadManager = (
     startPdfTakeoff,
     resumePdfTakeoff,
     stopPdfPolling,
+    startOver,
     recomputePdfTakeoff,
     editPdfAndRecompute,
     confirmPdfReview,

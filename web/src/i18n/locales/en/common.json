@@ -14,7 +14,8 @@
     "register": "Register",
     "login": "Log in",
     "createProject": "Create Project",
-    "blog": "Blog"
+    "blog": "Blog",
+    "demo": "Demo"
   },
   "settings": {
     "menu": "Settings",

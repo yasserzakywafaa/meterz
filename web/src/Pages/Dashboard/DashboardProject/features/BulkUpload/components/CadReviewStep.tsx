@@ -1,0 +1,91 @@
+import { Alert, Box, Button, Chip, Paper, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
+
+import { useBulkUploadContext } from "../store/Provider";
+import BimTakeoffPanel from "./BimTakeoffPanel";
+import DwgReviewPanel from "./DwgReviewPanel";
+import HybridTakeoffPanel from "./HybridTakeoffPanel";
+
+/**
+ * Review of drawings (DWG/DXF) and models (RVT/IFC) before the results, in the demo: which files
+ * were read, what was measured from them, what is missing and what the AI check flagged.
+ */
+const CadReviewStep = () => {
+  const { t } = useTranslation("page");
+  const { store, manager } = useBulkUploadContext();
+  const result = store.state.aggregatedResult;
+  if (!result) return null;
+
+  const empty = !result.mergedBoq?.items?.length;
+  // Models and rebar schedules are read together with the drawings, so they are not in fileResults.
+  const otherFiles = [
+    ...(result.bim?.map((b) => b.file) ?? []),
+    ...(result.rebarSchedules?.schedules.filter((s) => s.kind !== "error").map((s) => s.file) ?? []),
+  ];
+  const files = [
+    ...result.fileResults.map((f) => ({ name: f.fileName, ok: f.qtoResult.success, error: f.qtoResult.error })),
+    ...otherFiles.filter((n) => !result.fileResults.some((f) => f.fileName === n)).map((name) => ({ name, ok: true, error: undefined })),
+  ];
+
+  return (
+    <Box>
+      <Box sx={{ mb: 3, p: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}>
+        <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>
+          {t("demo.review.title")}
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 680, mt: 0.5 }}>
+          {t("demo.review.subtitle")}
+        </Typography>
+      </Box>
+
+      {files.length > 0 && (
+        <Paper variant="outlined" sx={{ p: 2.5, mb: 3 }}>
+          <Typography variant="h6" component="h3" sx={{ fontWeight: 600, mb: 1 }}>
+            {t("demo.review.files")}
+          </Typography>
+          {files.map((f, i) => (
+            <Box key={`${f.name}-${i}`} sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 0.75 }}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                  {f.name}
+                </Typography>
+                {f.error && (
+                  <Typography variant="caption" color="error">
+                    {f.error}
+                  </Typography>
+                )}
+              </Box>
+              <Chip
+                size="small"
+                variant="outlined"
+                color={f.ok ? "success" : "error"}
+                label={f.ok ? t("demo.review.read") : t("demo.review.failed")}
+              />
+            </Box>
+          ))}
+        </Paper>
+      )}
+
+      {empty && (
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          {t("demo.review.nothing")}
+        </Alert>
+      )}
+
+      <HybridTakeoffPanel result={result} />
+      <BimTakeoffPanel result={result} />
+      <DwgReviewPanel result={result} onResultChange={store.setAggregatedResult} />
+
+      <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 2, mt: 3 }}>
+        <Button variant="outlined" onClick={manager.startOver}>
+          {t("demo.review.back")}
+        </Button>
+        <Button variant="contained" onClick={() => store.setCurrentStep("results")} disabled={empty}>
+          {t("demo.review.next")}
+        </Button>
+      </Box>
+    </Box>
+  );
+};
+
+export default CadReviewStep;

@@ -34,6 +34,8 @@ export const routes = {
   ...publicPages,
   /** One blog post (a segment, like the public pages): localizedPath(routes.blogPost(slug)). */
   blogPost: (slug: string) => `blog/${slug}`,
+  /** Public takeoff without login (one URL for all languages). */
+  demo: "/demo",
   unauthorized: `/unauthorized`,
   notfound: `/notfound`,
   auth: {

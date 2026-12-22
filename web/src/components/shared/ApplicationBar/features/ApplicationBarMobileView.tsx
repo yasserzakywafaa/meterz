@@ -6,6 +6,7 @@ import {
   HelpOutlineOutlined,
   LockOpenOutlined,
   MenuOutlined,
+  PlayCircleOutlined,
   VpnKeyOutlined,
 } from "@mui/icons-material";
 import {
@@ -155,6 +156,23 @@ const ApplicationBarMobileView = (props: ApplicationBarMobileViewParams) => {
                     sx={{ mr: 1 }}
                   />
                   <Typography variant="body1">{t("nav.createProject")}</Typography>
+                </ListItemButton>
+
+                <ListItemButton
+                  className={`menu-item`}
+                  onClick={handleOnMenuItemClick("demo")}
+                >
+                  <PlayCircleOutlined
+                    fontSize="small"
+                    color="primary"
+                    sx={{ mr: 1 }}
+                  />
+                  <Typography
+                    variant="body1"
+                    color={pagesMatch.isDemoPage ? primaryColor : "text.primary"}
+                  >
+                    {t("nav.demo")}
+                  </Typography>
                 </ListItemButton>
 
                 <ListItemButton

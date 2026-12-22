@@ -5,10 +5,13 @@ import { BulkUploadManager, useBulkUploadManager } from "./manager";
 export interface BulkUploadContextProps {
   store: BulkUploadStore;
   manager: BulkUploadManager;
+  /** Public demo: no login, no project; its own endpoints and limits. */
+  demo: boolean;
 }
 
 export interface BulkUploadContextProviderProps {
   children: React.ReactNode;
+  demo?: boolean;
 }
 
 const BulkUploadContext = createContext<BulkUploadContextProps | undefined>(
@@ -27,12 +30,13 @@ export const useBulkUploadContext = () => {
 
 export const BulkUploadContextProvider = ({
   children,
+  demo = false,
 }: BulkUploadContextProviderProps) => {
   const store = useBulkUploadStore();
-  const manager = useBulkUploadManager(store);
+  const manager = useBulkUploadManager(store, demo);
 
   return (
-    <BulkUploadContext.Provider value={{ store, manager }}>
+    <BulkUploadContext.Provider value={{ store, manager, demo }}>
       {children}
     </BulkUploadContext.Provider>
   );

@@ -138,7 +138,8 @@
       "subtitle": "Créez un espace de travail, invitez votre équipe et laissez l'IA faire le gros du travail — de l'extraction des quantités aux BOQ prêts pour l'appel d'offres.",
       "noCreditCard": "Aucune carte bancaire requise.",
       "freeToStart": "Gratuit pour commencer, invitez toute votre équipe"
-    }
+    },
+    "tryDemo": "Essayer la démo"
   },
   "contact": {
     "pageTitle": "Contactez-nous | Meterz",
@@ -531,5 +532,34 @@
     "ctaTitle": "Transformez vos plans en DQE chiffré",
     "ctaBody": "Importez vos plans DWG ou PDF et obtenez les quantités et un bordereau prêt pour l'appel d'offres.",
     "ctaButton": "Commencer gratuitement"
+  },
+  "demo": {
+    "pageTitle": "Démo gratuite | Meterz",
+    "title": "Essayez Meterz sur vos propres plans",
+    "subtitle": "Importez un plan ou une maquette et obtenez l'acier, le béton et le DQE. Sans compte.",
+    "publicNotice": "Les fichiers de démo peuvent être publics. N'importez pas de plans confidentiels.",
+    "wait": "Cela peut prendre quelques minutes. Gardez cette page ouverte.",
+    "fileLimits": "Jusqu'à 10 fichiers et 200 Mo au total",
+    "steps": {
+      "upload": "Importez vos fichiers",
+      "review": "Vérifiez",
+      "results": "Voyez les résultats"
+    },
+    "review": {
+      "title": "Vérifiez ce qui a été lu",
+      "subtitle": "Meterz a lu et mesuré vos fichiers. Parcourez ce qu'il a trouvé avant d'ouvrir les résultats.",
+      "files": "Vos fichiers",
+      "read": "Lu",
+      "failed": "Lecture impossible",
+      "nothing": "Rien n'a pu être mesuré dans ces fichiers. Essayez un plan ou une maquette de structure.",
+      "back": "Importer d'autres fichiers",
+      "next": "Voir les résultats"
+    },
+    "cta": {
+      "title": "Vous voulez garder ce métré ?",
+      "body": "Créez un compte gratuit pour enregistrer vos métrés dans des projets, ajouter les prix et exporter le DQE en Excel ou PDF.",
+      "button": "Créer un compte gratuit",
+      "dashboard": "Aller à mes projets"
+    }
   }
 }

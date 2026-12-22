@@ -613,7 +613,7 @@ const processZipQto = async (
  * Parse PDF takeoff options (uplift factors, default dimensions) from a
  * multipart field "options".
  */
-function parsePdfTakeoffOptions(body: Record<string, unknown>): PdfTakeoffOptions {
+export function parsePdfTakeoffOptions(body: Record<string, unknown>): PdfTakeoffOptions {
   try {
     const raw = body.options;
     if (!raw) return {};
@@ -637,7 +637,7 @@ function parsePdfTakeoffOptions(body: Record<string, unknown>): PdfTakeoffOption
   }
 }
 
-const tenderMetadataFrom = (body: Record<string, any>) => ({
+export const tenderMetadataFrom = (body: Record<string, any>) => ({
   tenderReferenceId: body.tenderReferenceId,
   submissionDeadline: body.submissionDeadline,
   discipline: body.discipline,
