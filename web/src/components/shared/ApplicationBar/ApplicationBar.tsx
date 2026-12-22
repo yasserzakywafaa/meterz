@@ -42,17 +42,26 @@ const ApplicationBar = () => {
 
   const {
     store: {
-      state: { auth },
+      state: { auth, isFetchingUserInfo },
     },
   } = useApplicationContext();
 
   const {
-    store: { handleToggleLoginModal },
+    store: { handleToggleLoginModal: toggleLoginModal },
   } = useLoginModalContext();
 
   const {
-    store: { handleToggleRegisterModal },
+    store: { handleToggleRegisterModal: toggleRegisterModal },
   } = useRegisterModalContext();
+
+  // Public pages render while the session is restored: account actions wait
+  // for it, so a signed-in visitor isn't sent to the login modal.
+  const handleToggleLoginModal = () => {
+    if (!isFetchingUserInfo) toggleLoginModal();
+  };
+  const handleToggleRegisterModal = () => {
+    if (!isFetchingUserInfo) toggleRegisterModal();
+  };
 
   const isAppBarVisible = true;
   const pagesMatch: PagesMatch = {
@@ -78,6 +87,7 @@ const ApplicationBar = () => {
         navigate(localizedPath(routes.features));
         break;
       case "create":
+        if (isFetchingUserInfo) return;
         trackEvent("nav_click", { section: "create", source: "app_bar" });
         if (auth.user) {
           trackEvent("cta_click", { cta: "create_project", source: "app_bar" });
