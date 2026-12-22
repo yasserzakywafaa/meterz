@@ -44,5 +44,14 @@
     "message": "En continuant à utiliser ce site, vous acceptez l'utilisation de cookies pour améliorer votre expérience et analyser le trafic. Consultez notre <privacyLink>politique de confidentialité</privacyLink> pour plus d'informations.",
     "ok": "Accepter",
     "decline": "Refuser"
+  },
+  "errorFallback": {
+    "kicker": "Erreur de page",
+    "title": "Oups, une erreur s’est produite",
+    "body": "Cette partie de la page n’a pas pu se charger. Rechargez pour réessayer, ou revenez à l’accueil.",
+    "reload": "Recharger",
+    "home": "Accueil",
+    "section": "Cette section n’a pas pu se charger.",
+    "retry": "Réessayer"
   }
 }

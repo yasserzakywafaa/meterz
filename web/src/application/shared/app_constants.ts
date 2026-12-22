@@ -24,10 +24,6 @@ const APP_CONSTANTS = {
     AUTHENTICATED: "isAuthenticated",
     COOKIE_CONSENT: "cookieConsent",
   },
-  APP_THEME_CLASS: {
-    DARK: "dark",
-    LIGHT: "light",
-  },
   MAX_APP_LIMIT_FREE: 4,
   MAX_APP_LIMIT_LITE: 20,
   MAX_APP_LIMIT_BASIC: 50,

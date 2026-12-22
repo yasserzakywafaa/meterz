@@ -9,7 +9,7 @@ import i18n from "i18next";
 import APP_CONSTANTS from "../shared/app_constants";
 import type { ThemePreference } from "@yasserzakywafaa/client-core";
 import { syncI18nWithUser } from "@yasserzakywafaa/client-core";
-import { ApplicationStore, applyThemeToDOM } from "./store";
+import { ApplicationStore } from "./store";
 import END_POINTS from "../shared/endpoints";
 import { User } from "src/shared/types/user";
 import { getClientIdFromGoogleAnalyticsCookie } from "@yasserzakywafaa/client-core/web";
@@ -89,13 +89,6 @@ export const useApplicationManager = (
 
     const initialPreference = resolveThemePreferenceForUser(storedAuthInfo.user);
     store.setThemePreference(initialPreference);
-    const initialTheme =
-      initialPreference === "system"
-        ? window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light"
-        : initialPreference;
-    applyThemeToDOM(initialTheme);
 
     // Check if localStorage says NOT authenticated
     // This prevents the fetch loop after logout

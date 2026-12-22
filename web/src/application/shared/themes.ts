@@ -1,4 +1,6 @@
-import { PaletteMode, Theme, createTheme } from "@mui/material/styles";
+import { Theme, ThemeOptions, createTheme } from "@mui/material/styles";
+// Types theme.vars (CSS variables) as always present.
+import type {} from "@mui/material/themeCssVarsAugmentation";
 
 import { Languages } from "src/shared/languages";
 
@@ -47,27 +49,24 @@ export const dataGridStyle = (theme: Theme): object => ({
     backgroundColor: primaryColorOpaqueThirty,
   },
   "& .MuiDataGrid-toolbar": {
-    color: theme.palette.mode === "dark" ? secondaryColor : primaryColor,
+    color: secondaryColor,
     "& .MuiIconButton-root": {
-      color: theme.palette.mode === "dark" ? secondaryColor : primaryColor,
+      color: secondaryColor,
     },
+    ...theme.applyStyles("light", {
+      color: primaryColor,
+      "& .MuiIconButton-root": {
+        color: primaryColor,
+      },
+    }),
   },
 });
 const languagesFonts = Languages.filter((language) => language.fontFamily).map(
   (lang) => lang.fontFamily ?? null,
 );
 
-export const theme = createTheme({
-  palette: {
-    primary: {
-      main: primaryColor,
-      light: primaryColorForDarkTheme,
-    },
-    secondary: {
-      // main: secondaryColor,
-      main: primaryColor,
-    },
-  },
+/** Typography and component styles shared by the light and dark schemes. */
+const themeOptions: ThemeOptions = {
   typography: {
     fontFamily: languagesFonts.join(", "),
   },
@@ -203,15 +202,6 @@ export const theme = createTheme({
         },
       },
     },
-    MuiDialog: {
-      styleOverrides: {
-        paper: {
-          borderRadius,
-          backgroundImage: "unset",
-          border: `1px solid ${primaryColor}`,
-        },
-      },
-    },
     MuiDialogActions: {
       styleOverrides: {
         root: {
@@ -269,115 +259,34 @@ export const theme = createTheme({
         },
       },
     },
-  },
-});
 
-export const lightTheme = createTheme({
-  ...theme,
-  palette: {
-    ...theme.palette,
-    secondary: {
-      main: secondaryColorForLightTheme,
-    },
-    mode: "light",
-    background: {
-      default: white,
-    },
-    text: {
-      primary: charcoal, // Charcoal
-      secondary: lightGrey, // Gray
-    },
-    divider: "#CCCCCC",
-  },
-  components: {
-    ...theme.components,
+    // Styles that differ per scheme: dark is the base, light overrides.
     MuiLink: {
       styleOverrides: {
-        root: {
-          color: charcoal,
-          fontFamily: "LexendDeca-Bold",
-          "&:visited": {
-            color: charcoal,
-          },
-        },
-      },
-    },
-    MuiDialog: {
-      styleOverrides: {
-        paper: {
-          backgroundColor: white,
-          backgroundImage: "unset",
-          border: `1px solid ${primaryColor}`,
-        },
-      },
-    },
-    MuiMenu: {
-      styleOverrides: {
-        paper: {
-          border: `1px solid ${primaryColor}`,
-        },
-      },
-    },
-    MuiAlert: {
-      styleOverrides: {
-        standardInfo: {
-          border: `1px solid ${secondaryColorForLightTheme}`,
-        },
-      },
-    },
-    MuiChip: {
-      styleOverrides: {
-        outlined: {
-          ...buttonStyle,
-        },
-        filled: {
-          ...buttonStyle,
-        },
-      },
-    },
-  },
-});
-
-export const darkTheme = createTheme({
-  ...theme,
-  palette: {
-    ...theme.palette,
-    mode: "dark",
-    primary: {
-      main: primaryColorForDarkTheme,
-    },
-    secondary: {
-      main: secondaryColorForDarkTheme,
-    },
-    background: {
-      default: black,
-    },
-    text: {
-      primary: "#FFFFFF", // White
-      secondary: "#FFFFFF", // White
-    },
-    divider: lightGrey, // Charcoal
-  },
-  components: {
-    ...theme.components,
-    MuiLink: {
-      styleOverrides: {
-        root: {
+        root: ({ theme }) => ({
           color: white,
           fontFamily: "LexendDeca-Bold",
           "&:visited": {
             color: white,
           },
-        },
+          ...theme.applyStyles("light", {
+            color: charcoal,
+            "&:visited": {
+              color: charcoal,
+            },
+          }),
+        }),
       },
     },
     MuiDialog: {
       styleOverrides: {
-        paper: {
+        paper: ({ theme }) => ({
+          borderRadius,
           backgroundImage: "unset",
           backgroundColor: darkCharcoal,
           border: `1px solid ${primaryColor}`,
-        },
+          ...theme.applyStyles("light", { backgroundColor: white }),
+        }),
       },
     },
     MuiMenu: {
@@ -385,37 +294,81 @@ export const darkTheme = createTheme({
         paper: {
           border: `1px solid ${primaryColor}`,
         },
-        list: {
+        list: ({ theme }) => ({
           color: white,
           backgroundColor: darkCharcoal,
-        },
+          ...theme.applyStyles("light", {
+            color: "inherit",
+            backgroundColor: "transparent",
+          }),
+        }),
       },
     },
     MuiAlert: {
       styleOverrides: {
-        standardInfo: {
+        standardInfo: ({ theme }: { theme: Theme }) => ({
           border: `1px solid ${secondaryColorForDarkTheme}`,
-        },
+          ...theme.applyStyles("light", {
+            border: `1px solid ${secondaryColorForLightTheme}`,
+          }),
+        }),
       },
     },
     MuiChip: {
       styleOverrides: {
-        outlined: {
+        outlined: ({ theme }) => ({
           ...buttonStyle,
           color: white,
-        },
+          ...theme.applyStyles("light", { color: "inherit" }),
+        }),
         filled: {
           ...buttonStyle,
         },
       },
     },
   },
-});
+};
 
-export function getThemedTheme(
-  mode: PaletteMode,
-  direction: "ltr" | "rtl" = "ltr",
-) {
-  const base = mode === "light" ? lightTheme : darkTheme;
-  return createTheme({ ...base, direction });
-}
+const lightPalette = {
+  primary: {
+    main: primaryColor,
+    light: primaryColorForDarkTheme,
+  },
+  secondary: { main: secondaryColorForLightTheme },
+  background: { default: white },
+  text: {
+    primary: charcoal, // Charcoal
+    secondary: lightGrey, // Gray
+  },
+  divider: "#CCCCCC",
+};
+
+const darkPalette = {
+  primary: { main: primaryColorForDarkTheme },
+  secondary: { main: secondaryColorForDarkTheme },
+  background: { default: black },
+  text: {
+    primary: white,
+    secondary: white,
+  },
+  divider: lightGrey,
+};
+
+/**
+ * One theme for both schemes, written as CSS variables: the server renders
+ * the same HTML for everyone and the `light`/`dark` class on <html> (set
+ * before the first paint by InitColorSchemeScript) picks the colours.
+ * In sx, branch on the scheme with theme.applyStyles and read scheme
+ * colours from theme.vars, never from theme.palette.mode.
+ */
+export const createAppTheme = (direction: "ltr" | "rtl" = "ltr") =>
+  createTheme({
+    ...themeOptions,
+    direction,
+    cssVariables: { colorSchemeSelector: "class" },
+    defaultColorScheme: "dark",
+    colorSchemes: {
+      light: { palette: lightPalette },
+      dark: { palette: darkPalette },
+    },
+  });

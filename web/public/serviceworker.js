@@ -2,7 +2,7 @@ const _this = this;
 const version = "20260727-073241"; // Increment this on every deploy
 const host = _this.location.origin;
 const CACHE_NAME = `meterz-v${version}`;
-const urlsToCache = ["/", "/settings", "/index.html"];
+const urlsToCache = ["/"];
 
 // Install service worker
 const onInstall = (event) => {
@@ -33,6 +33,12 @@ const onFetch = (event) => {
 
   // Only handle GET requests for same-origin requests
   if (method !== "GET" || !url.includes(host)) {
+    return;
+  }
+
+  // React Router's route manifest (/__manifest?paths=...) is per build and per
+  // path: never serve it from cache.
+  if (new URL(url).pathname === "/__manifest") {
     return;
   }
 

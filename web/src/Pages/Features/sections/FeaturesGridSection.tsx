@@ -79,7 +79,7 @@ const FeatureRow = ({ index, icon, title, description }: FeatureRowProps) => {
             width: 56,
             height: 56,
             bgcolor: "action.hover",
-            border: `1px solid ${theme.palette.divider}`,
+            border: `1px solid ${theme.vars.palette.divider}`,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",

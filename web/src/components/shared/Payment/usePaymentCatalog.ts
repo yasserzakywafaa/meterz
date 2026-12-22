@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { isPrerendering } from "@yasserzakywafaa/client-core/web";
+import { isServerRendering } from "@yasserzakywafaa/client-core/web/framework";
 import { usePaymentContext } from "./store/Provider";
 
 let catalogInitStarted = false;
@@ -11,7 +11,7 @@ export const usePaymentCatalog = (): void => {
   } = usePaymentContext();
 
   useEffect(() => {
-    if (isPrerendering()) return;
+    if (isServerRendering()) return;
     if (catalogInitStarted) return;
     catalogInitStarted = true;
     setUp();

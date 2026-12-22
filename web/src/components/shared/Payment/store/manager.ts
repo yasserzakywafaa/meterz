@@ -8,7 +8,7 @@ import { getAxiosError } from "src/shared/utils/getAxiosError";
 // "/pure" defers injecting js.stripe.com until loadStripe() is first called (checkout),
 // instead of on import: Stripe.js is ~1.2 MB and the homepage never needs it.
 import { loadStripe } from "@stripe/stripe-js/pure";
-import { isPrerendering } from "@yasserzakywafaa/client-core/web";
+import { isServerRendering } from "@yasserzakywafaa/client-core/web/framework";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 
@@ -35,7 +35,7 @@ export const usePaymentManager = (store: PaymentStore): PaymentManager => {
   } = useApplicationContext();
 
   const setUp = async () => {
-    if (isPrerendering()) return;
+    if (isServerRendering()) return;
 
     handleGetPublishableKey();
     handleGetPricesList();
@@ -115,7 +115,7 @@ export const usePaymentManager = (store: PaymentStore): PaymentManager => {
     options?: { mode?: "payment" | "subscription"; credits?: number },
   ): Promise<any> => {
     if (!user) return;
-    if (isPrerendering()) return;
+    if (isServerRendering()) return;
 
     try {
       // Create a Checkout Session on the server and get the sessionId

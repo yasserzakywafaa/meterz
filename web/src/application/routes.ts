@@ -1,4 +1,7 @@
-import { getPrerenderPaths } from "@yasserzakywafaa/client-core/web/i18n";
+import {
+  getPrerenderPaths,
+  parseLocalizedPathname,
+} from "@yasserzakywafaa/client-core/web/i18n";
 
 /** Docs base URLs (no import.meta.env — safe for vite config Node load). */
 const DOCS_BASE_PROD = "https://docs.meterz.swisslii.com";
@@ -100,3 +103,12 @@ export const INDEXABLE_SEGMENTS: PublicPageSegment[] = [
 
 export const prerenderPaths: string[] = getPrerenderPaths(ALL_PUBLIC_SEGMENTS);
 export const sitemapPaths: string[] = getPrerenderPaths(INDEXABLE_SEGMENTS);
+
+/**
+ * Paths with prerendered HTML: "/" and every locale page. Everything else
+ * (login, onboarding, dashboard) is the app shell, rendered in the browser.
+ */
+export const isPrerenderedPath = (pathname: string): boolean => {
+  const path = pathname.replace(/\/+$/, "") || routes.root;
+  return path === routes.root || parseLocalizedPathname(path).locale !== null;
+};

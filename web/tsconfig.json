@@ -5,7 +5,7 @@
     "moduleResolution": "bundler",
     "target": "ES2020",
     "useDefineForClassFields": true,
-    "rootDir": "src",
+    "rootDirs": [".", "./.react-router/types"],
     "paths": {
       "src/*": ["./src/*"]
     },
@@ -14,7 +14,7 @@
       "dom",
       "dom.iterable"
     ],
-    "types": ["vite/client"],
+    "types": ["vite/client", "node"],
     "sourceMap": true,
     "allowJs": true,
     "jsx": "react-jsx",
@@ -38,7 +38,13 @@
     "strictBindCallApply": true,
     "strictPropertyInitialization": true
   },
-  "include": ["src", "vite-env.d.ts"],
+  "include": [
+    "src",
+    "app",
+    "vite-env.d.ts",
+    "react-router.config.ts",
+    ".react-router/types/**/*"
+  ],
   "exclude": [
     "node_modules",
     "dist",

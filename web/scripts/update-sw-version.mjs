@@ -1,5 +1,5 @@
-const fs = require("fs");
-const path = require("path");
+import fs from "node:fs";
+import path from "node:path";
 
 const now = new Date();
 const version = now
@@ -8,7 +8,7 @@ const version = now
   .replace("T", "-")
   .split(".")[0]; // "20260128-205230"
 
-const swPath = path.join(__dirname, "..", "serviceworker.js");
+const swPath = path.join(import.meta.dirname, "..", "public", "serviceworker.js");
 let swContent = fs.readFileSync(swPath, "utf8");
 
 swContent = swContent.replace(

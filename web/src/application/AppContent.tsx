@@ -1,12 +1,7 @@
 import "./App.scss";
 
-import {
-  BrowserRouter,
-  Navigate,
-  Route,
-  Routes,
-} from "react-router-dom";
-import { lazy, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { lazy, useEffect, useMemo } from "react";
 
 import { Analytics } from "@yasserzakywafaa/client-core/web/analytics";
 import { CssBaseline } from "@mui/material";
@@ -19,16 +14,17 @@ import { LoaderVariantEnum } from "src/shared/types/types";
 import NotFoundPage from "../Pages/NotFound/NotFound";
 import ProtectedRoute from "./ProtectedRoute";
 import { ThemeProvider } from "@mui/material/styles";
-import { getThemedTheme } from "./shared/themes";
+import { createAppTheme } from "./shared/themes";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
-import { ALL_PUBLIC_SEGMENTS, routes } from "./routes";
-import { useAppResolvedThemeMode } from "./hooks/useAppResolvedThemeMode";
+import { ALL_PUBLIC_SEGMENTS, isPrerenderedPath, routes } from "./routes";
 import { useApplicationContext } from "./store/Provider";
-import { applyThemeToDOM } from "./store/store";
+import { ColorSchemeSync } from "./ColorSchemeSync";
+import APP_CONSTANTS from "./shared/app_constants";
+import { DEFAULT_THEME_PREFERENCE } from "./store/state";
+import { ErrorBoundary } from "src/components/shared/ErrorBoundary";
 import {
   LocaleLayout,
   LocaleProvider,
-  LocaleRedirect,
   useAppDirection,
 } from "@yasserzakywafaa/client-core/web/i18n";
 import i18n from "src/i18n/init";
@@ -111,34 +107,37 @@ const AppContent = () => {
     manager: { handleInitialAuthentication },
   } = useApplicationContext();
   const direction = useAppDirection();
-  const resolvedThemeMode = useAppResolvedThemeMode();
-  const theme = getThemedTheme(resolvedThemeMode, direction);
+  const theme = useMemo(() => createAppTheme(direction), [direction]);
+  const { pathname } = useLocation();
+  // Prerendered (public) pages render straight away, so the HTML hydrates
+  // as is; the app pages wait for the signed-in user as before.
+  const isWaitingForUser =
+    state.isFetchingUserInfo && !isPrerenderedPath(pathname);
 
   useEffect(() => {
     handleInitialAuthentication();
   }, []);
 
-  useEffect(() => {
-    applyThemeToDOM(resolvedThemeMode);
-  }, [resolvedThemeMode]);
-
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider
+      theme={theme}
+      defaultMode={DEFAULT_THEME_PREFERENCE}
+      modeStorageKey={APP_CONSTANTS.DESIGN.LOCAL_STORAGE_APP_THEME}
+    >
+      <ColorSchemeSync preference={state.themePreference} />
       <CssBaseline />
       <Analytics {...getGa4Options()} />
 
-      {state.isFetchingUserInfo && (
-        <LoaderSpinner variant={LoaderVariantEnum.Dots} />
-      )}
+      {isWaitingForUser && <LoaderSpinner variant={LoaderVariantEnum.Dots} />}
 
-      {!state.isFetchingUserInfo && (
-        <BrowserRouter>
-          <LocaleProvider publicSegments={ALL_PUBLIC_SEGMENTS} i18n={i18n}>
-            <Ga4PageView />
-            <Ga4ScrollDepth />
+      {!isWaitingForUser && (
+        <LocaleProvider publicSegments={ALL_PUBLIC_SEGMENTS} i18n={i18n}>
+          <Ga4PageView />
+          <Ga4ScrollDepth />
+          {/* A page that fails as a whole (not just its content) still
+              leaves the app running: the next link resets it. */}
+          <ErrorBoundary resetKey={pathname}>
             <Routes>
-              <Route path={routes.root} element={<LocaleRedirect />} />
-
               <Route path={routes.auth.login} element={<LoginPage />} />
               <Route path={routes.auth.register} element={<RegisterPage />} />
 
@@ -245,9 +244,9 @@ const AppContent = () => {
 
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
-            <CookiePolicy />
-          </LocaleProvider>
-        </BrowserRouter>
+          </ErrorBoundary>
+          <CookiePolicy />
+        </LocaleProvider>
       )}
     </ThemeProvider>
   );

@@ -7,6 +7,8 @@
 # Ignore build artifacts
 **/build/
 **/dist/
+**/.react-router/
+**/.vercel/
 **/.cache/
 **/.DS_Store
 

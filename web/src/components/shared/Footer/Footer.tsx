@@ -13,10 +13,12 @@ import { defaultBackDropFilterBlur } from "src/application/shared/themes";
 import { routes } from "src/application/routes";
 import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useNavigate } from "react-router-dom";
+import { useNow } from "src/shared/hooks/useNow";
 
 const Footer = () => {
   const { t } = useTranslation("common");
   const navigate = useNavigate();
+  const now = useNow();
   const localizedPath = useLocalizedPath();
 
   const handleFooterLinkItemClick =
@@ -243,7 +245,7 @@ const Footer = () => {
             }}>
             {`${t("footer.copyright")} `}
             <Link href={localizedPath(routes.features)}>Meterz</Link>&nbsp;
-            {new Date().getFullYear()}
+            {now.getFullYear()}
           </Typography>
         </Box>
       </Box>

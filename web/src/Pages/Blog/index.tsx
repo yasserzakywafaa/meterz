@@ -5,6 +5,7 @@ import { BlogPageShellProps, createBlogPages } from "@yasserzakywafaa/client-cor
 
 import Page from "src/components/shared/Page/Page";
 import { routes } from "src/application/routes";
+import { useBlogPrerenderHead } from "./useBlogPrerenderHead";
 
 /*
  * The blog's list and post pages come from client-core; this is Meterz's part.
@@ -12,9 +13,21 @@ import { routes } from "src/application/routes";
  * Text: the package has it in every language, and the `blog.*` keys in
  * src/i18n/locales/<language>/page.json replace it (titles, SEO, call to action).
  */
-/** The site's page shell; `blog-content` keeps the global link style (App.scss) off the blog's own links. */
+/** The publisher in the posts' JSON-LD. */
+const publisher = () => ({
+  "@type": "Organization",
+  name: "Meterz",
+  url: getBaseUrl(),
+  logo: getImageUrl("/icons/icon_512x512.png"),
+});
+
+/**
+ * The site's page shell, with the blog's head tags in the server-rendered
+ * HTML; `blog-content` keeps the global link style (App.scss) off the blog's
+ * own links.
+ */
 const BlogPage = ({ children, ...props }: BlogPageShellProps) => (
-  <Page {...props}>
+  <Page {...props} prerenderHead={useBlogPrerenderHead(props.seo?.segment, publisher)}>
     <div className="blog-content">{children}</div>
   </Page>
 );
@@ -28,10 +41,5 @@ export const { BlogIndexPage, BlogPostPage } = createBlogPages({
   // The call to action under each post opens sign-up.
   ctaPath: () => routes.auth.register,
   // The publisher in the posts' JSON-LD.
-  publisher: () => ({
-    "@type": "Organization",
-    name: "Meterz",
-    url: getBaseUrl(),
-    logo: getImageUrl("/icons/icon_512x512.png"),
-  }),
+  publisher,
 });

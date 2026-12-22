@@ -36,9 +36,13 @@ export interface Authentication {
 
 export type AuthenticateUser = User;
 
+/** Visitors without a saved choice follow their system setting. */
+export const DEFAULT_THEME_PREFERENCE = "system";
+
 const themePreferenceConfig = {
   storageKey: APP_CONSTANTS.DESIGN.LOCAL_STORAGE_APP_THEME,
-};
+  defaultPreference: DEFAULT_THEME_PREFERENCE,
+} as const;
 
 export const resolveThemePreferenceForUser = (
   user?: User | null,
@@ -53,7 +57,10 @@ export const resolveThemePreferenceForUser = (
 export const getThemePreference = resolveThemePreferenceForUser;
 
 export const getApplicationInitialState = (): ApplicationInitialState => {
-  const storedUser = localStorage.getItem(APP_CONSTANTS.LOCAL_STORAGE.USER);
+  const storedUser =
+    typeof window === "undefined"
+      ? null
+      : localStorage.getItem(APP_CONSTANTS.LOCAL_STORAGE.USER);
   const parsedUser = storedUser ? JSON.parse(storedUser) : null;
 
   return {

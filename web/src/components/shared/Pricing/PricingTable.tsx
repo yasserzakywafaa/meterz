@@ -31,7 +31,7 @@ import { usePricing } from "./usePricing";
 import { useTranslation } from "react-i18next";
 
 const StyledTableCell = styled(TableCell)(({ theme }) => ({
-  border: `1px solid ${theme.palette.divider}`,
+  border: `1px solid ${theme.vars.palette.divider}`,
   textAlign: "left",
 }));
 

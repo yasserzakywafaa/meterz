@@ -1,4 +1,4 @@
-import { AppBar, Container, Theme, Toolbar } from "@mui/material";
+import { AppBar, Container, Toolbar } from "@mui/material";
 import { useLocation, useMatch, useNavigate } from "react-router-dom";
 
 import ApplicationBarDesktopView from "./features/ApplicationBarDesktopView";
@@ -8,10 +8,10 @@ import { LoginModal } from "src/components/Modals/LoginModal/LoginModal";
 import { PricingModal } from "src/components/Modals/PricingModal/PricingModal";
 import { RegisterModal } from "src/components/Modals/RegisterModal/RegisterModal";
 import { routes } from "src/application/routes";
-import { scrollToSection, useDetectScroll, useDeviceSize } from "@yasserzakywafaa/client-core/web";
+import { scrollToSection, useDetectScroll } from "@yasserzakywafaa/client-core/web";
+import useDeviceSize from "src/shared/hooks/useDeviceSize";
 import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { trackEvent } from "src/shared/utils/ga4";
-import { useAppResolvedThemeMode } from "src/application/hooks/useAppResolvedThemeMode";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Provider";
 import { useRegisterModalContext } from "src/components/Modals/RegisterModal/store/Provider";
@@ -42,18 +42,26 @@ const ApplicationBar = () => {
 
   const {
     store: {
-      state: { auth },
+      state: { auth, isFetchingUserInfo },
     },
   } = useApplicationContext();
-  const resolvedThemeMode = useAppResolvedThemeMode();
 
   const {
-    store: { handleToggleLoginModal },
+    store: { handleToggleLoginModal: toggleLoginModal },
   } = useLoginModalContext();
 
   const {
-    store: { handleToggleRegisterModal },
+    store: { handleToggleRegisterModal: toggleRegisterModal },
   } = useRegisterModalContext();
+
+  // Public pages render while the session is restored: account actions wait
+  // for it, so a signed-in visitor isn't sent to the login modal.
+  const handleToggleLoginModal = () => {
+    if (!isFetchingUserInfo) toggleLoginModal();
+  };
+  const handleToggleRegisterModal = () => {
+    if (!isFetchingUserInfo) toggleRegisterModal();
+  };
 
   const isAppBarVisible = true;
   const pagesMatch: PagesMatch = {
@@ -79,6 +87,7 @@ const ApplicationBar = () => {
         navigate(localizedPath(routes.features));
         break;
       case "create":
+        if (isFetchingUserInfo) return;
         trackEvent("nav_click", { section: "create", source: "app_bar" });
         if (auth.user) {
           trackEvent("cta_click", { cta: "create_project", source: "app_bar" });
@@ -131,7 +140,7 @@ const ApplicationBar = () => {
           <Container maxWidth="lg" className="application-bar-container">
             <Toolbar
               variant="regular"
-              sx={{
+              sx={(theme) => ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
@@ -141,13 +150,13 @@ const ApplicationBar = () => {
                 py: 1,
                 backdropFilter: "blur(24px)",
                 borderColor: "divider",
-                boxShadow: isDesktop
-                  ? (theme: Theme) =>
-                      resolvedThemeMode === "light"
-                        ? `0 0 1px ${theme.palette.primary.light}`
-                        : `0 0 1px ${theme.palette.primary.dark}`
-                  : undefined,
-              }}
+                ...(isDesktop && {
+                  boxShadow: `0 0 1px ${theme.vars.palette.primary.dark}`,
+                  ...theme.applyStyles("light", {
+                    boxShadow: `0 0 1px ${theme.vars.palette.primary.light}`,
+                  }),
+                }),
+              })}
             >
               {isDesktop ? (
                 <ApplicationBarDesktopView
