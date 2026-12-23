@@ -17,6 +17,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import RefreshIcon from "@mui/icons-material/Refresh";
@@ -62,6 +63,7 @@ interface ListResponse {
   materials: Material[];
   country: string;
   lastFetch: string | null;
+  lastFetchFailed?: boolean;
   prices: Price[];
 }
 
@@ -82,13 +84,15 @@ const money = (n: number) =>
 const HistoryChart = ({ points, currency, unit }: { points: Price[]; currency: string; unit: string }) => {
   const theme = useTheme();
   const [hover, setHover] = useState<number | null>(null);
-  const W = 640;
-  const H = 220;
-  const pad = { l: 56, r: 16, t: 16, b: 28 };
+  // Drawn at about its display width, so the labels keep their size on a phone.
+  const isNarrow = useMediaQuery(theme.breakpoints.down("sm"));
+  const W = isNarrow ? 340 : 1100;
+  const H = isNarrow ? 220 : 280;
+  const pad = { l: 64, r: 16, t: 16, b: 28 };
   const series = points.filter((p) => p.currency === currency);
   if (series.length < 2) {
     return (
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         The chart appears once there are two days of prices. Prices are fetched once a day.
       </Typography>
     );
@@ -132,15 +136,15 @@ const HistoryChart = ({ points, currency, unit }: { points: Price[]; currency: s
         {ticks.map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={W - pad.r} y1={sy(v)} y2={sy(v)} stroke={grid} strokeWidth={1} />
-            <text x={pad.l - 8} y={sy(v) + 4} textAnchor="end" fontSize={11} fill={ink}>
+            <text x={pad.l - 8} y={sy(v) + 4} textAnchor="end" fontSize={13} fill={ink}>
               {money(v)}
             </text>
           </g>
         ))}
-        <text x={pad.l} y={H - 8} fontSize={11} fill={ink}>
+        <text x={pad.l} y={H - 8} fontSize={13} fill={ink}>
           {series[0].day}
         </text>
-        <text x={W - pad.r} y={H - 8} fontSize={11} fill={ink} textAnchor="end">
+        <text x={W - pad.r} y={H - 8} fontSize={13} fill={ink} textAnchor="end">
           {series[series.length - 1].day}
         </text>
         <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
@@ -176,7 +180,7 @@ const HistoryChart = ({ points, currency, unit }: { points: Price[]; currency: s
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {money(h.price)} {h.currency}/{unitLabel(h.unit)}
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="textSecondary">
             {h.day} · {h.sourceName}
           </Typography>
         </Paper>
@@ -236,7 +240,8 @@ const DashboardMarketPrices = () => {
     setError("");
     try {
       const res = await axios.post(END_POINTS.DASHBOARD.MARKET_PRICES.REFRESH, { country });
-      if (res.data.status === "skipped") setInfo("Prices for this country were already fetched today.");
+      if (res.data.status === "skipped")
+        setInfo("Prices for this country were already searched in the last 20 hours. The daily update runs by itself.");
       else if (res.data.status === "failed") setError("The price search failed this time. The last prices are kept.");
       else setInfo(`${res.data.quotes} price(s) found.`);
       await load(country);
@@ -263,21 +268,21 @@ const DashboardMarketPrices = () => {
     <Container maxWidth="lg" sx={{ py: 3 }}>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "flex-end", justifyContent: "space-between", mb: 2 }}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>
+          <Typography variant="h4" component="h1">
             Market prices
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             Public prices of steel, concrete and cement, read from published sources once a day.
           </Typography>
         </Box>
-        <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+        <Box sx={{ display: "flex", gap: 1, alignItems: "center", width: { xs: "100%", sm: "auto" } }}>
           <TextField
             select
             size="small"
             label="Country"
             value={country}
             onChange={(e) => setCountry(e.target.value)}
-            sx={{ minWidth: 200 }}
+            sx={{ minWidth: { xs: 0, sm: 200 }, flex: "1 1 auto" }}
           >
             {(data?.countries ?? [{ code: country, name: country } as Country]).map((c) => (
               <MenuItem key={c.code} value={c.code}>
@@ -297,6 +302,12 @@ const DashboardMarketPrices = () => {
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {data?.lastFetchFailed && !refreshing && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          The latest price update for this country failed. It is tried again every 4 hours
+          {data.prices.length ? "; the prices below are from the last update that worked." : "."}
+        </Alert>
+      )}
       {info && <Alert severity="info" sx={{ mb: 2 }} onClose={() => setInfo("")}>{info}</Alert>}
 
       <Paper variant="outlined" sx={{ mb: 3 }}>
@@ -309,7 +320,7 @@ const DashboardMarketPrices = () => {
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
               No prices for {current?.name ?? country} yet
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               Prices are fetched every day. Click &ldquo;Update now&rdquo; to search for them now (about a minute).
             </Typography>
           </Box>
@@ -338,7 +349,7 @@ const DashboardMarketPrices = () => {
                         {materialName(p.material)}
                         {p.region ? ` · ${p.region}` : ""}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" color="textSecondary">
                         {[p.note, p.basis !== "other" ? p.basis : ""].filter(Boolean).join(" · ")}
                       </Typography>
                     </TableCell>
@@ -352,28 +363,28 @@ const DashboardMarketPrices = () => {
                         )}
                       </Typography>
                       {p.low != null && p.high != null && (
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" color="textSecondary">
                           {money(p.low)} – {money(p.high)}
                         </Typography>
                       )}
                     </TableCell>
                     <TableCell align="right">
                       {p.changePct == null ? (
-                        <Typography variant="caption" color="text.secondary">–</Typography>
+                        <Typography variant="caption" color="textSecondary">–</Typography>
                       ) : (
                         <Chip
                           size="small"
                           variant="outlined"
-                          label={`${p.changePct > 0 ? "▲ +" : p.changePct < 0 ? "▼ " : ""}${p.changePct}%`}
+                          label={`${p.changePct > 0 ? "+" : ""}${p.changePct}%`}
                           title={p.previous ? `${money(p.previous.price)} on ${p.previous.day}` : undefined}
                         />
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ whiteSpace: "nowrap" }}>
                       <Link href={p.sourceUrl} target="_blank" rel="noopener noreferrer" variant="body2" onClick={(e) => e.stopPropagation()}>
                         {p.sourceName}
                       </Link>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                      <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
                         published {p.publishedOn}
                       </Typography>
                     </TableCell>
@@ -395,7 +406,7 @@ const DashboardMarketPrices = () => {
         </Paper>
       )}
 
-      <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+      <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
         {data?.lastFetch ? `Last searched ${new Date(data.lastFetch).toLocaleString()}. ` : ""}
         Each price links to the page it was read from. Published prices are a guide; confirm with suppliers before
         tendering.

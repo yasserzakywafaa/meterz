@@ -20,8 +20,8 @@ export enum SupportedLanguages {
 }
 
 export const Languages: Language[] = [
-  { name: "English", value: SupportedLanguages.en, fontFamily: "LexendDeca" },
-  { name: "Arabic", value: SupportedLanguages.ar },
+  { name: "English", value: SupportedLanguages.en, fontFamily: "Archivo" },
+  { name: "Arabic", value: SupportedLanguages.ar, fontFamily: "'Plex Sans Arabic'" },
   { name: "Spanish", value: SupportedLanguages.es },
   { name: "French", value: SupportedLanguages.fr },
   { name: "German", value: SupportedLanguages.de },

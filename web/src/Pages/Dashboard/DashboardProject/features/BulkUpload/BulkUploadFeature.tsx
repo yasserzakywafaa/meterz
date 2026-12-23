@@ -144,8 +144,7 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
           bgcolor: "background.paper",
           border: "1px solid",
           borderColor: "divider",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
-        }}
+          }}
       >
         <Typography
           variant="h5"

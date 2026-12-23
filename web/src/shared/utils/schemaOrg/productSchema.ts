@@ -2,10 +2,8 @@ import { getAbsoluteUrl, getImageUrl } from "./schemaHelpers";
 
 import { Product } from "@yasserzakywafaa/client-core";
 import { SubscriptionPlanEnum } from "src/shared/types/user";
-import { createAggregateRatingSchema } from "./reviewSchema";
 import { getCurrencyCode } from "@yasserzakywafaa/client-core";
 import { routes } from "src/application/routes";
-import { testimonials } from "src/shared/mockedData/Testimonials";
 
 interface PricingPlan {
   title: SubscriptionPlanEnum;
@@ -37,55 +35,6 @@ export const createProductOfferSchema = (plan: PricingPlan): object => {
   if (plan.product) {
     offer.sku = plan.product.id;
   }
-
-  // Calculate aggregate rating from actual testimonials
-  const averageRating =
-    testimonials.reduce((sum, t) => sum + (t.rating || 0), 0) /
-    testimonials.length;
-  const reviewCount = testimonials.length;
-
-  // Add aggregateRating (required for Product snippets)
-  offer.aggregateRating = createAggregateRatingSchema(
-    averageRating,
-    reviewCount
-  );
-
-  // Add review(s) (required for Product snippets)
-  // Note: Reviews nested in Product should not have @context
-  offer.review = testimonials.map((review) => {
-    // Create review without @context for nested use
-    const reviewSchema: any = {
-      "@type": "Review",
-      author: {
-        "@type": "Person",
-        name: review.author,
-      },
-      reviewBody: review.reviewBody,
-      itemReviewed: {
-        "@type": "Product",
-        name: productName,
-        url: getAbsoluteUrl("/pricing"),
-      },
-    };
-
-    if (review.rating !== undefined && review.rating !== null) {
-      reviewSchema.reviewRating = {
-        "@type": "Rating",
-        ratingValue: review.rating,
-        bestRating: 5,
-        worstRating: 1,
-      };
-    }
-
-    if (review.datePublished) {
-      reviewSchema.datePublished =
-        typeof review.datePublished === "string"
-          ? new Date(review.datePublished).toISOString()
-          : review.datePublished.toISOString();
-    }
-
-    return reviewSchema;
-  });
 
   // Convert currency symbol/code to ISO 4217 code
   const currencyCode = getCurrencyCode(plan.currency);

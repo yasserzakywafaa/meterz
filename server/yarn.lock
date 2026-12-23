@@ -1957,10 +1957,10 @@
   resolved "https://registry.yarnpkg.com/@xmldom/xmldom/-/xmldom-0.8.11.tgz#b79de2d67389734c57c52595f7a7305e30c2d608"
   integrity sha512-cQzWCtO6C8TQiYl1ruKNn2U6Ao4o4WBBcbL61yJl84x+j5sOWWFU9X7DpND8XZG3daDppSsigMdfAIl2upQBRw==
 
-"@yasserzakywafaa/server-core@0.20.0":
-  version "0.20.0"
-  resolved "https://npm.pkg.github.com/download/@yasserzakywafaa/server-core/0.20.0/c56b347e3eccc4bde506995df4f8aed8920adeeb#c56b347e3eccc4bde506995df4f8aed8920adeeb"
-  integrity sha512-3nKopv9cfOkycHtY3WkaruGd64G1C5a1tpFRBi2Zbu4Zr+5SFpahGF3rUbV9AmfpSVVTAFaAt3dmDjncGLCE+Q==
+"@yasserzakywafaa/server-core@0.20.1":
+  version "0.20.1"
+  resolved "https://npm.pkg.github.com/download/@yasserzakywafaa/server-core/0.20.1/7873decc16daec4df48e8ca619fa780e0e4a1966#7873decc16daec4df48e8ca619fa780e0e4a1966"
+  integrity sha512-mgYxnJzcLYU2gYDqbg+B6UY1QXTblEScn7y/6YK1LYO4VmmiAWYOoYpwS/szVNjEKggZH/3xV9tfqTQ3rmnn+A==
 
 accepts@^2.0.0:
   version "2.0.0"

@@ -5,6 +5,8 @@ export interface PaymentInitialState {
   clientSecret: string;
   products: Product[];
   prices: Price[];
+  /** Prices and products from Stripe. `unavailable`: the request failed, so no price may be shown. */
+  catalogStatus: "loading" | "ready" | "unavailable";
 }
 
 export const getPaymentInitialState = (): PaymentInitialState => {
@@ -13,5 +15,6 @@ export const getPaymentInitialState = (): PaymentInitialState => {
     clientSecret: "",
     products: [],
     prices: [],
+    catalogStatus: "loading",
   };
 };

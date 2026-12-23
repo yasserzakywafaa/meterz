@@ -57,7 +57,7 @@ const CrossCheckTable = ({ rows }: { rows: CrossCheckRow[] }) => {
                     <Typography
                       variant="body2"
                       sx={{ fontWeight: total ? 700 : 400 }}
-                      color={flagged(r) ? "warning.main" : "text.primary"}
+                      color={flagged(r) ? "warning" : "textPrimary"}
                     >
                       {r.diffPct > 0 ? "+" : ""}
                       {fmt(r.diffPct, 1)}%
@@ -92,7 +92,7 @@ const ModelLines = ({ m }: { m: BimTakeoff }) => {
               <TableCell>
                 {l.description}
                 {l.warnings.length > 0 && (
-                  <Typography variant="caption" color="warning.main" sx={{ display: "block" }}>
+                  <Typography variant="caption" color="warning" sx={{ display: "block" }}>
                     {l.warnings.join("; ")}
                   </Typography>
                 )}
@@ -102,7 +102,7 @@ const ModelLines = ({ m }: { m: BimTakeoff }) => {
               </TableCell>
               <TableCell align="right">{l.steel_kg ? fmt(l.steel_kg / 1000, 3) : "–"}</TableCell>
               <TableCell>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="textSecondary">
                   {l.basis}
                   {l.evidence ? ` — ${l.evidence}` : ""}
                 </Typography>
@@ -142,7 +142,7 @@ const BimTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
             {withDrawings ? t("bulkUpload.bim.titleCompare") : t("bulkUpload.bim.title")}
           </Typography>
           {models.map((m) => (
-            <Typography key={m.file} variant="body2" color="text.secondary">
+            <Typography key={m.file} variant="body2" color="textSecondary">
               {t("bulkUpload.bim.source", {
                 file: m.file,
                 format: m.format === "rvt" ? `Revit ${m.source.revit_version ?? ""}`.trim() : `IFC ${m.source.schema ?? ""}`.trim(),
@@ -161,7 +161,7 @@ const BimTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
 
       {withDrawings && (
         <Box sx={{ mt: 2 }}>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t("bulkUpload.bim.compareHint")}
           </Typography>
           <CrossCheckTable rows={rows} />
@@ -184,12 +184,12 @@ const BimTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
             <Typography variant="subtitle2">{m.file}</Typography>
             <ModelLines m={m} />
             {m.missing.length > 0 && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+              <Typography variant="caption" color="textSecondary" sx={{ display: "block", mt: 1 }}>
                 {m.missing.join("; ")}
               </Typography>
             )}
             {m.excluded.length > 0 && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+              <Typography variant="caption" color="textSecondary" sx={{ display: "block", mt: 0.5 }}>
                 {t("bulkUpload.bim.excluded", { count: m.excluded.length })}{" "}
                 {[...new Set(m.excluded.map((x) => `${x.tag}: ${x.note}`))].join("; ")}
               </Typography>

@@ -36,7 +36,6 @@ import ProjectSettingsForm from "./features/ProjectSettingsForm";
 import { Resource } from "src/shared/types/resource";
 import SaveIcon from "@mui/icons-material/Save";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import { primaryColor } from "src/application/shared/themes";
 import { useDashboardProjectContext } from "./store/Provider";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -226,12 +225,11 @@ const DashboardProject = () => {
         component="form"
         onSubmit={handleSaveProject}
         sx={{
-          p: headerExpanded ? 2.5 : 1.5,
+          p: headerExpanded ? 2.5 : 0,
+          bgcolor: headerExpanded ? "background.paper" : "transparent",
           mb: 2,
-          borderRadius: 2,
-          border: "1px solid",
+          border: headerExpanded ? 1 : 0,
           borderColor: "divider",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
         }}
       >
         {!headerExpanded ? (
@@ -246,14 +244,13 @@ const DashboardProject = () => {
             <Box
               sx={{
                 display: "flex",
-                alignItems: "center",
-                gap: 1.5,
+                flexWrap: "wrap",
+                alignItems: "baseline",
+                columnGap: 2,
                 minWidth: 0,
               }}
             >
-              <Typography variant="h6" color="primary" noWrap sx={{
-                fontWeight: 600
-              }}>
+              <Typography variant="h4" component="h1" sx={{ overflowWrap: "anywhere" }}>
                 {project.name || t("project.untitledProject")}
               </Typography>
               {(project.startDate || project.endDate) && (
@@ -285,9 +282,7 @@ const DashboardProject = () => {
                 mb: 2,
               }}
             >
-              <Typography variant="h6" color="primary" sx={{
-                fontWeight: 600
-              }}>
+              <Typography variant="h6" component="h1">
                 {t("project.projectDetails")}
               </Typography>
               <IconButton
@@ -405,10 +400,8 @@ const DashboardProject = () => {
           sx={{
             p: 2.5,
             mb: 2,
-            borderRadius: 2,
             border: "1px solid",
-            borderColor: primaryColor,
-            background: `linear-gradient(135deg, rgba(214, 152, 6, 0.08) 0%, rgba(214, 152, 6, 0.03) 100%)`,
+            borderColor: "divider",
           }}
         >
           <Typography variant="subtitle1" gutterBottom sx={{
@@ -453,21 +446,13 @@ const DashboardProject = () => {
         sx={{
           borderBottom: 1,
           borderColor: "divider",
-          "& .MuiTabs-indicator": {
-            height: 3,
-            backgroundColor: primaryColor,
-          },
-          "& .MuiTab-root": {
-            textTransform: "none",
-            fontWeight: 600,
-            fontSize: "0.95rem",
-          },
         }}
       >
         <Tabs
           value={tabValue}
           onChange={handleTabChange}
           variant="scrollable"
+          scrollButtons={false}
           aria-label={t("project.workflowTabsAria")}
         >
           <Tab

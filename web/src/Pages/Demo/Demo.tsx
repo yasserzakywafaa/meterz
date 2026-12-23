@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Container, Paper, Typography } from "@mui/material";
+import { Alert, Box, Button, Paper, Typography } from "@mui/material";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +7,7 @@ import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useRegisterModalContext } from "src/components/Modals/RegisterModal/store/Provider";
 import Page from "src/components/shared/Page/Page";
+import { Scene } from "src/components/shared/Scene";
 import {
   BulkUploadContextProvider,
   BulkUploadFeature,
@@ -37,13 +38,29 @@ const DemoTakeoff = () => {
 
   return (
     <>
-      <Box sx={{ textAlign: "center", mb: 4 }}>
-        <Typography variant="h1" sx={{ fontSize: { xs: "1.75rem", sm: "2.5rem" }, fontWeight: 800, mb: 1.5 }}>
-          {t("demo.title")}
-        </Typography>
-        <Typography color="text.secondary" sx={{ maxWidth: 640, mx: "auto" }}>
-          {t("demo.subtitle")}
-        </Typography>
+      <Box
+        sx={{
+          textAlign: "start",
+          mb: 4,
+          display: "grid",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: currentStep === "stage" ? "minmax(0, 7fr) minmax(0, 5fr)" : "minmax(0, 1fr)" },
+          columnGap: 6,
+          alignItems: "center",
+        }}
+      >
+        <Box>
+          <Typography variant="h1" sx={{ fontSize: { xs: "1.75rem", sm: "2.5rem" }, mb: 1.5 }}>
+            {t("demo.title")}
+          </Typography>
+          <Typography color="textSecondary" sx={{ maxWidth: 640 }}>
+            {t("demo.subtitle")}
+          </Typography>
+        </Box>
+        {currentStep === "stage" && (
+          <Box sx={{ display: { xs: "none", md: "block" }, height: 220 }}>
+            <Scene name="files" layout="box" />
+          </Box>
+        )}
       </Box>
 
       {currentStep === "stage" && (
@@ -78,7 +95,7 @@ const DemoTakeoff = () => {
               {t("demo.cta.title")}
             </Typography>
             {!signedIn && (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {t("demo.cta.body")}
               </Typography>
             )}
@@ -105,11 +122,9 @@ const DemoPage = () => {
   const { t } = useTranslation("page");
   return (
     <Page title={t("demo.pageTitle")} className="demo-page">
-      <Container maxWidth="lg" sx={{ pt: { xs: 10, md: 12 }, pb: 4 }}>
-        <BulkUploadContextProvider demo>
-          <DemoTakeoff />
-        </BulkUploadContextProvider>
-      </Container>
+      <BulkUploadContextProvider demo>
+        <DemoTakeoff />
+      </BulkUploadContextProvider>
     </Page>
   );
 };

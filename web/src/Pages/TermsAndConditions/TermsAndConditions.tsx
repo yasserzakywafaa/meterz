@@ -63,7 +63,7 @@ const TermsAndConditions = () => {
         <Typography variant="h4" gutterBottom>
           {t("legal.termsTitle")}
         </Typography>
-        <Typography variant="subtitle1" gutterBottom color="primary">
+        <Typography variant="subtitle1" gutterBottom>
           {t("legal.lastUpdated")}{" "}
           <span className="bold">
             {formatLocalizedDate(new Date("01/01/2025"), locale, {
@@ -79,10 +79,10 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Interpretation and Definitions
           </Typography>
-          <Typography variant="h6" color="primary" gutterBottom>
+          <Typography variant="h6" gutterBottom>
             Interpretation
           </Typography>
           <Typography paragraph>
@@ -92,7 +92,7 @@ const TermsAndConditions = () => {
             singular or in plural.
           </Typography>
 
-          <Typography variant="h6" color="primary" gutterBottom>
+          <Typography variant="h6" gutterBottom>
             Definitions
           </Typography>
           <List>
@@ -150,7 +150,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Acknowledgment
           </Typography>
           <Typography paragraph>
@@ -191,7 +191,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Sharing personal information
           </Typography>
           <Typography paragraph>
@@ -225,7 +225,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Links to Other Websites
           </Typography>
           <Typography paragraph>
@@ -250,7 +250,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Termination
           </Typography>
           <Typography paragraph>
@@ -267,7 +267,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Limitation of Liability
           </Typography>
           <Typography paragraph>
@@ -303,7 +303,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             "AS IS" and "AS AVAILABLE" Disclaimer
           </Typography>
           <Typography paragraph>
@@ -350,7 +350,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Governing Law
           </Typography>
           <Typography paragraph>
@@ -364,7 +364,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Disputes Resolution
           </Typography>
           <Typography paragraph>
@@ -384,7 +384,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             For European Union (EU) Users
           </Typography>
           <Typography paragraph>
@@ -397,7 +397,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             United States Legal Compliance
           </Typography>
           <Typography paragraph>
@@ -412,11 +412,11 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Severability and Waiver
           </Typography>
 
-          <Typography variant="h6" color="primary" gutterBottom>
+          <Typography variant="h6" gutterBottom>
             Severability
           </Typography>
           <Typography paragraph>
@@ -427,7 +427,7 @@ const TermsAndConditions = () => {
             continue in full force and effect.
           </Typography>
 
-          <Typography variant="h6" color="primary" gutterBottom>
+          <Typography variant="h6" gutterBottom>
             Waiver
           </Typography>
           <Typography paragraph>
@@ -442,7 +442,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Translation Interpretation
           </Typography>
           <Typography paragraph>
@@ -455,7 +455,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Changes to These Terms and Conditions
           </Typography>
           <Typography paragraph>
@@ -476,7 +476,7 @@ const TermsAndConditions = () => {
         <Box sx={{
           my: 2
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Contact Us
           </Typography>
           <Typography paragraph>

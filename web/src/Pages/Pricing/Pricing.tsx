@@ -4,13 +4,13 @@ import {
   useSchemaOrg,
 } from "src/shared/utils/schemaOrg";
 
-import { Container } from "@mui/material";
+import { Container, Typography } from "@mui/material";
 import Page from "src/components/shared/Page/Page";
+import { SceneHead } from "src/components/shared/Scene";
 import { Pricing } from "src/components/shared/Pricing/Pricing";
-import PricingTable from "src/components/shared/Pricing/PricingTable";
 import { getCurrencyCode } from "@yasserzakywafaa/client-core";
 import { routes } from "src/application/routes";
-import useDeviceSize from "src/shared/hooks/useDeviceSize";
+import { SubscriptionPlanEnum } from "src/shared/types/user";
 import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useMemo } from "react";
 import { usePaymentContext } from "src/components/shared/Payment/store/Provider";
@@ -27,7 +27,6 @@ const PricingPage = () => {
     },
   } = usePricingContext();
 
-  const { isDesktop } = useDeviceSize();
   const { plans, getPrice } = usePricing();
   const {
     store: {
@@ -37,12 +36,13 @@ const PricingPage = () => {
 
   // Generate Product schemas for all pricing plans
   const productListSchema = useMemo(() => {
-    if (!plans || plans.length === 0) return null;
-
-    const pricingPlans = plans.map((plan) => {
-      const priceData = plan.product
-        ? getPrice(plan.product)
-        : { monthly: 0, yearly: 0 };
+    const pricingPlans = plans.flatMap((plan) => {
+      const price =
+        plan.title === SubscriptionPlanEnum.Free
+          ? 0
+          : plan.product && getPrice(plan.product).monthly;
+      // No offer for a paid plan whose price is unknown.
+      if (price == null) return [];
 
       // Get actual currency code (EUR, USD, CHF) from prices, not symbol
       let currencyCode = "USD";
@@ -58,7 +58,7 @@ const PricingPage = () => {
       return {
         title: plan.title,
         product: plan.product,
-        price: priceData.monthly,
+        price,
         currency: currencyCode,
         interval: "month" as const,
       };
@@ -84,20 +84,21 @@ const PricingPage = () => {
     <Page
       title={t("pricing.pageTitle")}
       className="pricing-page"
+      fullWidth
       isLoading={isFetching}
       seo={{
         description: t("pricing.subtitle"),
         segment: routes.pricing,
       }}
     >
-      <Container
-        className="pricing-container"
-        sx={{
-          pt: 4,
-          pb: 4,
-        }}
-      >
-        {isDesktop ? <PricingTable /> : <Pricing />}
+      <SceneHead scene="levels" labels={plans.map((plan) => plan.title)} minHeight={360}>
+        <Typography variant="h1">{t("pricing.title")}</Typography>
+        <Typography sx={{ mt: 2, color: "text.secondary", fontSize: "1.125rem", maxWidth: "46ch" }}>
+          {t("pricing.subtitle")}
+        </Typography>
+      </SceneHead>
+      <Container maxWidth="lg" sx={{ pb: { xs: 8, md: 12 } }}>
+        <Pricing hideTitle />
       </Container>
     </Page>
   );

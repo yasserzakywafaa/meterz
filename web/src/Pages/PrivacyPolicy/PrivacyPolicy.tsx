@@ -63,7 +63,7 @@ const PrivacyPolicyPage = () => {
         <Typography variant="h4" gutterBottom>
           {t("legal.privacyTitle")}
         </Typography>
-        <Typography variant="subtitle1" color="primary" gutterBottom>
+        <Typography variant="subtitle1" gutterBottom>
           {t("legal.lastUpdated")}{" "}
           <span className="bold">
             {formatLocalizedDate(new Date("01/07/2024"), locale, {
@@ -86,11 +86,11 @@ const PrivacyPolicyPage = () => {
         <Box sx={{
           my: 4
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Interpretation and Definitions
           </Typography>
 
-          <Typography variant="h6" color="primary">
+          <Typography variant="h6">
             Interpretation
           </Typography>
           <Typography paragraph>
@@ -100,7 +100,7 @@ const PrivacyPolicyPage = () => {
             singular or in plural.
           </Typography>
 
-          <Typography variant="h6" color="primary">
+          <Typography variant="h6">
             Definitions
           </Typography>
           <List>
@@ -183,11 +183,11 @@ const PrivacyPolicyPage = () => {
         <Box sx={{
           my: 4
         }}>
-          <Typography variant="h5" color="primary" gutterBottom>
+          <Typography variant="h5" gutterBottom>
             Collecting and Using your Personal Data
           </Typography>
 
-          <Typography variant="h6" color="primary">
+          <Typography variant="h6">
             Types of Data Collected
           </Typography>
           <Typography variant="subtitle1" component="h6">Personal Data</Typography>

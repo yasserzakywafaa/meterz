@@ -44,11 +44,11 @@ const HybridTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
             {t("bulkUpload.hybrid.title")}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t("bulkUpload.hybrid.subtitle", { views: h.viewsRead, calls: h.calls })}
           </Typography>
           {result.codeOnly && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {t("bulkUpload.hybrid.codeOnly", {
                 concrete: fmt(result.codeOnly.totalConcrete.volume_m3),
                 steel: fmt(result.codeOnly.totalSteel.weight_tonnes),
@@ -99,7 +99,7 @@ const HybridTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
                   <TableCell>
                     {l.description}
                     {l.warnings.length > 0 && (
-                      <Typography variant="caption" color="warning.main" sx={{ display: "block" }}>
+                      <Typography variant="caption" color="warning" sx={{ display: "block" }}>
                         {l.warnings.join("; ")}
                       </Typography>
                     )}
@@ -107,7 +107,7 @@ const HybridTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
                   <TableCell align="right">{fmt(l.concrete_m3)}</TableCell>
                   <TableCell align="right">{fmt(l.steel_kg / 1000, 3)}</TableCell>
                   <TableCell>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" color="textSecondary">
                       {l.basis}
                       {l.evidence ? ` — “${l.evidence}”` : ""}
                     </Typography>
@@ -124,7 +124,7 @@ const HybridTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
                 </TableCell>
                 <TableCell>
                   {h.totals.plain_concrete_m3 > 0 && (
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" color="textSecondary">
                       {t("bulkUpload.hybrid.plain", { value: fmt(h.totals.plain_concrete_m3) })}
                     </Typography>
                   )}
@@ -139,7 +139,7 @@ const HybridTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
             <ul style={{ margin: "4px 0 0", paddingInlineStart: 18 }}>
               {h.assumptions.map((a) => (
                 <li key={a}>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="textSecondary">
                     {a}
                   </Typography>
                 </li>
@@ -148,7 +148,7 @@ const HybridTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
           </Box>
         )}
         {h.warnings.length > 0 && (
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: "block", mt: 1 }}>
             {h.warnings.join(" ")}
           </Typography>
         )}

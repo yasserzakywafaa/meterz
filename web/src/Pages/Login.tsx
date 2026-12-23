@@ -1,7 +1,6 @@
-import { Box, Container, Typography } from "@mui/material";
 
 import APP_CONSTANTS from "src/application/shared/app_constants";
-import { LockOpenOutlined } from "@mui/icons-material";
+import AuthPanel from "src/components/shared/Auth/AuthPanel";
 import Page from "src/components/shared/Page/Page";
 import PhoneAuth from "src/components/shared/SocialLogins/PhoneAuth";
 import SocialLogin from "src/components/Modals/LoginModal/features/SocialLogin/SocialLogin";
@@ -57,40 +56,10 @@ const LoginPage = () => {
 
   return (
     <Page title={t("loginPageTitle")} noIndex>
-      <Container
-        sx={{
-          display: "flex",
-          flexDirection: " column",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: "50vh",
-          gap: { xs: 4, sm: 6 },
-        }}
-      >
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-          }}
-        >
-          <LockOpenOutlined color="primary" sx={{ m: 1 }} />
-
-          <Typography component="h1" variant="h5">
-            {t("loginHeading")}
-          </Typography>
-        </Box>
-
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 2
-          }}>
-          <SocialLogin authType="login" />
-          <PhoneAuth authType="login" />
-        </Box>
-      </Container>
+      <AuthPanel title={t("loginHeading")} framed>
+        <SocialLogin authType="login" />
+        <PhoneAuth authType="login" />
+      </AuthPanel>
     </Page>
   );
 };

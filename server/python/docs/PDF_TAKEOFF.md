@@ -265,7 +265,7 @@ yarn pdf-takeoff:score src/services/pdfTakeoff/tests/replay/manifest.fixtures.js
 ```
 
 Runs drawing sets through the whole pipeline with recorded AI answers and
-fails outside tolerance (CI: `.github/workflows/pdf-takeoff.yml`). To measure
+fails outside tolerance. To measure
 real accuracy, make a manifest for your own past jobs (drawings + the
 quantities you priced, see the header of `tests/score.ts`) and run it with
 `--ai`, or record the answers once with `--replay` and keep them.

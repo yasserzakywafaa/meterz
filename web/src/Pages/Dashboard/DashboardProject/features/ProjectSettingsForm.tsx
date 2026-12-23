@@ -125,15 +125,13 @@ export default function ProjectSettingsForm({
       }}
       sx={{
         p: 2.5,
-        borderRadius: 2,
+        borderRadius: 1,
         border: "1px solid",
         borderColor: "divider",
-        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-      }}
+        }}
     >
       <Typography
         variant="h6"
-        color="primary"
         gutterBottom
         sx={{
           fontWeight: 600,
@@ -349,7 +347,7 @@ export default function ProjectSettingsForm({
               mt: 1,
             }}
           >
-            <Typography variant="subtitle2" color="text.secondary">
+            <Typography variant="subtitle2" color="textSecondary">
               Steel uplift factors
             </Typography>
             {upliftExpanded ? (
@@ -358,7 +356,7 @@ export default function ProjectSettingsForm({
               <ExpandMoreIcon fontSize="small" color="action" />
             )}
           </Box>
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: "block", mb: 1 }}>
             Per-element rebar uplift applied during QTO. Industry defaults pre-filled.
           </Typography>
           <Collapse in={upliftExpanded}>

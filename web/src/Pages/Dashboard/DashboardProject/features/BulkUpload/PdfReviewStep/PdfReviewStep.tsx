@@ -22,11 +22,11 @@ const PdfReviewStep = () => {
 
   return (
     <Box>
-      <Box sx={{ mb: 3, p: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
+      <Box sx={{ mb: 3, p: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", }}>
         <Typography sx={{ fontWeight: 600, letterSpacing: "-0.01em" }} variant="h5">
           Check the takeoff
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 680, mt: 0.5 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ maxWidth: 680, mt: 0.5 }}>
           The AI read your drawings and the software measured them. Check the totals, answer anything listed under
           &ldquo;Needs your input&rdquo;, and compare with your engineer&apos;s figure if you have one.
         </Typography>

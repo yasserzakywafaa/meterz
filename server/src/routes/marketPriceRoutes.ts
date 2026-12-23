@@ -24,7 +24,8 @@ marketPriceRoutes.get(MP.LIST, authMiddleware, async (req: AuthenticatedRequest,
       countries: COUNTRIES.map(({ code, name, currency, regions, sources }) => ({ code, name, currency, regions, sources })),
       materials: MATERIALS,
       country: country.code,
-      lastFetch,
+      lastFetch: lastFetch.at,
+      lastFetchFailed: lastFetch.failed,
       prices,
     });
   } catch (err) {
@@ -48,14 +49,15 @@ marketPriceRoutes.get(MP.HISTORY, authMiddleware, async (req: AuthenticatedReque
 });
 
 /**
- * Fetch one country now. Any signed-in user can ask; it runs at most once per ~20 h per country
- * (later requests get the stored prices). Admins can force a new fetch with { force: true }.
+ * Fetch one country now. Any signed-in user can ask; it runs at most once per ~20 h per country,
+ * also after a failure (later requests get the stored prices; the daily job retries failures). Admins can force a new fetch with { force: true }.
  */
 marketPriceRoutes.post(MP.REFRESH, authMiddleware, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const country = countryByCode(String(req.body?.country || ""));
     if (!country) { res.status(400).json({ error: "Unknown country" }); return; }
-    const result = await marketPrices().refreshCountry(country.code, Boolean(req.body?.force) && isAdmin(req));
+    const forced = Boolean(req.body?.force) && isAdmin(req);
+    const result = await marketPrices().refreshCountry(country.code, forced ? "forced" : "manual");
     res.json(result);
   } catch (err) {
     console.error("❌ market price refresh:", err);

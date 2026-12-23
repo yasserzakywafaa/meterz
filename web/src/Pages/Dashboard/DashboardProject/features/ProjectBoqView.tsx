@@ -34,11 +34,10 @@ import { BoqTableEditable } from "./shared";
 import END_POINTS from "src/application/shared/endpoints";
 import GetAppIcon from "@mui/icons-material/GetApp";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import SaveIcon from "@mui/icons-material/Save";
 import axios from "src/application/shared/axiosConfig";
-import { primaryColor } from "src/application/shared/themes";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useDashboardProjectContext } from "../store/Provider";
 import { useParams } from "react-router-dom";
@@ -328,11 +327,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
           mb: 3,
           flexWrap: "wrap",
           gap: 2,
-          p: 2,
-          bgcolor: "background.paper",
-          border: "1px solid",
-          borderColor: "divider",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
         }}
       >
         <Box
@@ -346,16 +340,14 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
           }}
         >
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <Typography variant="h6" color="primary" sx={{
-              fontWeight: 600
-            }}>
+            <Typography variant="h5" component="h2">
               {t("boq.title")}
             </Typography>
             <Typography
               variant="body2"
               sx={{
                 color: "text.secondary",
-                maxWidth: "70%",
+                maxWidth: "68ch",
               }}
             >
               {t("boq.subtitle")}
@@ -382,7 +374,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 <Button
                   variant="outlined"
                   size="medium"
-                  color="success"
                   startIcon={<AttachMoneyIcon />}
                   onClick={handleFillRates}
                   disabled={pricing || items.length === 0}
@@ -398,7 +389,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   variant="outlined"
                   size="medium"
                   onClick={(e) => setActionsAnchor(e.currentTarget)}
-                  endIcon={<MoreVertIcon />}
+                  endIcon={<ExpandMoreIcon />}
                   disabled={items.length === 0}
                 >
                   {t("boq.export")}
@@ -419,7 +410,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   downloadExport("xlsx");
                 }}
               >
-                <ListItemIcon sx={{ color: "primary.main" }}>
+                <ListItemIcon>
                   <GetAppIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText primary={t("boq.exportExcel")} />
@@ -431,7 +422,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   downloadExport("xlsx", "detailed");
                 }}
               >
-                <ListItemIcon sx={{ color: "primary.main" }}>
+                <ListItemIcon>
                   <GetAppIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText primary={t("boq.exportTenderPack")} />
@@ -443,7 +434,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   downloadExport("pdf");
                 }}
               >
-                <ListItemIcon sx={{ color: "error.main" }}>
+                <ListItemIcon>
                   <PictureAsPdfIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText primary={t("boq.exportPdf")} />
@@ -455,7 +446,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   handleLearnFromProject();
                 }}
               >
-                <ListItemIcon sx={{ color: "primary.main" }}>
+                <ListItemIcon>
                   <MenuBookIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText
@@ -494,27 +485,96 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
           )}
         </Box>
 
+        {hasSuggestions && (
+          <Paper
+            variant="outlined"
+            sx={{
+              p: 2,
+              }}
+          >
+            <Typography
+              variant="subtitle1"
+              component="h3"
+              gutterBottom
+              sx={{ fontWeight: 600 }}
+            >
+              {t("boq.reviewSuggestions")}
+            </Typography>
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>{t("boq.suggestionColumns.item")}</TableCell>
+                    <TableCell>{t("boq.suggestionColumns.current")}</TableCell>
+                    <TableCell>{t("boq.suggestionColumns.suggested")}</TableCell>
+                    <TableCell width={120}>{t("boq.suggestionColumns.action")}</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {items
+                    .filter((i) => suggestions[i.item_no])
+                    .map((i) => (
+                      <TableRow key={i.item_no} hover>
+                        <TableCell>{i.item_no}</TableCell>
+                        <TableCell sx={{ maxWidth: 200 }}>
+                          {i.description}
+                        </TableCell>
+                        <TableCell>
+                          <TextField
+                            size="small"
+                            fullWidth
+                            multiline
+                            maxRows={2}
+                            value={suggestions[i.item_no]}
+                            onChange={(e) =>
+                              setSuggestions((prev) => ({
+                                ...prev,
+                                [i.item_no]: e.target.value,
+                              }))
+                            }
+                            sx={{ minWidth: 220 }}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            size="small"
+                            onClick={() =>
+                              acceptSuggestion(i.item_no, suggestions[i.item_no])
+                            }
+                          >
+                            {t("boq.accept")}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+            <Button
+              variant="contained"
+              size="small"
+              sx={{ mt: 1.5 }}
+              onClick={() => setShowApplyAllDialog(true)}
+            >
+              {t("boq.applyAll")}
+            </Button>
+          </Paper>
+        )}
         <BoqTableEditable items={items} onItemsChange={setItems} currency={currency} />
       </Box>
       {/* Financial summary — only shown when BOQ has items */}
       {items.length > 0 && (
         <Paper
+          variant="outlined"
           sx={{
             p: 2,
-            mb: 3,
-            borderRadius: 2,
-            border: "1px solid",
-            borderColor: "divider",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
           }}
         >
           <Typography
             variant="subtitle1"
-            color="primary"
+            component="h3"
             gutterBottom
-            sx={{
-              fontWeight: 600
-            }}
+            sx={{ fontWeight: 600 }}
           >
             {t("boq.financialSummary")}
           </Typography>
@@ -532,7 +592,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                     {t("boq.total")}{currency && ` (${currency})`}
                   </Typography>
                   <Typography variant="h6">
-                    {financialSummary.summary.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {financialSummary.summary.total.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </Typography>
                   {items.length > 0 && financialSummary.summary.total === 0 && (
                     <Typography
@@ -555,7 +615,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                         {t("boq.budget")}{currency && ` (${currency})`}
                       </Typography>
                       <Typography variant="h6">
-                        {financialSummary.summary.budget.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {financialSummary.summary.budget.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </Typography>
                     </Box>
                     <Box>
@@ -566,14 +626,10 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                       </Typography>
                       <Typography
                         variant="h6"
-                        color={
-                          financialSummary.summary.withinBudget
-                            ? "success.main"
-                            : "error.main"
-                        }
+                        color={financialSummary.summary.withinBudget ? "success" : "error"}
                       >
                         {financialSummary.summary.variance != null &&
-                          `${financialSummary.summary.variance >= 0 ? "+" : ""}${financialSummary.summary.variance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                          `${financialSummary.summary.variance >= 0 ? "+" : ""}${financialSummary.summary.variance.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                         {financialSummary.summary.variancePercent != null &&
                           ` (${financialSummary.summary.variancePercent >= 0 ? "+" : ""}${financialSummary.summary.variancePercent.toFixed(1)}%)`}
                       </Typography>
@@ -581,11 +637,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                     <Box>
                       <Typography
                         variant="body2"
-                        color={
-                          financialSummary.summary.withinBudget
-                            ? "success.main"
-                            : "error.main"
-                        }
+                        color={financialSummary.summary.withinBudget ? "success" : "error"}
                         sx={{
                           fontWeight: 600
                         }}
@@ -627,7 +679,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                               {p.description}
                             </TableCell>
                             <TableCell align="right">
-                              {p.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {p.amount.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </TableCell>
                             <TableCell align="right">
                               {p.cumulativePercent.toFixed(1)}%
@@ -642,92 +694,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
             </>
           )}
 
-        </Paper>
-      )}
-      {hasSuggestions && (
-        <Paper
-          sx={{
-            p: 2,
-            mb: 3,
-            borderRadius: 2,
-            border: "1px solid",
-            borderColor: "divider",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-          }}
-        >
-          <Typography
-            variant="subtitle1"
-            color="primary"
-            gutterBottom
-            sx={{
-              fontWeight: 600
-            }}
-          >
-            {t("boq.reviewSuggestions")}
-          </Typography>
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow
-                  sx={{
-                    bgcolor: primaryColor,
-                    "& th": { color: "white", fontWeight: 600 },
-                  }}
-                >
-                  <TableCell>{t("boq.suggestionColumns.item")}</TableCell>
-                  <TableCell>{t("boq.suggestionColumns.current")}</TableCell>
-                  <TableCell>{t("boq.suggestionColumns.suggested")}</TableCell>
-                  <TableCell width={120}>{t("boq.suggestionColumns.action")}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {items
-                  .filter((i) => suggestions[i.item_no])
-                  .map((i) => (
-                    <TableRow key={i.item_no} hover>
-                      <TableCell>{i.item_no}</TableCell>
-                      <TableCell sx={{ maxWidth: 200 }}>
-                        {i.description}
-                      </TableCell>
-                      <TableCell>
-                        <TextField
-                          size="small"
-                          fullWidth
-                          multiline
-                          maxRows={2}
-                          value={suggestions[i.item_no]}
-                          onChange={(e) =>
-                            setSuggestions((prev) => ({
-                              ...prev,
-                              [i.item_no]: e.target.value,
-                            }))
-                          }
-                          sx={{ minWidth: 220 }}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          size="small"
-                          onClick={() =>
-                            acceptSuggestion(i.item_no, suggestions[i.item_no])
-                          }
-                        >
-                          {t("boq.accept")}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-          <Button
-            variant="contained"
-            size="small"
-            sx={{ mt: 1.5 }}
-            onClick={() => setShowApplyAllDialog(true)}
-          >
-            {t("boq.applyAll")}
-          </Button>
         </Paper>
       )}
       <Dialog open={showApplyAllDialog} onClose={() => setShowApplyAllDialog(false)}>

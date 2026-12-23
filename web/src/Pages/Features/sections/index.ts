@@ -1,8 +1,8 @@
 export { default as HeroSection } from "./HeroSection";
-export { default as TrustBadgesSection } from "./TrustBadgesSection";
-export { default as ProblemSolutionSection } from "./ProblemSolutionSection";
-export { default as HowItWorksSection } from "./HowItWorksSection";
-export { default as FeaturesGridSection } from "./FeaturesGridSection";
-export { default as TestimonialsSection } from "./TestimonialsSection";
+export { default as FormatsSection } from "./FormatsSection";
+export { default as MeasureSection } from "./MeasureSection";
+export { default as DescribeSection } from "./DescribeSection";
+export { default as CompareSection } from "./CompareSection";
+export { default as ExportSection } from "./ExportSection";
 export { default as FAQSection } from "./FAQSection";
 export { default as FinalCTASection } from "./FinalCTASection";

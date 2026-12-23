@@ -21,7 +21,7 @@ import CONFIG from "../../config";
 import {
   ChatMessage,
   ContentPart,
-  handleOpenRouterVisionRequest,
+  handleOpenRouterAIRequest,
   imagePart,
   textPart,
 } from "../../utils/openRouterClient";
@@ -861,7 +861,7 @@ const callModelJson = async (
   let useSchema = !STRICT_SCHEMA_REJECTED.has(schemaName);
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
-      const response: any = await handleOpenRouterVisionRequest(
+      const response: any = await handleOpenRouterAIRequest(
         model,
         useSchema
           ? messages

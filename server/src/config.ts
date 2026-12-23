@@ -59,13 +59,13 @@ const CONFIG = {
 
   // // APIs keys for AI
 
-  // OpenRouter (primary AI provider)
+  // OpenRouter: every AI call goes through it. We choose the model, OpenRouter the provider.
   OPENROUTER_API_KEY:
     process.env.NODE_ENV === "development"
       ? process.env.OPENROUTER_API_KEY_DEV
       : process.env.OPENROUTER_API_KEY_PROD,
-  OPENROUTER_MODEL_NAME: "openai/gpt-5-mini",
-  OPENROUTER_DEFAULT_MODEL_NAME: "openai/gpt-5-mini",
+  OPENROUTER_DEFAULT_MODEL_NAME:
+    process.env.OPENROUTER_DEFAULT_MODEL_NAME || "openai/gpt-5-mini",
   OPENROUTER_WEB_BROWSE_MODEL:
     process.env.OPENROUTER_WEB_BROWSE_MODEL || "openai/gpt-5-mini:online",
   // Public material prices (Market prices page): web-browsing model, fetched daily at 03:00 UTC
@@ -142,9 +142,6 @@ const CONFIG = {
     /** Max characters of the merge call input. */
     MAX_MERGE_CHARS: Number(process.env.DWG_HYBRID_MAX_MERGE_CHARS) || 60000,
   },
-
-  // Legacy OpenAI API key (kept for backward compatibility with externalOpenAiApiKey)
-  OPENAI_API_KEY: process.env.OPENAI_API_KEY,
 
   // Database
   MONGODB_URI: process.env.MONGODB_URI,

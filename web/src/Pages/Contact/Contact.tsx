@@ -9,6 +9,7 @@ import {
 import ContactForm from "./features/ContactForm";
 import ContactMap from "./features/ContactMap";
 import Page from "src/components/shared/Page/Page";
+import { SceneHead } from "src/components/shared/Scene";
 import { routes } from "src/application/routes";
 import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useContactContext } from "./store/Provider";
@@ -52,22 +53,19 @@ const ContactPage = () => {
       title={t("contact.pageTitle")}
       className="contact-page"
       isLoading={isFetching}
+      fullWidth
       seo={{
-        description: t("contact.title"),
+        description: t("contact.intro"),
         segment: routes.contact,
       }}
     >
-      <Container
-        className="contact-container"
-        sx={{
-          pt: 4,
-          pb: 4,
-        }}
-      >
-        <Typography variant="h4" component="h1" color="primary" gutterBottom>
-          {t("contact.title")}
+      <SceneHead scene="sight" minHeight={320}>
+        <Typography variant="h1">{t("contact.title")}</Typography>
+        <Typography sx={{ mt: 2, color: "text.secondary", fontSize: "1.125rem", maxWidth: "46ch" }}>
+          {t("contact.intro")}
         </Typography>
-
+      </SceneHead>
+      <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 3 }, pb: { xs: 8, md: 12 } }}>
         <Grid container spacing={5}>
           <Grid size={{ xs: 12, md: 6 }}>
             <ContactForm />

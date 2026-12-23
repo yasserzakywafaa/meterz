@@ -1,4 +1,4 @@
-// MAIN
+// Global styles. Component styles live in shared/themes.ts.
 
 @keyframes fadeIn {
   from {
@@ -10,17 +10,31 @@
 }
 
 :root {
-  --meterz-primary: #d69806;
-  --meterz-secondary: #ffffff;
-  --meterz-border-radius: 4px;
+  // Strong ease-out for anything entering or answering a press; ease-in-out for things that move.
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --header-height: 64px;
+}
+
+html {
+  scroll-padding-top: calc(var(--header-height) + 16px);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(var(--mui-palette-primary-mainChannel) / 0.22);
 }
 
 #root {
   scroll-behavior: smooth;
   .ellipsis {
-    white-space: nowrap; /* Prevents text from wrapping */
-    overflow: hidden; /* Hides the overflow text */
-    text-overflow: ellipsis; /* Adds ellipsis at the end of the text */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
@@ -31,59 +45,40 @@
   overflow-x: hidden;
 }
 
-.MuiBox-root {
-  border-radius: var(--meterz-border-radius);
-}
-
-html {
-  scroll-padding-top: 64px; // Header Height in  "<ApplicationBar />" component
-}
-
 img {
-  pointer-events: none;
-  max-width: 300px;
-  margin: auto;
+  max-width: 100%;
 }
 
 .direction-rtl {
   direction: rtl;
 }
 
-hr {
-  margin: 2rem 0;
+// Plain links (MUI buttons, tabs and links carry their own style).
+a:not([class]) {
+  color: var(--mui-palette-primary-main);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
 }
 
-.text-underline {
-  text-decoration: underline solid var(--meterz-primary);
-}
-.text-underline-secondary {
-  text-decoration: underline solid var(--meterz-secondary);
+:focus-visible {
+  outline: 2px solid var(--mui-palette-primary-main);
+  outline-offset: 2px;
 }
 
-.dark {
-  a:not(.MuiButtonBase-root):not(.blog-content a) {
-    color: var(--meterz-primary);
-    font-weight: 400;
-    text-decoration: underline solid var(--meterz-secondary) !important;
-    &:visited {
-      color: var(--meterz-primary);
-    }
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-.light {
-  a:not(.MuiButtonBase-root):not(.blog-content a) {
-    color: var(--meterz-primary);
-    font-weight: 400;
-    text-decoration: underline solid var(--meterz-secondary) !important;
-    &:visited {
-      color: var(--meterz-primary);
-    }
-  }
-}
-
-@media only screen and (max-width: 768px) {
-  img {
-    max-width: 200px;
-  }
+// client-core's contact form parks its spam trap 10000px to the left, which an RTL page can scroll to.
+[dir="rtl"] .contact-page div[aria-hidden="true"]:has(> label > input[name="website"]) {
+  left: auto !important;
+  inset-inline-start: -10000px;
 }

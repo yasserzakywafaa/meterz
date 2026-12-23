@@ -4,10 +4,10 @@ import {
   PricingSection,
   ProjectSetupSection,
   QuantityTakeoffSection,
-  SmartMapperSection,
+  DescriptionsSection,
   TipsFAQSection,
 } from "./sections";
-import { Box, Tab, Tabs } from "@mui/material";
+import { Box, Container, Tab, Tabs } from "@mui/material";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,13 +15,13 @@ const SECTION_IDS = [
   "overview",
   "project-setup",
   "quantity-takeoff",
-  "smart-mapper",
+  "descriptions",
   "pricing",
   "analysis-export",
   "tips-faq",
 ] as const;
 
-const HowItWorksContent = () => {
+const HowItWorksContent = ({ publicPage = false }: { publicPage?: boolean }) => {
   const { t } = useTranslation("page");
   const [activeTab, setActiveTab] = useState(0);
   const isClickScrolling = useRef(false);
@@ -32,7 +32,7 @@ const HowItWorksContent = () => {
       { label: t("howItWorks.tabs.overview"), id: SECTION_IDS[0] },
       { label: t("howItWorks.tabs.projectSetup"), id: SECTION_IDS[1] },
       { label: t("howItWorks.tabs.quantityTakeoff"), id: SECTION_IDS[2] },
-      { label: t("howItWorks.tabs.smartMapper"), id: SECTION_IDS[3] },
+      { label: t("howItWorks.tabs.descriptions"), id: SECTION_IDS[3] },
       { label: t("howItWorks.tabs.pricing"), id: SECTION_IDS[4] },
       { label: t("howItWorks.tabs.analysisExport"), id: SECTION_IDS[5] },
       { label: t("howItWorks.tabs.tipsFaq"), id: SECTION_IDS[6] },
@@ -94,41 +94,33 @@ const HowItWorksContent = () => {
       <Box
         sx={{
           position: "sticky",
-          top: { xs: "4rem", md: "5rem" },
+          top: "var(--header-height)",
           zIndex: 10,
           bgcolor: "background.default",
           borderBottom: 1,
           borderColor: "divider",
         }}
       >
+        <Container maxWidth="lg">
         <Tabs
           value={activeTab}
           onChange={handleTabClick}
           variant="scrollable"
-          scrollButtons="auto"
-          sx={{
-            "& .MuiTab-root": {
-              textTransform: "none",
-              fontWeight: 500,
-              minWidth: "auto",
-              px: 2,
-            },
-            "& .Mui-selected": {
-              fontWeight: 600,
-            },
-          }}
+          scrollButtons={false}
+          sx={{ "& .MuiTab-root": { minWidth: "auto", px: 0, marginInlineEnd: 3 } }}
         >
           {sections.map((section) => (
             <Tab key={section.id} label={section.label} />
           ))}
         </Tabs>
+        </Container>
       </Box>
 
-      <Box>
-        <OverviewSection />
+      <Box sx={{ "& section": { scrollMarginTop: "calc(var(--header-height) + 48px)" } }}>
+        <OverviewSection publicPage={publicPage} />
         <ProjectSetupSection />
         <QuantityTakeoffSection />
-        <SmartMapperSection />
+        <DescriptionsSection />
         <PricingSection />
         <AnalysisExportSection />
         <TipsFAQSection />

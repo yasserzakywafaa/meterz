@@ -13,7 +13,7 @@ export const MainLandmark: React.FC<{ children?: React.ReactNode }> = ({ childre
   const insideMain = useContext(InsideMainContext);
   return (
     <InsideMainLandmark>
-      <Box component={insideMain ? "div" : "main"}>{children}</Box>
+      <Box component={insideMain ? "div" : "main"} sx={{ flex: "1 0 auto" }}>{children}</Box>
     </InsideMainLandmark>
   );
 };

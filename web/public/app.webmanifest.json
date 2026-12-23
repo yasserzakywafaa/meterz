@@ -1,13 +1,13 @@
 {
   "name": "Meterz",
   "short_name": "Meterz",
-  "description": "Scale your agency's content production with Meterz's automated bulk project generation. Create projects for multiple clients with automation, and enterprise-grade features!",
+  "description": "Quantity takeoff from DWG, DXF, PDF, Revit and IFC files. Check the quantities, price the bill of quantities, and export it to Excel, PDF or a tender pack.",
   "scope": "/",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#000000",
-  "background_color": "#000000",
+  "theme_color": "#0E1620",
+  "background_color": "#F4F6F8",
   "lang": "en",
   "dir": "ltr",
   "id": "meterz_v1.0.0",
@@ -20,12 +20,12 @@
   "related_applications": [],
   "shortcuts": [
     {
-      "name": "Create Projects",
-      "url": "/create",
-      "description": "Generate AI-powered Projects"
+      "name": "Create project",
+      "url": "/dashboard/projects/create",
+      "description": "Start a project and upload its drawings"
     }
   ],
-  "categories": ["retail", "marketing"],
+  "categories": ["business", "productivity"],
   "edge_side_panel": {
     "preferred_width": 480
   },

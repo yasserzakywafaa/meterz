@@ -1,25 +1,15 @@
-import {
-  AutoFixHighOutlined,
-  ArticleOutlined,
-  HelpOutlineOutlined,
-  LockOpenOutlined,
-  PlayCircleOutlined,
-  VpnKeyOutlined,
-} from "@mui/icons-material";
-import { Box, Button, MenuItem, MenuList, Typography } from "@mui/material";
-import {
-  primaryColor,
-  secondaryColorForDarkTheme,
-} from "src/application/shared/themes";
+import { Box, Button } from "@mui/material";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 
 import { Authentication } from "src/application/store/state";
 import Logo from "../../Logo";
 import { PagesMatch } from "../ApplicationBar";
+import { NAV_ITEMS } from "../navItems";
 import SettingsMenuButton from "../../SettingsMenuButton";
 import { User } from "src/shared/types/user";
 import UserAccountMenuButton from "../../UserAccountButton";
-import useDeviceSize from "src/shared/hooks/useDeviceSize";
-import { useTranslation } from "react-i18next";
 import { trackEvent } from "src/shared/utils/ga4";
 
 interface ApplicationBarDesktopViewParams {
@@ -31,222 +21,75 @@ interface ApplicationBarDesktopViewParams {
   handleOnMenuItemClick: (sectionId: string) => () => void;
 }
 
-const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
-  const {
-    auth,
-    handleToggleLoginModal,
-    handleToggleRegisterModal,
-    setIsInstallAppDialogOpen,
-    handleOnMenuItemClick,
-  } = props;
+const ApplicationBarDesktopView = ({
+  auth,
+  pagesMatch,
+  handleToggleLoginModal,
+  handleToggleRegisterModal,
+  setIsInstallAppDialogOpen,
+  handleOnMenuItemClick,
+}: ApplicationBarDesktopViewParams) => {
   const { t } = useTranslation("common");
-  const { isDesktop } = useDeviceSize();
-
-  const buttonHoverStylePrimary = {
-    "&:hover": {
-      "& .MuiTypography-root": {
-        color: secondaryColorForDarkTheme,
-      },
-      "& .MuiSvgIcon-root": {
-        color: secondaryColorForDarkTheme,
-      },
-    },
-  };
-
-  const buttonHoverStyleSecondary = {
-    "&:hover": {
-      "& .MuiTypography-root": {
-        color: primaryColor,
-      },
-      "& .MuiSvgIcon-root": {
-        color: primaryColor,
-      },
-    },
-  };
-
-  const authNavButtonSx = {
-    ...buttonHoverStyleSecondary,
-    whiteSpace: "nowrap",
-    flexShrink: 0,
-    minWidth: "auto",
-  };
-
-  const authNavLabelSx = {
-    color: "text.primary",
-    whiteSpace: "nowrap",
-  };
+  const localizedPath = useLocalizedPath();
 
   return (
-    <>
-      {isDesktop && (
-        <>
-          <Box
-            role="menu"
+    <Box sx={{ display: { xs: "none", md: "flex" }, alignItems: "center", width: "100%", gap: 4 }}>
+      <Logo onClick={() => trackEvent("nav_click", { section: "features", source: "app_bar" })} />
+
+      <Box component="nav" sx={{ display: "flex", gap: 0.5, flexGrow: 1 }}>
+        {NAV_ITEMS.map(({ id, label, segment, path, match }) => (
+          <Button
+            key={id}
+            component={Link}
+            to={path ?? localizedPath(segment ?? "")}
+            color="inherit"
+            aria-current={pagesMatch[match] ? "page" : undefined}
+            onClick={handleOnMenuItemClick(id)}
             sx={{
-              display: { xs: "none", md: "flex" },
-              justifyContent: "space-between",
-              alignItems: "center",
-              width: "100%",
+              px: 1.5,
+              fontWeight: 500,
+              color: "text.secondary",
+              "&:hover": { color: "text.primary", bgcolor: "transparent" },
+              "&[aria-current=page]": { color: "text.primary", fontWeight: 600 },
             }}
           >
-            <MenuList
-              disablePadding
-              sx={{
-                display: "flex",
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 0.5,
-                flexWrap: "wrap",
+            {t(label)}
+          </Button>
+        ))}
+      </Box>
+
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
+        <SettingsMenuButton setIsInstallAppDialogOpen={setIsInstallAppDialogOpen} />
+
+        {auth.isAuthenticated ? (
+          <UserAccountMenuButton user={auth.user as User} />
+        ) : (
+          <>
+            <Button
+              color="inherit"
+              onClick={() => {
+                trackEvent("login", { method: "modal_open", source: "app_bar_desktop" });
+                handleToggleLoginModal();
               }}
             >
-              <MenuItem
-                className={`menu-item`}
-                sx={{ ...buttonHoverStylePrimary }}
-                onClick={handleOnMenuItemClick("features")}
-              >
-                <Logo
-                  style={{
-                    width: "50px",
-                    height: "50px",
-                  }}
-                />
-              </MenuItem>
-
-              <MenuItem
-                className={`menu-item`}
-                sx={{
-                  py: "6px",
-                  px: "6px",
-                  ...buttonHoverStylePrimary,
-                }}
-                onClick={handleOnMenuItemClick("create")}
-              >
-                <AutoFixHighOutlined
-                  fontSize="small"
-                  color="primary"
-                  sx={{ mr: 0.5 }}
-                />
-                <Typography variant="body2">{t("nav.createProject")}</Typography>
-              </MenuItem>
-
-              <MenuItem
-                className={`menu-item`}
-                sx={{
-                  py: "6px",
-                  px: "6px",
-                  ...buttonHoverStylePrimary,
-                }}
-                onClick={handleOnMenuItemClick("demo")}
-              >
-                <PlayCircleOutlined
-                  fontSize="small"
-                  color="primary"
-                  sx={{ mr: 0.5 }}
-                />
-                <Typography variant="body2">{t("nav.demo")}</Typography>
-              </MenuItem>
-
-              <MenuItem
-                className={`menu-item`}
-                sx={{
-                  py: "6px",
-                  px: "6px",
-                  ...buttonHoverStylePrimary,
-                }}
-                onClick={handleOnMenuItemClick("how-it-works")}
-              >
-                <HelpOutlineOutlined
-                  fontSize="small"
-                  color="primary"
-                  sx={{ mr: 0.5 }}
-                />
-                <Typography variant="body2">{t("nav.howItWorks")}</Typography>
-              </MenuItem>
-
-              <MenuItem
-                className={`menu-item`}
-                sx={{
-                  py: "6px",
-                  px: "6px",
-                  ...buttonHoverStylePrimary,
-                }}
-                onClick={handleOnMenuItemClick("blog")}
-              >
-                <ArticleOutlined
-                  fontSize="small"
-                  color="primary"
-                  sx={{ mr: 0.5 }}
-                />
-                <Typography variant="body2">{t("nav.blog")}</Typography>
-              </MenuItem>
-            </MenuList>
-          </Box>
-
-          <Box
-            sx={{
-              gap: 0.5,
-              alignItems: "center",
-              display: { xs: "none", md: "flex" },
-              flexShrink: 0,
-            }}
-          >
-            {auth.isAuthenticated ? (
-              <UserAccountMenuButton user={auth.user as User} />
-            ) : (
-              <>
-                <Button
-                  variant="text"
-                  sx={authNavButtonSx}
-                  onClick={() => {
-                    trackEvent("sign_up", {
-                      method: "modal_open",
-                      source: "app_bar_desktop",
-                    });
-                    handleToggleRegisterModal();
-                  }}
-                >
-                  <LockOpenOutlined
-                    fontSize="small"
-                    color="secondary"
-                    sx={{ mr: 0.5, flexShrink: 0 }}
-                  />
-
-                  <Typography variant="body2" sx={authNavLabelSx}>
-                    {t("nav.register")}
-                  </Typography>
-                </Button>
-
-                <Button
-                  variant="text"
-                  sx={authNavButtonSx}
-                  onClick={() => {
-                    trackEvent("login", {
-                      method: "modal_open",
-                      source: "app_bar_desktop",
-                    });
-                    handleToggleLoginModal();
-                  }}
-                >
-                  <VpnKeyOutlined
-                    fontSize="small"
-                    color="secondary"
-                    sx={{ mr: 0.5, flexShrink: 0 }}
-                  />
-
-                  <Typography variant="body2" sx={authNavLabelSx}>
-                    {t("nav.login")}
-                  </Typography>
-                </Button>
-              </>
-            )}
-
-            <SettingsMenuButton
-              setIsInstallAppDialogOpen={setIsInstallAppDialogOpen}
-            />
-          </Box>
-        </>
-      )}
-    </>
+              {t("nav.login")}
+            </Button>
+            <Button
+              color="inherit"
+              onClick={() => {
+                trackEvent("sign_up", { method: "modal_open", source: "app_bar_desktop" });
+                handleToggleRegisterModal();
+              }}
+            >
+              {t("nav.register")}
+            </Button>
+          </>
+        )}
+        <Button variant="contained" sx={{ marginInlineStart: 1 }} onClick={handleOnMenuItemClick("create")}>
+          {t("nav.createProject")}
+        </Button>
+      </Box>
+    </Box>
   );
 };
 

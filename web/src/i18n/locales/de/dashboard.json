@@ -79,7 +79,7 @@
     "projectType": "Projekttyp"
   },
   "profile": {
-    "greeting": "Hallo {{name}} 👋🏻",
+    "greeting": "Hallo {{name}}",
     "tabsAriaLabel": "Profil-Tabs",
     "tabProfile": "Profil",
     "tabSubscription": "Abonnement",
@@ -266,7 +266,7 @@
     "infoAlert": "Laden Sie Dateien früherer Projekte (BOQ-Tabellen, PDFs, Berichte) hoch, um die Wissensdatenbank Ihres Arbeitsbereichs aufzubauen. Die KI extrahiert Ressourcenpreise, BOQ-Muster und Projektkonfigurationen für intelligente Vorschläge bei neuen Projekten.",
     "uploading": "Wird hochgeladen...",
     "uploadDocument": "Dokument hochladen",
-    "supportedFormats": "Unterstützt: XLSX, PDF, CSV, DOCX (max. 25 MB)",
+    "supportedFormats": "Unterstützt: XLSX, PDF, CSV, DOCX (max. 20 MB)",
     "emptyState": "Noch keine Dokumente. Laden Sie Ihre erste Datei hoch, um die Wissensdatenbank aufzubauen.",
     "columns": {
       "file": "Datei",
@@ -379,7 +379,7 @@
   },
   "boq": {
     "title": "Bill of Quantities",
-    "subtitle": "Fügen Sie Positionen aus dem Tab Mengenermittlung hinzu (DWG/DXF hochladen und in Projekt speichern) oder fügen Sie Zeilen in der Tabelle unten hinzu. Dann Beschreibungen generieren, Preise ausfüllen und exportieren.",
+    "subtitle": "Fügen Sie Positionen aus dem Tab Mengenermittlung hinzu (Zeichnungen oder ein Modell hochladen und im Projekt speichern) oder fügen Sie Zeilen in der Tabelle unten hinzu. Dann Beschreibungen generieren, Preise ausfüllen und exportieren.",
     "generateDescriptions": "Beschreibungen generieren",
     "generating": "Wird generiert…",
     "generateDescriptionsTooltip": "KI generiert SMM-konforme Beschreibungen für jede BOQ-Position.",
@@ -478,6 +478,7 @@
     },
     "results": {
       "title": "Mengenermittlungsergebnisse",
+      "filesProcessed_one": "{{count}} Datei verarbeitet",
       "filesProcessed": "{{count}} Dateien verarbeitet",
       "tenderRef": " | Ausschreibung: {{ref}}",
       "failedCount": " | {{count}} fehlgeschlagen",

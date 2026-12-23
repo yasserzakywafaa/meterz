@@ -6,6 +6,7 @@ import assert from "assert";
 import { countryByCode } from "../marketPrices/catalog";
 import {
   QUOTES_SCHEMA,
+  claimWindow,
   createMarketPriceService,
   memoryPriceStore,
   sanitiseQuotes,
@@ -85,9 +86,9 @@ const run = async () => {
   assert.strictEqual(r2.status, "skipped");
   assert.strictEqual(calls, 1);
   // forced, but the last run may still be going: skipped
-  assert.strictEqual((await svc.refreshCountry("EG", true)).status, "skipped");
+  assert.strictEqual((await svc.refreshCountry("EG", "forced")).status, "skipped");
   await store.setLastFetch("EG", new Date(Date.now() - 3_600_000));
-  await svc.refreshCountry("EG", true);
+  await svc.refreshCountry("EG", "forced");
   assert.strictEqual(calls, 2);
 
   const latest = await svc.latest("eg");
@@ -108,7 +109,7 @@ const run = async () => {
     await new Promise((r) => setTimeout(r, 20));
     return { quotes: [q({ published_on: today() })] };
   });
-  const both = await Promise.all([racing.refreshCountry("EG"), racing.refreshCountry("EG", true)]);
+  const both = await Promise.all([racing.refreshCountry("EG"), racing.refreshCountry("EG", "forced")]);
   assert.strictEqual(slow, 1);
   assert.deepStrictEqual(both.map((b) => b.status).sort(), ["fetched", "skipped"]);
 
@@ -118,6 +119,42 @@ const run = async () => {
   });
   const rf = await bad.refreshCountry("SA");
   assert.strictEqual(rf.status, "failed");
+
+  // A failed country is retried on the next run, not a day later; the last good fetch stays known
+  const flaky = memoryPriceStore();
+  let down = true;
+  const retry = createMarketPriceService(flaky, async () => {
+    if (down) throw new Error("provider down");
+    return { quotes: [q({ published_on: today() })] };
+  });
+  const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+  await flaky.setLastFetch("EG", ago(24));
+  assert.strictEqual((await retry.refreshCountry("EG", "scheduled")).status, "failed");
+  const afterFailure = await retry.lastFetch("EG");
+  assert(afterFailure.failed && afterFailure.at! < ago(23));
+  assert.strictEqual((await retry.refreshCountry("EG", "scheduled")).status, "skipped", "not at once");
+  await flaky.setLastFetch("EG", ago(4), "provider down");
+  down = false;
+  assert.strictEqual((await retry.refreshCountry("EG")).status, "skipped", "users can't repeat a failed fetch");
+  assert.strictEqual((await retry.refreshCountry("EG", "scheduled")).status, "fetched");
+  assert.strictEqual((await retry.lastFetch("EG")).failed, false);
+
+  // Daily job: one good fetch per UTC day, and a late retry doesn't move the next day's fetch
+  const claims = async (at: string, now: string, error?: string) => {
+    const s = memoryPriceStore();
+    await s.setLastFetch("EG", new Date(at), error);
+    const w = claimWindow("scheduled", new Date(now));
+    return s.claim("EG", w.doneBefore, w.failedBefore);
+  };
+  assert.strictEqual(await claims("2026-12-15T15:02:00Z", "2026-12-15T19:00:00Z"), false, "already fetched today");
+  assert.strictEqual(await claims("2026-12-15T15:02:00Z", "2026-12-16T03:00:00Z"), true, "back at 03:00");
+  assert.strictEqual(await claims("2026-12-15T03:02:00Z", "2026-12-15T07:00:00Z", "provider down"), true);
+  assert.strictEqual(await claims("2026-12-15T23:58:00Z", "2026-12-16T00:01:00Z", "running"), false, "may still be going");
+
+  // A run cut off by a restart is retried too
+  await flaky.claim("SA", ago(20), ago(4));
+  assert.strictEqual((await retry.lastFetch("SA")).failed, false);
+  assert.strictEqual(await flaky.claim("SA", ago(20), ago(0)), true);
   assert.strictEqual((await bad.refreshCountry("XX")).status, "failed");
 
   console.log("All market price tests passed");

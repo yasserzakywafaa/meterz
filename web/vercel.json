@@ -28,6 +28,7 @@
       "destination": "/en/how-it-works",
       "permanent": true
     },
+    { "source": "/brand", "destination": "/en/brand", "permanent": true },
     { "source": "/contact", "destination": "/en/contact", "permanent": true },
     {
       "source": "/privacy-policy",

@@ -1,12 +1,5 @@
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Typography,
-} from "@mui/material";
-
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { primaryColor } from "src/application/shared/themes";
+import { Accordion, AccordionDetails, AccordionSummary, Box, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
 import { useState } from "react";
 
 export interface FAQItem {
@@ -20,81 +13,37 @@ interface FAQAccordionProps {
 }
 
 const FAQAccordion = ({ items, defaultExpanded }: FAQAccordionProps) => {
-  const [expanded, setExpanded] = useState<number | false>(
-    defaultExpanded !== undefined ? defaultExpanded : false,
-  );
-
-  const handleChange =
-    (panel: number) => (_: React.SyntheticEvent, isExpanded: boolean) => {
-      setExpanded(isExpanded ? panel : false);
-    };
+  const [expanded, setExpanded] = useState<number | false>(defaultExpanded ?? false);
 
   return (
-    <>
+    <Box sx={{ borderTop: 1, borderColor: "divider" }}>
       {items.map((item, index) => (
         <Accordion
-          key={index}
+          key={item.question}
           expanded={expanded === index}
-          onChange={handleChange(index)}
+          onChange={(_, isExpanded) => setExpanded(isExpanded ? index : false)}
           disableGutters
-          elevation={0}
-          sx={{
-            border: "1px solid",
-            borderColor: "divider",
-            mb: 2,
-            "&:before": {
-              display: "none",
-            },
-            "&.Mui-expanded": {
-              borderColor: primaryColor,
-            },
-          }}
+          square
+          sx={{ borderBottom: 1, borderColor: "divider", "&::before": { display: "none" } }}
         >
           <AccordionSummary
-            expandIcon={
-              <ExpandMoreIcon
-                sx={{
-                  color: expanded === index ? primaryColor : "text.secondary",
-                }}
-              />
-            }
+            expandIcon={<AddIcon sx={{ fontSize: 20 }} />}
             sx={{
-              px: 3,
-              py: 1,
-              "& .MuiAccordionSummary-content": {
-                my: 2,
-              },
+              px: 0,
+              "& .MuiAccordionSummary-content": { my: 2 },
+              "& .MuiAccordionSummary-expandIconWrapper.Mui-expanded": { transform: "rotate(45deg)" },
             }}
           >
-            <Typography
-              variant="subtitle1"
-              sx={{
-                fontWeight: 600,
-                color: expanded === index ? primaryColor : "text.primary",
-              }}
-            >
+            <Typography component="span" sx={{ fontWeight: 600 }}>
               {item.question}
             </Typography>
           </AccordionSummary>
-          <AccordionDetails
-            sx={{
-              px: 3,
-              pb: 3,
-              pt: 0,
-            }}
-          >
-            <Typography
-              variant="body2"
-              sx={{
-                color: "text.secondary",
-                lineHeight: 1.7
-              }}>
-              {item.answer}
-            </Typography>
+          <AccordionDetails sx={{ px: 0, pt: 0, pb: 2.5 }}>
+            <Typography sx={{ color: "text.secondary", maxWidth: "68ch" }}>{item.answer}</Typography>
           </AccordionDetails>
         </Accordion>
       ))}
-    </>
+    </Box>
   );
 };
 

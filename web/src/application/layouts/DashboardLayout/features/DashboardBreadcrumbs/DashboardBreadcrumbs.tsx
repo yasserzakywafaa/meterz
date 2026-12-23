@@ -71,8 +71,8 @@ const DashboardBreadcrumbs = () => {
 
     // Check if this segment is a project ID and we have project context
     if (
-      isObjectId(segment) &&
-      projectContext?.store.state.project?.name &&
+      segment === projectContext?.store.state.project?._id &&
+      projectContext.store.state.project.name &&
       segments[index - 1] === "projects"
     ) {
       return projectContext.store.state.project.name;
@@ -116,13 +116,13 @@ const DashboardBreadcrumbs = () => {
   }
 
   return (
-    <Breadcrumbs aria-label="breadcrumb">
+    <Breadcrumbs aria-label="breadcrumb" sx={{ "& .MuiBreadcrumbs-ol": { flexWrap: "nowrap" }, "& li": { minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }}>
       {breadcrumbs.map((crumb, index) => {
         if (!crumb) return;
 
         if (crumb.isLast) {
           return (
-            <Typography key={index} variant="body1" sx={{
+            <Typography key={index} variant="body2" sx={{
               color: "text.primary"
             }}>
               {crumb.label}
@@ -134,7 +134,7 @@ const DashboardBreadcrumbs = () => {
           <Link
             key={index}
             component="a"
-            variant="body1"
+            variant="body2"
             underline="hover"
             color="inherit"
             onClick={(e) => handleClick(e, crumb.path)}

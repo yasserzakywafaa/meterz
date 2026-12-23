@@ -33,7 +33,7 @@ const CadReviewStep = () => {
         <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>
           {t("demo.review.title")}
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 680, mt: 0.5 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ maxWidth: 680, mt: 0.5 }}>
           {t("demo.review.subtitle")}
         </Typography>
       </Box>

@@ -79,7 +79,7 @@
     "projectType": "Project type"
   },
   "profile": {
-    "greeting": "Hi {{name}} 👋🏻",
+    "greeting": "Hi {{name}}",
     "tabsAriaLabel": "profile tabs",
     "tabProfile": "Profile",
     "tabSubscription": "Subscription",
@@ -266,7 +266,7 @@
     "infoAlert": "Upload previous project files (BOQ spreadsheets, PDFs, reports) to build your workspace's knowledge base. AI will extract resource prices, BOQ patterns, and project configurations to provide smart suggestions for new projects.",
     "uploading": "Uploading...",
     "uploadDocument": "Upload document",
-    "supportedFormats": "Supported: XLSX, PDF, CSV, DOCX (max 25 MB)",
+    "supportedFormats": "Supported: XLSX, PDF, CSV, DOCX (max 20 MB)",
     "emptyState": "No documents yet. Upload your first file to start building the knowledge base.",
     "columns": {
       "file": "File",
@@ -379,7 +379,7 @@
   },
   "boq": {
     "title": "Bill of Quantities",
-    "subtitle": "Add items from the Quantity Takeoff tab (upload DWG/DXF and save to project) or add rows in the table below. Then generate descriptions, fill rates, and export.",
+    "subtitle": "Add items from the Quantity Takeoff tab (upload drawings or a model and save to project) or add rows in the table below. Then generate descriptions, fill rates, and export.",
     "generateDescriptions": "Generate descriptions",
     "generating": "Generating…",
     "generateDescriptionsTooltip": "AI generates SMM-compliant descriptions for each BOQ item.",
@@ -478,6 +478,7 @@
     },
     "results": {
       "title": "Quantity takeoff results",
+      "filesProcessed_one": "{{count}} file processed",
       "filesProcessed": "{{count}} files processed",
       "tenderRef": " | Tender: {{ref}}",
       "failedCount": " | {{count}} failed",

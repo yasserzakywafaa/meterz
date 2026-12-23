@@ -1,28 +1,66 @@
+// Archivo (variable: weight and width) for Latin text, IBM Plex Sans Arabic for Arabic.
+// IBM Plex Mono for tags and figures on drawings and scenes.
+// All under the SIL Open Font License (OFL.txt next to the files).
 @font-face {
-  font-family: "LexendDeca";
-  src: url("../fonts/LexendDeca/LexendDeca-Regular.ttf") format("truetype");
-  font-weight: normal;
+  font-family: "Archivo";
+  src: url("../fonts/Archivo/archivo-latin-standard-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "LexendDeca-Bold";
-  src: url("../fonts/LexendDeca/LexendDeca-Bold.ttf") format("truetype");
-  font-weight: bold;
+  font-family: "Archivo";
+  src: url("../fonts/Archivo/archivo-latin-ext-standard-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+$arabic: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+  U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+@font-face {
+  font-family: "Plex Sans Arabic";
+  src: url("../fonts/PlexSansArabic/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2");
+  font-weight: 100 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: $arabic;
+}
+@font-face {
+  font-family: "Plex Sans Arabic";
+  src: url("../fonts/PlexSansArabic/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2");
+  font-weight: 501 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: $arabic;
 }
 
-$font-family-base: "LexendDeca", sans-serif;
-$font-family-bold: "LexendDeca-Bold", sans-serif;
+@font-face {
+  font-family: "Plex Mono";
+  src: url("../fonts/PlexMono/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 100 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plex Mono";
+  src: url("../fonts/PlexMono/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
+  font-weight: 501 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 body {
-  font-family: $font-family-base;
+  font-family: "Archivo", "Plex Sans Arabic", system-ui, sans-serif;
 }
 
 .bold {
-  font-family: $font-family-bold;
-  font-weight: 600 !important;
+  font-weight: 600;
 }
 
 .italics {

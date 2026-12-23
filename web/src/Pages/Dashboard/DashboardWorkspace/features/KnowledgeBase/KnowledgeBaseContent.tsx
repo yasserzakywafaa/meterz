@@ -31,7 +31,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import END_POINTS from "src/application/shared/endpoints";
 import { KnowledgeDocument } from "src/shared/types/knowledgeBase";
 import axios from "src/application/shared/axiosConfig";
-import { primaryColor } from "src/application/shared/themes";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useTranslation } from "react-i18next";
 
@@ -162,15 +161,13 @@ const KnowledgeBaseContent = () => {
       sx={{
         p: 2.5,
         mt: 3,
-        borderRadius: 2,
+        borderRadius: 1,
         border: "1px solid",
         borderColor: "divider",
-        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-      }}
+        }}
     >
       <Typography
         variant="h6"
-        color="primary"
         gutterBottom
         sx={{ fontWeight: 600, mb: 1 }}
       >
@@ -227,7 +224,7 @@ const KnowledgeBaseContent = () => {
             textAlign: "center",
             border: "2px dashed",
             borderColor: "divider",
-            borderRadius: 2,
+            borderRadius: 1,
           }}
         >
           <DescriptionIcon
@@ -241,12 +238,7 @@ const KnowledgeBaseContent = () => {
         <TableContainer>
           <Table size="small">
             <TableHead>
-              <TableRow
-                sx={{
-                  bgcolor: primaryColor,
-                  "& th": { color: "white", fontWeight: 600 },
-                }}
-              >
+              <TableRow>
                 <TableCell>{t("knowledgeBase.columns.file")}</TableCell>
                 <TableCell>{t("knowledgeBase.columns.type")}</TableCell>
                 <TableCell>{t("knowledgeBase.columns.size")}</TableCell>
@@ -360,7 +352,7 @@ const KnowledgeBaseContent = () => {
                         <Tooltip title={t("knowledgeBase.delete")}>
                           <IconButton
                             size="small"
-                            color="error"
+                            color="default"
                             onClick={() => handleDelete(doc._id)}
                           >
                             <DeleteIcon fontSize="small" />

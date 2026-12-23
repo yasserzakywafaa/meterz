@@ -270,7 +270,7 @@ const DwgReviewPanel = ({ result, onResultChange }: DwgReviewPanelProps) => {
         );
       })}
       <Dialog open={!!image} onClose={() => setImage(null)} maxWidth="xl" fullWidth>
-        <DialogTitle sx={{ pr: 6 }}>
+        <DialogTitle sx={{ paddingInlineEnd: 6 }}>
           {image?.title}
           <IconButton onClick={() => setImage(null)} sx={{ position: "absolute", right: 8, top: 8 }} aria-label="close">
             <CloseIcon />

@@ -1,6 +1,6 @@
 /**
  * Writes the replay answers used by `yarn pdf-takeoff:score
- * src/services/pdfTakeoff/tests/replay/manifest.fixtures.json` (CI gate).
+ * src/services/pdfTakeoff/tests/replay/manifest.fixtures.json`.
  *
  * The answers play the vision model for the synthetic fixtures, in the same
  * JSON a model returns. Regenerate after changing a fixture or the extractor's

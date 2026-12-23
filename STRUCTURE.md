@@ -47,6 +47,7 @@
     │   │   │   │       └── DashboardAdminUser/             # Single admin user editor
     │   │   │   ├── Features/                               # Marketing features page
     │   │   │   ├── Pricing/                                # Pricing page with modal
+    │   │   │   ├── Brand/                                  # Brand guidelines page (/brand, /brand.md)
     │   │   │   ├── Contact/                                # Contact/support form
     │   │   │   ├── HowItWorks/                             # How it works page
     │   │   │   ├── Login.tsx, Register.tsx                  # Auth pages
@@ -56,7 +57,7 @@
     │   │   │   └── NotFound/                               # 404 page
     │   │   ├── components/
     │   │   │   ├── Modals/                 # LoginModal, RegisterModal, PricingModal, InstallAppModal, CancelSubscriptionModal
-    │   │   │   └── shared/                 # ApplicationBar, Footer, Badge variants, Payment widget, Pricing table
+    │   │   │   └── shared/                 # ApplicationBar, Footer, Logo (inline SVG), Pricing, HowItWorks, LandingSections (shared section parts), Scene (animated scenes), Auth
     │   │   ├── shared/
     │   │   │   ├── types/                  # project, resource, boq, user, workspace, payment (mirror server types)
     │   │   │   ├── hooks/                  # useAutoScroll, useDetectScroll, useDeviceSize, useDetectBrowserType
@@ -65,8 +66,8 @@
     │   │   │   ├── languages.ts, countries.ts
     │   │   │   └── ...
     │   │   ├── assets/
-    │   │   │   ├── fonts/                  # LexendDeca custom fonts
-    │   │   │   ├── images/                 # Logo, confetti GIF
+    │   │   │   ├── fonts/                  # Archivo, Plex Sans Arabic (woff2, OFL)
+    │   │   │   ├── images/                 # Images
     │   │   │   └── scss/                   # Global styles, grid, fonts
     │   │   └── index.tsx                   # React entry point
     │   ├── .env.example
@@ -81,7 +82,6 @@
     │   │   │   ├── PaymentsController.ts   # Stripe checkout, subscriptions, webhooks
     │   │   │   ├── WorkspaceController.ts  # Workspace CRUD, members, join codes
     │   │   │   ├── ContactController.ts    # Contact form submissions
-    │   │   │   ├── OpenAIController.ts     # AI API test routes
     │   │   │   ├── ScheduleController.ts   # Scheduled tasks
     │   │   │   └── TestController.ts       # Health checks
     │   │   ├── routes/
