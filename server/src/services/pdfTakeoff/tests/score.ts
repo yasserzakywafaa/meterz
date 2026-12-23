@@ -22,7 +22,7 @@
  * <replay>/answers (copied to a temp folder, so the repo stays clean) and the
  * case fails if one is missing. Without it, --ai runs the configured vision
  * model live (needs an OpenRouter key). Exit code 1 if any number is outside
- * its tolerance — use it in CI with replay answers, and on your own past jobs
+ * its tolerance — use it with replay answers before a release, and on your own past jobs
  * (drawings + the BOQ you priced) to measure real accuracy.
  */
 
