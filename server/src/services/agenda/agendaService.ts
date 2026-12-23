@@ -1,7 +1,7 @@
 import { Agenda } from "agenda";
 import { MongoBackend } from "@agendajs/mongo-backend";
 import { MongoClient } from "mongodb";
-import { getMongoDbUri } from "../../models/mongoDb";
+import { getDatabaseName, getMongoDbUri } from "../../models/mongoDb";
 import testScheduleJob from "./jobs/testSchedule";
 import CONFIG from "../../config";
 import { marketPrices } from "../marketPrices/MarketPriceService";
@@ -32,7 +32,9 @@ const agendaInit = async (): Promise<void> => {
       // A connection of our own: Agenda would close one it opened itself when it stops, and a
       // failed one would crash the server instead of landing in the catch below.
       const client = await MongoClient.connect(getMongoDbUri());
-      const backend = new MongoBackend({ mongo: client.db(), collection: "agenda_jobs" });
+      // By name: the connection string has none, and the driver would then use "test", which
+      // development and production on the same cluster would share.
+      const backend = new MongoBackend({ mongo: client.db(getDatabaseName()), collection: "agenda_jobs" });
       await backend.connect();
       agenda = new Agenda({
         backend,
