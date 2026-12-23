@@ -36,16 +36,23 @@ export interface MarketPrice {
   suspect?: boolean;
 }
 
+export interface LastFetch {
+  at: Date | null;
+  failed: boolean;
+}
+
 export interface PriceStore {
   upsert(p: MarketPrice): Promise<void>;
   /** Most recent quotes first. */
   find(q: { country?: string; material?: string; region?: string; sinceDay?: string }): Promise<MarketPrice[]>;
-  lastFetch(country: string): Promise<Date | null>;
+  /** When prices were last fetched, and whether the latest attempt since then failed. */
+  lastFetch(country: string): Promise<LastFetch>;
   /**
-   * Atomically claim a country's fetch: true only when its last fetch (or claim) is older than
-   * `notAfter`, so overlapping refreshes (a user and the daily job) never run the model twice.
+   * Atomically claim a country's fetch, so overlapping refreshes (a user and the scheduled job)
+   * never run the model twice. True when the last run finished before `doneBefore`, or failed (or
+   * was cut off by a restart) and started before `failedBefore`.
    */
-  claim(country: string, notAfter: Date): Promise<boolean>;
+  claim(country: string, doneBefore: Date, failedBefore: Date): Promise<boolean>;
   setLastFetch(country: string, at: Date, error?: string): Promise<void>;
 }
 
@@ -53,8 +60,10 @@ export interface PriceStore {
 const MAX_AGE_DAYS = 120;
 /** A country is not fetched again within this window unless forced. */
 const REFETCH_HOURS = 20;
-/** Even a forced fetch waits for one still running (a fetch takes a minute or two). */
+/** A forced fetch, or a retry of a failed one, waits for a run that may still be going (it takes a minute or two). */
 const RUNNING_MINUTES = 10;
+/** Stored as the run's error until it ends: a run cut off by a restart is then retried like a failed one. */
+const RUNNING = "running";
 
 export const today = (d = new Date()): string => d.toISOString().slice(0, 10);
 
@@ -188,7 +197,8 @@ export const fetchQuotesWithModel: QuoteFetcher = async (country, day) => {
       { role: "user", content: buildPrompt(country, day) },
     ],
     {
-      max_tokens: 4000,
+      // Includes the model's reasoning and search steps; too low cuts the answer off
+      max_tokens: 16000,
       response_format: {
         type: "json_schema",
         json_schema: { name: "market_prices", strict: true, schema: QUOTES_SCHEMA as unknown as Record<string, unknown> },
@@ -198,7 +208,9 @@ export const fetchQuotesWithModel: QuoteFetcher = async (country, day) => {
   const c = response?.choices?.[0]?.message?.content;
   const text = Array.isArray(c) ? c.map((x: any) => x?.text || "").join("") : String(c || "");
   const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-  return JSON.parse(json || "{}");
+  // "No answer" is a failure to retry, not "no prices today"
+  if (!json) throw new Error(`Empty answer from the model (${response?.choices?.[0]?.finish_reason ?? "no choices"})`);
+  return JSON.parse(json);
 };
 
 // ── Service ────────────────────────────────────────────────────────────────
@@ -214,8 +226,9 @@ export const createMarketPriceService = (store: PriceStore, fetcher: QuoteFetche
   const refreshCountry = async (code: string, force = false): Promise<RefreshResult> => {
     const country = countryByCode(code);
     if (!country) return { country: code, status: "failed", quotes: 0, error: "Unknown country" };
-    const window = force ? RUNNING_MINUTES * 60_000 : REFETCH_HOURS * 3_600_000;
-    if (!(await store.claim(country.code, new Date(Date.now() - window)))) {
+    const running = new Date(Date.now() - RUNNING_MINUTES * 60_000);
+    const done = force ? running : new Date(Date.now() - REFETCH_HOURS * 3_600_000);
+    if (!(await store.claim(country.code, done, running))) {
       return { country: country.code, status: "skipped", quotes: 0 };
     }
     const day = today();
@@ -276,9 +289,15 @@ export const createMarketPriceService = (store: PriceStore, fetcher: QuoteFetche
 
 // ── Stores ─────────────────────────────────────────────────────────────────
 
+const toLastFetch = (run?: { at?: Date; okAt?: Date; error?: string | null } | null): LastFetch => ({
+  // Runs stored before `okAt` existed: `at` is the last success unless they carry an error
+  at: run?.okAt ?? (run?.error ? null : run?.at) ?? null,
+  failed: Boolean(run?.error) && run?.error !== RUNNING,
+});
+
 export const memoryPriceStore = (): PriceStore => {
   const rows: MarketPrice[] = [];
-  const fetches = new Map<string, Date>();
+  const runs = new Map<string, { at: Date; okAt?: Date; error?: string }>();
   return {
     async upsert(p) {
       const i = rows.findIndex(
@@ -299,15 +318,15 @@ export const memoryPriceStore = (): PriceStore => {
         .sort((a, b) => (a.day === b.day ? b.fetchedAt.getTime() - a.fetchedAt.getTime() : a.day < b.day ? 1 : -1));
     },
     async lastFetch(c) {
-      return fetches.get(c) ?? null;
+      return toLastFetch(runs.get(c));
     },
-    async setLastFetch(c, at) {
-      fetches.set(c, at);
+    async setLastFetch(c, at, error) {
+      runs.set(c, { ...runs.get(c), at, error, ...(error ? {} : { okAt: at }) });
     },
-    async claim(c, notAfter) {
-      const last = fetches.get(c);
-      if (last && last > notAfter) return false;
-      fetches.set(c, new Date());
+    async claim(c, doneBefore, failedBefore) {
+      const last = runs.get(c);
+      if (last && last.at > doneBefore && !(last.error && last.at <= failedBefore)) return false;
+      runs.set(c, { ...last, at: new Date(), error: RUNNING });
       return true;
     },
   };
@@ -341,18 +360,28 @@ export const mongoPriceStore = (): PriceStore => {
       return docs as unknown as MarketPrice[];
     },
     async lastFetch(c) {
-      const doc = await runs().findOne({ _id: c });
-      return doc?.at ? new Date(doc.at) : null;
+      return toLastFetch(await runs().findOne({ _id: c }));
     },
     async setLastFetch(c, at, error) {
-      await runs().updateOne({ _id: c }, { $set: { at, error: error || null } }, { upsert: true });
+      await runs().updateOne(
+        { _id: c },
+        { $set: { at, error: error || null, ...(error ? {} : { okAt: at }) } },
+        { upsert: true },
+      );
     },
-    async claim(c, notAfter) {
+    async claim(c, doneBefore, failedBefore) {
       try {
         // matches only a stale (or missing) run; a recent one makes the upsert hit the unique _id
         await runs().updateOne(
-          { _id: c, $or: [{ at: { $lte: notAfter } }, { at: { $exists: false } }] },
-          { $set: { at: new Date(), error: null } },
+          {
+            _id: c,
+            $or: [
+              { at: { $exists: false } },
+              { at: { $lte: doneBefore } },
+              { at: { $lte: failedBefore }, error: { $ne: null } },
+            ],
+          },
+          { $set: { at: new Date(), error: RUNNING } },
           { upsert: true },
         );
         return true;

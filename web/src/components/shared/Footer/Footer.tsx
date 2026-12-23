@@ -2,7 +2,7 @@ import { Box, Container, Link, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 
-import { routes } from "src/application/routes";
+import { externalLinks, routes } from "src/application/routes";
 import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
 import { useNow } from "src/shared/hooks/useNow";
 import Logo from "../Logo";
@@ -26,6 +26,7 @@ const Footer = () => {
       title: t("footer.company"),
       links: [
         { label: t("nav.blog"), to: localizedPath(routes.blog) },
+        { label: t("footer.brand"), to: localizedPath(routes.brand) },
         { label: t("nav.contact"), to: localizedPath(routes.contact) },
         { label: t("footer.privacyPolicy"), to: localizedPath(routes.privacyPolicy) },
         { label: t("footer.termsAndConditions"), to: localizedPath(routes.termsAndConditions) },
@@ -72,9 +73,17 @@ const Footer = () => {
             </Box>
           ))}
         </Box>
-        <Typography variant="caption" component="p" sx={{ mt: { xs: 4, md: 6 }, color: "text.secondary" }}>
-          {t("footer.copyright")} {now.getFullYear()} Meterz
-        </Typography>
+        <Box sx={{ mt: { xs: 4, md: 6 }, display: "flex", flexWrap: "wrap", justifyContent: "space-between", columnGap: 3, rowGap: 0.5 }}>
+          <Typography variant="caption" component="p" sx={{ color: "text.secondary" }}>
+            {t("footer.copyright")} {now.getFullYear()} Meterz
+          </Typography>
+          <Typography variant="caption" component="p" sx={{ color: "text.secondary" }}>
+            {t("footer.productBy")}{" "}
+            <Link href={externalLinks.swisslii} target="_blank" rel="noopener" sx={{ color: "text.primary", fontWeight: 600 }}>
+              <bdi>SwissLII</bdi>
+            </Link>
+          </Typography>
+        </Box>
       </Container>
     </Box>
   );

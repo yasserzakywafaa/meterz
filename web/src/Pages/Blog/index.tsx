@@ -6,6 +6,7 @@ import { BlogPageShellProps, createBlogPages } from "@yasserzakywafaa/client-cor
 import { Box } from "@mui/material";
 import { primaryAlpha } from "src/application/shared/themes";
 import Page from "src/components/shared/Page/Page";
+import { Scene } from "src/components/shared/Scene";
 import { routes } from "src/application/routes";
 import { useBlogPrerenderHead } from "./useBlogPrerenderHead";
 
@@ -31,6 +32,12 @@ const publisher = () => ({
 const BlogPage = ({ children, ...props }: BlogPageShellProps) => (
   <Page {...props} prerenderHead={useBlogPrerenderHead(props.seo?.segment, publisher)}>
     <Box className="blog-content" sx={props.seo?.segment === routes.blog ? [frameSx, listSx] : frameSx}>
+      {props.seo?.segment === routes.blog && (
+        // In the empty half of the package's own head
+        <Box sx={{ display: { xs: "none", md: "block" }, position: "absolute", top: 0, insetInlineEnd: 0, width: "44%", height: 284 }}>
+          <Scene name="register" layout="box" />
+        </Box>
+      )}
       {children}
     </Box>
   </Page>
@@ -53,6 +60,7 @@ const frameSx = {
   borderRadius: 1,
   bgcolor: "background.paper",
   overflow: "hidden",
+  position: "relative",
 } as const;
 
 /** The list page: the newest post across the full width, the others in two ruled columns. */

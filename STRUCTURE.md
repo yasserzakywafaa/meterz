@@ -47,6 +47,7 @@
     │   │   │   │       └── DashboardAdminUser/             # Single admin user editor
     │   │   │   ├── Features/                               # Marketing features page
     │   │   │   ├── Pricing/                                # Pricing page with modal
+    │   │   │   ├── Brand/                                  # Brand guidelines page (/brand, /brand.md)
     │   │   │   ├── Contact/                                # Contact/support form
     │   │   │   ├── HowItWorks/                             # How it works page
     │   │   │   ├── Login.tsx, Register.tsx                  # Auth pages
@@ -56,7 +57,7 @@
     │   │   │   └── NotFound/                               # 404 page
     │   │   ├── components/
     │   │   │   ├── Modals/                 # LoginModal, RegisterModal, PricingModal, InstallAppModal, CancelSubscriptionModal
-    │   │   │   └── shared/                 # ApplicationBar, Footer, Logo (inline SVG), Pricing, HowItWorks, LandingSections (shared section parts), Auth
+    │   │   │   └── shared/                 # ApplicationBar, Footer, Logo (inline SVG), Pricing, HowItWorks, LandingSections (shared section parts), Scene (animated scenes), Auth
     │   │   ├── shared/
     │   │   │   ├── types/                  # project, resource, boq, user, workspace, payment (mirror server types)
     │   │   │   ├── hooks/                  # useAutoScroll, useDetectScroll, useDeviceSize, useDetectBrowserType

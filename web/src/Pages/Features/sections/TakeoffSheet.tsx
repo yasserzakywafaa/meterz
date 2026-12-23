@@ -2,7 +2,7 @@ import { Box, Typography } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { elementColors } from "src/application/shared/themes";
+import { elementColors, fontMono } from "src/application/shared/themes";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { SAMPLE_ROWS, SAMPLE_TOTAL, SampleElement } from "../sampleTakeoff";
 
@@ -13,17 +13,9 @@ const F = 40; // footing 2.0 m
 const C = 9; // column 0.4 m
 const B = 7; // tie beam 0.3 m
 
-/** Seconds after load at which each layer of the drawing, and its BOQ rows, appear. */
-const DELAY: Record<SampleElement, number> = { footing: 0.45, beam: 0.8, column: 1.1 };
-const reveal = (delay: number) => ({
-  "@keyframes takeoffReveal": { from: { opacity: 0, transform: "translateY(4px)" } },
-  animation: `takeoffReveal 420ms var(--ease-out) ${delay}s backwards`,
-});
-
 const Drawing = ({ active }: { active: SampleElement | null }) => {
   const { t } = useTranslation("page");
   const layer = (element: SampleElement) => ({
-    ...reveal(DELAY[element]),
     color: elementColors[element],
     opacity: active && active !== element ? 0.22 : 1,
     transition: "opacity 160ms var(--ease-out)",
@@ -41,8 +33,9 @@ const Drawing = ({ active }: { active: SampleElement | null }) => {
         width: "100%",
         height: "auto",
         direction: "ltr",
-        fontVariantNumeric: "tabular-nums",
+        fontFamily: fontMono,
         color: "text.secondary",
+        "& text": { letterSpacing: "-0.02em" },
       }}
     >
       {/* Grid lines and bubbles */}
@@ -158,7 +151,7 @@ const TakeoffSheet = () => {
   return (
     <Box
       component="figure"
-      sx={{ m: 0, border: 1, borderColor: "borderStrong", bgcolor: "background.paper", borderRadius: 1, overflow: "hidden" }}
+      sx={{ m: 0, border: 1, borderColor: "text.primary", bgcolor: "background.paper", overflow: "hidden" }}
     >
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 7fr)" } }}>
         {/* The sheet, with its title block */}
@@ -185,10 +178,10 @@ const TakeoffSheet = () => {
             }}
           >
             <div>{t("features.sheet.drawingTitle")}</div>
-            <div>
+            <Box sx={{ fontFamily: fontMono }}>
               <bdi>S-101.dwg</bdi>
-            </div>
-            <div>1:100</div>
+            </Box>
+            <Box sx={{ fontFamily: fontMono }}>1:100</Box>
           </Box>
         </Box>
 
@@ -228,7 +221,6 @@ const TakeoffSheet = () => {
                   key={row.key}
                   onMouseEnter={() => setActive(row.element)}
                   sx={{
-                    ...reveal(DELAY[row.element] + 0.12 * (i + 1)),
                     "@media (hover: hover)": { "&:hover": { bgcolor: "background.default" } },
                   }}
                 >

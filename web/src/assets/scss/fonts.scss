@@ -1,5 +1,6 @@
 // Archivo (variable: weight and width) for Latin text, IBM Plex Sans Arabic for Arabic.
-// Both under the SIL Open Font License (OFL.txt next to the files).
+// IBM Plex Mono for tags and figures on drawings and scenes.
+// All under the SIL Open Font License (OFL.txt next to the files).
 @font-face {
   font-family: "Archivo";
   src: url("../fonts/Archivo/archivo-latin-standard-normal.woff2") format("woff2");
@@ -37,6 +38,21 @@ $arabic: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3
   font-style: normal;
   font-display: swap;
   unicode-range: $arabic;
+}
+
+@font-face {
+  font-family: "Plex Mono";
+  src: url("../fonts/PlexMono/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 100 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plex Mono";
+  src: url("../fonts/PlexMono/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
+  font-weight: 501 900;
+  font-style: normal;
+  font-display: swap;
 }
 
 body {

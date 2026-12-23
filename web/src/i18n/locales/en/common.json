@@ -38,7 +38,9 @@
     "privacyPolicy": "Privacy Policy",
     "termsAndConditions": "Terms and Conditions",
     "copyright": "©",
-    "tagline": "Quantity takeoff and bills of quantities for quantity surveyors, estimators and tender managers."
+    "tagline": "Quantity takeoff and bills of quantities for quantity surveyors, estimators and tender managers.",
+    "productBy": "A product by",
+    "brand": "Brand guidelines"
   },
   "cookiePolicy": {
     "message": "By continuing to use this website, you agree to our use of cookies to improve your experience and analyze site traffic. See our <privacyLink>Privacy Policy</privacyLink> for more information.",
@@ -53,5 +55,9 @@
     "home": "Home",
     "section": "This section couldn't load.",
     "retry": "Try again"
+  },
+  "motion": {
+    "pause": "Pause animation",
+    "play": "Play animation"
   }
 }

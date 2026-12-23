@@ -10,6 +10,7 @@ const DOCS_BASE_DEV = "https://docs-dev.meterz.swisslii.com";
 export const externalLinks = {
   docs: DOCS_BASE_PROD,
   docsDev: DOCS_BASE_DEV,
+  swisslii: "https://www.swisslii.com",
 };
 
 /**
@@ -22,6 +23,7 @@ const publicPages = {
   howItWorks: "how-it-works",
   contact: "contact",
   blog: "blog",
+  brand: "brand",
   privacyPolicy: "privacy-policy",
   termsAndConditions: "terms-and-conditions",
 } as const;
@@ -101,6 +103,7 @@ export const INDEXABLE_SEGMENTS: PublicPageSegment[] = [
   routes.howItWorks,
   routes.contact,
   routes.blog,
+  routes.brand,
 ];
 
 export const prerenderPaths: string[] = getPrerenderPaths(ALL_PUBLIC_SEGMENTS);

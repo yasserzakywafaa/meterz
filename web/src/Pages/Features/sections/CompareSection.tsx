@@ -17,7 +17,7 @@ const CompareSection = () => {
 
   return (
     <SectionWrapper id="compare">
-      <SectionTitle title={t("features.compare.title")} subtitle={t("features.compare.subtitle")} />
+      <SectionTitle title={t("features.compare.title")} subtitle={t("features.compare.subtitle")} scene="compare" />
       <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
         <thead>
           <tr>

@@ -38,7 +38,9 @@
     "privacyPolicy": "Politique de confidentialité",
     "termsAndConditions": "Conditions générales",
     "copyright": "©",
-    "tagline": "Métré et devis quantitatifs pour métreurs, estimateurs et responsables d’appels d’offres."
+    "tagline": "Métré et devis quantitatifs pour métreurs, estimateurs et responsables d’appels d’offres.",
+    "productBy": "Un produit de",
+    "brand": "Charte de marque"
   },
   "cookiePolicy": {
     "message": "En continuant à utiliser ce site, vous acceptez l'utilisation de cookies pour améliorer votre expérience et analyser le trafic. Consultez notre <privacyLink>politique de confidentialité</privacyLink> pour plus d'informations.",
@@ -53,5 +55,9 @@
     "home": "Accueil",
     "section": "Cette section n’a pas pu se charger.",
     "retry": "Réessayer"
+  },
+  "motion": {
+    "pause": "Mettre l’animation en pause",
+    "play": "Lancer l’animation"
   }
 }

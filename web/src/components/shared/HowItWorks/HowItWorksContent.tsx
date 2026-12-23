@@ -21,7 +21,7 @@ const SECTION_IDS = [
   "tips-faq",
 ] as const;
 
-const HowItWorksContent = () => {
+const HowItWorksContent = ({ publicPage = false }: { publicPage?: boolean }) => {
   const { t } = useTranslation("page");
   const [activeTab, setActiveTab] = useState(0);
   const isClickScrolling = useRef(false);
@@ -117,7 +117,7 @@ const HowItWorksContent = () => {
       </Box>
 
       <Box sx={{ "& section": { scrollMarginTop: "calc(var(--header-height) + 48px)" } }}>
-        <OverviewSection />
+        <OverviewSection publicPage={publicPage} />
         <ProjectSetupSection />
         <QuantityTakeoffSection />
         <DescriptionsSection />

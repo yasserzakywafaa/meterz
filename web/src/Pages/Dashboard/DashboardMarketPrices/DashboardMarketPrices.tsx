@@ -63,6 +63,7 @@ interface ListResponse {
   materials: Material[];
   country: string;
   lastFetch: string | null;
+  lastFetchFailed?: boolean;
   prices: Price[];
 }
 
@@ -300,6 +301,12 @@ const DashboardMarketPrices = () => {
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {data?.lastFetchFailed && !refreshing && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          The latest price update for this country failed. It is tried again every 4 hours
+          {data.prices.length ? "; the prices below are from the last update that worked." : "."}
+        </Alert>
+      )}
       {info && <Alert severity="info" sx={{ mb: 2 }} onClose={() => setInfo("")}>{info}</Alert>}
 
       <Paper variant="outlined" sx={{ mb: 3 }}>

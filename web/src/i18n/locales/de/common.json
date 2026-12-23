@@ -38,7 +38,9 @@
     "privacyPolicy": "Datenschutzerklärung",
     "termsAndConditions": "AGB",
     "copyright": "©",
-    "tagline": "Mengenermittlung und Leistungsverzeichnisse für Kalkulation, Bauabrechnung und Ausschreibung."
+    "tagline": "Mengenermittlung und Leistungsverzeichnisse für Kalkulation, Bauabrechnung und Ausschreibung.",
+    "productBy": "Ein Produkt von",
+    "brand": "Markenrichtlinien"
   },
   "cookiePolicy": {
     "message": "Durch die weitere Nutzung dieser Website stimmen Sie der Verwendung von Cookies zu, um Ihre Erfahrung zu verbessern und den Website-Verkehr zu analysieren. Weitere Informationen finden Sie in unserer <privacyLink>Datenschutzerklärung</privacyLink>.",
@@ -53,5 +55,9 @@
     "home": "Startseite",
     "section": "Dieser Bereich konnte nicht geladen werden.",
     "retry": "Erneut versuchen"
+  },
+  "motion": {
+    "pause": "Animation anhalten",
+    "play": "Animation abspielen"
   }
 }

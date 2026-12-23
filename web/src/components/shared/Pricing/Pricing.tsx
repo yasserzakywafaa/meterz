@@ -10,7 +10,7 @@ import { usePaymentCatalog } from "../Payment/usePaymentCatalog";
 import { usePricing } from "./usePricing";
 
 /** The plans, one row each: they share every feature and differ in the number of projects. */
-export const Pricing = ({ titleComponent = "h2" }: { titleComponent?: "h1" | "h2" }) => {
+export const Pricing = ({ hideTitle = false }: { hideTitle?: boolean }) => {
   const { t } = useTranslation("page");
   const localizedPath = useLocalizedPath();
   usePaymentCatalog();
@@ -47,16 +47,20 @@ export const Pricing = ({ titleComponent = "h2" }: { titleComponent?: "h1" | "h2
 
   return (
     <Box id="pricing-cards">
-      <Typography component={titleComponent} variant={titleComponent === "h1" ? "h1" : "h3"} sx={{ maxWidth: "18ch" }}>
-        {t("pricing.title")}
-      </Typography>
-      <Typography sx={{ mt: 2, color: "text.secondary", fontSize: "1.125rem", maxWidth: "58ch" }}>
-        {t("pricing.subtitle")}
-      </Typography>
+      {!hideTitle && (
+        <>
+          <Typography component="h2" variant="h3" sx={{ maxWidth: "18ch" }}>
+            {t("pricing.title")}
+          </Typography>
+          <Typography sx={{ mt: 2, color: "text.secondary", fontSize: "1.125rem", maxWidth: "58ch" }}>
+            {t("pricing.subtitle")}
+          </Typography>
+        </>
+      )}
 
       <Box
         sx={{
-          mt: { xs: 4, md: 6 },
+          mt: hideTitle ? { xs: 4, md: 1 } : { xs: 4, md: 6 },
           display: "grid",
           gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 8fr) minmax(0, 4fr)" },
           gap: { xs: 5, md: 8 },

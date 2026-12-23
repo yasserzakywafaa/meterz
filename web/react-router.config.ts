@@ -14,7 +14,7 @@ export default {
   ssr: true,
   presets: [vercelPreset()],
   prerender: () => prerenderPaths.filter((path) => !/\/blog$/.test(path)),
-  // Three routes: ship the manifest in the page, so an offline PWA launch
+  // Four routes: ship the manifest in the page, so an offline PWA launch
   // (/ -> /en) needs no /__manifest request.
   routeDiscovery: { mode: "initial" },
 } satisfies Config;

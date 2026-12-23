@@ -50,6 +50,7 @@ const BlogPostPage = lazy(() =>
 const PaymentStatusPage = lazy(
   () => import("../Pages/PaymentStatus/PaymentStatus"),
 );
+const BrandPage = lazy(() => import("../Pages/Brand/Brand"));
 const PrivacyPolicyPage = lazy(
   () => import("../Pages/PrivacyPolicy/PrivacyPolicy"),
 );
@@ -234,6 +235,7 @@ const AppContent = () => {
                   element={<BlogPostPage />}
                 />
                 <Route path={routes.howItWorks} element={<HowItWorksPage />} />
+                <Route path={routes.brand} element={<BrandPage />} />
                 <Route
                   path={routes.privacyPolicy}
                   element={<PrivacyPolicyPage />}

@@ -15,6 +15,14 @@ export const primaryColor = "var(--mui-palette-primary-main)";
 export const primaryAlpha = (opacity: number) =>
   `rgba(var(--mui-palette-primary-mainChannel) / ${opacity})`;
 
+/** The element colours per scheme, as values: the CSS variables below are made from these. */
+export const elementPalette = {
+  light: { footing: "#B4472A", column: "#0B766A", beam: "#2F66C4", slab: "#5C6B77" },
+  dark: { footing: "#F08F70", column: "#4FC3B2", beam: "#86AEF2", slab: "#A2B1BE" },
+} as const;
+const elementVars = (colors: Record<string, string>) =>
+  Object.fromEntries(Object.entries(colors).map(([name, value]) => [`--el-${name}`, value]));
+
 /** One colour per element type, on drawings and in the tables that come from them. */
 export const elementColors = {
   footing: "var(--el-footing)",
@@ -25,7 +33,10 @@ export const elementColors = {
 
 export const pageColors = { light: "#F4F6F8", dark: "#0E1620" } as const;
 
-export const borderRadius = "4px";
+/** Square corners everywhere, as on a drawing sheet. */
+export const borderRadius = "0px";
+/** Tags, dimensions and figures on drawings and scenes; words stay in the page font. */
+export const fontMono = `"Plex Mono", ui-monospace, monospace`;
 const easeOut = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 export const dataGridStyle = (theme: Theme): object => ({
@@ -61,7 +72,7 @@ const themeOptions = (rtl: boolean): ThemeOptions => {
     textWrap: "balance" as const,
   });
   return {
-    shape: { borderRadius: 4 },
+    shape: { borderRadius: 0 },
     typography: {
       fontFamily,
       h1: { ...heading("-0.03em"), fontSize: "clamp(2.25rem, 1.4rem + 3.4vw, 4rem)", lineHeight: rtl ? 1.3 : 1.04 },
@@ -81,18 +92,8 @@ const themeOptions = (rtl: boolean): ThemeOptions => {
     components: {
       MuiCssBaseline: {
         styleOverrides: (theme) => ({
-          ":root": {
-            "--el-footing": "#B4472A",
-            "--el-column": "#0B766A",
-            "--el-beam": "#2F66C4",
-            "--el-slab": "#5C6B77",
-          },
-          ".dark": {
-            "--el-footing": "#F08F70",
-            "--el-column": "#4FC3B2",
-            "--el-beam": "#86AEF2",
-            "--el-slab": "#A2B1BE",
-          },
+          ":root": elementVars(elementPalette.light),
+          ".dark": elementVars(elementPalette.dark),
           body: { backgroundColor: theme.vars.palette.background.default },
         }),
       },
@@ -229,7 +230,7 @@ const themeOptions = (rtl: boolean): ThemeOptions => {
         styleOverrides: { root: { textUnderlineOffset: "0.18em" } },
       },
       MuiDialog: {
-        styleOverrides: { paper: { borderRadius: 6 } },
+        styleOverrides: { paper: { borderRadius } },
       },
       MuiDialogTitle: { styleOverrides: { root: { fontSize: "1.25rem", fontWeight: 600 } } },
       MuiDialogActions: {
@@ -270,7 +271,7 @@ const themeOptions = (rtl: boolean): ThemeOptions => {
       },
       MuiChip: {
         styleOverrides: {
-          root: { borderRadius: 3, fontWeight: 600 },
+          root: { borderRadius, fontWeight: 600 },
           filled: ({ ownerState }) =>
             ownerState.color && ownerState.color !== "default" ? tint(ownerState.color) : {},
           outlined: ({ theme }) => ({ borderColor: theme.vars.palette.borderStrong }),
@@ -279,7 +280,7 @@ const themeOptions = (rtl: boolean): ThemeOptions => {
       MuiStepIcon: {
         styleOverrides: { text: { fontWeight: 600 } },
       },
-      MuiLinearProgress: { styleOverrides: { root: { borderRadius: 2, height: 4 } } },
+      MuiLinearProgress: { styleOverrides: { root: { borderRadius, height: 4 } } },
     },
   };
 };
@@ -294,7 +295,7 @@ declare module "@mui/material/styles" {
   }
 }
 
-const lightPalette = {
+export const lightPalette = {
   primary: { main: "#1B4B9B", light: "#4F7CC9", dark: "#13376F", contrastText: "#FFFFFF" },
   secondary: { main: "#4F5F6B", contrastText: "#FFFFFF" },
   background: { default: pageColors.light, paper: "#FFFFFF" },
@@ -307,7 +308,7 @@ const lightPalette = {
   borderStrong: "#B3BFC9",
 };
 
-const darkPalette = {
+export const darkPalette = {
   primary: { main: "#86AEF2", light: "#AFC9F7", dark: "#5F8EDC", contrastText: "#0B1626" },
   secondary: { main: "#A2B1BE", contrastText: "#0B1626" },
   background: { default: pageColors.dark, paper: "#15202C" },

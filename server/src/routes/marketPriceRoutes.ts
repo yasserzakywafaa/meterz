@@ -24,7 +24,8 @@ marketPriceRoutes.get(MP.LIST, authMiddleware, async (req: AuthenticatedRequest,
       countries: COUNTRIES.map(({ code, name, currency, regions, sources }) => ({ code, name, currency, regions, sources })),
       materials: MATERIALS,
       country: country.code,
-      lastFetch,
+      lastFetch: lastFetch.at,
+      lastFetchFailed: lastFetch.failed,
       prices,
     });
   } catch (err) {

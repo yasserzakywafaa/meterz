@@ -3,7 +3,7 @@ import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { SectionWrapper } from "src/components/shared/LandingSections";
-import { elementColors } from "src/application/shared/themes";
+import { elementColors, fontMono } from "src/application/shared/themes";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { SAMPLE_ROWS } from "../sampleTakeoff";
 
@@ -55,7 +55,7 @@ const MeasureSection = () => {
             {t("features.measure.review")}
           </Typography>
         </Box>
-        <Box sx={{ border: 1, borderColor: "borderStrong", borderRadius: 1, bgcolor: "background.paper", p: { xs: 2, sm: 3 } }}>
+        <Box sx={{ border: 1, borderColor: "text.primary", bgcolor: "background.paper", p: { xs: 2, sm: 3 } }}>
           <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
             {t("features.measure.onDrawing")}
           </Typography>
@@ -68,8 +68,9 @@ const MeasureSection = () => {
               border: 1,
               borderColor: elementColors.footing,
               color: elementColors.footing,
+              fontFamily: fontMono,
+              fontSize: "0.9375rem",
               fontWeight: 600,
-              fontStretch: "90%",
             }}
           >
             <bdi>F1 2000×2000×600, T16@150 B.W.</bdi>

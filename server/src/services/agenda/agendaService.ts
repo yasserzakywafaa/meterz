@@ -34,16 +34,25 @@ const agendaInit = async (): Promise<void> => {
 
       agenda.define(AgendaJobsEnum.Test, testScheduleJob);
 
-      agenda.define(AgendaJobsEnum.MarketPrices, async () => {
+      // Twelve countries, two at a time, a minute or two each: longer than the default 10 min lock
+      agenda.define(AgendaJobsEnum.MarketPrices, { lockLifetime: 60 * 60_000 }, async () => {
         const results = await marketPrices().refreshAll();
         console.log("💹 Market prices:", results.map((r) => `${r.country} ${r.status} ${r.quotes}`).join(", "));
+        const failed = results.filter((r) => r.status === "failed");
+        if (failed.length) {
+          const reasons = [...new Set(failed.map((r) => r.error))].join(" | ");
+          console.error(
+            `❌ Market prices: ${failed.length} of ${results.length} countries failed (${failed.map((r) => r.country).join(", ")}), next try in 4 h. ${reasons}`,
+          );
+        }
       });
 
       await agenda.start();
 
       if (CONFIG.MARKET_PRICES_DAILY && CONFIG.OPENROUTER_API_KEY) {
-        // Once a day at 03:00 UTC (one stored job, whatever the number of server instances)
-        await agenda.every("0 3 * * *", AgendaJobsEnum.MarketPrices, {}, { timezone: "UTC" });
+        // From 03:00 UTC every 4 h (one stored job, whatever the number of server instances). A country
+        // is fetched once a day; the later runs only fetch those that failed or were cut off.
+        await agenda.every("0 3,7,11,15,19,23 * * *", AgendaJobsEnum.MarketPrices, {}, { timezone: "UTC" });
       }
       console.log("✅  Agenda has been initialized!");
     } catch (error) {

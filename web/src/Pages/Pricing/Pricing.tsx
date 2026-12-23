@@ -4,7 +4,9 @@ import {
   useSchemaOrg,
 } from "src/shared/utils/schemaOrg";
 
+import { Container, Typography } from "@mui/material";
 import Page from "src/components/shared/Page/Page";
+import { SceneHead } from "src/components/shared/Scene";
 import { Pricing } from "src/components/shared/Pricing/Pricing";
 import { getCurrencyCode } from "@yasserzakywafaa/client-core";
 import { routes } from "src/application/routes";
@@ -82,13 +84,22 @@ const PricingPage = () => {
     <Page
       title={t("pricing.pageTitle")}
       className="pricing-page"
+      fullWidth
       isLoading={isFetching}
       seo={{
         description: t("pricing.subtitle"),
         segment: routes.pricing,
       }}
     >
-      <Pricing titleComponent="h1" />
+      <SceneHead scene="levels" labels={plans.map((plan) => plan.title)} minHeight={360}>
+        <Typography variant="h1">{t("pricing.title")}</Typography>
+        <Typography sx={{ mt: 2, color: "text.secondary", fontSize: "1.125rem", maxWidth: "46ch" }}>
+          {t("pricing.subtitle")}
+        </Typography>
+      </SceneHead>
+      <Container maxWidth="lg" sx={{ pb: { xs: 8, md: 12 } }}>
+        <Pricing hideTitle />
+      </Container>
     </Page>
   );
 };

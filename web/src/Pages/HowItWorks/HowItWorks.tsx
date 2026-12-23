@@ -16,7 +16,7 @@ const HowItWorksPage = () => {
         segment: routes.howItWorks,
       }}
     >
-      <HowItWorksContent />
+      <HowItWorksContent publicPage />
     </Page>
   );
 };

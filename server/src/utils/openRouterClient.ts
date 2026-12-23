@@ -116,11 +116,22 @@ export const pdfFilePart = (data: Buffer, filename: string): FileContentPart => 
   file: { filename, file_data: toDataUrl(data, "application/pdf") },
 });
 
+/**
+ * Text chat completion. server-core allows only the `openai` provider for `openai/*` models; when
+ * OpenRouter serves such a model through another provider (e.g. Azure), every call fails with 404.
+ * Here OpenRouter picks among the providers it has for the model.
+ */
 export const handleOpenRouterAIRequest = async (
   modelName: string,
   messages: ChatCompletionMessageParam[],
   options: OpenRouterRequestOptions = {},
-) => openRouter.handleOpenRouterAIRequest(modelName, messages, options);
+) =>
+  modelName.startsWith("openai/") && !options.externalOpenAiApiKey
+    ? openRouter.handleOpenRouterHttpRequest(modelName, messages, {
+        max_tokens: options.max_tokens,
+        response_format: options.response_format,
+      })
+    : openRouter.handleOpenRouterAIRequest(modelName, messages, options);
 
 export const handleOpenRouterHttpRequest = async (
   modelName: string,
