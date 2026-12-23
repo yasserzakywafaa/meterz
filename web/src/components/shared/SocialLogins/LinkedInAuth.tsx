@@ -42,7 +42,7 @@ const LinkedInAuth: React.FC<LinkedInAuthProps> = ({
       disabled={disabled}
       sx={{
         display: "flex",
-        justifyContent: "flex-start",
+        justifyContent: "center", py: 1.25,
         textTransform: "none",
         gap: 2,
       }}

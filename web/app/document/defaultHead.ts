@@ -1,8 +1,8 @@
 import { headTag, type HeadTags } from "@yasserzakywafaa/client-core/web/framework";
 
-const TITLE = "Meterz: Project Generation for Tendering Agencies";
+const TITLE = "Meterz: From Drawings to a Priced Bill of Quantities";
 const DESCRIPTION =
-  "Scale your agency's content production with Meterz's automated bulk project generation. Create projects for multiple clients with automation, and enterprise-grade features.";
+  "Quantity takeoff from DWG, DXF, PDF, Revit and IFC files. Check the quantities, price the bill of quantities, and export it to Excel, PDF or a tender pack.";
 
 /**
  * Default title and share tags (what index.html had). A page's own tags

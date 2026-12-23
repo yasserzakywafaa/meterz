@@ -1,7 +1,6 @@
 // The pages are lazy chunks inside <App />, so <Links /> doesn't see their
 // styles. Import the prerendered pages' styles here so they ship in the HTML
 // and the first paint is styled (no shift when the chunk loads).
-import "src/Pages/Features/FeaturesPage.scss";
 import "src/Pages/NotFound/NotFound.scss";
 
 import { useLocation } from "react-router";

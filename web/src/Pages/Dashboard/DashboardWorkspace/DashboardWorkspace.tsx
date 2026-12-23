@@ -290,7 +290,7 @@ const DashboardWorkspace = () => {
                       <Tooltip title={t("workspace.removeMember")}>
                         <IconButton
                           size="small"
-                          color="error"
+                          color="default"
                           onClick={() => manager.handleRemoveMember(member._id)}
                         >
                           <Delete fontSize="small" />

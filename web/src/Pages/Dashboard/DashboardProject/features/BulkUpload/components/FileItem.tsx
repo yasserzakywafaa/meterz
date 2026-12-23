@@ -33,42 +33,36 @@ const getStatusConfig = (
         label: t("bulkUpload.fileStatus.pending"),
         color: "default" as const,
         icon: <HourglassEmptyIcon sx={{ fontSize: 14 }} />,
-        bgcolor: "#e0e0e0",
       };
     case FileUploadStatus.UPLOADING:
       return {
         label: t("bulkUpload.fileStatus.uploading"),
         color: "info" as const,
         icon: null,
-        bgcolor: "#2196f3",
       };
     case FileUploadStatus.PARSING:
       return {
         label: t("bulkUpload.fileStatus.parsing"),
         color: "warning" as const,
         icon: null,
-        bgcolor: primaryColor,
       };
     case FileUploadStatus.PARSED:
       return {
         label: t("bulkUpload.fileStatus.parsed"),
         color: "success" as const,
         icon: <CheckCircleIcon sx={{ fontSize: 14 }} />,
-        bgcolor: "#4caf50",
       };
     case FileUploadStatus.ERROR:
       return {
         label: t("bulkUpload.fileStatus.error"),
         color: "error" as const,
         icon: <ErrorIcon sx={{ fontSize: 14 }} />,
-        bgcolor: "#f44336",
       };
     default:
       return {
         label: t("bulkUpload.fileStatus.unknown"),
         color: "default" as const,
         icon: null,
-        bgcolor: "#9e9e9e",
       };
   }
 };
@@ -196,14 +190,7 @@ const FileItem = ({
         label={statusConfig.label}
         size="small"
         icon={statusConfig.icon || undefined}
-        sx={{
-          bgcolor: statusConfig.bgcolor,
-          color: "white",
-          fontWeight: 500,
-          "& .MuiChip-icon": {
-            color: "white",
-          },
-        }}
+        color={statusConfig.color}
       />
       {/* Delete Button */}
       <Tooltip

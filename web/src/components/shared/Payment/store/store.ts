@@ -9,6 +9,7 @@ export interface PaymentStore {
   setPublishableKey: (publishableKey: string) => void;
   setProducts: (products: Product[]) => void;
   setPrices: (prices: Price[]) => void;
+  setCatalogStatus: (catalogStatus: PaymentInitialState["catalogStatus"]) => void;
 }
 
 const usePaymentStore = (): PaymentStore => {
@@ -43,12 +44,20 @@ const usePaymentStore = (): PaymentStore => {
     }));
   };
 
+  const setCatalogStatus = (catalogStatus: PaymentInitialState["catalogStatus"]) => {
+    setState((prev) => ({
+      ...prev,
+      catalogStatus,
+    }));
+  };
+
   return {
     state,
     setClientSecret,
     setPublishableKey,
     setProducts,
     setPrices,
+    setCatalogStatus,
   };
 };
 

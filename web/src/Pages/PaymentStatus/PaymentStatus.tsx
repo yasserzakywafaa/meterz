@@ -148,7 +148,7 @@ const PaymentStatusPage = () => {
                   marginY: 1
                 }}>
                 <Typography variant="h4" component="h2" sx={{
-                  color: "#2e7d32"
+                  color: "success.main"
                 }}>
                   {t("paymentStatus.successTitle")}
                 </Typography>

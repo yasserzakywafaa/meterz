@@ -1,9 +1,9 @@
-import { Box, Button, Typography } from "@mui/material";
-import { Close, LockOpenOutlined } from "@mui/icons-material";
+import { Button } from "@mui/material";
 
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
+import AuthPanel from "src/components/shared/Auth/AuthPanel";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import { LoaderVariantEnum } from "src/shared/types/types";
 import PhoneAuth from "src/components/shared/SocialLogins/PhoneAuth";
@@ -35,7 +35,7 @@ export const LoginModal = () => {
   return (
     <>
       <Dialog
-        maxWidth="sm"
+        maxWidth="xs"
         scroll="body"
         fullWidth={true}
         open={state.isVisible}
@@ -46,53 +46,19 @@ export const LoginModal = () => {
             <LoaderSpinner variant={LoaderVariantEnum.Dots} />
           )}
 
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-            }}
-          >
-            <LockOpenOutlined color="primary" sx={{ m: 1 }} />
-
-            <Typography component="h1" variant="h5">
-              {t("modalLoginHeading")}
-            </Typography>
-          </Box>
-
-          <Box
-            className="login-form-wrapper"
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "100%"
-            }}>
-            <Box
-              className="social-login-wrapper"
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "stretch",
-                justifyContent: "center",
-                gap: 2,
-                mt: 4
-              }}>
-              <SocialLogin authType="login" />
-              <PhoneAuth authType="login" onAuthSuccess={handleCloseModal} />
-            </Box>
-          </Box>
+          <AuthPanel title={t("modalLoginHeading")}>
+            <SocialLogin authType="login" />
+            <PhoneAuth authType="login" onAuthSuccess={handleCloseModal} />
+          </AuthPanel>
         </DialogContent>
 
         <DialogActions>
           <Button
             size="small"
             type="button"
-            color="primary"
+            color="inherit"
             aria-label="close"
-            variant="contained"
-            startIcon={<Close />}
+            variant="text"
             onClick={handleCloseModal}
           >
             {tCommon("close")}

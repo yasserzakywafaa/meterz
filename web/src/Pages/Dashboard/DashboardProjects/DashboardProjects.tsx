@@ -41,7 +41,7 @@ const DashboardProjects = () => {
     <Box>
       <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
         <Stack spacing={2}>
-          <Typography variant="h4" component="h1" color="primary" gutterBottom>
+          <Typography variant="h4" component="h1" gutterBottom>
             {t("projects.title")}
           </Typography>
           <Typography

@@ -12,7 +12,7 @@ export const createContactPageSchema = (): object => {
     "@type": "ContactPage",
     name: "Contact Us",
     description:
-      "Get in touch with Meterz team. We're here to help you with any questions about our AI-powered project creation platform.",
+      "Contact the Meterz team about quantity takeoff, bills of quantities and your account.",
     url: contactUrl,
     mainEntity: {
       "@type": "Organization",

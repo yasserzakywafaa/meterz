@@ -1,29 +1,22 @@
-import { Box, Grid } from "@mui/material";
-import {
-  SectionWrapper,
-  SectionTitle,
-  FAQAccordion,
-  FAQItem,
-} from "src/components/shared/LandingSections";
+import { Box, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { FAQAccordion, FAQItem, SectionWrapper } from "src/components/shared/LandingSections";
 
 const FAQSection = () => {
   const { t } = useTranslation("page");
-  const faqs = t("features.faq.items", { returnObjects: true }) as FAQItem[];
-
   return (
-    <SectionWrapper id="faq" background="alternate">
-      <SectionTitle
-        title={t("features.faq.title")}
-        subtitle={t("features.faq.subtitle")}
-      />
-      <Grid container sx={{ justifyContent: "center" }}>
-        <Grid size={{ xs: 12, md: 10, lg: 8 }}>
-          <Box>
-            <FAQAccordion items={faqs} defaultExpanded={0} />
-          </Box>
-        </Grid>
-      </Grid>
+    <SectionWrapper id="faq">
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 4fr) minmax(0, 8fr)" },
+          gap: { xs: 3, md: 8 },
+        }}
+      >
+        <Typography variant="h2">{t("features.faq.title")}</Typography>
+        <FAQAccordion items={t("features.faq.items", { returnObjects: true }) as FAQItem[]} defaultExpanded={0} />
+      </Box>
     </SectionWrapper>
   );
 };

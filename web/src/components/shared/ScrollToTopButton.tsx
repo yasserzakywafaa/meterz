@@ -2,7 +2,6 @@ import { Fab, Zoom } from "@mui/material";
 import { useEffect, useState } from "react";
 
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
-import { buttonStyle } from "src/application/shared/themes";
 import { scrollToTop, useDetectScroll } from "@yasserzakywafaa/client-core/web";
 
 const ScrollToTopButton = () => {
@@ -26,9 +25,9 @@ const ScrollToTopButton = () => {
         aria-label="scroll back to top"
         sx={{
           position: "fixed",
-          bottom: (theme) => theme.spacing(6),
-          right: (theme) => theme.spacing(4),
-          ...buttonStyle,
+          bottom: (theme) => theme.spacing(3),
+          right: (theme) => theme.spacing(3),
+          boxShadow: "0 4px 12px -4px rgba(9, 20, 32, 0.4)",
         }}
       >
         <KeyboardArrowUpIcon />

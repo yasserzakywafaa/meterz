@@ -42,7 +42,7 @@ const GoogleAuth: React.FC<OAuth2GoogleAuthProps> = ({
       disabled={disabled}
       sx={{
         display: "flex",
-        justifyContent: "flex-start",
+        justifyContent: "center", py: 1.25,
         textTransform: "none",
         gap: 2,
       }}

@@ -134,36 +134,18 @@ const ApplicationBar = () => {
     <>
       {isAppBarVisible && (
         <AppBar
-          position="fixed"
+          position="sticky"
+          elevation={0}
           sx={{
-            boxShadow: 0,
-            bgcolor: "transparent",
-            backgroundImage: "none",
-            mt: 1,
-            zIndex: (theme) => theme.zIndex.appBar,
+            bgcolor: "background.default",
+            color: "text.primary",
+            borderBottom: 1,
+            borderColor: isScrolledFromTop ? "divider" : "transparent",
+            transition: "border-color 160ms var(--ease-out)",
           }}
         >
-          <Container maxWidth="lg" className="application-bar-container">
-            <Toolbar
-              variant="regular"
-              sx={(theme) => ({
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexShrink: 0,
-                width: "100%",
-                minHeight: { xs: 56, md: 64 },
-                py: 1,
-                backdropFilter: "blur(24px)",
-                borderColor: "divider",
-                ...(isDesktop && {
-                  boxShadow: `0 0 1px ${theme.vars.palette.primary.dark}`,
-                  ...theme.applyStyles("light", {
-                    boxShadow: `0 0 1px ${theme.vars.palette.primary.light}`,
-                  }),
-                }),
-              })}
-            >
+          <Container maxWidth="lg">
+            <Toolbar disableGutters sx={{ minHeight: "var(--header-height) !important" }}>
               {isDesktop ? (
                 <ApplicationBarDesktopView
                   auth={auth}
@@ -178,7 +160,6 @@ const ApplicationBar = () => {
                   auth={auth}
                   pagesMatch={pagesMatch}
                   isDrawerOpen={isDrawerOpen}
-                  isScrolledFromTop={isScrolledFromTop}
                   handleSetDrawer={handleSetDrawer}
                   handleToggleLoginModal={handleToggleLoginModal}
                   handleToggleRegisterModal={handleToggleRegisterModal}

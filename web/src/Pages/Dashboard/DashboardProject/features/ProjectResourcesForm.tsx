@@ -27,7 +27,6 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import KBResourceSuggestionsPanel from "src/Pages/Dashboard/DashboardWorkspace/features/KnowledgeBase/KBResourceSuggestionsPanel";
 import { Resource } from "src/shared/types/resource";
 import SaveIcon from "@mui/icons-material/Save";
-import { primaryColor } from "src/application/shared/themes";
 import { useTranslation } from "react-i18next";
 
 const ColumnHeader = ({
@@ -118,15 +117,13 @@ export default function ProjectResourcesForm({
       sx={{
         p: 2.5,
         mt: 3,
-        borderRadius: 2,
+        borderRadius: 1,
         border: "1px solid",
         borderColor: "divider",
-        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-      }}
+        }}
     >
       <Typography
         variant="h6"
-        color="primary"
         gutterBottom
         sx={{
           fontWeight: 600,
@@ -152,12 +149,7 @@ export default function ProjectResourcesForm({
       <TableContainer sx={{ my: 2 }}>
         <Table size="small">
           <TableHead>
-            <TableRow
-              sx={{
-                bgcolor: primaryColor,
-                "& th": { color: "white", fontWeight: 600 },
-              }}
-            >
+            <TableRow>
               <TableCell>
                 <ColumnHeader
                   label={t("projectResources.columns.name")}
@@ -281,7 +273,7 @@ export default function ProjectResourcesForm({
                     size="small"
                     onClick={() => remove(r._id)}
                     aria-label={t("projectResources.deleteAriaLabel")}
-                    color="error"
+                    color="default"
                   >
                     <DeleteIcon fontSize="small" />
                   </IconButton>

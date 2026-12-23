@@ -13,20 +13,11 @@ import { useTranslation } from "react-i18next";
 
 interface SubscriptionPlanProps {
   title: SubscriptionPlanEnum;
-  subheader?: string;
+  /** Projects the plan allows. */
+  projects: number;
+  isCurrent: boolean;
   product?: Product;
   features: string[];
-  buttonText: string;
-  buttonDisabled?: boolean;
-  buttonVariant: "text" | "outlined" | "contained";
-  buttonAction?: () => void;
-}
-
-interface SubscriptionPlanTableProps {
-  title: SubscriptionPlanEnum;
-  subheader?: string;
-  product?: Product;
-  features: { [key: string]: string | number | boolean | undefined };
   buttonText: string;
   buttonDisabled?: boolean;
   buttonVariant: "text" | "outlined" | "contained";
@@ -54,7 +45,7 @@ export const usePricing = () => {
 
   const {
     store: {
-      state: { products, prices },
+      state: { products, prices, catalogStatus },
     },
     manager: { handleCreateCheckoutSession },
   } = usePaymentContext();
@@ -68,6 +59,8 @@ export const usePricing = () => {
   const {
     store: { handleToggleRegisterModal },
   } = useRegisterModalContext();
+
+  const workflowFeatures = t("pricing.includes", { returnObjects: true }) as string[];
 
   const mapProductToMonthlyPlan = (plan: SubscriptionPlanEnum) => {
     const planName = plan.toLocaleLowerCase();
@@ -121,8 +114,9 @@ export const usePricing = () => {
         price.recurring?.interval === "year",
     )?.unit_amount;
 
-    const monthly = monthlyPrice ? monthlyPrice / 100 : 0;
-    const yearly = yearlyPrice ? yearlyPrice / 100 : 0;
+    // Undefined when Stripe has no such price: never shown or published as 0.
+    const monthly = monthlyPrice != null ? monthlyPrice / 100 : undefined;
+    const yearly = yearlyPrice != null ? yearlyPrice / 100 : undefined;
 
     return {
       monthly,
@@ -321,241 +315,41 @@ export const usePricing = () => {
     }
   };
 
-  const plans: SubscriptionPlanProps[] = [
-    {
-      title: SubscriptionPlanEnum.Free,
-      product: undefined,
-      features: [
-        t("pricing.features.freeTrial"),
-        t("pricing.features.saveTime"),
-        t("pricing.features.generateUpToFree", { count: APP_CONSTANTS.MAX_APP_LIMIT_FREE }),
-        t("pricing.features.basicCustomization"),
-        t("pricing.features.publicProjects"),
-      ],
-      buttonDisabled: false,
-      buttonText: getButtonText(SubscriptionPlanEnum.Free),
-      buttonVariant: isAuthenticated ? "outlined" : "contained",
-      buttonAction: () => handleOnSubscribeClick(SubscriptionPlanEnum.Free),
-    },
-    {
-      title: SubscriptionPlanEnum.Lite,
-      subheader: "",
-      product: getMonthlyPlan(SubscriptionPlanEnum.Lite),
-      features: [
-        t("pricing.features.exportPdf"),
-        t("pricing.features.limitedBrandVoice"),
-        t("pricing.features.limitedCustomization"),
-        t("pricing.features.generateUpToMonthly", { count: APP_CONSTANTS.MAX_APP_LIMIT_LITE }),
-        t("pricing.features.publishWordpressGhost"),
-        t("pricing.features.singleProjectCreation"),
-      ],
-      buttonDisabled: isBasicUser,
-      buttonText: getButtonText(SubscriptionPlanEnum.Lite),
-      buttonVariant: isFreeUser ? "contained" : "outlined",
-      buttonAction: () => handleOnSubscribeClick(SubscriptionPlanEnum.Lite),
-    },
-    {
-      title: SubscriptionPlanEnum.Basic,
-      subheader: t("pricing.popular"),
-      product: getMonthlyPlan(SubscriptionPlanEnum.Basic),
-      features: [
-        t("pricing.features.exportPdf"),
-        t("pricing.features.limitedBrandVoice"),
-        t("pricing.features.advancedCustomization"),
-        t("pricing.features.privateProjects"),
-        t("pricing.features.topicsKeywordsRelated"),
-        t("pricing.features.seoOptimizedContent"),
-        t("pricing.features.generateUpToMonthly", { count: APP_CONSTANTS.MAX_APP_LIMIT_BASIC }),
-        t("pricing.features.publishWordpressGhost"),
-        t("pricing.features.apiAccess"),
-        t("pricing.features.campaignBulk"),
-        t("pricing.features.multiClientManagement"),
-      ],
-      buttonDisabled: isBasicUser,
-      buttonText: getButtonText(SubscriptionPlanEnum.Basic),
-      buttonVariant: isFreeUser ? "contained" : "outlined",
-      buttonAction: () => handleOnSubscribeClick(SubscriptionPlanEnum.Basic),
-    },
-    {
-      title: SubscriptionPlanEnum.Essential,
-      product: getMonthlyPlan(SubscriptionPlanEnum.Essential),
-      features: [
-        t("pricing.features.exportPdf"),
-        t("pricing.features.enhancedBrandVoice"),
-        t("pricing.features.customizableParameters"),
-        t("pricing.features.privateProjects"),
-        t("pricing.features.highQualityInterlinking"),
-        t("pricing.features.topicsKeywordsRelated"),
-        t("pricing.features.generateUpToMonthly", { count: APP_CONSTANTS.MAX_APP_LIMIT_ESSENTIAL }),
-        t("pricing.features.publishWordpressGhost"),
-        t("pricing.features.apiAccess"),
-        t("pricing.features.advancedCampaignAutomation"),
-        t("pricing.features.bulkGenerationScale"),
-        t("pricing.features.multiClientWorkflows"),
-      ],
-      buttonDisabled: isEssentialUser,
-      buttonText: getButtonText(SubscriptionPlanEnum.Essential),
-      buttonVariant: isBasicUser ? "contained" : "outlined",
-      buttonAction: () =>
-        handleOnSubscribeClick(SubscriptionPlanEnum.Essential),
-    },
-    {
-      title: SubscriptionPlanEnum.Premium,
-      product: getMonthlyPlan(SubscriptionPlanEnum.Premium),
-      features: [
-        t("pricing.features.exportPdf"),
-        t("pricing.features.fullBrandVoice"),
-        t("pricing.features.customizableParameters"),
-        t("pricing.features.highQualityInterlinking"),
-        t("pricing.features.privateProjects"),
-        t("pricing.features.topicsKeywordsRelated"),
-        t("pricing.features.personalizedTopics"),
-        t("pricing.features.advancedCustomizableParameters"),
-        t("pricing.features.priorityGeneration"),
-        t("pricing.features.generateUpToMonthly", { count: APP_CONSTANTS.MAX_APP_LIMIT_PREMIUM }),
-        t("pricing.features.publishWordpressGhost"),
-        t("pricing.features.automatedScheduling"),
-        t("pricing.features.fullApiAccess"),
-        t("pricing.features.enterpriseCampaignAutomation"),
-        t("pricing.features.unlimitedBulkGeneration"),
-        t("pricing.features.advancedMultiClient"),
-        t("pricing.features.scheduledCampaignExecution"),
-      ],
-      buttonDisabled: isPremiumUser,
-      buttonText: getButtonText(SubscriptionPlanEnum.Premium),
-      buttonVariant: isEssentialUser ? "contained" : "outlined",
-      buttonAction: () => handleOnSubscribeClick(SubscriptionPlanEnum.Premium),
-    },
-  ];
+  const planOf = (
+    title: SubscriptionPlanEnum,
+    projects: number,
+    isCurrent: boolean,
+    isRecommended: boolean,
+  ): SubscriptionPlanProps => ({
+    title,
+    projects,
+    isCurrent,
+    product: title === SubscriptionPlanEnum.Free ? undefined : getMonthlyPlan(title),
+    features: [t("pricing.projects", { count: projects }), ...workflowFeatures],
+    buttonDisabled: isCurrent && title !== SubscriptionPlanEnum.Free,
+    buttonText: getButtonText(title),
+    buttonVariant: isRecommended ? "contained" : "outlined",
+    buttonAction: () => handleOnSubscribeClick(title),
+  });
 
-  const plansForTable: SubscriptionPlanTableProps[] = [
-    {
-      title: SubscriptionPlanEnum.Free,
-      product: undefined,
-      features: {
-        [t("pricing.table.rowSaveTime")]: true,
-        [t("pricing.table.rowNumberOfProjects")]: APP_CONSTANTS.MAX_APP_LIMIT_FREE,
-        [t("pricing.table.rowProjectCustomization")]: false,
-        [t("pricing.table.rowVisibility")]: t("pricing.table.valuePublic"),
-        [t("pricing.table.rowExportPdf")]: false,
-        [t("pricing.table.rowBrandVoice")]: false,
-        [t("pricing.table.rowCustomizableParameters")]: false,
-        [t("pricing.table.rowInterlinking")]: false,
-        [t("pricing.table.rowTopicsKeywords")]: false,
-        [t("pricing.table.rowPriorityGeneration")]: false,
-        [t("pricing.table.rowAutoPublish")]: false,
-        [t("pricing.table.rowScheduling")]: false,
-        [t("pricing.table.rowApiAccess")]: false,
-      },
-      buttonDisabled: false,
-      buttonText: getButtonText(SubscriptionPlanEnum.Free),
-      buttonVariant: isAuthenticated ? "outlined" : "contained",
-      buttonAction: () => handleOnSubscribeClick(SubscriptionPlanEnum.Free),
-    },
-    {
-      title: SubscriptionPlanEnum.Lite,
-      subheader: "",
-      product: getMonthlyPlan(SubscriptionPlanEnum.Lite),
-      features: {
-        [t("pricing.table.rowSaveTime")]: true,
-        [t("pricing.table.rowNumberOfProjects")]: APP_CONSTANTS.MAX_APP_LIMIT_LITE,
-        [t("pricing.table.rowProjectCustomization")]: t("pricing.table.valueBasic"),
-        [t("pricing.table.rowVisibility")]: t("pricing.table.valuePrivate"),
-        [t("pricing.table.rowExportPdf")]: true,
-        [t("pricing.table.rowBrandVoice")]: t("pricing.table.valueLimited"),
-        [t("pricing.table.rowCustomizableParameters")]: false,
-        [t("pricing.table.rowInterlinking")]: t("pricing.table.valueBasic"),
-        [t("pricing.table.rowTopicsKeywords")]: false,
-        [t("pricing.table.rowPriorityGeneration")]: false,
-        [t("pricing.table.rowAutoPublish")]: true,
-        [t("pricing.table.rowScheduling")]: false,
-        [t("pricing.table.rowApiAccess")]: false,
-      },
-      buttonDisabled: isBasicUser,
-      buttonText: getButtonText(SubscriptionPlanEnum.Lite),
-      buttonVariant: isFreeUser ? "contained" : "outlined",
-      buttonAction: () => handleOnSubscribeClick(SubscriptionPlanEnum.Lite),
-    },
-    {
-      title: SubscriptionPlanEnum.Basic,
-      subheader: t("pricing.popular"),
-      product: getMonthlyPlan(SubscriptionPlanEnum.Basic),
-      features: {
-        [t("pricing.table.rowSaveTime")]: true,
-        [t("pricing.table.rowNumberOfProjects")]: APP_CONSTANTS.MAX_APP_LIMIT_BASIC,
-        [t("pricing.table.rowProjectCustomization")]: t("pricing.table.valueFlexible"),
-        [t("pricing.table.rowVisibility")]: t("pricing.table.valuePrivate"),
-        [t("pricing.table.rowExportPdf")]: true,
-        [t("pricing.table.rowBrandVoice")]: t("pricing.table.valueRelaxed"),
-        [t("pricing.table.rowCustomizableParameters")]: false,
-        [t("pricing.table.rowInterlinking")]: t("pricing.table.valueAdvanced"),
-        [t("pricing.table.rowTopicsKeywords")]: true,
-        [t("pricing.table.rowPriorityGeneration")]: false,
-        [t("pricing.table.rowAutoPublish")]: true,
-        [t("pricing.table.rowScheduling")]: false,
-        [t("pricing.table.rowApiAccess")]: true,
-      },
-      buttonDisabled: isBasicUser,
-      buttonText: getButtonText(SubscriptionPlanEnum.Basic),
-      buttonVariant: isFreeUser ? "contained" : "outlined",
-      buttonAction: () => handleOnSubscribeClick(SubscriptionPlanEnum.Basic),
-    },
-    {
-      title: SubscriptionPlanEnum.Essential,
-      product: getMonthlyPlan(SubscriptionPlanEnum.Essential),
-      features: {
-        [t("pricing.table.rowSaveTime")]: true,
-        [t("pricing.table.rowNumberOfProjects")]: APP_CONSTANTS.MAX_APP_LIMIT_ESSENTIAL,
-        [t("pricing.table.rowProjectCustomization")]: t("pricing.table.valueAdvanced"),
-        [t("pricing.table.rowVisibility")]: t("pricing.table.valuePrivate"),
-        [t("pricing.table.rowExportPdf")]: true,
-        [t("pricing.table.rowBrandVoice")]: t("pricing.table.valueEnhanced"),
-        [t("pricing.table.rowCustomizableParameters")]: false,
-        [t("pricing.table.rowInterlinking")]: t("pricing.table.valueHighQuality"),
-        [t("pricing.table.rowTopicsKeywords")]: true,
-        [t("pricing.table.rowPriorityGeneration")]: false,
-        [t("pricing.table.rowAutoPublish")]: true,
-        [t("pricing.table.rowScheduling")]: false,
-        [t("pricing.table.rowApiAccess")]: true,
-      },
-      buttonDisabled: isEssentialUser,
-      buttonText: getButtonText(SubscriptionPlanEnum.Essential),
-      buttonVariant: isBasicUser ? "contained" : "outlined",
-      buttonAction: () =>
-        handleOnSubscribeClick(SubscriptionPlanEnum.Essential),
-    },
-    {
-      title: SubscriptionPlanEnum.Premium,
-      product: getMonthlyPlan(SubscriptionPlanEnum.Premium),
-      features: {
-        [t("pricing.table.rowSaveTime")]: true,
-        [t("pricing.table.rowNumberOfProjects")]: APP_CONSTANTS.MAX_APP_LIMIT_PREMIUM,
-        [t("pricing.table.rowProjectCustomization")]: t("pricing.table.valueFull"),
-        [t("pricing.table.rowVisibility")]: t("pricing.table.valuePrivate"),
-        [t("pricing.table.rowExportPdf")]: true,
-        [t("pricing.table.rowBrandVoice")]: t("pricing.table.valueFull"),
-        [t("pricing.table.rowCustomizableParameters")]: true,
-        [t("pricing.table.rowInterlinking")]: t("pricing.table.valueHighQuality"),
-        [t("pricing.table.rowTopicsKeywords")]: true,
-        [t("pricing.table.rowPriorityGeneration")]: true,
-        [t("pricing.table.rowAutoPublish")]: true,
-        [t("pricing.table.rowScheduling")]: true,
-        [t("pricing.table.rowApiAccess")]: t("pricing.table.valueFull"),
-      },
-      buttonDisabled: isPremiumUser,
-      buttonText: getButtonText(SubscriptionPlanEnum.Premium),
-      buttonVariant: isEssentialUser ? "contained" : "outlined",
-      buttonAction: () => handleOnSubscribeClick(SubscriptionPlanEnum.Premium),
-    },
+  // Plans differ only in how many projects they allow.
+  const plans: SubscriptionPlanProps[] = [
+    planOf(SubscriptionPlanEnum.Free, APP_CONSTANTS.MAX_APP_LIMIT_FREE, isAuthenticated && isFreeUser, !isAuthenticated),
+    planOf(SubscriptionPlanEnum.Lite, APP_CONSTANTS.MAX_APP_LIMIT_LITE, isLiteUser, isAuthenticated && isFreeUser),
+    planOf(SubscriptionPlanEnum.Basic, APP_CONSTANTS.MAX_APP_LIMIT_BASIC, isBasicUser, isLiteUser),
+    planOf(SubscriptionPlanEnum.Essential, APP_CONSTANTS.MAX_APP_LIMIT_ESSENTIAL, isEssentialUser, isBasicUser),
+    planOf(SubscriptionPlanEnum.Premium, APP_CONSTANTS.MAX_APP_LIMIT_PREMIUM, isPremiumUser, isEssentialUser),
   ];
 
   return {
     plans,
-    plansForTable,
     prices,
+    catalogStatus,
+    workflowFeatures,
     getPrice,
     getCurrency,
     getMonthlyPlan,
     getYearlyPlan,
+    handleOnSubscribeClick,
   };
 };

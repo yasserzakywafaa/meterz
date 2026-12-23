@@ -54,7 +54,7 @@ const ProjectsCard = ({ projectsCount, userId }: ProjectsCardProps) => {
             justifyContent: "center",
             mb: 2
           }}>
-          <Typography variant="h3" color="primary" sx={{
+          <Typography variant="h3" sx={{
             fontWeight: "bold"
           }}>
             {projectsCount}

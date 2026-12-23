@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import FolderZipIcon from "@mui/icons-material/FolderZip";
-import { primaryColor } from "src/application/shared/themes";
+import { primaryColor, primaryAlpha } from "src/application/shared/themes";
 import { useTranslation } from "react-i18next";
 
 interface FileDropZoneProps {
@@ -66,10 +66,10 @@ const FileDropZone = ({ onFilesSelected, disabled, limits }: FileDropZoneProps) 
         borderStyle: "dashed",
         borderWidth: 2,
         borderColor: disabled
-          ? "grey.700"
+          ? "text.secondary"
           : dragActive
             ? primaryColor
-            : "grey.600",
+            : "borderStrong",
         bgcolor: disabled
           ? "action.disabledBackground"
           : dragActive
@@ -78,13 +78,13 @@ const FileDropZone = ({ onFilesSelected, disabled, limits }: FileDropZoneProps) 
         cursor: disabled ? "not-allowed" : "pointer",
         transition: "all 0.2s ease",
         opacity: disabled ? 0.6 : 1,
-        boxShadow: dragActive ? `0 0 0 4px ${primaryColor}20` : "none",
+        boxShadow: dragActive ? `0 0 0 4px ${primaryAlpha(0.13)}` : "none",
         "&:hover": disabled
           ? {}
           : {
               borderColor: primaryColor,
               bgcolor: "action.hover",
-              boxShadow: `0 0 0 2px ${primaryColor}15`,
+              boxShadow: `0 0 0 2px ${primaryAlpha(0.08)}`,
             },
       }}
       onDragEnter={handleDrag}
@@ -133,7 +133,7 @@ const FileDropZone = ({ onFilesSelected, disabled, limits }: FileDropZoneProps) 
       <Typography
         variant="caption"
         sx={{
-          color: "text.disabled",
+          color: "text.secondary",
           display: "block",
         }}
       >

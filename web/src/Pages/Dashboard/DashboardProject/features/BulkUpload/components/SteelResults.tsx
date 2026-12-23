@@ -1,3 +1,4 @@
+import { elementColorOf } from "src/shared/utils/elementOf";
 import {
   Alert,
   Box,
@@ -27,16 +28,16 @@ const fmt = (v: number, d = 2) => v.toLocaleString(undefined, { minimumFractionD
 const Stat = ({ label, value, unit, hint, strong }: { label: string; value: string; unit: string; hint?: string; strong?: boolean }) => (
   <Paper
     variant="outlined"
-    sx={{ p: 2.5, flex: "1 1 200px", minWidth: 0, borderColor: strong ? "primary.main" : "divider", borderWidth: strong ? 2 : 1 }}
+    sx={{ p: 2.5, flex: "1 1 200px", minWidth: 0, borderColor: strong ? "primary.main" : "divider" }}
   >
-    <Typography variant="body2" color="text.secondary">
+    <Typography variant="body2" color="textSecondary">
       {label}
     </Typography>
     <Typography sx={{ fontSize: strong ? 34 : 28, fontWeight: 700, lineHeight: 1.2, fontVariantNumeric: "tabular-nums" }}>
       {value} <Typography component="span" sx={{ fontSize: 16, fontWeight: 500, color: "text.secondary" }}>{unit}</Typography>
     </Typography>
     {hint && (
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" color="textSecondary">
         {hint}
       </Typography>
     )}
@@ -107,13 +108,18 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 1.5 }}>
             Steel by element
           </Typography>
-          <Table size="small">
+          <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 } }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap" } }}>
             <TableBody>
               {steelItems.map((i) => (
                 <TableRow key={i.item_no}>
                   <TableCell sx={{ width: "32%", textTransform: "capitalize" }}>{i.description.replace(/^reinforcement steel:\s*/i, "")}</TableCell>
                   <TableCell sx={{ width: "40%" }}>
-                    <LinearProgress variant="determinate" value={(i.quantity / maxT) * 100} sx={{ height: 8, borderRadius: 4 }} />
+                    <LinearProgress variant="determinate" value={(i.quantity / maxT) * 100} sx={{
+                        height: 8,
+                        borderRadius: 0,
+                        bgcolor: "action.hover",
+                        "& .MuiLinearProgress-bar": { borderRadius: 0, bgcolor: elementColorOf(i.description) },
+                      }} />
                   </TableCell>
                   <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
                     {fmt(i.quantity)} t
@@ -127,7 +133,7 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
           </Table>
           {byDia.length > 0 && (
             <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-              <Typography variant="body2" color="text.secondary" sx={{ mr: 1 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ marginInlineEnd: 1 }}>
                 By bar size:
               </Typography>
               {byDia.map(([d, kg]) => (
@@ -137,15 +143,15 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
           )}
           {sched && sched.lines.length > 0 && (
             <Box sx={{ mt: 2 }}>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>
                 From the rebar schedules, by floor:
               </Typography>
-              <Table size="small">
+              <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 } }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap" } }}>
                 <TableBody>
                   {sched.lines.map((l) => (
                     <TableRow key={`${l.group}|${l.floor}`}>
                       <TableCell>{l.group}</TableCell>
-                      <TableCell>{l.floor || "—"}</TableCell>
+                      <TableCell>{l.floor || "–"}</TableCell>
                       <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
                         {fmt(l.kg / 1000)} t
                       </TableCell>
@@ -157,7 +163,7 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
               {sched.schedules
                 .filter((s) => s.kind === "copy" || s.kind === "summary" || s.kind === "not_a_schedule" || s.kind === "error" || s.notes.length)
                 .map((s) => (
-                  <Typography key={s.file} variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
+                  <Typography key={s.file} variant="caption" color="textSecondary" sx={{ mt: 0.5, display: "block" }}>
                     {s.file}:{" "}
                     {s.kind === "copy"
                       ? `same bars as ${s.copy_of}, not counted again.`
@@ -189,11 +195,11 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
 
       <Paper variant="outlined" sx={{ p: 2.5, mb: 3 }}>
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
-          <Box sx={{ mr: "auto" }}>
+          <Box sx={{ marginInlineEnd: "auto" }}>
             <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Compare with the client&apos;s BOQ
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               Upload the BOQ you received (Excel or CSV, English or Arabic). Steel and concrete are matched element by element.
             </Typography>
           </Box>
@@ -224,17 +230,17 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
         )}
         {cmp && (
           <Box sx={{ mt: 2 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
               {cmpFile} · sheet &ldquo;{cmp.sheet}&rdquo; · {cmp.readRows} priced rows read
             </Typography>
             <TableContainer>
-              <Table size="small">
+              <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 } }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap" } }}>
                 <TableHead>
                   <TableRow>
                     <TableCell>Item</TableCell>
                     <TableCell align="right">Meterz</TableCell>
                     <TableCell align="right">Client BOQ</TableCell>
-                    <TableCell align="right">Difference</TableCell>
+                    <TableCell align="right" sx={{ display: { xs: "none", sm: "table-cell" } }}>Difference</TableCell>
                     <TableCell align="right" />
                   </TableRow>
                 </TableHead>
@@ -250,9 +256,9 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
                           {fmt(r.ours)} {r.unit}
                         </TableCell>
                         <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                          {r.client ? `${fmt(r.client)} ${r.unit}` : "—"}
+                          {r.client ? `${fmt(r.client)} ${r.unit}` : "–"}
                         </TableCell>
-                        <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                        <TableCell align="right" sx={{ display: { xs: "none", sm: "table-cell" }, fontVariantNumeric: "tabular-nums" }}>
                           {r.diff > 0 ? "+" : ""}
                           {fmt(r.diff)} {r.unit}
                         </TableCell>
@@ -266,14 +272,14 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
                     <TableCell>Total steel</TableCell>
                     <TableCell align="right">{fmt(cmp.totals.steel.ours)} t</TableCell>
                     <TableCell align="right">{fmt(cmp.totals.steel.client)} t</TableCell>
-                    <TableCell align="right">{fmt(cmp.totals.steel.ours - cmp.totals.steel.client)} t</TableCell>
+                    <TableCell align="right" sx={{ display: { xs: "none", sm: "table-cell" } }}>{fmt(cmp.totals.steel.ours - cmp.totals.steel.client)} t</TableCell>
                     <TableCell />
                   </TableRow>
                 </TableBody>
               </Table>
             </TableContainer>
             {cmp.unassigned.length > 0 && (
-              <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: "block" }}>
+              <Typography variant="caption" color="textSecondary" sx={{ mt: 1, display: "block" }}>
                 {cmp.unassigned.length} client row(s) name no element (rows {cmp.unassigned.slice(0, 8).map((u) => u.row).join(", ")}
                 {cmp.unassigned.length > 8 ? "…" : ""}): listed under &ldquo;other&rdquo;.
               </Typography>

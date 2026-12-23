@@ -1,6 +1,5 @@
-import { Box, Container, Typography } from "@mui/material";
 
-import { LockOutlined } from "@mui/icons-material";
+import AuthPanel from "src/components/shared/Auth/AuthPanel";
 import Page from "src/components/shared/Page/Page";
 import PhoneAuth from "src/components/shared/SocialLogins/PhoneAuth";
 import SocialRegister from "src/components/Modals/RegisterModal/features/SocialRegister/SocialRegister";
@@ -31,40 +30,10 @@ const RegisterPage = () => {
 
   return (
     <Page title={t("registerPageTitle")} noIndex>
-      <Container
-        sx={{
-          display: "flex",
-          flexDirection: " column",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: "50vh",
-          gap: { xs: 4, sm: 6 },
-        }}
-      >
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-          }}
-        >
-          <LockOutlined color="primary" sx={{ m: 1 }} />
-
-          <Typography component="h1" variant="h5">
-            {t("registerHeading")}
-          </Typography>
-        </Box>
-
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 2
-          }}>
-          <SocialRegister authType="register" />
-          <PhoneAuth authType="register" />
-        </Box>
-      </Container>
+      <AuthPanel title={t("registerHeading")} framed>
+        <SocialRegister authType="register" />
+        <PhoneAuth authType="register" />
+      </AuthPanel>
     </Page>
   );
 };

@@ -1,7 +1,6 @@
 import { Avatar, Badge } from "@mui/material";
 import { PersonOutlined } from "@mui/icons-material";
 
-import { AvatarSquareStyle } from "src/application/shared/themes";
 import { User } from "src/shared/types/user";
 import { VerifiedBadge } from "./Badges/VerifiedBadge";
 import { getUserAvatarInitials } from "src/shared/utils/getUserDisplayName";
@@ -32,7 +31,6 @@ const ProfileAvatar = (props: ProfileAvatarProps) => {
           alt="User Picture"
           src={user.picture}
           sx={{
-            ...AvatarSquareStyle,
             width: avatarSize?.width,
             height: avatarSize?.height,
           }}
@@ -41,8 +39,7 @@ const ProfileAvatar = (props: ProfileAvatarProps) => {
         <Avatar
           variant="square"
           sx={{
-            ...AvatarSquareStyle,
-            mr: 1,
+            marginInlineEnd: 1,
             width: avatarSize?.width,
             height: avatarSize?.height,
           }}

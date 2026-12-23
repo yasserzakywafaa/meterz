@@ -4,7 +4,6 @@ import axios, { AxiosResponse } from "axios";
 
 import END_POINTS from "src/application/shared/endpoints";
 import { PaymentStore } from "./store";
-import { getAxiosError } from "src/shared/utils/getAxiosError";
 // "/pure" defers injecting js.stripe.com until loadStripe() is first called (checkout),
 // instead of on import: Stripe.js is ~1.2 MB and the homepage never needs it.
 import { loadStripe } from "@stripe/stripe-js/pure";
@@ -37,9 +36,15 @@ export const usePaymentManager = (store: PaymentStore): PaymentManager => {
   const setUp = async () => {
     if (isServerRendering()) return;
 
-    handleGetPublishableKey();
-    handleGetPricesList();
-    handleGetProductsListWithPrices();
+    handleGetPublishableKey().catch(console.error);
+    try {
+      await Promise.all([handleGetPricesList(), handleGetProductsListWithPrices()]);
+      store.setCatalogStatus("ready");
+    } catch (error) {
+      // The pricing page says that prices are unavailable; no toasts on top of it.
+      console.error(error);
+      store.setCatalogStatus("unavailable");
+    }
   };
 
   const handleGetPublishableKey = async (): Promise<any> => {
@@ -58,7 +63,6 @@ export const usePaymentManager = (store: PaymentStore): PaymentManager => {
 
       return response.data;
     } catch (error) {
-      getAxiosError(error);
       throw new Error(`❌  Failed to get Stripe Publishable Key!  ${error}`);
     }
   };
@@ -79,8 +83,7 @@ export const usePaymentManager = (store: PaymentStore): PaymentManager => {
 
       return response.data;
     } catch (error) {
-      getAxiosError(error);
-      throw new Error(`❌  Failed to get Stripe Publishable Key!  ${error}`);
+      throw new Error(`❌  Failed to get Stripe Prices!  ${error}`);
     }
   };
 
@@ -100,7 +103,6 @@ export const usePaymentManager = (store: PaymentStore): PaymentManager => {
 
       return response.data;
     } catch (error) {
-      getAxiosError(error);
       throw new Error(
         `❌  Failed to get Stripe Product with Prices!  ${error}`,
       );

@@ -154,7 +154,7 @@ const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
             <PersonOutlined
               fontSize="medium"
               color="secondary"
-              sx={{ mr: 1 }}
+              sx={{ marginInlineEnd: 1 }}
             />
           </ListItemIcon>
           <Typography variant="body1" sx={{
@@ -176,7 +176,7 @@ const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
                 <DashboardIcon
                   fontSize="medium"
                   color="secondary"
-                  sx={{ mr: 1 }}
+                  sx={{ marginInlineEnd: 1 }}
                 />
               </ListItemIcon>
               <Typography variant="body1">{t("settings.dashboard")}</Typography>
@@ -196,7 +196,7 @@ const UserAccountMenuButton = (props: UserAccountMenuButtonProps) => {
                 <LogoutOutlined
                   fontSize="medium"
                   color="error"
-                  sx={{ mr: 1 }}
+                  sx={{ marginInlineEnd: 1 }}
                 />
               </ListItemIcon>
 

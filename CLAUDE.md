@@ -157,6 +157,8 @@ Free, Lite, Basic, Essential, Premium -- each has a project limit defined in `se
 
 ## Conventions
 
+- Design: colours, type and component styles live in `web/src/application/shared/themes.ts` (one blue accent; `elementColors` mark footing / column / beam / slab everywhere, through `shared/utils/elementOf.ts` for BOQ text). In `sx` use palette names or `theme.vars`, never hex or `theme.palette.mode`; `<Typography color>` takes `textSecondary` / `success`, not `text.secondary` / `success.main` (MUI ignores those). There is no RTL plugin: use `marginInlineStart/End` and `textAlign: "start"`, not `ml` / `mr` / `left`. Numbers go through `useNumberFormat` and are right-aligned in tables. File formats named in copy must match what the upload accepts (DWG, DXF, vector PDF, RVT, IFC, XLSX / XLSM / CSV rebar schedules, ZIP without PDFs)
+- Landing page: `web/src/Pages/Features/sections/`; its worked example is computed in `sampleTakeoff.ts`, so change the inputs there, not the figures
 - TypeScript throughout (client and server)
 - Server services encapsulate business logic; controllers delegate to services
 - Python parser is invoked as a child process by QtoService (spawns `python3` with JSON output delimited by `QTO_JSON_START`/`QTO_JSON_END` markers)

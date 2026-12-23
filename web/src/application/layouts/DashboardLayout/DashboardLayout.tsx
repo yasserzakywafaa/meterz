@@ -1,4 +1,3 @@
-import "./DashboardLayout.scss";
 import ShowChartIcon from "@mui/icons-material/ShowChart";
 import { useTranslation } from "react-i18next";
 
@@ -28,7 +27,7 @@ import {
   Toolbar,
 } from "@mui/material";
 import { Fragment, useState } from "react";
-import Logo, { LogoComponentEnum } from "src/components/shared/Logo";
+import Logo from "src/components/shared/Logo";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import DashboardBreadcrumbs from "./features/DashboardBreadcrumbs/DashboardBreadcrumbs";
@@ -41,6 +40,7 @@ import { UserRole } from "src/shared/types/user";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import { routes } from "../../../application/routes";
 import { useApplicationContext } from "../../../application/store/Provider";
+import { primaryAlpha } from "src/application/shared/themes";
 import { useIsRtl } from "@yasserzakywafaa/client-core/web/i18n";
 import { InsideMainLandmark } from "src/components/shared/Page/MainLandmark";
 
@@ -56,6 +56,24 @@ interface DashboardMenuItem {
   subItems?: DashboardMenuItem[];
   requiresRole?: UserRole;
 }
+
+const navItemSx = {
+  minHeight: 40,
+  py: 0.5,
+  px: 1.5,
+  mb: 0.25,
+  borderRadius: 1,
+  color: "text.secondary",
+  "& .MuiListItemIcon-root": { color: "inherit" },
+  "& .MuiSvgIcon-root": { fontSize: 20 },
+  "& .MuiListItemText-primary": { fontSize: "0.9375rem", fontWeight: 500 },
+  "&:hover": { color: "text.primary" },
+  "&.Mui-selected, &.Mui-selected:hover": {
+    color: "primary.main",
+    bgcolor: primaryAlpha(0.1),
+    "& .MuiListItemText-primary": { fontWeight: 600 },
+  },
+} as const;
 
 const DashboardLayout = () => {
   const { t } = useTranslation("dashboard");
@@ -162,20 +180,14 @@ const DashboardLayout = () => {
         sx={{
           display: "flex",
           alignItems: "center",
-          justifyContent: "center",
-          px: 2,
+          px: "20px !important",
           minHeight: "64px !important",
-          "& .MuiDrawer-paper": {
-            "&.MuiDrawer-root": {
-              backgroundColor: "transparent",
-            },
-          },
         }}
       >
-        <Logo component={LogoComponentEnum.ANCHOR} style={{ width: "70%" }} />
+        <Logo />
       </Toolbar>
 
-      <List sx={{ flexGrow: 1 }} disablePadding>
+      <List sx={{ flexGrow: 1, px: 1 }} disablePadding>
         {menuItems.map((item) => {
           if (item.hide) {
             return null;
@@ -192,24 +204,9 @@ const DashboardLayout = () => {
                   disabled={item.disabled}
                   selected={isActive}
                   onClick={() => handleMenuItemClick(item)}
-                  sx={{
-                    "&.Mui-selected": {
-                      backgroundColor: "primary.main",
-                      color: "primary.contrastText",
-                      "&:hover": {
-                        backgroundColor: "primary.dark",
-                      },
-                      "& .MuiListItemIcon-root": {
-                        color: "primary.contrastText",
-                      },
-                    },
-                  }}
+                  sx={navItemSx}
                 >
-                  <ListItemIcon
-                    sx={{
-                      color: isActive ? "primary.contrastText" : "inherit",
-                    }}
-                  >
+                  <ListItemIcon>
                     {item.icon}
                   </ListItemIcon>
 
@@ -228,8 +225,9 @@ const DashboardLayout = () => {
                   <List component="div" dense>
                     {item.subItems?.map((subItem) => {
                       return (
-                        <ListItem key={subItem.path}>
+                        <ListItem key={subItem.path} disablePadding>
                           <ListItemButton
+                            sx={{ ...navItemSx, paddingInlineStart: 3 }}
                             disabled={subItem.disabled}
                             selected={location.pathname.includes(subItem.path)}
                             onClick={() => handleMenuItemClick(subItem)}
@@ -258,7 +256,7 @@ const DashboardLayout = () => {
             alignItems: "center",
             justifyContent: "space-between",
             gap: 1,
-            my: { xs: 3, sm: 2 },
+            
           }}
         >
           {user && (
@@ -294,15 +292,18 @@ const DashboardLayout = () => {
         {/* AppBar for mobile */}
         <AppBar
           position="fixed"
+          elevation={0}
           sx={{
             width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
             marginInlineStart: { md: `${DRAWER_WIDTH}px` },
             backgroundColor: "background.default",
             color: "text.primary",
+            borderBottom: 1,
+            borderColor: "divider",
           }}
         >
           <Toolbar>
-            <Box sx={{ flexGrow: 1 }}>
+            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
               <DashboardBreadcrumbs />
             </Box>
 
@@ -311,7 +312,7 @@ const DashboardLayout = () => {
               aria-label="open drawer"
               edge="start"
               onClick={handleDrawerToggle}
-              sx={{ mr: 2, display: { md: "none" } }}
+              sx={{ marginInlineStart: 1, marginInlineEnd: -1, display: { md: "none" } }}
             >
               <MenuIcon />
             </IconButton>
@@ -346,7 +347,7 @@ const DashboardLayout = () => {
               display: { xs: "none", md: "block" },
               "& .MuiDrawer-paper": {
                 width: DRAWER_WIDTH,
-                backgroundColor: "transparent",
+                backgroundColor: "background.paper",
               },
             }}
             open
@@ -362,10 +363,13 @@ const DashboardLayout = () => {
           sx={{
             alignSelf: "end",
             flexGrow: 1,
-            p: 3,
+            p: { xs: 2, sm: 3 },
+            minWidth: 0,
             width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
             mt: { xs: `${APP_BAR_HEIGHT}px`, md: 0 },
             height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
+            // Pages bring their own Container; the padding above is the only gutter.
+            "& > .MuiContainer-root": { px: 0, pt: 0 },
           }}
         >
           <Notification />

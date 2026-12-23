@@ -1,119 +1,19 @@
 {
   "features": {
-    "pageTitle": "Meterz: AI-Powered Tendering & BOQ Platform for Teams",
-    "heroTitle": "Smart Tendering & BOQ for",
-    "heroTitleHighlight": "Construction Companies",
-    "heroSubtitle": "Generate accurate Bill of Quantities (BOQ) in minutes with AI-powered logic and streamline your tendering process.",
-    "heroCta": "Try For free",
-    "heroNote": "No credit card required.",
-    "badge": "Plateforme d'appels d'offres propulsée par l'IA",
-    "heroHeadline": "Des plans au <highlight>BOQ prêt pour l'appel d'offres</highlight> avec votre équipe",
-    "heroSubheadline": "Téléchargez des plans DWG, laissez l'IA extraire les quantités et générer les descriptions, puis exportez des BOQ professionnels. Le tout dans un espace de travail accessible à toute votre équipe.",
+    "pageTitle": "Meterz : logiciel de métré et de devis quantitatif",
+    "heroHeadline": "Du plan au BOQ chiffré",
+    "heroSubheadline": "Importez vos plans. Meterz mesure le béton et l’acier, rédige chaque poste selon votre norme de métré et vous aide à le chiffrer. Votre équipe vérifie tout avant l’envoi.",
     "getStartedFree": "Commencer gratuitement",
-    "seeHowItWorks": "Voir comment ça marche",
-    "heroTrustNote": "Aucune carte bancaire requise. Invitez votre équipe avec un <joinCode>code d'invitation simple</joinCode>.",
-    "trustBadges": {
-      "dwgDxf": "DWG & DXF",
-      "drawingFormats": "Formats de plans pris en charge",
-      "teams": "Équipes",
-      "workspaceCollaboration": "Collaboration sur espace de travail partagé",
-      "minutes": "Minutes",
-      "uploadToBoq": "Du téléchargement au BOQ prêt pour l'appel d'offres"
-    },
-    "problemSolution": {
-      "title": "Arrêtez de perdre du temps sur les relevés manuels",
-      "subtitle": "Découvrez comment Meterz transforme votre processus de relevé de quantités et d'appels d'offres",
-      "oldWay": "L'ancienne méthode",
-      "meterzWay": "La méthode Meterz",
-      "problems": [
-        "La création manuelle de BOQ prend des jours de travail fastidieux",
-        "Rédiger des descriptions SMM de zéro est lent et sujet aux erreurs",
-        "La tarification de chaque poste nécessite des heures de recherche",
-        "Les membres de l'équipe travaillent en silos sans accès partagé aux projets"
-      ],
-      "solutions": [
-        "L'IA extrait les quantités des plans DWG en quelques minutes",
-        "L'IA génère automatiquement des descriptions conformes SMM",
-        "L'IA remplit les prix unitaires à partir des sources de prix configurées",
-        "L'espace de travail partagé permet à toute votre équipe de collaborer sur les projets"
-      ]
-    },
-    "howItWorks": {
-      "title": "Quatre étapes vers un BOQ prêt pour l'appel d'offres",
-      "subtitle": "Du téléchargement des plans aux documents d'appel d'offres professionnels en quelques minutes",
-      "startFirstProject": "Démarrer votre premier projet",
-      "steps": [
-        {
-          "title": "Télécharger les plans",
-          "description": "Téléchargez vos fichiers DWG ou DXF — individuellement ou en archive ZIP. Meterz les traite et extrait automatiquement les quantités."
-        },
-        {
-          "title": "L'IA génère votre BOQ",
-          "description": "L'IA rédige des descriptions conformes SMM pour chaque poste et remplit les prix unitaires à partir de vos sources de prix configurées."
-        },
-        {
-          "title": "Réviser et affiner",
-          "description": "Révisez le BOQ généré dans un tableau modifiable. Acceptez, modifiez ou refusez les suggestions de l'IA. Suivez le budget et l'écart en temps réel."
-        },
-        {
-          "title": "Exporter et soumettre",
-          "description": "Exportez votre BOQ final en Excel, Tender Pack ou PDF — prêt pour la soumission d'appel d'offres ou l'estimation des coûts."
-        }
-      ]
-    },
-    "grid": {
-      "title": "Tout ce dont vous avez besoin pour des appels d'offres plus rapides",
-      "subtitle": "Des fonctionnalités puissantes conçues pour les métreurs et les équipes de construction",
-      "items": [
-        {
-          "title": "Prise en charge DWG & DXF",
-          "description": "Téléchargez directement des fichiers AutoCAD DWG et DXF. Traitez des fichiers individuels ou des archives ZIP contenant plusieurs plans pour une extraction en masse."
-        },
-        {
-          "title": "Descriptions générées par l'IA",
-          "description": "L'IA rédige des descriptions conformes SMM pour chaque poste BOQ en utilisant le contexte de votre projet — localisation, discipline et norme de mesure."
-        },
-        {
-          "title": "Remplissage des prix par l'IA",
-          "description": "Remplissez automatiquement les prix unitaires de vos postes BOQ à partir de vos sources de prix configurées et de votre bibliothèque de ressources. Révisez et ajustez avant de finaliser."
-        },
-        {
-          "title": "Traitement en masse",
-          "description": "Traitez des centaines de plans à la fois. Téléchargez une archive ZIP et Meterz agrège les quantités de tous les fichiers dans un BOQ complet."
-        },
-        {
-          "title": "Espaces de travail d'équipe",
-          "description": "Créez un espace de travail pour votre entreprise. Invitez vos collègues avec un simple code d'invitation. Tout le monde voit et travaille sur les mêmes projets."
-        },
-        {
-          "title": "Tableau BOQ modifiable",
-          "description": "Modifiez les quantités, descriptions et prix directement dans le tableau. Ajoutez ou supprimez des lignes. Suivez les modifications non enregistrées avec des indicateurs de budget et d'écart en temps réel."
-        },
-        {
-          "title": "Multi-devises et suivi budgétaire",
-          "description": "Définissez la devise de votre projet (EGP, USD, EUR, GBP). Définissez des budgets et suivez les écarts avec une analyse Pareto des principaux postes de coût."
-        },
-        {
-          "title": "Exports professionnels",
-          "description": "Exportez en feuille Excel, Tender Pack détaillé ou PDF. Chaque format est prêt pour la soumission d'appel d'offres ou la revue client."
-        }
-      ]
-    },
-    "testimonials": {
-      "title": "Approuvé par les équipes de construction",
-      "subtitle": "Découvrez comment les métreurs et ingénieurs utilisent Meterz pour rationaliser les appels d'offres"
-    },
     "faq": {
-      "title": "Questions fréquemment posées",
-      "subtitle": "Tout ce que vous devez savoir sur Meterz",
+      "title": "Questions fréquentes",
       "items": [
         {
           "question": "Quels formats de fichiers Meterz prend-il en charge ?",
-          "answer": "Meterz prend en charge les fichiers AutoCAD DWG et DXF. Vous pouvez télécharger des fichiers individuels ou des archives ZIP contenant plusieurs plans. Le système les traite et extrait les quantités pour le béton, l'acier et d'autres matériaux."
+          "answer": "Plans en DWG, DXF ou PDF vectoriel. Maquettes en Revit (RVT) ou IFC. Nomenclatures d’armatures en XLSX, XLSM ou CSV. Les fichiers DWG, DXF, RVT et IFC peuvent aussi être envoyés ensemble dans une archive ZIP. Les plans scannés ne sont pas pris en charge."
         },
         {
           "question": "Que fait réellement l'IA ?",
-          "answer": "Meterz utilise l'IA pour deux tâches clés : générer des descriptions conformes SMM pour vos postes BOQ, et remplir les prix unitaires à partir de vos sources de prix configurées et de votre bibliothèque de ressources. Vous révisez et acceptez chaque suggestion avant qu'elle ne soit appliquée."
+          "answer": "Elle lit les plans : repères, nomenclatures, niveaux et notes. Les quantités sont ensuite calculées à partir de la géométrie mesurée, avec des formules fixes. L’IA propose aussi des descriptions de BOQ et cherche les prix dans vos sources. Vous vérifiez chaque proposition avant de l’appliquer."
         },
         {
           "question": "Comment fonctionne l'espace de travail d'équipe ?",
@@ -121,11 +21,11 @@
         },
         {
           "question": "Puis-je traiter plusieurs plans à la fois ?",
-          "answer": "Oui. Téléchargez une archive ZIP ou sélectionnez plusieurs fichiers DWG/DXF, et Meterz les traitera tous et agrégera les quantités de chaque plan dans un seul BOQ. Vous pouvez suivre la progression avec des journaux de traitement en temps réel."
+          "answer": "Oui. Sélectionnez jusqu’à 30 fichiers, ou regroupez plans et maquettes dans une archive ZIP. Tout est additionné dans un seul BOQ. Les plans PDF s’importent à part, jusqu’à 10 fichiers."
         },
         {
           "question": "Quels formats d'export sont disponibles ?",
-          "answer": "Meterz propose trois options d'export : une feuille Excel standard, un Tender Pack détaillé avec informations étendues, et un PDF professionnel. Tous les formats incluent les quantités, descriptions, prix et montants détaillés — prêts pour la soumission d'appel d'offres."
+          "answer": "Trois : une feuille Excel, un tender pack (classeur Excel avec page de garde, synthèse et BOQ) et un PDF. Chacun indique quantités, descriptions, prix unitaires et montants."
         },
         {
           "question": "Quelles devises et normes de mesure sont prises en charge ?",
@@ -134,12 +34,123 @@
       ]
     },
     "finalCta": {
-      "title": "Prêt à rationaliser vos appels d'offres ?",
-      "subtitle": "Créez un espace de travail, invitez votre équipe et laissez l'IA faire le gros du travail — de l'extraction des quantités aux BOQ prêts pour l'appel d'offres.",
-      "noCreditCard": "Aucune carte bancaire requise.",
-      "freeToStart": "Gratuit pour commencer, invitez toute votre équipe"
+      "title": "Métrez votre prochain appel d’offres avec Meterz",
+      "subtitle": "Créez un espace, invitez votre équipe et importez le premier plan. Aucune carte bancaire requise."
     },
-    "tryDemo": "Essayer la démo"
+    "tryDemo": "Essayer la démo",
+    "sheet": {
+      "drawingAlt": "Plan de fondation : douze semelles isolées sur une trame de quatre par trois, avec longrines et poteaux",
+      "drawingTitle": "Plan de fondation",
+      "tableCaption": "BOQ mesuré à partir du plan",
+      "item": "Poste",
+      "description": "Description",
+      "quantity": "Quantité",
+      "rate": "Prix unitaire",
+      "amount": "Montant",
+      "total": "Total",
+      "exportsTo": "Export en",
+      "exportFormats": "Excel, PDF ou tender pack",
+      "note": "Exemple de calcul. Les prix sont donnés à titre d’illustration.",
+      "rows": {
+        "blinding": "Béton de propreté sous semelles, épaisseur 100 mm",
+        "footings": "Béton armé C30/37 en semelles isolées",
+        "beams": "Béton armé C30/37 en longrines, 300 × 600 mm",
+        "columns": "Béton armé C30/37 en poteaux, 400 × 400 mm, hauteur 3,2 m",
+        "rebar": "Armatures T16 tous les 150 mm dans les deux sens en semelles"
+      }
+    },
+    "formats": {
+      "title": "Envoyez les fichiers que vous avez déjà",
+      "subtitle": "Meterz lit les plans de structure, les maquettes et les nomenclatures d’armatures, seuls ou ensemble.",
+      "items": [
+        {
+          "title": "Plans",
+          "description": "Plans, coupes, détails et notes. Les plans PDF doivent être des fichiers vectoriels exportés de la CAO, pas des scans.",
+          "value": "DWG, DXF, PDF"
+        },
+        {
+          "title": "Maquettes",
+          "description": "Maquettes Revit et IFC, mesurées par élément et par niveau. Ajoutez les plans et les deux sont comparés.",
+          "value": "RVT, IFC"
+        },
+        {
+          "title": "Nomenclatures d’armatures",
+          "description": "Nomenclatures exportées de Revit. Leur acier remplace l’estimation pour les éléments concernés.",
+          "value": "XLSX, XLSM, CSV"
+        },
+        {
+          "title": "Archives",
+          "description": "Plans et maquettes dans un seul fichier ZIP. Importez les plans PDF séparément.",
+          "value": "ZIP"
+        }
+      ]
+    },
+    "measure": {
+      "title": "L’IA lit le plan. Le code fait les calculs.",
+      "body": "L’IA repère les repères, nomenclatures, niveaux et notes de chaque vue. Elle ne multiplie jamais. Les volumes et poids d’acier sont ensuite calculés à partir de la géométrie mesurée, avec des formules fixes.",
+      "review": "Ce que le plan ne précise pas vous est signalé, au lieu d’être deviné en silence.",
+      "onDrawing": "Sur le plan",
+      "count": "Semelles comptées",
+      "volume": "Nombre × dimensions",
+      "concrete": "Béton",
+      "bars": "Semelles × sens × barres × longueur",
+      "barWeight": "Poids d’une barre T16",
+      "steel": "Acier"
+    },
+    "describe": {
+      "title": "Rédigé selon votre norme",
+      "subtitle": "Une ligne de métré n’est pas un poste de BOQ. Meterz propose une rédaction conforme à la norme de métré du projet.",
+      "before": "Issu du métré",
+      "beforeText": "Béton, semelles isolées F1, m³",
+      "standard": "Norme de métré",
+      "after": "Description proposée",
+      "example": {
+        "NRM2": "Béton armé coulé en place ; classe C30/37 ; en fondations isolées ; épaisseur supérieure à 300 mm ; coulé sur béton de propreté",
+        "CESMM4": "Mise en place du béton ; armé ; bases, semelles, têtes de pieux et dallages ; épaisseur supérieure à 500 mm ; classe C30/37"
+      },
+      "control": "Acceptez, modifiez ou refusez chaque proposition. Rien ne change dans votre BOQ avant cela."
+    },
+    "compare": {
+      "title": "Repérez les écarts dans le BOQ du client",
+      "subtitle": "Importez le BOQ reçu. Meterz compare son béton et son acier aux quantités mesurées, élément par élément.",
+      "element": "Béton, m³",
+      "measured": "Mesuré",
+      "client": "BOQ du client",
+      "difference": "Écart",
+      "rows": {
+        "footings": "Semelles",
+        "columns": "Poteaux",
+        "beams": "Poutres",
+        "slabs": "Dalles"
+      },
+      "note": "Chiffres d’exemple. Barres pleines : mesuré. Barres vides : client."
+    },
+    "export": {
+      "title": "Chiffrez, puis envoyez",
+      "subtitle": "Travaillez en EGP, USD, EUR ou GBP. Les prix viennent de vos sources et de votre bibliothèque, et restent modifiables.",
+      "items": [
+        {
+          "title": "Excel",
+          "description": "Une feuille avec poste, description, quantité, unité, prix unitaire et montant."
+        },
+        {
+          "title": "Tender pack",
+          "description": "Un classeur Excel avec page de garde, synthèse et BOQ complet."
+        },
+        {
+          "title": "PDF",
+          "description": "Un BOQ mis en page, à imprimer ou à envoyer au client."
+        },
+        {
+          "title": "Contrôle du budget",
+          "description": "Le total face à votre budget, et les postes qui pèsent le plus."
+        },
+        {
+          "title": "Espace partagé",
+          "description": "Votre équipe travaille sur les mêmes projets et rejoint l’espace avec un code."
+        }
+      ]
+    }
   },
   "contact": {
     "pageTitle": "Contactez-nous | Meterz",
@@ -153,87 +164,39 @@
     "breadcrumbContact": "Contact",
     "verifying": "Vérification que vous êtes humain…",
     "rateLimited": "Trop de messages. Veuillez réessayer plus tard.",
-    "verificationFailed": "Nous n'avons pas pu vérifier que vous êtes humain. Veuillez réessayer."
+    "verificationFailed": "Nous n'avons pas pu vérifier que vous êtes humain. Veuillez réessayer.",
+    "intro": "Une question sur un métré, un prix ou votre compte ? Écrivez-nous."
   },
   "pricing": {
-    "pageTitle": "Tarifs pour les agences | Meterz",
-    "title": "Tarifs",
-    "subtitle": "Nous proposons une large gamme de forfaits parmi lesquels choisir",
-    "plans": "Forfaits",
-    "popular": "Populaire",
+    "pageTitle": "Tarifs | Meterz",
+    "title": "Payez selon le nombre de projets",
+    "subtitle": "Chaque formule inclut tout le parcours, du métré au tender pack. Commencez gratuitement et changez quand il vous faut plus de projets.",
     "perMonth": "/mois",
-    "tableAriaLabel": "tableau des tarifs",
     "breadcrumbHome": "Accueil",
     "breadcrumbPricing": "Tarifs",
     "cta": {
-      "createProjects": "Créer des projets",
-      "registerSubscribe": "S'inscrire et s'abonner",
+      "createProjects": "Commencer gratuitement",
+      "registerSubscribe": "S’inscrire et s’abonner",
       "upgrade": "Mettre à niveau",
-      "currentPlan": "Forfait actuel"
+      "currentPlan": "Forfait actuel",
+      "contact": "Nous contacter"
     },
-    "features": {
-      "freeTrial": "Essai gratuit",
-      "saveTime": "Gagnez du temps sur la création de projets",
-      "generateUpToFree_one": "Générer jusqu'à {{count}} projet",
-      "generateUpToFree_other": "Générer jusqu'à {{count}} projets",
-      "generateUpToMonthly_one": "Générer jusqu'à {{count}} projet/mois",
-      "generateUpToMonthly_other": "Générer jusqu'à {{count}} projets/mois",
-      "basicCustomization": "Personnalisation de projet de base",
-      "publicProjects": "Les projets sont publics",
-      "exportPdf": "Exporter le projet en PDF",
-      "limitedBrandVoice": "Personnalisation limitée de la voix de marque",
-      "limitedCustomization": "Personnalisation de projet limitée",
-      "publishWordpressGhost": "Publication sur WordPress et Ghost",
-      "singleProjectCreation": "Création de projet unique",
-      "advancedCustomization": "Personnalisation de projet avancée",
-      "privateProjects": "Projets privés",
-      "topicsKeywordsRelated": "Recommandations de sujets et mots-clés",
-      "seoOptimizedContent": "Contenu optimisé SEO avec mots-clés et liens internes",
-      "apiAccess": "Accès à l'API Meterz",
-      "campaignBulk": "Création de campagnes pour génération en masse",
-      "multiClientManagement": "Gestion de campagnes multi-clients",
-      "enhancedBrandVoice": "Personnalisation améliorée de la voix de marque",
-      "customizableParameters": "Paramètres de projet personnalisables",
-      "highQualityInterlinking": "Liens internes de haute qualité pour le SEO",
-      "advancedCampaignAutomation": "Automatisation de campagne avancée",
-      "bulkGenerationScale": "Génération de projets en masse à grande échelle",
-      "multiClientWorkflows": "Flux de campagnes multi-clients",
-      "fullBrandVoice": "Personnalisation complète de la voix de marque",
-      "personalizedTopics": "Recommandations de sujets de projet personnalisées",
-      "advancedCustomizableParameters": "Paramètres de projet personnalisables avancés",
-      "priorityGeneration": "Génération de contenu prioritaire",
-      "automatedScheduling": "Planification automatisée des projets",
-      "fullApiAccess": "Accès complet à l'API Meterz",
-      "enterpriseCampaignAutomation": "Automatisation de campagne entreprise",
-      "unlimitedBulkGeneration": "Génération de projets en masse illimitée",
-      "advancedMultiClient": "Gestion multi-clients avancée",
-      "scheduledCampaignExecution": "Exécution de campagne planifiée"
-    },
-    "table": {
-      "rowSaveTime": "Gagnez du temps sur la création de projets",
-      "rowNumberOfProjects": "Nombre de projets",
-      "rowProjectCustomization": "Personnalisation du projet",
-      "rowVisibility": "Visibilité des projets",
-      "rowExportPdf": "Exporter le projet en PDF",
-      "rowBrandVoice": "Personnalisation de la voix de marque",
-      "rowCustomizableParameters": "Paramètres de projet personnalisables",
-      "rowInterlinking": "Liens internes pour le SEO",
-      "rowTopicsKeywords": "Recommandations de sujets et mots-clés",
-      "rowPriorityGeneration": "Génération de contenu prioritaire",
-      "rowAutoPublish": "Publication automatique sur WordPress et Ghost",
-      "rowScheduling": "Planification automatisée des projets",
-      "rowApiAccess": "Accès à l'API Meterz",
-      "valuePublic": "Public",
-      "valuePrivate": "Privé",
-      "valueBasic": "Basique",
-      "valueLimited": "Limité",
-      "valueFlexible": "Flexible",
-      "valueRelaxed": "Détendu",
-      "valueAdvanced": "Avancé",
-      "valueEnhanced": "Amélioré",
-      "valueHighQuality": "Haute qualité",
-      "valueFull": "Complet"
-    }
+    "free": "Gratuit",
+    "priceUnavailable": "Prix sur demande",
+    "unavailableNote": "Les prix n’ont pas pu être chargés pour le moment. Commencez avec la formule gratuite ou contactez-nous pour le prix d’une formule payante.",
+    "everyPlan": "Inclus dans chaque formule",
+    "includes": [
+      "Métré à partir de plans, maquettes et nomenclatures",
+      "Descriptions selon NRM2 ou CESMM4",
+      "Prix issus de vos sources et de votre bibliothèque",
+      "Comparaison avec le BOQ du client",
+      "Contrôle du budget et postes principaux",
+      "Exports Excel, PDF et tender pack",
+      "Espace partagé et base de connaissances"
+    ],
+    "projects_one": "{{count}} projet",
+    "projects_other": "{{count}} projets",
+    "projects_many": "{{count}} projets"
   },
   "notFound": {
     "pageTitle": "Introuvable | Meterz",
@@ -251,7 +214,7 @@
     "pageTitle": "Paiement réussi | Meterz",
     "processing": "Veuillez patienter pendant que nous traitons votre paiement en toute sécurité...",
     "successTitle": "Paiement réussi",
-    "successMessage": "Bravo, {{name}} ! 🎉 <br />Votre paiement de <bold>{{amount}}</bold> a été effectué avec succès !",
+    "successMessage": "Bravo, {{name}} ! <br />Votre paiement de <bold>{{amount}}</bold> a été effectué avec succès !",
     "subscriptionEnd": "Votre abonnement se terminera le <b>{{date}}</b>.",
     "goToProfile": "Aller au profil",
     "createPlanProjects": "Créer des projets {{plan}}"
@@ -281,23 +244,21 @@
       "overview": "Aperçu",
       "projectSetup": "Configuration du projet",
       "quantityTakeoff": "Relevé de quantités",
-      "smartMapper": "Smart Mapper",
       "pricing": "Tarification",
       "analysisExport": "Analyse et export",
-      "tipsFaq": "Conseils et FAQ"
+      "tipsFaq": "Conseils et FAQ",
+      "descriptions": "Descriptions"
     },
     "overview": {
       "title": "Comment fonctionne Meterz",
-      "subtitle": "Des plans au BOQ prêt pour l'appel d'offres en 8 étapes",
-      "description": "Meterz automatise le flux de travail Bill of Quantities. Téléchargez vos plans CAD, et l'IA gère les descriptions, la tarification et l'analyse — pour un BOQ prêt pour l'appel d'offres en minutes au lieu de jours.",
-      "proTip": "La création traditionnelle de BOQ prend 3 à 5 jours de mesure manuelle et de saisie de données. Avec Meterz, un projet typique passe des fichiers DWG à un tender pack chiffré et exportable en moins de 30 minutes.",
+      "description": "Huit étapes du premier plan au BOQ exporté. Chacune reste modifiable : vous pouvez vous arrêter, vérifier et corriger à tout moment.",
       "startFirstProject": "Démarrer votre premier projet",
       "steps": [
         "Créer le projet",
         "Configurer les paramètres",
         "Configurer les ressources",
         "Télécharger les plans",
-        "Smart Mapper",
+        "Descriptions",
         "Tarification",
         "Financial Advisor",
         "Exporter"
@@ -339,63 +300,34 @@
     },
     "quantityTakeoff": {
       "title": "Relevé de quantités : des plans aux données",
-      "subtitle": "Téléchargez des fichiers DWG/DXF et laissez Meterz extraire automatiquement les quantités",
-      "dwgTitle": "Fichiers DWG & DXF",
-      "dwgDescription": "Téléchargez des fichiers de plans AutoCAD individuels. Meterz traite chaque fichier et extrait les quantités des calques, blocs et entités texte.",
-      "zipTitle": "Archives ZIP",
-      "zipDescription": "Téléchargez un ZIP contenant plusieurs fichiers DWG/DXF. Meterz extrait et traite chaque plan, puis agrège les résultats dans un seul BOQ.",
+      "subtitle": "Importez plans, maquettes ou nomenclatures et obtenez béton et acier par élément.",
       "howToUpload": "Comment télécharger et traiter",
       "uploadSteps": [
         "Ouvrez votre projet et allez à l'onglet Relevé de quantités",
         "(Optionnel) Remplissez le formulaire d'appel d'offres : ID de référence, date limite de soumission, discipline",
         "Glissez-déposez les fichiers ou cliquez pour sélectionner (jusqu'à 30 fichiers à la fois)",
         "Révisez les fichiers en attente — supprimez les fichiers indésirables avant le traitement",
-        "Cliquez sur Démarrer le traitement et suivez les journaux de progression en direct",
-        "Révisez les résultats agrégés : tableau BOQ + cartes récapitulatives béton/acier",
+        "Lancez le traitement. Les gros dossiers prennent quelques minutes et affichent leur progression.",
+        "Vérifiez les résultats : acier par élément et diamètre, béton, puis BOQ. Les plans PDF passent d’abord par une étape de vérification",
         "Cliquez sur Enregistrer dans le projet pour remplir l'onglet BOQ"
       ],
       "whatGetsExtracted": "Ce qui est extrait",
-      "table": {
-        "material": "Matériau",
-        "detected": "Ce qui est détecté",
-        "units": "Unités",
-        "concrete": "Béton",
-        "concreteDetected": "Dalles, murs, fondations à partir des noms de calques (ex. CONC-SLAB, CONC-WALL, FOUNDATION)",
-        "concreteUnits": "Volume (m³), Surface (m²), Poids (tonnes)",
-        "steel": "Acier / Armature",
-        "steelDetected": "Armature à partir des noms de calques (REBAR, STEEL), comptages texte (ex. \"20-T16\", \"T12@200\")",
-        "steelUnits": "Longueur (m), Poids (tonnes)"
-      },
-      "mergeNote": "Lorsque vous téléchargez plusieurs fichiers, Meterz fusionne les postes identiques (même description + unité) de tous les plans, en additionnant les quantités dans un seul BOQ. Les numéros de postes sont renumérotés automatiquement.",
-      "layerDetection": {
-        "title": "Comment fonctionne la détection des calques ?",
-        "body": "Meterz lit les noms de calques AutoCAD pour identifier les types de matériaux. Les calques correspondant à des mots-clés comme CONC-SLAB, FOUNDATION, REBAR sont automatiquement classifiés. L'épaisseur est lue dans les noms de calques (ex. SLAB-150 = 150 mm). Les annotations, cotes, lignes de grille et calques de coffrage sont exclus pour garder le BOQ propre."
-      },
-      "proTip": "Nommez vos calques CAD selon les conventions standard (ex. CONC-SLAB-150, REBAR-T16). Plus vos noms de calques sont cohérents, plus l'extraction est précise.",
-      "warning": "Le téléchargement de fichiers avec des unités non standard peut poser problème. Meterz détecte automatiquement les unités depuis l'en-tête DWG (mm, cm, m, pouces, pieds) et normalise en mètres. Si vos plans utilisent des échelles d'unités personnalisées, vérifiez attentivement les quantités extraites."
-    },
-    "smartMapper": {
-      "title": "Smart Mapper : descriptions générées par l'IA",
-      "subtitle": "Transformez les données brutes d'extraction en descriptions BOQ professionnelles conformes SMM",
-      "beforeLabel": "Avant — QTO brut",
-      "beforeExample": "Travaux de béton (murs, dalles, fondations) — m³ — 245,50",
-      "afterLabel": "Après — Smart Mapper",
-      "afterExample": "Béton coulé sur place armé ; classe C30/37 ; dans les murs ; épaisseur 200–350 mm ; y compris coffrage des deux côtés — m³ — 245,50",
-      "howToUse": "Comment l'utiliser",
-      "usageSteps": [
-        "Allez à l'onglet BOQ après l'enregistrement des données de relevé de quantités",
-        "Cliquez sur \"Générer les descriptions\"",
-        "L'IA traite chaque poste en utilisant la norme SMM et le contexte de votre projet (localisation, discipline, type de projet)",
-        "Révisez le tableau de suggestions montrant Description actuelle vs Description suggérée",
-        "Acceptez, modifiez ou refusez chaque suggestion individuellement — ou utilisez Tout appliquer",
-        "Les descriptions sont mises à jour et enregistrées dans le BOQ de votre projet"
+      "proTip": "Importez le dossier structure complet plutôt que des feuilles isolées. Les dimensions d’une feuille et les niveaux d’une autre sont lus ensemble.",
+      "warning": "Le téléchargement de fichiers avec des unités non standard peut poser problème. Meterz détecte automatiquement les unités depuis l'en-tête DWG (mm, cm, m, pouces, pieds) et normalise en mètres. Si vos plans utilisent des échelles d'unités personnalisées, vérifiez attentivement les quantités extraites.",
+      "extracted": [
+        {
+          "title": "Béton",
+          "description": "Semelles, dalles, poutres, poteaux et voiles en m³, avec coffrage en m² lorsque le plan le permet."
+        },
+        {
+          "title": "Armatures",
+          "description": "Barres issues des repères, nomenclatures et notes, par élément et diamètre, en tonnes."
+        }
       ],
-      "nrmVsCesmm": {
-        "title": "NRM2 vs CESMM4 — Lequel choisir ?",
-        "body": "<strong>NRM2</strong> (New Rules of Measurement 2) est la norme britannique pour la mesure détaillée des travaux de bâtiment. Utilisez-la pour les projets de construction (résidentiel, commercial, grande hauteur). <strong>CESMM4</strong> (Civil Engineering Standard Method of Measurement 4) est pour les travaux de génie civil (routes, ponts, tunnels). Choisissez selon votre type de projet. En cas de doute, NRM2 est le choix le plus courant."
-      },
-      "proTip": "L'IA utilise le pays, la région, la discipline et la norme SMM de votre projet pour générer les descriptions. Plus vos paramètres de projet sont complets, meilleures seront les descriptions.",
-      "note": "Vous avez toujours le dernier mot. Chaque suggestion de l'IA doit être révisée et acceptée avant d'être appliquée à votre BOQ. Vous pouvez modifier les suggestions en ligne avant de les accepter."
+      "measuring": {
+        "title": "Comment les quantités sont-elles mesurées ?",
+        "body": "L’IA lit chaque vue : repères, dimensions, nomenclatures, niveaux et notes. Les surfaces et longueurs viennent de la géométrie du fichier ; volumes et poids en sont déduits par des formules fixes. S’il manque une information, le résultat le signale."
+      }
     },
     "pricing": {
       "title": "Tarification : composition automatique des tarifs",
@@ -448,12 +380,12 @@
       "proTip": "Utilisez l'export Tender Pack pour les soumissions formelles. Il inclut une page de couverture avec les détails de votre projet et la référence d'appel d'offres, vous faisant gagner le temps de formater un document de présentation."
     },
     "tipsFaq": {
-      "title": "Conseils, astuces et FAQ",
-      "subtitle": "Tirez le meilleur parti de Meterz avec ces recommandations d'experts",
+      "title": "Conseils et questions",
+      "subtitle": "Ce qui aide le plus, et les erreurs les plus fréquentes.",
       "proTips": "Conseils de pro",
       "proTipsList": [
         "Complétez vos paramètres de projet avant de télécharger les plans. L'IA utilise la localisation, la devise, le type de projet et la norme SMM pour générer de meilleures descriptions et tarifications.",
-        "Utilisez des conventions de nommage de calques CAD cohérentes (ex. CONC-SLAB-150, REBAR-T16). Le moteur d'extraction s'appuie sur les noms de calques pour classifier les matériaux et calculer les quantités.",
+        "Importez l’ensemble des plans de structure en une fois, pour que nomenclatures, coupes et plans soient lus ensemble.",
         "Ajoutez des URL de sources de prix publiquement accessibles contenant des données de prix tabulaires. Les barèmes gouvernementaux et les grands catalogues fournisseurs fonctionnent le mieux.",
         "Exécutez le Financial Advisor après la tarification pour identifier vos principaux générateurs de coûts. Concentrez votre révision sur les 5 premiers postes — c'est là que se trouve le plus grand impact sur votre budget.",
         "Utilisez le format Tender Pack pour les soumissions formelles. Pour les estimations internes, l'export Excel standard est plus rapide à utiliser.",
@@ -498,10 +430,38 @@
           "answer": "Vous pouvez toujours utiliser Meterz. Ignorez la tarification automatisée et remplissez les tarifs manuellement dans le tableau BOQ. Ou ajoutez des URL plus tard et relancez Fill Rates à tout moment."
         },
         {
-          "question": "Mes données sont-elles sécurisées ?",
-          "answer": "Oui. Toutes les données sont chiffrées en transit et au repos. Vos plans et données BOQ sont isolés à votre espace de travail et accessibles uniquement aux membres de l'espace."
+          "question": "Qui peut voir mes plans ?",
+          "answer": "Les projets appartiennent à votre espace de travail et sont visibles par ses membres. La démo publique est différente : n’y importez pas de plans confidentiels."
         }
       ]
+    },
+    "descriptions": {
+      "title": "Descriptions selon votre norme",
+      "subtitle": "Transformez les données brutes d'extraction en descriptions BOQ professionnelles conformes SMM",
+      "beforeLabel": "Issu du métré",
+      "beforeExample": "Travaux de béton (murs, dalles, fondations) — m³ — 245,50",
+      "afterLabel": "Description proposée",
+      "afterExample": "Béton coulé sur place armé ; classe C30/37 ; dans les murs ; épaisseur 200–350 mm ; y compris coffrage des deux côtés — m³ — 245,50",
+      "howToUse": "Comment l'utiliser",
+      "usageSteps": [
+        "Allez à l'onglet BOQ après l'enregistrement des données de relevé de quantités",
+        "Cliquez sur \"Générer les descriptions\"",
+        "L'IA traite chaque poste en utilisant la norme SMM et le contexte de votre projet (localisation, discipline, type de projet)",
+        "Révisez le tableau de suggestions montrant Description actuelle vs Description suggérée",
+        "Acceptez, modifiez ou refusez chaque suggestion individuellement — ou utilisez Tout appliquer",
+        "Les descriptions sont mises à jour et enregistrées dans le BOQ de votre projet"
+      ],
+      "nrmVsCesmm": {
+        "title": "NRM2 vs CESMM4 — Lequel choisir ?",
+        "body": "<strong>NRM2</strong> (New Rules of Measurement 2) est la norme britannique pour la mesure détaillée des travaux de bâtiment. Utilisez-la pour les projets de construction (résidentiel, commercial, grande hauteur). <strong>CESMM4</strong> (Civil Engineering Standard Method of Measurement 4) est pour les travaux de génie civil (routes, ponts, tunnels). Choisissez selon votre type de projet. En cas de doute, NRM2 est le choix le plus courant."
+      },
+      "proTip": "L'IA utilise le pays, la région, la discipline et la norme SMM de votre projet pour générer les descriptions. Plus vos paramètres de projet sont complets, meilleures seront les descriptions.",
+      "note": "Vous avez toujours le dernier mot. Chaque suggestion de l'IA doit être révisée et acceptée avant d'être appliquée à votre BOQ. Vous pouvez modifier les suggestions en ligne avant de les accepter."
+    },
+    "callouts": {
+      "pro-tip": "Conseil :",
+      "warning": "Attention :",
+      "note": "Remarque :"
     }
   },
   "onboarding": {

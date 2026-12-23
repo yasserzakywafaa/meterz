@@ -20,7 +20,7 @@ export const createOrganizationSchemaForSite = (aggregateRating?: {
     name: "Meterz",
     url: baseUrl,
     logo: getImageUrl("/icons/icon_512x512.png"),
-    description: "AI-powered projects creation platform.",
+    description: "Quantity takeoff and bill of quantities software for construction teams.",
     sameAs: [
       // Add social media links if available
       // "https://twitter.com/meterz",
@@ -60,7 +60,7 @@ export const createSoftwareApplicationSchema = (
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: "Meterz",
-    applicationCategory: "ContentManagementApplication",
+    applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     offers: {
       "@type": "Offer",
@@ -69,20 +69,17 @@ export const createSoftwareApplicationSchema = (
       availability: "https://schema.org/InStock",
     },
     description:
-      "AI-powered project creation platform that generates stunning projects in seconds. Create single projects or launch comprehensive campaigns with ease.",
+      "Quantity takeoff from DWG, DXF, PDF, Revit and IFC files, with bill of quantities descriptions, rates and exports to Excel and PDF.",
     url: baseUrl,
     screenshot: getImageUrl("/icons/icon_512x512.png"),
   };
 
-  // Add aggregate rating (use provided or default)
+  // Only a real rating, from published reviews.
   if (aggregateRating) {
     application.aggregateRating = createAggregateRatingSchema(
       aggregateRating.ratingValue,
       aggregateRating.reviewCount,
     );
-  } else {
-    // Default rating if not provided
-    application.aggregateRating = createAggregateRatingSchema(4.5, 8);
   }
 
   // Add reviews if provided

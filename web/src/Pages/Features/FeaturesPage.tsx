@@ -1,5 +1,3 @@
-import "./FeaturesPage.scss";
-
 import {
   FAQItem,
   createFAQPageSchema,
@@ -8,20 +6,18 @@ import {
   useSchemaOrg,
 } from "src/shared/utils/schemaOrg";
 import {
+  CompareSection,
+  DescribeSection,
+  ExportSection,
   FAQSection,
-  FeaturesGridSection,
   FinalCTASection,
+  FormatsSection,
   HeroSection,
-  HowItWorksSection,
-  ProblemSolutionSection,
-  TestimonialsSection,
-  TrustBadgesSection,
+  MeasureSection,
 } from "./sections";
 
 import Page from "src/components/shared/Page/Page";
-import { Testimonial } from "src/shared/types/types";
 import { routes } from "src/application/routes";
-import { testimonials } from "src/shared/mockedData/Testimonials";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,29 +32,8 @@ const FeaturesPage = () => {
     },
   } = useApplicationContext();
 
-  const testimonialsData: Testimonial[] = useMemo(() => testimonials, []);
-
-  const aggregateRating = useMemo(() => {
-    const totalReviews = testimonialsData.length;
-    const averageRating =
-      testimonialsData.reduce(
-        (acc, testimonial) => acc + testimonial.rating,
-        0,
-      ) / totalReviews;
-    return {
-      ratingValue: averageRating,
-      reviewCount: totalReviews,
-    };
-  }, [testimonialsData]);
-
-  const organizationSchema = useMemo(
-    () => createOrganizationSchemaForSite(aggregateRating),
-    [aggregateRating],
-  );
-  const softwareApplicationSchema = useMemo(
-    () => createSoftwareApplicationSchema(aggregateRating, testimonials),
-    [aggregateRating, testimonials],
-  );
+  const organizationSchema = useMemo(() => createOrganizationSchemaForSite(), []);
+  const softwareApplicationSchema = useMemo(() => createSoftwareApplicationSchema(), []);
 
   const faqData: FAQItem[] = useMemo(() => {
     const items = t("features.faq.items", { returnObjects: true }) as Array<{
@@ -83,6 +58,7 @@ const FeaturesPage = () => {
     <Page
       title={t("features.pageTitle")}
       className="features-page"
+      fullWidth
       isLoading={isFetching}
       seo={{
         description: t("features.heroSubheadline"),
@@ -90,11 +66,11 @@ const FeaturesPage = () => {
       }}
     >
       <HeroSection />
-      <TrustBadgesSection />
-      <ProblemSolutionSection />
-      <HowItWorksSection />
-      <FeaturesGridSection />
-      <TestimonialsSection />
+      <FormatsSection />
+      <MeasureSection />
+      <DescribeSection />
+      <CompareSection />
+      <ExportSection />
       <FAQSection />
       <FinalCTASection />
     </Page>

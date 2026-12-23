@@ -62,7 +62,7 @@ const DashboardUser = () => {
   if (!user) {
     return (
       <Box>
-        <Typography variant="h4" component="h1" color="primary" gutterBottom>
+        <Typography variant="h4" component="h1" gutterBottom>
           {t("admin.user.notFoundTitle")}
         </Typography>
         <Typography variant="body1" sx={{
@@ -76,7 +76,7 @@ const DashboardUser = () => {
 
   return (
     <Box sx={{ marginY: 3 }}>
-      <Typography variant="h4" component="h1" color="primary" gutterBottom>
+      <Typography variant="h4" component="h1" gutterBottom>
         {t("admin.user.title")}
       </Typography>
       <Typography

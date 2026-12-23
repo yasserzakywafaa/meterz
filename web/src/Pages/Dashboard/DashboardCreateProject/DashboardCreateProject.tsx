@@ -103,7 +103,7 @@ const DashboardCreateProject = () => {
   return (
     <Container sx={{ margin: "0" }}>
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h4" component="h1" color="primary" gutterBottom>
+        <Typography variant="h4" component="h1" gutterBottom>
           {t("createProject.title")}
         </Typography>
         <Typography variant="body2" sx={{
@@ -117,11 +117,10 @@ const DashboardCreateProject = () => {
         onSubmit={handleSubmit}
         sx={{
           p: 3,
-          borderRadius: 2,
+          borderRadius: 1,
           border: "1px solid",
           borderColor: "divider",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-        }}
+          }}
       >
         <Grid container spacing={2.5}>
           <Grid size={{ xs: 12, sm: 6 }}>

@@ -5,8 +5,17 @@ import {
   FAQAccordion,
 } from "src/components/shared/LandingSections";
 import type { FAQItem } from "src/components/shared/LandingSections";
-import { InfoCallout } from "../components";
 import { useTranslation } from "react-i18next";
+
+const BulletList = ({ items }: { items: string[] }) => (
+  <Box component="ul" sx={{ m: 0, mb: 5, paddingInlineStart: 2.5, maxWidth: "72ch" }}>
+    {items.map((item) => (
+      <Typography component="li" key={item} sx={{ mb: 1, color: "text.secondary" }}>
+        {item}
+      </Typography>
+    ))}
+  </Box>
+);
 
 const TipsFAQSection = () => {
   const { t } = useTranslation("page");
@@ -28,31 +37,19 @@ const TipsFAQSection = () => {
         titleVariant="h3"
       />
 
-      <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+      <Typography variant="h5" component="h3" sx={{ mb: 2 }}>
         {t("howItWorks.tipsFaq.proTips")}
       </Typography>
 
-      <Box sx={{ mb: 4 }}>
-        {proTips.map((tip, i) => (
-          <InfoCallout key={i} variant="pro-tip">
-            {tip}
-          </InfoCallout>
-        ))}
-      </Box>
+      <BulletList items={proTips} />
 
-      <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+      <Typography variant="h5" component="h3" sx={{ mb: 2 }}>
         {t("howItWorks.tipsFaq.commonMistakes")}
       </Typography>
 
-      <Box sx={{ mb: 5 }}>
-        {commonMistakes.map((mistake, i) => (
-          <InfoCallout key={i} variant="warning">
-            {mistake}
-          </InfoCallout>
-        ))}
-      </Box>
+      <BulletList items={commonMistakes} />
 
-      <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+      <Typography variant="h5" component="h3" sx={{ mb: 2 }}>
         {t("howItWorks.tipsFaq.faqTitle")}
       </Typography>
 

@@ -2,6 +2,7 @@ import { BoqTable } from "../../shared";
 import {
   Box,
   Button,
+  ButtonBase,
   Chip,
   CircularProgress,
   Collapse,
@@ -41,9 +42,9 @@ interface ConfidenceRowProps {
 }
 
 const LEVEL_COLOR: Record<ConfidenceLevel, string> = {
-  high: "#2e7d32",
-  warn: "#e65100",
-  off: "#9e9e9e",
+  high: "success.main",
+  warn: "warning.main",
+  off: "text.secondary",
 };
 const LEVEL_SYMBOL: Record<ConfidenceLevel, string> = { high: "●", warn: "⚠", off: "○" };
 
@@ -56,7 +57,7 @@ const ConfidenceRow = ({ label, level, detail, tooltip }: ConfidenceRowProps) =>
       {label}
     </Typography>
     <Tooltip title={tooltip ?? ""} placement="right">
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         {detail}
       </Typography>
     </Tooltip>
@@ -275,7 +276,6 @@ const AggregatedResults = ({
           bgcolor: "background.paper",
           border: "1px solid",
           borderColor: "divider",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
           flexWrap: "wrap",
           gap: 2,
         }}
@@ -293,7 +293,6 @@ const AggregatedResults = ({
             <Typography
               variant="h5"
               component="h2"
-              color="primary"
               gutterBottom
               sx={{
                 fontWeight: 600
@@ -344,8 +343,7 @@ const AggregatedResults = ({
               </Button>
             )}
             <Button
-              variant="contained"
-              color="secondary"
+              variant="outlined"
               startIcon={<RefreshIcon />}
               onClick={onReset}
             >
@@ -370,15 +368,16 @@ const AggregatedResults = ({
 
       {/* How each number was measured: for the engineer who wants to check, folded away */}
       <Paper variant="outlined" sx={{ mb: 4, borderColor: "divider" }}>
-        <Box
+        <ButtonBase
           onClick={() => setShowDetails((v) => !v)}
-          sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2.5, py: 1.5, cursor: "pointer" }}
+          aria-expanded={showDetails}
+          sx={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", px: 2.5, py: 1.5 }}
         >
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
             How it was measured
           </Typography>
           {showDetails ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-        </Box>
+        </ButtonBase>
         <Collapse in={showDetails} unmountOnExit>
           <Box sx={{ p: 2.5, pt: 0 }}>
       <HybridTakeoffPanel result={result} />
@@ -441,11 +440,10 @@ const AggregatedResults = ({
         sx={{
           overflow: "hidden",
           borderColor: "divider",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-        }}
+          }}
       >
         <Table size="small">
-          <TableHead sx={{ bgcolor: "grey.100" }}>
+          <TableHead>
             <TableRow>
               <TableCell>
                 <strong>{t("bulkUpload.results.fileName")}</strong>
@@ -523,7 +521,7 @@ const AggregatedResults = ({
               </TableRow>
             ))}
             {/* Totals Row */}
-            <TableRow sx={{ bgcolor: "grey.200" }}>
+            <TableRow sx={{ bgcolor: "background.default" }}>
               <TableCell>
                 <strong>{t("bulkUpload.results.total")}</strong>
               </TableCell>

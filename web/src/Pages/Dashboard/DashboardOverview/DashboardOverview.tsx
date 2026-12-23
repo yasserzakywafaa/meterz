@@ -36,7 +36,7 @@ const DashboardOverview = () => {
   return (
     <Box>
       <Box>
-        <Typography variant="h4" component="h1" color="primary" gutterBottom>
+        <Typography variant="h4" component="h1" sx={{ mb: 3 }}>
           {t("overview.welcomeBack", {
             name: `${user?.name.givenName} ${user?.name.familyName}`,
           })}
@@ -55,10 +55,10 @@ const DashboardOverview = () => {
                   alignItems: "center",
                   mb: 2
                 }}>
-                <DashboardIcon color="primary" sx={{ mr: 1 }} />
+                <DashboardIcon color="primary" sx={{ marginInlineEnd: 1 }} />
                 <Typography variant="h6">{t("overview.totalProjects")}</Typography>
               </Box>
-              <Typography variant="h4" color="primary">
+              <Typography variant="h4">
                 {projectsCount !== null ? projectsCount : "--"}
               </Typography>
               <Typography variant="body2" sx={{
@@ -81,10 +81,10 @@ const DashboardOverview = () => {
                   alignItems: "center",
                   mb: 2
                 }}>
-                <GroupIcon color="primary" sx={{ mr: 1 }} />
+                <GroupIcon color="primary" sx={{ marginInlineEnd: 1 }} />
                 <Typography variant="h6">{t("overview.workspaceMembers")}</Typography>
               </Box>
-              <Typography variant="h4" color="primary">
+              <Typography variant="h4">
                 {workspaceMembersCount !== null ? workspaceMembersCount : "--"}
               </Typography>
               <Typography variant="body2" sx={{

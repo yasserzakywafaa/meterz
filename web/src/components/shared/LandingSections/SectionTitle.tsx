@@ -1,57 +1,22 @@
 import { Box, Typography } from "@mui/material";
-import { ReactNode } from "react";
 
 interface SectionTitleProps {
   title: string;
   subtitle?: string;
-  align?: "left" | "center" | "right";
-  titleVariant?: "h2" | "h3" | "h4";
-  children?: ReactNode;
+  titleVariant?: "h2" | "h3";
 }
 
-const SectionTitle = ({
-  title,
-  subtitle,
-  align = "center",
-  titleVariant = "h2",
-  children,
-}: SectionTitleProps) => {
-  return (
-    <Box
-      sx={{
-        textAlign: align,
-        mb: { xs: 4, sm: 6 },
-      }}
-    >
-      <Typography
-        variant={titleVariant}
-        component={titleVariant}
-        sx={{
-          fontWeight: 700,
-          fontSize: {
-            xs: titleVariant === "h2" ? "1.75rem" : "1.5rem",
-            sm: titleVariant === "h2" ? "2.5rem" : "2rem",
-          },
-          mb: subtitle || children ? 2 : 0,
-        }}
-      >
-        {title}
+const SectionTitle = ({ title, subtitle, titleVariant = "h2" }: SectionTitleProps) => (
+  <Box sx={{ mb: titleVariant === "h2" ? { xs: 3.5, md: 5 } : 3 }}>
+    <Typography variant={titleVariant} component="h2" sx={{ maxWidth: titleVariant === "h2" ? "22ch" : "none" }}>
+      {title}
+    </Typography>
+    {subtitle && (
+      <Typography sx={{ mt: 1.5, color: "text.secondary", fontSize: "1.0625rem", maxWidth: "62ch" }}>
+        {subtitle}
       </Typography>
-      {subtitle && (
-        <Typography
-          variant="body1"
-          sx={{
-            color: "text.secondary",
-            maxWidth: align === "center" ? 700 : "none",
-            mx: align === "center" ? "auto" : 0,
-            fontSize: { xs: "1rem", sm: "1.125rem" }
-          }}>
-          {subtitle}
-        </Typography>
-      )}
-      {children}
-    </Box>
-  );
-};
+    )}
+  </Box>
+);
 
 export default SectionTitle;

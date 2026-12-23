@@ -32,7 +32,7 @@ const DashboardUsers = () => {
 
   return (
     <Box>
-      <Typography variant="h4" component="h1" color="primary" gutterBottom>
+      <Typography variant="h4" component="h1" gutterBottom>
         {t("admin.users.title")}
       </Typography>
       <Typography

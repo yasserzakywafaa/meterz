@@ -24,7 +24,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import END_POINTS from "src/application/shared/endpoints";
 
-import { AvatarSquareStyle, primaryColor } from "src/application/shared/themes";
+import { primaryColor } from "src/application/shared/themes";
 import ProfileAvatar from "src/components/shared/ProfileAvatar";
 import DeleteAccountDialog from "./features/DeleteAccountDialog";
 import SubscriptionSection from "./features/Subscription";
@@ -168,25 +168,25 @@ const DashboardProfilePage = () => {
         sx={{
           mb: 4,
           display: "flex",
-          flexDirection: { xs: "column", md: "row" },
-          alignItems: { xs: "center", md: "center" },
+          flexDirection: "row",
+          alignItems: "center",
           gap: 3,
         }}
       >
         <ProfileAvatar
           user={auth.user as User}
-          verifiedBadgeSize={40}
-          avatarSize={{ width: 120, height: 120 }}
+          verifiedBadgeSize={22}
+          avatarSize={{ width: 64, height: 64 }}
         />
         <Box
           sx={{
             display: "flex",
             flexDirection: "column",
-            alignItems: { xs: "center", md: "flex-start" },
+            alignItems: "flex-start",
             gap: 1,
           }}
         >
-          <Typography variant="h4" component="h1" color="primary">
+          <Typography variant="h4" component="h1">
             {t("profile.greeting", { name: user?.name.givenName })}
           </Typography>
           <Box
@@ -202,7 +202,7 @@ const DashboardProfilePage = () => {
               size="small"
             />
             <Chip
-              label={user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+              label={(user.role.charAt(0).toUpperCase() + user.role.slice(1)).replace("_", " ")}
               color="primary"
               variant="outlined"
               size="small"
@@ -227,8 +227,9 @@ const DashboardProfilePage = () => {
           position: "sticky",
           top: { xs: "4.25rem", sm: "4.75rem" },
           zIndex: 1,
-          backdropFilter: "blur(20px)",
-          boxShadow: AvatarSquareStyle.boxShadow,
+          borderBottom: 1,
+          borderColor: "divider",
+          bgcolor: "background.default",
         }}
       >
         <Tabs
@@ -267,7 +268,7 @@ const DashboardProfilePage = () => {
                   <ArticleOutlined color="primary" sx={{ mr: 1 }} />
                   <Typography variant="h6">{t("overview.totalProjects")}</Typography>
                 </Box>
-                <Typography variant="h4" color="primary">
+                <Typography variant="h4">
                   {user.projectsCount}
                 </Typography>
                 <Typography variant="body2" sx={{

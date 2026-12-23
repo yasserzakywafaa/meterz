@@ -39,17 +39,17 @@ const fmt = (n: number, d = 2) => n.toLocaleString(undefined, { maximumFractionD
 
 const BigNumber = ({ label, value, unit, sub }: { label: string; value: string; unit: string; sub?: string }) => (
   <Box sx={{ minWidth: 160 }}>
-    <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+    <Typography variant="overline" color="textSecondary" sx={{ lineHeight: 1.5 }}>
       {label}
     </Typography>
     <Typography sx={{ fontSize: 36, fontWeight: 700, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>
       {value}
-      <Typography component="span" sx={{ fontSize: 18, fontWeight: 500, ml: 0.75, color: "text.secondary" }}>
+      <Typography component="span" sx={{ fontSize: 18, fontWeight: 500, marginInlineStart: 0.75, color: "text.secondary" }}>
         {unit}
       </Typography>
     </Typography>
     {sub && (
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" color="textSecondary">
         {sub}
       </Typography>
     )}
@@ -239,7 +239,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
             );
           })}
           {facts.needsSizeLabelled.length > 8 && (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="textSecondary">
               {facts.needsSizeLabelled.length - 8} more after these are filled in.
             </Typography>
           )}
@@ -278,7 +278,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
       {/* Totals */}
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, mb: 2 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, mr: "auto" }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, marginInlineEnd: "auto" }}>
             Quantities from your drawings
           </Typography>
           <Chip color={level.color} label={level.label} sx={{ fontWeight: 600 }} />
@@ -306,7 +306,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
             {breakdown.map((r) => (
               <Box key={r.label} sx={{ display: "contents" }}>
                 <Typography variant="body2">{r.label}</Typography>
-                <Typography variant="body2" color="text.secondary" align="right">
+                <Typography variant="body2" color="textSecondary" align="right">
                   {r.count}
                 </Typography>
                 <Typography variant="body2" align="right">
@@ -316,7 +316,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
             ))}
           </Box>
         )}
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>
           {level.text}
           {confidence.level !== "high" && confidence.reasons.length > 0 && (
             <> Why: {confidence.reasons.slice(0, 3).join("; ")}{confidence.reasons.length > 3 ? "; …" : ""}.</>
@@ -332,7 +332,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
         {needs.length ? (
           needs.slice(0, 5)
         ) : (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             Nothing needs your input.
           </Typography>
         )}
@@ -343,7 +343,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
         <Typography variant="h6" sx={{ fontWeight: 600 }}>
           Compare with your engineer's figure
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
           Optional. Type in the totals you were given to see how close this takeoff is.
         </Typography>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
@@ -366,9 +366,9 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
                     size="small"
                     color={row.diff.tone}
                     label={`${row.diff.pct > 0 ? "+" : ""}${row.diff.pct}%`}
-                    sx={{ fontWeight: 700, mr: 1 }}
+                    sx={{ fontWeight: 700, marginInlineEnd: 1 }}
                   />
-                  <Typography component="span" variant="body2" color="text.secondary">
+                  <Typography component="span" variant="body2" color="textSecondary">
                     ours {fmt(row.ours, row.digits)} vs {fmt(engineerFigures[row.key]!, row.digits)} {row.unit}
                   </Typography>
                 </Box>
@@ -379,7 +379,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
         {bigGap && (
           <Alert severity="info" sx={{ mt: 2 }}>
             Usual reasons for a gap:
-            <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
+            <Box component="ul" sx={{ m: 0, mt: 0.5, paddingInlineStart: 2.5 }}>
               {reasons.map((r) => (
                 <li key={r}>
                   <Typography variant="body2">{r}</Typography>
@@ -390,7 +390,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
         )}
       </Paper>
 
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Next: prices are added in the BOQ step from your project's country and resources.
       </Typography>
     </Stack>

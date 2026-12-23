@@ -79,7 +79,7 @@
     "projectType": "Type de projet"
   },
   "profile": {
-    "greeting": "Bonjour {{name}} 👋🏻",
+    "greeting": "Bonjour {{name}}",
     "tabsAriaLabel": "onglets du profil",
     "tabProfile": "Profil",
     "tabSubscription": "Abonnement",
@@ -266,7 +266,7 @@
     "infoAlert": "Téléchargez des fichiers de projets précédents (feuilles BOQ, PDF, rapports) pour construire la base de connaissances de votre espace de travail. L'IA extraira les prix des ressources, les modèles BOQ et les configurations de projet pour fournir des suggestions intelligentes pour les nouveaux projets.",
     "uploading": "Téléchargement en cours...",
     "uploadDocument": "Télécharger un document",
-    "supportedFormats": "Pris en charge : XLSX, PDF, CSV, DOCX (max 25 Mo)",
+    "supportedFormats": "Pris en charge : XLSX, PDF, CSV, DOCX (max 20 Mo)",
     "emptyState": "Aucun document pour l'instant. Téléchargez votre premier fichier pour commencer à construire la base de connaissances.",
     "columns": {
       "file": "Fichier",
@@ -379,7 +379,7 @@
   },
   "boq": {
     "title": "Bill of Quantities",
-    "subtitle": "Ajoutez des postes depuis l'onglet Relevé de quantités (téléchargez DWG/DXF et enregistrez dans le projet) ou ajoutez des lignes dans le tableau ci-dessous. Puis générez les descriptions, remplissez les tarifs et exportez.",
+    "subtitle": "Ajoutez des postes depuis l'onglet Relevé de quantités (importez des plans ou une maquette et enregistrez dans le projet) ou ajoutez des lignes dans le tableau ci-dessous. Puis générez les descriptions, remplissez les tarifs et exportez.",
     "generateDescriptions": "Générer les descriptions",
     "generating": "Génération…",
     "generateDescriptionsTooltip": "L'IA génère des descriptions conformes SMM pour chaque poste BOQ.",
@@ -478,6 +478,7 @@
     },
     "results": {
       "title": "Résultats du relevé de quantités",
+      "filesProcessed_one": "{{count}} fichier traité",
       "filesProcessed": "{{count}} fichiers traités",
       "tenderRef": " | Appel d'offres : {{ref}}",
       "failedCount": " | {{count}} échoué(s)",

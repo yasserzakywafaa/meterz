@@ -13,7 +13,6 @@ import DeleteUserDialog from "./deleteUserDialog";
 import { GridRenderCellParams } from "@mui/x-data-grid";
 import { UserStatus } from "src/shared/types/user";
 import { routes } from "src/application/routes";
-import { secondaryColor } from "src/application/shared/themes";
 import { useDashboardUsersContext } from "../store/Provider";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -99,10 +98,6 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
       <IconButton
         size="small"
         color="secondary"
-        sx={{
-          borderRadius: "0px",
-          border: `1px solid ${secondaryColor}`,
-        }}
         aria-haspopup="true"
         aria-controls={anchorEl ? "row-actions-menu" : undefined}
         aria-expanded={anchorEl ? "true" : undefined}

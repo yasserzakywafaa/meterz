@@ -1,7 +1,5 @@
 import { Card, CardContent, Snackbar } from "@mui/material";
 
-import { white } from "src/application/shared/themes";
-
 export interface SnackBarComponentProps {
   isVisible: boolean;
   autoHideDuration?: number | null;
@@ -36,7 +34,6 @@ const SnackBarComponent = (props: SnackBarComponentProps) => {
         bottom: "48px",
         left: "24px",
         fontSize: "0.75rem",
-        textTransform: "capitalize",
       }}
       onClick={handleOnSnackBarClose}
       onClose={handleOnSnackBarClose}
@@ -45,7 +42,7 @@ const SnackBarComponent = (props: SnackBarComponentProps) => {
         sx={(theme) => ({
           ...cardStyle,
           backgroundColor: theme.vars.palette.background.paper,
-          color: white,
+          color: theme.vars.palette.text.primary,
           ...theme.applyStyles("light", {
             color: theme.vars.palette.primary.main,
           }),

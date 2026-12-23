@@ -56,7 +56,7 @@
     │   │   │   └── NotFound/                               # 404 page
     │   │   ├── components/
     │   │   │   ├── Modals/                 # LoginModal, RegisterModal, PricingModal, InstallAppModal, CancelSubscriptionModal
-    │   │   │   └── shared/                 # ApplicationBar, Footer, Badge variants, Payment widget, Pricing table
+    │   │   │   └── shared/                 # ApplicationBar, Footer, Logo (inline SVG), Pricing, HowItWorks, LandingSections (shared section parts), Auth
     │   │   ├── shared/
     │   │   │   ├── types/                  # project, resource, boq, user, workspace, payment (mirror server types)
     │   │   │   ├── hooks/                  # useAutoScroll, useDetectScroll, useDeviceSize, useDetectBrowserType
@@ -65,8 +65,8 @@
     │   │   │   ├── languages.ts, countries.ts
     │   │   │   └── ...
     │   │   ├── assets/
-    │   │   │   ├── fonts/                  # LexendDeca custom fonts
-    │   │   │   ├── images/                 # Logo, confetti GIF
+    │   │   │   ├── fonts/                  # Archivo, Plex Sans Arabic (woff2, OFL)
+    │   │   │   ├── images/                 # Images
     │   │   │   └── scss/                   # Global styles, grid, fonts
     │   │   └── index.tsx                   # React entry point
     │   ├── .env.example

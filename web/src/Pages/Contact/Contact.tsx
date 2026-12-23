@@ -1,4 +1,4 @@
-import { Container, Grid, Typography } from "@mui/material";
+import { Grid, Typography } from "@mui/material";
 import {
   createBreadcrumbSchema,
   createContactPageSchema,
@@ -53,19 +53,14 @@ const ContactPage = () => {
       className="contact-page"
       isLoading={isFetching}
       seo={{
-        description: t("contact.title"),
+        description: t("contact.intro"),
         segment: routes.contact,
       }}
     >
-      <Container
-        className="contact-container"
-        sx={{
-          pt: 4,
-          pb: 4,
-        }}
-      >
-        <Typography variant="h4" component="h1" color="primary" gutterBottom>
-          {t("contact.title")}
+      <>
+        <Typography variant="h1">{t("contact.title")}</Typography>
+        <Typography sx={{ mt: 2, mb: 5, color: "text.secondary", fontSize: "1.125rem" }}>
+          {t("contact.intro")}
         </Typography>
 
         <Grid container spacing={5}>
@@ -77,7 +72,7 @@ const ContactPage = () => {
             <ContactMap />
           </Grid>
         </Grid>
-      </Container>
+      </>
     </Page>
   );
 };

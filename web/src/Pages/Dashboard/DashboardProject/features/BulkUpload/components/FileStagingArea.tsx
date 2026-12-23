@@ -4,7 +4,6 @@ import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import FileItem from "./FileItem";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { StagedFile } from "src/shared/types/bulkUpload";
-import { primaryColor } from "src/application/shared/themes";
 import { useTranslation } from "react-i18next";
 
 interface FileStagingAreaProps {
@@ -41,8 +40,7 @@ const FileStagingArea = ({
         mt: 3,
         borderColor: "divider",
         bgcolor: "background.paper",
-        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-      }}
+        }}
     >
       <Box
         sx={{
@@ -85,7 +83,7 @@ const FileStagingArea = ({
           gap: 1,
           maxHeight: 300,
           overflowY: "auto",
-          pr: 1,
+          paddingInlineEnd: 1,
           "&::-webkit-scrollbar": {
             width: "6px",
           },
@@ -93,7 +91,7 @@ const FileStagingArea = ({
             bgcolor: "transparent",
           },
           "&::-webkit-scrollbar-thumb": {
-            bgcolor: "grey.300",
+            bgcolor: "action.disabledBackground",
           },
         }}
       >
@@ -115,13 +113,6 @@ const FileStagingArea = ({
           startIcon={<PlayArrowIcon />}
           onClick={onStartProcessing}
           disabled={isProcessing || files.length === 0}
-          sx={{
-            bgcolor: primaryColor,
-            "&:hover": {
-              bgcolor: "#b58205",
-            },
-            px: 4,
-          }}
         >
           {isProcessing
             ? allPdf

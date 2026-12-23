@@ -1,8 +1,8 @@
 import "./Page.scss";
 
 import { CSSProperties, useEffect } from "react";
-import { Box, Container, ContainerTypeMap, Divider } from "@mui/material";
-import { black, white } from "src/application/shared/themes";
+import { Container, ContainerTypeMap } from "@mui/material";
+import { pageColors } from "src/application/shared/themes";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import APP_CONSTANTS from "src/application/shared/app_constants";
@@ -27,6 +27,8 @@ export interface PageProps {
   id?: string;
   className?: string;
   isLoading?: boolean;
+  /** The page lays out its own full-width sections (no container around the content). */
+  fullWidth?: boolean;
   noIndex?: boolean;
   seo?: PageSeoConfig;
   style?: CSSProperties;
@@ -46,6 +48,7 @@ const Page = (params: PageProps) => {
     style,
     children,
     isLoading,
+    fullWidth = false,
     noIndex = false,
     seo,
     className = "",
@@ -70,7 +73,7 @@ const Page = (params: PageProps) => {
 
   const isPageLoading = isLoading || isFetching;
   const pageClassNames = classNames({
-    container: true,
+    page: true,
     [className]: className,
   });
 
@@ -111,7 +114,7 @@ const Page = (params: PageProps) => {
     themeColorMetaTag &&
       themeColorMetaTag.setAttribute(
         "content",
-        resolvedThemeMode === "dark" ? black : white,
+        pageColors[resolvedThemeMode === "dark" ? "dark" : "light"],
       );
   }, [resolvedThemeMode]);
 
@@ -157,39 +160,37 @@ const Page = (params: PageProps) => {
     else htmlNode.style.overflow = "";
   }, [isPageLoading]);
 
+  const content = (
+    /* A crash in the page's content keeps the header and footer. */
+    <ErrorBoundary resetKey={location.pathname}>{children}</ErrorBoundary>
+  );
+
   return (
-    <>
-      <Box
-        sx={(theme) => ({
-          background: black,
-          ...theme.applyStyles("light", { background: white }),
-        })}
-      />
+    <div id={id} style={style} className={pageClassNames}>
+      <Notification />
 
-      <Container
-        // maxWidth={false}
-        id={id}
-        style={style}
-        className={pageClassNames}
-        {...containerProps}
-      >
-        <Notification />
+      <ApplicationBar />
 
-        <ApplicationBar />
+      <ScrollToTopButton />
 
-        <ScrollToTopButton />
+      <MainLandmark>
+        {fullWidth ? (
+          content
+        ) : (
+          <Container
+            maxWidth="lg"
+            sx={{ pt: { xs: 5, md: 8 }, pb: { xs: 8, md: 12 } }}
+            {...containerProps}
+          >
+            {content}
+          </Container>
+        )}
+      </MainLandmark>
 
-        <MainLandmark>
-          {/* A crash in the page's content keeps the header and footer. */}
-          <ErrorBoundary resetKey={location.pathname}>{children}</ErrorBoundary>
-        </MainLandmark>
+      {isPageLoading && <LoaderSpinner position="fixed" />}
 
-        {isPageLoading && <LoaderSpinner position="fixed" />}
-
-        <Divider sx={{ my: 4 }} />
-        <Footer />
-      </Container>
-    </>
+      <Footer />
+    </div>
   );
 };
 
