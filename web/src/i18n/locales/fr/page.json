@@ -201,6 +201,7 @@
   "notFound": {
     "pageTitle": "Introuvable | Meterz",
     "title": "Page introuvable",
+    "body": "Cette page n’existe pas ou a été déplacée. Vérifiez l’adresse, ou revenez à l’accueil.",
     "goToMain": "Aller à la page d'accueil"
   },
   "legal": {

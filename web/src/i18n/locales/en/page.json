@@ -200,6 +200,7 @@
   "notFound": {
     "pageTitle": "Not Found | Meterz",
     "title": "Page Not Found",
+    "body": "This page doesn't exist or has moved. Check the address, or go back to the home page.",
     "goToMain": "Go to main page"
   },
   "legal": {

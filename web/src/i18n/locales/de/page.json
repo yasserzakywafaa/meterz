@@ -200,6 +200,7 @@
   "notFound": {
     "pageTitle": "Nicht gefunden | Meterz",
     "title": "Seite nicht gefunden",
+    "body": "Diese Seite existiert nicht oder wurde verschoben. Prüfen Sie die Adresse oder gehen Sie zur Startseite.",
     "goToMain": "Zur Startseite"
   },
   "legal": {
