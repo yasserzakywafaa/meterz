@@ -58,7 +58,7 @@ export interface PriceStore {
 
 /** Quotes older than this when fetched are not current prices and are dropped. */
 const MAX_AGE_DAYS = 120;
-/** A country is not fetched again within this window unless forced. */
+/** A user cannot have a country fetched again within this window. */
 const REFETCH_HOURS = 20;
 /** A forced fetch, or a retry of a failed one, waits for a run that may still be going (it takes a minute or two). */
 const RUNNING_MINUTES = 10;
@@ -222,13 +222,33 @@ export interface RefreshResult {
   error?: string;
 }
 
+/** Who asks: the daily job, a signed-in user, or an admin who wants a new fetch now. */
+export type RefreshMode = "scheduled" | "manual" | "forced";
+
+/**
+ * When a country may be fetched again (see `PriceStore.claim`).
+ * - scheduled: once per UTC day; a failed country again on the job's next run. A calendar day, not a
+ *   rolling window: after a late retry the country is back at 03:00 the next day.
+ * - manual: once per REFETCH_HOURS, also after a failure, so users can't repeat paid calls.
+ * - forced: as soon as no run is going.
+ */
+export const claimWindow = (mode: RefreshMode, now = new Date()): { doneBefore: Date; failedBefore: Date } => {
+  const notRunning = new Date(now.getTime() - RUNNING_MINUTES * 60_000);
+  if (mode === "forced") return { doneBefore: notRunning, failedBefore: notRunning };
+  if (mode === "manual") {
+    const cutoff = new Date(now.getTime() - REFETCH_HOURS * 3_600_000);
+    return { doneBefore: cutoff, failedBefore: cutoff };
+  }
+  const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return { doneBefore: new Date(Math.min(dayStart, notRunning.getTime())), failedBefore: notRunning };
+};
+
 export const createMarketPriceService = (store: PriceStore, fetcher: QuoteFetcher = fetchQuotesWithModel) => {
-  const refreshCountry = async (code: string, force = false): Promise<RefreshResult> => {
+  const refreshCountry = async (code: string, mode: RefreshMode = "manual"): Promise<RefreshResult> => {
     const country = countryByCode(code);
     if (!country) return { country: code, status: "failed", quotes: 0, error: "Unknown country" };
-    const running = new Date(Date.now() - RUNNING_MINUTES * 60_000);
-    const done = force ? running : new Date(Date.now() - REFETCH_HOURS * 3_600_000);
-    if (!(await store.claim(country.code, done, running))) {
+    const { doneBefore, failedBefore } = claimWindow(mode);
+    if (!(await store.claim(country.code, doneBefore, failedBefore))) {
       return { country: country.code, status: "skipped", quotes: 0 };
     }
     const day = today();
@@ -250,12 +270,12 @@ export const createMarketPriceService = (store: PriceStore, fetcher: QuoteFetche
     }
   };
 
-  /** Every country, two at a time (each call browses several pages). */
-  const refreshAll = async (force = false): Promise<RefreshResult[]> => {
+  /** The daily job: every country, two at a time (each call browses several pages). */
+  const refreshAll = async (): Promise<RefreshResult[]> => {
     const results: RefreshResult[] = [];
     const queue = [...COUNTRIES];
     const worker = async () => {
-      for (let c = queue.shift(); c; c = queue.shift()) results.push(await refreshCountry(c.code, force));
+      for (let c = queue.shift(); c; c = queue.shift()) results.push(await refreshCountry(c.code, "scheduled"));
     };
     await Promise.all([worker(), worker()]);
     return results;

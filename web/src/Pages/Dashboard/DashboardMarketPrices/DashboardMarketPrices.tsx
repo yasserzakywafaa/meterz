@@ -240,7 +240,8 @@ const DashboardMarketPrices = () => {
     setError("");
     try {
       const res = await axios.post(END_POINTS.DASHBOARD.MARKET_PRICES.REFRESH, { country });
-      if (res.data.status === "skipped") setInfo("Prices for this country were already fetched today.");
+      if (res.data.status === "skipped")
+        setInfo("Prices for this country were already searched in the last 20 hours. The daily update runs by itself.");
       else if (res.data.status === "failed") setError("The price search failed this time. The last prices are kept.");
       else setInfo(`${res.data.quotes} price(s) found.`);
       await load(country);
