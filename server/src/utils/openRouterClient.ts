@@ -1,4 +1,4 @@
-import { createOpenRouterClient } from "@yasserzakywafaa/server-core";
+import { createOpenRouterClient, OpenRouterRequestOptions as CoreRequestOptions } from "@yasserzakywafaa/server-core";
 import { ChatCompletion, ChatCompletionMessageParam } from "openai/resources/chat/completions";
 
 import CONFIG from "../config";
@@ -48,13 +48,6 @@ export interface ChatMessage {
   content: MessageContent;
 }
 
-/** OpenRouter plugin config, e.g. the PDF file parser. */
-export interface OpenRouterPlugin {
-  id: string;
-  pdf?: { engine?: "pdf-text" | "mistral-ocr" | "native" };
-  [key: string]: unknown;
-}
-
 export type OpenRouterResponseFormat =
   | { type: "json_object" }
   | { type: "text" }
@@ -72,8 +65,6 @@ export type OpenRouterResponseFormat =
 export interface OpenRouterRequestOptions {
   max_tokens?: number;
   response_format?: OpenRouterResponseFormat;
-  /** OpenRouter plugins (e.g. file-parser for PDFs). */
-  plugins?: OpenRouterPlugin[];
 }
 
 /** Build a base64 data URL from a buffer. */
@@ -102,17 +93,15 @@ export const pdfFilePart = (data: Buffer, filename: string): FileContentPart => 
 
 /**
  * Every AI call goes through here: text, images and PDF files. We only choose the model; OpenRouter
- * chooses the provider, so no provider preference is ever sent.
+ * chooses the provider.
  */
 export const handleOpenRouterAIRequest = async (
   modelName: string,
   messages: ChatMessage[],
   options: OpenRouterRequestOptions = {},
 ): Promise<ChatCompletion> =>
-  openRouter.createClient().chat.completions.create({
-    model: modelName,
-    messages: messages as unknown as ChatCompletionMessageParam[],
-    max_tokens: options.max_tokens || CONFIG.AI_MAX_TOKENS.DEFAULT,
-    ...(options.response_format && { response_format: options.response_format }),
-    ...(options.plugins && { plugins: options.plugins }),
-  } as any) as unknown as Promise<ChatCompletion>;
+  openRouter.handleOpenRouterAIRequest(
+    modelName,
+    messages as unknown as ChatCompletionMessageParam[],
+    options as CoreRequestOptions,
+  );
