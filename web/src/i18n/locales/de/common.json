@@ -14,7 +14,8 @@
     "register": "Registrieren",
     "login": "Anmelden",
     "createProject": "Projekt erstellen",
-    "blog": "Blog"
+    "blog": "Blog",
+    "demo": "Demo"
   },
   "settings": {
     "menu": "Einstellungen",

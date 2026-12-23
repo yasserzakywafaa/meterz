@@ -1,0 +1,206 @@
+import type { Server } from "http";
+import type { AddressInfo } from "net";
+import AdmZip from "adm-zip";
+import express from "express";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const h = vi.hoisted(() => {
+  process.env.DEMO_MAX_UPLOAD_MB = "1";
+  return {
+    stored: [] as Array<{ key: string; type: string }>,
+    s3Down: false,
+    s3Wait: null as Promise<void> | null,
+    takeoff: vi.fn(),
+    zip: vi.fn(),
+    pdf: vi.fn(),
+  };
+});
+vi.mock("../../services/amazonS3", () => ({
+  uploadFileToS3: async (key: string, _b: Buffer, type: string) => {
+    if (h.s3Down) throw new Error("S3 down");
+    await h.s3Wait;
+    h.stored.push({ key, type });
+    return `https://bucket/${key}`;
+  },
+}));
+vi.mock("../../services/QtoService", () => ({ default: { processMultipleFiles: h.takeoff, processZipFile: h.zip } }));
+vi.mock("../../services/PdfTakeoffService", () => ({ default: { processPdfFiles: h.pdf, recomputeFromDrafts: () => ({ ok: true }) } }));
+vi.mock("../../middleware/authMiddleware", () => ({
+  authMiddleware: (_req: any, res: any) => res.status(401).json({ message: "Unauthorized" }),
+}));
+
+import CONFIG from "../../config";
+import { apiGuard } from "../../middleware/apiGuards";
+import { jobStore, newJob } from "../../services/qtoJobs";
+import demoRoutes from "../demoRoutes";
+
+let server: Server;
+let base = "";
+let visitor = 0;
+const RESULT = { success: true, totalSteel: { weight_tonnes: 1 } };
+
+/** Each call is a new visitor unless `ip` is given. */
+const post = (path: string, field: string, files: Array<[string, Buffer | string]>, ip = `10.0.0.${++visitor}`) => {
+  const body = new FormData();
+  files.forEach(([name, data]) => body.append(field, new Blob([data as BlobPart]), name));
+  return fetch(`${base}/api/v1/demo/qto/${path}`, { method: "POST", body, headers: { "X-Forwarded-For": ip } });
+};
+const zipOf = (...names: string[]) => {
+  const zip = new AdmZip();
+  names.forEach((n) => zip.addFile(n, Buffer.from("x")));
+  return zip.toBuffer();
+};
+
+beforeAll(async () => {
+  (CONFIG as any).OPENROUTER_API_KEY = "test";
+  const app = express();
+  app.set("trust proxy", 1);
+  app.use(apiGuard);
+  app.use(demoRoutes);
+  await new Promise<void>((r) => (server = app.listen(0, "127.0.0.1", () => r())));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(() => new Promise((r) => server.close(r)));
+beforeEach(() => {
+  h.stored.length = 0;
+  h.s3Down = false;
+  h.s3Wait = null;
+  for (const f of [h.takeoff, h.zip, h.pdf]) f.mockReset().mockResolvedValue(RESULT);
+});
+
+describe("demo takeoff", () => {
+  it("runs without login and keeps the files under demo/", async () => {
+    const res = await post("bulk-upload", "dwgFiles", [["Plan 1.dwg", "a"], ["model.rvt", "b"]]);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(RESULT);
+    expect(h.takeoff.mock.calls[0][0]).toHaveLength(2);
+    expect(h.stored.map((s) => s.key)).toEqual([
+      expect.stringMatching(/^demo\/\d{4}-\d\d-\d\d\/[0-9a-f-]{36}\/1-Plan_1\.dwg$/),
+      expect.stringMatching(/^demo\/.*\/2-model\.rvt$/),
+    ]);
+  });
+
+  it("still answers when S3 fails", async () => {
+    h.s3Down = true;
+    expect((await post("bulk-upload", "dwgFiles", [["a.dxf", "a"]])).status).toBe(200);
+  });
+
+  it("refuses other file types and uploads over the size limit", async () => {
+    const html = await post("bulk-upload", "dwgFiles", [["page.html", "a"]]);
+    expect(html.status).toBe(400);
+    const half = Buffer.alloc(700 * 1024);
+    const big = await post("bulk-upload", "dwgFiles", [["a.dwg", half], ["b.dwg", half]]);
+    expect(big.status).toBe(400);
+    expect((await big.json()).message).toMatch(/too large/);
+    expect(h.takeoff).not.toHaveBeenCalled();
+    expect(h.stored).toEqual([]);
+  });
+
+  it("checks a ZIP before opening it", async () => {
+    expect((await post("process-zip", "zipFile", [["a.zip", zipOf("notes.txt")]])).status).toBe(400);
+    expect((await post("process-zip", "zipFile", [["a.zip", "not a zip"]])).status).toBe(400);
+    expect(h.zip).not.toHaveBeenCalled();
+    expect((await post("process-zip", "zipFile", [["a.zip", zipOf("plans/a.dwg")]])).status).toBe(200);
+  });
+
+  it("refuses a ZIP whose file names leave the ZIP", async () => {
+    for (const name of ["../../../plan.dxf", "a/../../plan.dxf", "/tmp/aa/plan.dxf", "..\\..\\aa\\plan.dxf"]) {
+      // adm-zip cleans names when writing, so put the name in afterwards (same length)
+      const raw = zipOf("x".repeat(name.length - 4) + ".dxf").toString("latin1");
+      const zip = Buffer.from(raw.split("x".repeat(name.length - 4) + ".dxf").join(name), "latin1");
+      const res = await post("process-zip", "zipFile", [["a.zip", zip]]);
+      expect([name, res.status]).toEqual([name, 400]);
+      expect((await res.json()).message).toMatch(/outside the ZIP/);
+      // the dashboard's ZIP route goes through the same check
+      const { default: Qto } = await vi.importActual<typeof import("../../services/QtoService")>("../../services/QtoService");
+      await expect(Qto.processZipFile({ buffer: zip, originalname: "a.zip" } as any, {} as any)).rejects.toThrow(/outside the ZIP/);
+    }
+    expect(h.zip).not.toHaveBeenCalled();
+  });
+
+  it("holds the place until the files are in S3", async () => {
+    let done: () => void = () => undefined;
+    h.s3Wait = new Promise<void>((r) => (done = r));
+    const dwg = () => post("bulk-upload", "dwgFiles", [["a.dwg", "a"]]);
+    expect([(await dwg()).status, (await dwg()).status, (await dwg()).status]).toEqual([200, 200, 503]);
+    done();
+    await vi.waitFor(async () => expect((await dwg()).status).toBe(200));
+  });
+
+  it("applies the off switch and a size cap to recalculating and comparing", async () => {
+    const big = Buffer.alloc(46 * 1024 * 1024);
+    for (const [path, field] of [["pdf-takeoff/recompute", "drafts"], ["compare-boq", "clientBoq"]]) {
+      expect((await post(path, field, [["a.csv", big]])).status).toBe(413);
+      CONFIG.DEMO.ENABLED = false;
+      expect((await post(path, field, [["a.csv", "a"]])).status).toBe(503);
+      CONFIG.DEMO.ENABLED = true;
+    }
+    // no declared size: cut off at the cap
+    let sent = 0;
+    const stream = new ReadableStream({
+      pull(c) {
+        c.enqueue(new Uint8Array(1024 * 1024));
+        if (++sent === 100) c.close();
+      },
+    });
+    await expect(
+      fetch(`${base}/api/v1/demo/qto/compare-boq`, {
+        method: "POST",
+        body: stream,
+        duplex: "half",
+        headers: { "Content-Type": "multipart/form-data; boundary=x" },
+      } as RequestInit),
+    ).rejects.toThrow();
+  });
+
+  it("lets a normal recalculation and comparison through whole", async () => {
+    const csv = "Description,Unit,Quantity\n" + "Reinforced concrete to columns,m3,2\n".repeat(20_000);
+    const res = await post("compare-boq", "clientBoq", [["boq.csv", csv]]);
+    expect(res.status).toBe(200);
+    expect((await res.json()).totals.concrete.client).toBe(40_000);
+
+    const body = new FormData();
+    body.append("drafts", JSON.stringify([{ fileName: "a.pdf", pages: [], pad: "x".repeat(3_000_000) }]));
+    const recompute = await fetch(`${base}/api/v1/demo/qto/pdf-takeoff/recompute`, { method: "POST", body });
+    expect(recompute.status).toBe(200);
+  });
+
+  it("caps what one visitor can start", async () => {
+    const codes: number[] = [];
+    for (let i = 0; i < CONFIG.DEMO.TAKEOFFS_PER_HOUR + 1; i++) {
+      codes.push((await post("bulk-upload", "dwgFiles", [["a.dwg", "a"]], "10.9.9.9")).status);
+    }
+    expect(codes).toEqual([...Array(CONFIG.DEMO.TAKEOFFS_PER_HOUR).fill(200), 429]);
+  });
+
+  it("limits how many run at once, and frees the place after a failure", async () => {
+    let fail: (e: Error) => void = () => undefined;
+    h.takeoff.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+    h.pdf.mockImplementation(() => new Promise(() => undefined)); // one PDF job that keeps its place
+    expect((await post("pdf-takeoff", "pdfFiles", [["a.pdf", "a"]])).status).toBe(202);
+    const running = post("bulk-upload", "dwgFiles", [["a.dwg", "a"]]);
+    await vi.waitFor(() => expect(h.takeoff).toHaveBeenCalled());
+    expect((await post("bulk-upload", "dwgFiles", [["b.dwg", "a"]])).status).toBe(503);
+    fail(new Error("parser: /tmp/secret/path"));
+    const failed = await running;
+    expect(failed.status).toBe(500);
+    expect((await failed.json()).message).not.toMatch(/secret/);
+    h.takeoff.mockResolvedValue(RESULT);
+    expect((await post("bulk-upload", "dwgFiles", [["b.dwg", "a"]])).status).toBe(200);
+  });
+
+  it("serves a PDF job's progress and result, but never a signed-in user's job", async () => {
+    const { job } = await (await post("pdf-takeoff", "pdfFiles", [["a.pdf", "a"]])).json();
+    await vi.waitFor(async () => {
+      const r = await fetch(`${base}/api/v1/demo/qto/jobs/${job.jobId}`);
+      expect((await r.json()).job.status).toBe("done");
+    });
+    expect(await (await fetch(`${base}/api/v1/demo/qto/jobs/${job.jobId}/result`)).json()).toEqual(RESULT);
+
+    const priv = newJob("user-1", "pdf-takeoff", ["private.pdf"]);
+    await jobStore().create(priv);
+    expect((await fetch(`${base}/api/v1/demo/qto/jobs/${priv._id}`)).status).toBe(404);
+    // the dashboard's own routes stay behind the login
+    expect((await fetch(`${base}/api/v1/qto/jobs/${job.jobId}`)).status).toBe(401);
+  });
+});

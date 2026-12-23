@@ -151,7 +151,7 @@ const FileItem = ({
         {showProgress && (
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <LinearProgress
-              variant="determinate"
+              variant={file.status === FileUploadStatus.PARSING ? "indeterminate" : "determinate"}
               value={file.progress}
               sx={{
                 flex: 1,
@@ -162,14 +162,16 @@ const FileItem = ({
                 },
               }}
             />
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-                minWidth: 35
-              }}>
-              {file.progress}%
-            </Typography>
+            {file.status !== FileUploadStatus.PARSING && (
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  minWidth: 35
+                }}>
+                {file.progress}%
+              </Typography>
+            )}
           </Box>
         )}
         {showProgress && file.progressMessage && (

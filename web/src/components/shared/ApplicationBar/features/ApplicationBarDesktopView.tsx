@@ -3,6 +3,7 @@ import {
   ArticleOutlined,
   HelpOutlineOutlined,
   LockOpenOutlined,
+  PlayCircleOutlined,
   VpnKeyOutlined,
 } from "@mui/icons-material";
 import { Box, Button, MenuItem, MenuList, Typography } from "@mui/material";
@@ -126,6 +127,23 @@ const ApplicationBarDesktopView = (props: ApplicationBarDesktopViewParams) => {
                   sx={{ mr: 0.5 }}
                 />
                 <Typography variant="body2">{t("nav.createProject")}</Typography>
+              </MenuItem>
+
+              <MenuItem
+                className={`menu-item`}
+                sx={{
+                  py: "6px",
+                  px: "6px",
+                  ...buttonHoverStylePrimary,
+                }}
+                onClick={handleOnMenuItemClick("demo")}
+              >
+                <PlayCircleOutlined
+                  fontSize="small"
+                  color="primary"
+                  sx={{ mr: 0.5 }}
+                />
+                <Typography variant="body2">{t("nav.demo")}</Typography>
               </MenuItem>
 
               <MenuItem

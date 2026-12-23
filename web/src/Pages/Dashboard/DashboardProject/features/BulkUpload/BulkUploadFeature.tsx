@@ -9,6 +9,7 @@ import { DisciplineTrade } from "src/shared/types/bulkUpload";
 import { useBulkUploadContext } from "./store/Provider";
 import { useDashboardProjectContext } from "../../store/Provider";
 import { useEffect } from "react";
+import CadReviewStep from "./components/CadReviewStep";
 import PdfReviewStep from "./PdfReviewStep/PdfReviewStep";
 import { useTranslation } from "react-i18next";
 
@@ -19,14 +20,18 @@ interface BulkUploadFeatureProps {
 
 const CAD_STEP_KEYS = ["stage", "results"];
 const PDF_STEP_KEYS = ["stage", "reviewAi", "results"];
+const DEMO_STEP_KEYS = ["upload", "review", "results"];
 
 const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) => {
   const { t } = useTranslation("dashboard");
-  const { store, manager } = useBulkUploadContext();
+  const { t: tPage } = useTranslation("page");
+  const { store, manager, demo } = useBulkUploadContext();
   const { state } = store;
   const {
-    store: { state: { project } },
+    store: { state: { project: openProject } },
   } = useDashboardProjectContext();
+  // The demo belongs to no project, even if one was open in the dashboard before.
+  const project = demo ? null : openProject;
 
   // A PDF AI takeoff runs on the server as a job: tag it with the project and,
   // when the tab opens (e.g. after a reload), follow a takeoff still running.
@@ -55,9 +60,9 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
     state.pdfTakeoff !== null ||
     (state.stagedFiles.length > 0 &&
       state.stagedFiles.every((f) => f.name.toLowerCase().endsWith(".pdf")));
-  const STEPS = (isPdfFlow ? PDF_STEP_KEYS : CAD_STEP_KEYS).map((k) =>
-    t(`bulkUpload.steps.${k}`),
-  );
+  const STEPS = demo
+    ? DEMO_STEP_KEYS.map((k) => tPage(`demo.steps.${k}`))
+    : (isPdfFlow ? PDF_STEP_KEYS : CAD_STEP_KEYS).map((k) => t(`bulkUpload.steps.${k}`));
 
   // Results step
   if (state.currentStep === "results" && state.aggregatedResult) {
@@ -72,11 +77,14 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
         </Stepper>
         <AggregatedResults
           result={state.aggregatedResult}
-          onReset={() => {
-            manager.stopPdfPolling();
-            store.reset();
-          }}
-          onBack={state.pdfTakeoff ? () => store.setCurrentStep("review-pdf") : undefined}
+          onReset={manager.startOver}
+          onBack={
+            state.pdfTakeoff
+              ? () => store.setCurrentStep("review-pdf")
+              : demo
+                ? () => store.setCurrentStep("review-cad")
+                : undefined
+          }
           projectId={projectId}
           onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
           onBoqSaved={onBoqSaved}
@@ -98,6 +106,22 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
           ))}
         </Stepper>
         <PdfReviewStep />
+      </>
+    );
+  }
+
+  // Demo: what was read from the drawings and models, before the results
+  if (state.currentStep === "review-cad" && state.aggregatedResult) {
+    return (
+      <>
+        <Stepper activeStep={1} sx={{ mb: 3 }}>
+          {STEPS.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
+          ))}
+        </Stepper>
+        <CadReviewStep />
       </>
     );
   }
@@ -147,6 +171,7 @@ const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) =>
         <FileDropZone
           onFilesSelected={manager.handleFilesSelected}
           disabled={state.isProcessing}
+          limits={demo ? tPage("demo.fileLimits") : undefined}
         />
       </Box>
       {/* Staged Files List (directly after drop zone for uninterrupted flow) */}

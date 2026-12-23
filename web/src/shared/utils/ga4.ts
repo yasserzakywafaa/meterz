@@ -15,6 +15,7 @@ export type AnalyticsEventName =
   | "login"
   | "nav_click"
   | "cta_click"
+  | "demo_step"
   | "pricing_modal_open"
   | "contact_submit"
   | "create_project"

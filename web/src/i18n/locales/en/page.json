@@ -138,7 +138,8 @@
       "subtitle": "Create a workspace, invite your team, and let AI handle the heavy lifting — from quantity extraction to tender-ready BOQs.",
       "noCreditCard": "No credit card required.",
       "freeToStart": "Free to start, invite your whole team"
-    }
+    },
+    "tryDemo": "Try the demo"
   },
   "contact": {
     "pageTitle": "Contact Us | Meterz",
@@ -531,5 +532,34 @@
     "ctaTitle": "Turn your drawings into a priced BOQ",
     "ctaBody": "Upload DWG or PDF drawings and get quantities and a tender-ready bill of quantities.",
     "ctaButton": "Start free"
+  },
+  "demo": {
+    "pageTitle": "Free Demo | Meterz",
+    "title": "Try Meterz on your own drawings",
+    "subtitle": "Upload a drawing or a model and get the steel, the concrete and a bill of quantities. No account needed.",
+    "publicNotice": "Demo files may be public. Don't upload confidential drawings.",
+    "wait": "This can take a few minutes. Keep this page open.",
+    "fileLimits": "Up to 10 files and 200 MB in total",
+    "steps": {
+      "upload": "Upload your files",
+      "review": "Review",
+      "results": "See the results"
+    },
+    "review": {
+      "title": "Check what was read",
+      "subtitle": "Meterz read your files and measured them. Look through what it found before you open the results.",
+      "files": "Your files",
+      "read": "Read",
+      "failed": "Could not be read",
+      "nothing": "Nothing could be measured in these files. Try a structural drawing or model.",
+      "back": "Upload other files",
+      "next": "See the results"
+    },
+    "cta": {
+      "title": "Want to keep this takeoff?",
+      "body": "Create a free account to save takeoffs to projects, add prices and export the BOQ to Excel or PDF.",
+      "button": "Create free account",
+      "dashboard": "Go to my projects"
+    }
   }
 }

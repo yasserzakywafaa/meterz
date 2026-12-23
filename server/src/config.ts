@@ -99,6 +99,20 @@ const CONFIG = {
     MAX_TEXT_CHARS: Number(process.env.PDF_TAKEOFF_MAX_TEXT_CHARS) || 24000,
   },
 
+  /** Public demo takeoff (/demo): anyone can run it, and each run costs AI calls, so it is capped. */
+  DEMO: {
+    ENABLED: process.env.DEMO_ENABLED !== "false",
+    MAX_FILES: Number(process.env.DEMO_MAX_FILES) || 10,
+    /** All files of one upload together. */
+    MAX_UPLOAD_MB: Number(process.env.DEMO_MAX_UPLOAD_MB) || 200,
+    /** Takeoffs one visitor (IP) can start per hour. */
+    TAKEOFFS_PER_HOUR: Number(process.env.DEMO_TAKEOFFS_PER_HOUR) || 5,
+    /** Takeoffs all visitors together can start per day. */
+    TAKEOFFS_PER_DAY: Number(process.env.DEMO_TAKEOFFS_PER_DAY) || 100,
+    /** Takeoffs running at once, so demo visitors can't starve signed-in users. */
+    MAX_CONCURRENT: Number(process.env.DEMO_MAX_CONCURRENT) || 2,
+  },
+
   /** DWG/DXF takeoff review: the takeoff drawn over the plan, checked by the vision model (flags only). */
   DWG_REVIEW: {
     ENABLED: process.env.DWG_REVIEW_PASS !== "false",

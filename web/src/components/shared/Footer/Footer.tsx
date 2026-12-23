@@ -116,6 +116,18 @@ const Footer = () => {
 
                 <Typography variant="subtitle2">
                   <Link
+                    href={routes.demo}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      navigate(routes.demo);
+                    }}
+                  >
+                    {t("nav.demo")}
+                  </Link>
+                </Typography>
+
+                <Typography variant="subtitle2">
+                  <Link
                     href={localizedPath(routes.howItWorks)}
                     onClick={handleFooterLinkItemClick(routes.howItWorks)}
                   >

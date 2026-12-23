@@ -9,9 +9,11 @@ import { useTranslation } from "react-i18next";
 interface FileDropZoneProps {
   onFilesSelected: (files: FileList | File[]) => void;
   disabled: boolean;
+  /** Size and count limits shown under the hint, when not the usual ones. */
+  limits?: string;
 }
 
-const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
+const FileDropZone = ({ onFilesSelected, disabled, limits }: FileDropZoneProps) => {
   const { t } = useTranslation("dashboard");
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -135,7 +137,7 @@ const FileDropZone = ({ onFilesSelected, disabled }: FileDropZoneProps) => {
           display: "block",
         }}
       >
-        {t("bulkUpload.dropZone.fileLimits")}
+        {limits ?? t("bulkUpload.dropZone.fileLimits")}
       </Typography>
     </Paper>
   );

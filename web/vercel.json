@@ -20,6 +20,7 @@
     }
   ],
   "redirects": [
+    { "source": "/:locale(en|ar|de|fr)/demo", "destination": "/demo", "permanent": false },
     { "source": "/pricing", "destination": "/en/pricing", "permanent": true },
     { "source": "/blog", "destination": "/en/blog", "permanent": true },
     {

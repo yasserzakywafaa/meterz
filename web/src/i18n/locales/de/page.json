@@ -138,7 +138,8 @@
       "subtitle": "Erstellen Sie einen Arbeitsbereich, laden Sie Ihr Team ein und lassen Sie die KI die schwere Arbeit erledigen — von der Mengenextraktion bis zu ausschreibungsfertigen BOQs.",
       "noCreditCard": "Keine Kreditkarte erforderlich.",
       "freeToStart": "Kostenlos starten, gesamtes Team einladen"
-    }
+    },
+    "tryDemo": "Demo ausprobieren"
   },
   "contact": {
     "pageTitle": "Kontakt | Meterz",
@@ -531,5 +532,34 @@
     "ctaTitle": "Machen Sie aus Ihren Plänen ein kalkuliertes LV",
     "ctaBody": "Laden Sie DWG- oder PDF-Pläne hoch und erhalten Sie Mengen und ein ausschreibungsreifes Leistungsverzeichnis.",
     "ctaButton": "Kostenlos starten"
+  },
+  "demo": {
+    "pageTitle": "Kostenlose Demo | Meterz",
+    "title": "Testen Sie Meterz mit Ihren eigenen Plänen",
+    "subtitle": "Laden Sie eine Zeichnung oder ein Modell hoch und erhalten Sie Stahl, Beton und ein Leistungsverzeichnis. Ohne Konto.",
+    "publicNotice": "Demo-Dateien können öffentlich sein. Laden Sie keine vertraulichen Pläne hoch.",
+    "wait": "Das kann einige Minuten dauern. Lassen Sie diese Seite geöffnet.",
+    "fileLimits": "Bis zu 10 Dateien und insgesamt 200 MB",
+    "steps": {
+      "upload": "Dateien hochladen",
+      "review": "Prüfen",
+      "results": "Ergebnisse ansehen"
+    },
+    "review": {
+      "title": "Prüfen, was gelesen wurde",
+      "subtitle": "Meterz hat Ihre Dateien gelesen und gemessen. Sehen Sie sich an, was gefunden wurde, bevor Sie die Ergebnisse öffnen.",
+      "files": "Ihre Dateien",
+      "read": "Gelesen",
+      "failed": "Nicht lesbar",
+      "nothing": "In diesen Dateien konnte nichts gemessen werden. Versuchen Sie es mit einem Tragwerksplan oder -modell.",
+      "back": "Andere Dateien hochladen",
+      "next": "Ergebnisse ansehen"
+    },
+    "cta": {
+      "title": "Möchten Sie dieses Aufmaß behalten?",
+      "body": "Erstellen Sie ein kostenloses Konto, um Aufmaße in Projekten zu speichern, Preise zu ergänzen und das LV als Excel oder PDF zu exportieren.",
+      "button": "Kostenloses Konto erstellen",
+      "dashboard": "Zu meinen Projekten"
+    }
   }
 }

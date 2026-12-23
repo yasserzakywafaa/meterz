@@ -9,6 +9,7 @@ import compression from "compression";
 import contactRoutes from "./routes/contactRoutes";
 import cookieParser from "cookie-parser";
 import dashboardRoutes from "./routes/dashboardRoutes";
+import demoRoutes from "./routes/demoRoutes";
 import handleCorsConfig from "./cors-config";
 import helmet from "helmet";
 import { initializePassport } from "./services/passportService";
@@ -72,8 +73,11 @@ expressApp.set("trust proxy", 1);
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 500, // Limit each IP to 500 requests per window
-  // job status polling (every few seconds while an AI takeoff runs) is cheap and authenticated
-  skip: (req) => req.method === "GET" && req.path.startsWith("/api/v1/qto/jobs/"),
+  // job status polling (every few seconds while an AI takeoff runs) is cheap; it is authenticated,
+  // or has its own limit (demo, see demoRoutes)
+  skip: (req) =>
+    req.method === "GET" &&
+    (req.path.startsWith("/api/v1/qto/jobs/") || req.path.startsWith("/api/v1/demo/qto/jobs/")),
 });
 // Apply the rate limiter globally
 expressApp.use(limiter);
@@ -92,6 +96,7 @@ expressApp.use(contactRoutes);
 expressApp.use(paymentsRoutes);
 expressApp.use(scheduleRoutes);
 expressApp.use(dashboardRoutes);
+expressApp.use(demoRoutes);
 expressApp.use(workspaceRoutes);
 expressApp.use(knowledgeBaseRoutes);
 expressApp.use(marketPriceRoutes);

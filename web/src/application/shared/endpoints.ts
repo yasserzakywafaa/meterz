@@ -90,6 +90,18 @@ const END_POINTS = {
         `${publicApiUrl}/api/v1/workspace/knowledge-base/learn/${projectId}`,
     },
   },
+  /** Public takeoff of the /demo page (no login); same shape as DASHBOARD.QTO. */
+  DEMO: {
+    QTO: {
+      BULK_UPLOAD: `${publicApiUrl}/api/v1/demo/qto/bulk-upload`,
+      PROCESS_ZIP: `${publicApiUrl}/api/v1/demo/qto/process-zip`,
+      COMPARE_BOQ: `${publicApiUrl}/api/v1/demo/qto/compare-boq`,
+      PDF_TAKEOFF: `${publicApiUrl}/api/v1/demo/qto/pdf-takeoff`,
+      PDF_TAKEOFF_RECOMPUTE: `${publicApiUrl}/api/v1/demo/qto/pdf-takeoff/recompute`,
+      JOB: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}`,
+      JOB_RESULT: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}/result`,
+    },
+  },
   DASHBOARD: {
     OVERVIEW: {
       GET_USERS_COUNT: `${publicApiUrl}/api/v1/dashboard/overview/users-count`,
