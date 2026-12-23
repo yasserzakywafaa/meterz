@@ -1,4 +1,6 @@
-import Agenda from "agenda";
+import { Agenda } from "agenda";
+import { MongoBackend } from "@agendajs/mongo-backend";
+import { MongoClient } from "mongodb";
 import { getMongoDbUri } from "../../models/mongoDb";
 import testScheduleJob from "./jobs/testSchedule";
 import CONFIG from "../../config";
@@ -27,15 +29,21 @@ let agenda: Agenda | undefined;
 const agendaInit = async (): Promise<void> => {
   if (!agenda) {
     try {
+      // A connection of our own: Agenda would close one it opened itself when it stops, and a
+      // failed one would crash the server instead of landing in the catch below.
+      const client = await MongoClient.connect(getMongoDbUri());
+      const backend = new MongoBackend({ mongo: client.db(), collection: "agenda_jobs" });
+      await backend.connect();
       agenda = new Agenda({
-        db: { address: getMongoDbUri(), collection: "agenda_jobs" },
+        backend,
         processEvery: "10 seconds",
       });
+      agenda.on("error", (error) => console.error("❌  Agenda error:", error));
 
       agenda.define(AgendaJobsEnum.Test, testScheduleJob);
 
       // Twelve countries, two at a time, a minute or two each: longer than the default 10 min lock
-      agenda.define(AgendaJobsEnum.MarketPrices, { lockLifetime: 60 * 60_000 }, async () => {
+      agenda.define(AgendaJobsEnum.MarketPrices, async () => {
         const results = await marketPrices().refreshAll();
         console.log("💹 Market prices:", results.map((r) => `${r.country} ${r.status} ${r.quotes}`).join(", "));
         const failed = results.filter((r) => r.status === "failed");
@@ -45,7 +53,7 @@ const agendaInit = async (): Promise<void> => {
             `❌ Market prices: ${failed.length} of ${results.length} countries failed (${failed.map((r) => r.country).join(", ")}), next try in 4 h. ${reasons}`,
           );
         }
-      });
+      }, { lockLifetime: 60 * 60_000 });
 
       await agenda.start();
 
@@ -75,7 +83,7 @@ const cancelJob = async (jobId: string): Promise<void> => {
     if (!agenda) {
       throw new Error("❌ Agenda is not initialized. Call agendaInit() first.");
     }
-    await agenda.cancel({ _id: jobId as any });
+    await agenda.cancel({ id: jobId });
     console.log(`Job with ID ${jobId} canceled.`);
   } catch (error) {
     console.error("Error canceling job:", error);
@@ -88,7 +96,7 @@ const cancelJobs = async (jobIds: string[]): Promise<void> => {
       throw new Error("❌ Agenda is not initialized. Call agendaInit() first.");
     }
     for (const jobId of jobIds) {
-      await agenda.cancel({ _id: jobId as any });
+      await agenda.cancel({ id: jobId });
     }
     console.log(`🗑️  Canceled ${jobIds.length} jobs.`);
   } catch (error) {
