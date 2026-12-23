@@ -1,29 +1,15 @@
-import CONFIG from "../config";
-import {
-  createOpenRouterClient as createCoreOpenRouterClient,
-  OpenRouterHttpOptions,
-  OpenRouterRequestOptions,
-} from "@yasserzakywafaa/server-core";
-import { ChatCompletionMessageParam } from "openai/resources/chat/completions";
+import { createOpenRouterClient } from "@yasserzakywafaa/server-core";
+import { ChatCompletion, ChatCompletionMessageParam } from "openai/resources/chat/completions";
 
-const openRouter = createCoreOpenRouterClient({
+import CONFIG from "../config";
+
+/** server-core's OpenRouter service. The `openai` package is only the SDK that talks to OpenRouter. */
+const openRouter = createOpenRouterClient({
   apiKey: CONFIG.OPENROUTER_API_KEY,
   appUrl: CONFIG.APP_URL || "https://meterz.swisslii.com",
   appTitle: "Meterz",
   defaultMaxTokens: CONFIG.AI_MAX_TOKENS.DEFAULT,
-  logger: {
-    debug: (message, details) => console.log(`🔍 ${message}:`, details),
-    error: (message, details) => console.error(`❌ ${message}:`, details),
-  },
 });
-
-export const createOpenRouterClient = (externalApiKey?: string) =>
-  openRouter.createClient(externalApiKey);
-
-export const normalizeModelName = (
-  modelName: string,
-  isDirectOpenAI: boolean,
-): string => openRouter.normalizeModelName(modelName, isDirectOpenAI);
 
 // ---------------------------------------------------------------------------
 // Multimodal message support (images + PDF files)
@@ -82,14 +68,12 @@ export type OpenRouterResponseFormat =
     }
   | { type: string };
 
-/** Options for multimodal (image / PDF) requests through OpenRouter. */
-export interface OpenRouterVisionRequestOptions {
+/** Options of a request to OpenRouter. */
+export interface OpenRouterRequestOptions {
   max_tokens?: number;
   response_format?: OpenRouterResponseFormat;
   /** OpenRouter plugins (e.g. file-parser for PDFs). */
   plugins?: OpenRouterPlugin[];
-  /** OpenRouter provider routing preferences. */
-  provider?: Record<string, unknown>;
 }
 
 /** Build a base64 data URL from a buffer. */
@@ -117,46 +101,18 @@ export const pdfFilePart = (data: Buffer, filename: string): FileContentPart => 
 });
 
 /**
- * Text chat completion. server-core allows only the `openai` provider for `openai/*` models; when
- * OpenRouter serves such a model through another provider (e.g. Azure), every call fails with 404.
- * Here OpenRouter picks among the providers it has for the model.
+ * Every AI call goes through here: text, images and PDF files. We only choose the model; OpenRouter
+ * chooses the provider, so no provider preference is ever sent.
  */
 export const handleOpenRouterAIRequest = async (
   modelName: string,
-  messages: ChatCompletionMessageParam[],
-  options: OpenRouterRequestOptions = {},
-) =>
-  modelName.startsWith("openai/") && !options.externalOpenAiApiKey
-    ? openRouter.handleOpenRouterHttpRequest(modelName, messages, {
-        max_tokens: options.max_tokens,
-        response_format: options.response_format,
-      })
-    : openRouter.handleOpenRouterAIRequest(modelName, messages, options);
-
-export const handleOpenRouterHttpRequest = async (
-  modelName: string,
-  messages: ChatCompletionMessageParam[],
-  options: OpenRouterHttpOptions = {},
-) => openRouter.handleOpenRouterHttpRequest(modelName, messages, options);
-
-/**
- * Multimodal chat completion (text + images + PDF files) through OpenRouter,
- * using the OpenAI SDK client. Kept separate from handleOpenRouterAIRequest so
- * request-body extras (json_schema response_format, plugins, provider routing)
- * are passed through verbatim.
- */
-export const handleOpenRouterVisionRequest = async (
-  modelName: string,
   messages: ChatMessage[],
-  options: OpenRouterVisionRequestOptions = {},
-) => {
-  const client = createOpenRouterClient();
-  return client.chat.completions.create({
+  options: OpenRouterRequestOptions = {},
+): Promise<ChatCompletion> =>
+  openRouter.createClient().chat.completions.create({
     model: modelName,
     messages: messages as unknown as ChatCompletionMessageParam[],
     max_tokens: options.max_tokens || CONFIG.AI_MAX_TOKENS.DEFAULT,
     ...(options.response_format && { response_format: options.response_format }),
     ...(options.plugins && { plugins: options.plugins }),
-    ...(options.provider && { provider: options.provider }),
-  } as any);
-};
+  } as any) as unknown as Promise<ChatCompletion>;

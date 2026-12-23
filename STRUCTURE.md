@@ -82,7 +82,6 @@
     │   │   │   ├── PaymentsController.ts   # Stripe checkout, subscriptions, webhooks
     │   │   │   ├── WorkspaceController.ts  # Workspace CRUD, members, join codes
     │   │   │   ├── ContactController.ts    # Contact form submissions
-    │   │   │   ├── OpenAIController.ts     # AI API test routes
     │   │   │   ├── ScheduleController.ts   # Scheduled tasks
     │   │   │   └── TestController.ts       # Health checks
     │   │   ├── routes/

@@ -22,12 +22,6 @@ const publicApiUrl = getPublicURL();
 export const PUBLIC_API_URL = publicApiUrl ?? "";
 
 const END_POINTS = {
-  OPENAI: {
-    GENERATE: {
-      PROJECT: `${publicApiUrl}/api/v1/openai/create/project`,
-      PROJECT_STREAM: `${publicApiUrl}/api/v1/openai/create/project-stream`,
-    },
-  },
   SCHEDULE: {
     TEST_SCHEDULE: `${publicApiUrl}api/v1/test-schedule`,
     GET_ALL_SCHEDULED_PROJECTS: `${publicApiUrl}/api/v1/scheduled-projects`,

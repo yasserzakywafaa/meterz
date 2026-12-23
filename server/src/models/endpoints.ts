@@ -2,12 +2,6 @@ const END_POINTS = {
   TESTING: {
     HELLO: "/api/v1/hello",
   },
-  OPENAI: {
-    CREATE: {
-      test: "/api/v1/openai/create/test",
-      test_STREAM: "/api/v1/openai/create/test-stream",
-    },
-  },
   SCHEDULE: {
     TEST_SCHEDULE: "api/v1/test-schedule",
     GET_ALL_SCHEDULED_PROJECTS: "/api/v1/scheduled-projects",

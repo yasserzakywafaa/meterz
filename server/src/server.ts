@@ -16,7 +16,6 @@ import { initializePassport } from "./services/passportService";
 import knowledgeBaseRoutes from "./routes/knowledgeBaseRoutes";
 import marketPriceRoutes from "./routes/marketPriceRoutes";
 import { createMarketPriceIndexes } from "./services/marketPrices/MarketPriceService";
-import openaiRoutes from "./routes/openaiRoutes";
 import paymentWebhooksRouter from "./routes/paymentsWebhooksRoutes";
 import { apiGuard } from "./middleware/apiGuards";
 import paymentsRoutes from "./routes/paymentsRoutes";
@@ -91,7 +90,6 @@ expressApp.use(apiGuard);
 // Mount API routes
 expressApp.use(testRoutes);
 expressApp.use(authRoutes);
-expressApp.use(openaiRoutes);
 expressApp.use(contactRoutes);
 expressApp.use(paymentsRoutes);
 expressApp.use(scheduleRoutes);
