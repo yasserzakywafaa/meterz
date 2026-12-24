@@ -1866,10 +1866,10 @@
     oxc-parser "0.121.0"
     ts-morph "12.0.0"
 
-"@yasserzakywafaa/client-core@1.5.0":
-  version "1.5.0"
-  resolved "https://npm.pkg.github.com/download/@yasserzakywafaa/client-core/1.5.0/426d73ea52bf58cbf9a712f161585ef8bf4cd23a#426d73ea52bf58cbf9a712f161585ef8bf4cd23a"
-  integrity sha512-r2c50SLL1o94ISHpfb5R1J81g9o3cNCrRIeZq5ygg7Hjr4Dpxf8/nr9Lh+hz1hEi0oFag22ELBqg8VnEtA7cXA==
+"@yasserzakywafaa/client-core@1.9.0":
+  version "1.9.0"
+  resolved "https://npm.pkg.github.com/download/@yasserzakywafaa/client-core/1.9.0/d9b4a50b70da690600a938288a58d52d62fa554b#d9b4a50b70da690600a938288a58d52d62fa554b"
+  integrity sha512-AX7yv92dxbR8o1hrsY/5EFnrpMen+maYMVfQW9FOgmwuWDJPdPbAZ+U8QJ/akmD5TRiAFDNFRATz4yxkQpziqQ==
 
 abs-svg-path@^0.1.1:
   version "0.1.1"
