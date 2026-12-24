@@ -1,7 +1,9 @@
-import { Box, Card, CardContent, Grid, Typography } from "@mui/material";
+import { AnimatedNumber, AvatarStack } from "@yasserzakywafaa/client-core/web/motion";
+import { Avatar, Box, Card, CardContent, Grid, Tooltip, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 import { Dashboard as DashboardIcon, Group as GroupIcon } from "@mui/icons-material";
+import { getUserFullName } from "src/shared/utils/getUserDisplayName";
 import { routes } from "src/application/routes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardOverviewContext } from "./store/Provider";
@@ -13,7 +15,7 @@ const DashboardOverview = () => {
   const navigate = useNavigate();
   const {
     store: {
-      state: { projectsCount, workspaceMembersCount },
+      state: { projectsCount, workspaceMembersCount, members },
     },
     manager: { setUp },
   } = useDashboardOverviewContext();
@@ -59,7 +61,7 @@ const DashboardOverview = () => {
                 <Typography variant="h6">{t("overview.totalProjects")}</Typography>
               </Box>
               <Typography variant="h4">
-                {projectsCount !== null ? projectsCount : "--"}
+                {projectsCount !== null ? <AnimatedNumber value={projectsCount} animateOnMount /> : "--"}
               </Typography>
               <Typography variant="body2" sx={{
                 color: "text.secondary"
@@ -84,9 +86,22 @@ const DashboardOverview = () => {
                 <GroupIcon color="primary" sx={{ marginInlineEnd: 1 }} />
                 <Typography variant="h6">{t("overview.workspaceMembers")}</Typography>
               </Box>
-              <Typography variant="h4">
-                {workspaceMembersCount !== null ? workspaceMembersCount : "--"}
-              </Typography>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+                <Typography variant="h4">
+                  {workspaceMembersCount !== null ? <AnimatedNumber value={workspaceMembersCount} animateOnMount /> : "--"}
+                </Typography>
+                {members.length > 1 && (
+                  <AvatarStack label={t("overview.workspaceMembers")}>
+                    {members.slice(0, 6).map((member) => (
+                      <Tooltip key={member._id} placement="top" title={getUserFullName(member, "")}>
+                        <Avatar src={member.picture} alt="" sx={{ width: 32, height: 32, fontSize: "0.875rem" }}>
+                          {member.name?.givenName?.charAt(0)}
+                        </Avatar>
+                      </Tooltip>
+                    ))}
+                  </AvatarStack>
+                )}
+              </Box>
               <Typography variant="body2" sx={{
                 color: "text.secondary"
               }}>

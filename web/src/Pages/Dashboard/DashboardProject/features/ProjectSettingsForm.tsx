@@ -1,6 +1,5 @@
 import {
   Box,
-  Button,
   Collapse,
   FormControl,
   Grid,
@@ -12,6 +11,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import { ActionButton } from "@yasserzakywafaa/client-core/web/motion";
 import SaveIcon from "@mui/icons-material/Save";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
@@ -63,8 +63,8 @@ interface ProjectSettingsFormProps {
   onChange: (settings: ProjectSettingsEmbedded) => void;
   tenderInfo?: TenderInfo;
   onTenderInfoChange?: (tenderInfo: TenderInfo) => void;
-  onSave: () => void;
-  saving: boolean;
+  /** Resolves with false when it failed. */
+  onSave: () => Promise<boolean>;
 }
 
 const DEFAULT_UPLIFT_FACTORS: Required<SteelUpliftFactors> = {
@@ -91,7 +91,6 @@ export default function ProjectSettingsForm({
   tenderInfo,
   onTenderInfoChange,
   onSave,
-  saving,
 }: ProjectSettingsFormProps) {
   const { t } = useTranslation("dashboard");
   const s = settings ?? {};
@@ -119,10 +118,6 @@ export default function ProjectSettingsForm({
   return (
     <Paper
       component="form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSave();
-      }}
       sx={{
         p: 2.5,
         borderRadius: 1,
@@ -389,15 +384,19 @@ export default function ProjectSettingsForm({
         </Grid>
 
         <Grid size={{ xs: 12 }}>
-          <Button
+          <ActionButton
             type="submit"
             variant="contained"
             startIcon={<SaveIcon />}
-            disabled={saving}
+            onClick={async (e) => {
+              if (!e.currentTarget.form?.checkValidity()) return false;
+              e.preventDefault();
+              return onSave();
+            }}
             sx={{ borderRadius: 1.5 }}
           >
-            {saving ? t("projectSettings.saving") : t("projectSettings.saveSettings")}
-          </Button>
+            {t("projectSettings.saveSettings")}
+          </ActionButton>
         </Grid>
       </Grid>
     </Paper>

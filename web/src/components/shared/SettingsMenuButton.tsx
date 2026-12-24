@@ -51,6 +51,7 @@ const SettingsMenuButton = (props: SettingsMenuButtonProps) => {
       {(close) => (
         <>
           <ThemeSwitcher
+            wipe
             value={themePreference}
             onChange={handleThemePreferenceChange}
             t={t}

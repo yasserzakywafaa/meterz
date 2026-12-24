@@ -14,13 +14,13 @@ import DeleteProjectDialog from "./deleteProjectDialog";
 import { GridRenderCellParams } from "@mui/x-data-grid";
 import { routes } from "src/application/routes";
 import { useDashboardProjectsContext } from "../store/Provider";
-import { useNavigate } from "react-router-dom";
+import { useMorphNavigate } from "@yasserzakywafaa/client-core/web/motion/grid";
 import { useState } from "react";
 
 const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
   const { t } = useTranslation("dashboard");
   const { t: tCommon } = useTranslation("common");
-  const navigate = useNavigate();
+  const navigate = useMorphNavigate();
   const {
     manager: { handleDeleteProject },
   } = useDashboardProjectsContext();
@@ -42,7 +42,9 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
 
   const handleOnClickViewEdit =
     (params: GridRenderCellParams<DashboardProjectsGridFields>) => () => {
-      navigate(routes.dashboard.projects.projectById(params.row.id));
+      navigate(routes.dashboard.projects.projectById(params.row.id), {
+        name: params.row.name,
+      });
       handleMenuClose();
     };
 

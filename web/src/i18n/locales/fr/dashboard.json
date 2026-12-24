@@ -440,7 +440,15 @@
       "notes": "Notes",
       "selectUnit": "Sélectionner l'unité",
       "addRow": "Ajouter une ligne",
-      "deleteRow": "Supprimer la ligne"
+      "deleteRow": "Supprimer la ligne",
+      "moveRow": "Déplacer la ligne {{number}}",
+      "move": {
+        "instructions": "Appuyez sur Espace pour soulever la ligne, sur les flèches pour la déplacer, sur Espace pour la déposer ou sur Échap pour annuler.",
+        "lifted": "Ligne {{from}} sur {{total}} soulevée.",
+        "over": "Au-dessus de la position {{to}} sur {{total}}.",
+        "dropped": "Ligne déposée à la position {{to}} sur {{total}}.",
+        "cancelled": "Déplacement annulé. La ligne est revenue à la position {{from}}."
+      }
     }
   },
   "bulkUpload": {

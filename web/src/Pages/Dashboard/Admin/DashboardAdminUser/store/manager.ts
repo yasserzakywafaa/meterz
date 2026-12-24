@@ -7,19 +7,24 @@ import axios, { AxiosResponse } from "axios";
 
 import { DashboardUserStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
+import { useRef } from "react";
 import i18n from "src/i18n/init";
 
 export interface DashboardUserManager {
   setUp: (userId: string) => Promise<void>;
   handleGetUser: (userId: string) => Promise<void>;
   handleGetProjectsCount: (userId: string) => Promise<void>;
-  handleUpdateUserProfile: () => Promise<void>;
+  /** Resolves with false when it failed (the toast says why). */
+  handleUpdateUserProfile: () => Promise<boolean>;
   hasChanges: () => boolean;
 }
 
 export const useDashboardUserManager = (
   store: DashboardUserStore,
 ): DashboardUserManager => {
+  /** The user on screen. The store outlives the page, so answers for another user are dropped. */
+  const currentId = useRef("");
+
   const handleGetUser = async (userId: string): Promise<void> => {
     store.setIsFetching(true);
 
@@ -28,6 +33,7 @@ export const useDashboardUserManager = (
         END_POINTS.DASHBOARD.USERS.GET_USER_BY_ID(userId),
       );
 
+      if (currentId.current !== userId) return;
       store.setUser(response.data);
     } catch (error) {
       console.error("❌ Failed to get user:", error);
@@ -48,6 +54,7 @@ export const useDashboardUserManager = (
         END_POINTS.DASHBOARD.USERS.GET_USER_PROJECTS_COUNT(userId),
       );
 
+      if (currentId.current !== userId) return;
       store.setProjectsCount(response.data.count);
     } catch (error) {
       console.error("❌ Failed to get user projects count:", error);
@@ -99,7 +106,7 @@ export const useDashboardUserManager = (
     );
   };
 
-  const handleUpdateUserProfile = async (): Promise<void> => {
+  const handleUpdateUserProfile = async (): Promise<boolean> => {
     const {
       user,
       role,
@@ -112,7 +119,7 @@ export const useDashboardUserManager = (
     } = store.state;
 
     if (!user || !hasChanges()) {
-      return;
+      return false;
     }
 
     store.setIsUpdating(true);
@@ -186,12 +193,13 @@ export const useDashboardUserManager = (
           updates,
         );
 
-      store.setUser(response.data.user);
+      if (currentId.current === user._id) store.setUser(response.data.user);
 
       Notify({
         content: i18n.t("dashboard:toasts.userProfileUpdated"),
         type: ToastTypes.Success,
       });
+      return true;
     } catch (error) {
       console.error("❌ Failed to update user profile:", error);
       if (axios.isAxiosError(error) && error.response) {
@@ -201,12 +209,15 @@ export const useDashboardUserManager = (
           type: ToastTypes.Error,
         });
       }
+      return false;
     } finally {
       store.setIsUpdating(false);
     }
   };
 
   const setUp = async (userId: string): Promise<void> => {
+    currentId.current = userId;
+    if (store.state.user?._id !== userId) store.setUser(null);
     store.setIsFetching(true);
 
     try {

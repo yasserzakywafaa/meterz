@@ -440,7 +440,15 @@
       "notes": "Notizen",
       "selectUnit": "Einheit wählen",
       "addRow": "Zeile hinzufügen",
-      "deleteRow": "Zeile löschen"
+      "deleteRow": "Zeile löschen",
+      "moveRow": "Zeile {{number}} verschieben",
+      "move": {
+        "instructions": "Leertaste hebt die Zeile an, die Pfeiltasten verschieben sie, erneut Leertaste legt sie ab, Escape bricht ab.",
+        "lifted": "Zeile {{from}} von {{total}} angehoben.",
+        "over": "Über Position {{to}} von {{total}}.",
+        "dropped": "Zeile an Position {{to}} von {{total}} abgelegt.",
+        "cancelled": "Verschieben abgebrochen. Die Zeile ist wieder an Position {{from}}."
+      }
     }
   },
   "bulkUpload": {

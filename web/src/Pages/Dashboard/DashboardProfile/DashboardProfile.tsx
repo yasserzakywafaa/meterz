@@ -367,6 +367,7 @@ const DashboardProfilePage = () => {
                       {t("profile.appearance")}
                     </Typography>
                     <ThemeSwitcher
+                      wipe
                       showLabel={false}
                       t={tCommon}
                       value={themePreference}

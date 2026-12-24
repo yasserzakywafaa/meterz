@@ -3,6 +3,8 @@ import { Project, ProjectStatus } from "src/shared/types/project";
 
 import DataGridRowActionsMenu from "./dataGridRowActionsMenu";
 import { GridColDef } from "@mui/x-data-grid";
+import { MorphNameLink } from "@yasserzakywafaa/client-core/web/motion/grid";
+import { routes } from "src/application/routes";
 import { formatLocalizedDate } from "@yasserzakywafaa/client-core";
 
 export interface DashboardProjectsGridFields {
@@ -75,11 +77,11 @@ export const getDashboardProjectsDataGridConfig = (
                 justifyContent: "center",
                 height: "100%"
               }}>
-              <Typography variant="body2" sx={{
-                fontWeight: "medium"
-              }}>
-                {project.name}
-              </Typography>
+              <MorphNameLink
+                to={routes.dashboard.projects.projectById(project.id)}
+                name={project.name}
+                tabIndex={params.tabIndex}
+              />
               <Typography variant="caption" sx={{
                 color: "text.secondary"
               }}>

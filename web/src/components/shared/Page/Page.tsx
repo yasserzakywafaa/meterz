@@ -9,7 +9,6 @@ import APP_CONSTANTS from "src/application/shared/app_constants";
 import ApplicationBar from "../ApplicationBar/ApplicationBar";
 import Footer from "../Footer/Footer";
 import LoaderSpinner from "../Loader/LoaderSpinner";
-import { Notification } from "../Notification/Notification";
 import { OverridableComponent } from "@mui/material/OverridableComponent";
 import ScrollToTopButton from "../ScrollToTopButton";
 import classNames from "classnames";
@@ -167,8 +166,6 @@ const Page = (params: PageProps) => {
 
   return (
     <div id={id} style={style} className={pageClassNames}>
-      <Notification />
-
       <ApplicationBar />
 
       <ScrollToTopButton />

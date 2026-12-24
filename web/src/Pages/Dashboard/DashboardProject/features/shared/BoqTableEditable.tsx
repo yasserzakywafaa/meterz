@@ -1,6 +1,9 @@
 import { Box, Button, IconButton, InputBase, MenuItem, Select, Tooltip } from "@mui/material";
+import { AnimatedNumber, closeRowGap } from "@yasserzakywafaa/client-core/web/motion";
+import { SortableRows, arrayMove, type SortableRowsProps } from "@yasserzakywafaa/client-core/web/sortable";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -29,7 +32,8 @@ const MEASUREMENT_UNITS = [
 
 interface BoqTableEditableProps {
   items: BoqItem[];
-  onItemsChange: (items: BoqItem[]) => void;
+  /** `renumbered` maps the old item number to the new one, for rows whose number changed. A deleted row is missing. */
+  onItemsChange: (items: BoqItem[], renumbered?: Map<string, string>) => void;
   disabled?: boolean;
   currency?: string;
 }
@@ -150,9 +154,28 @@ const NumberField = ({ label, value, onChange, disabled }: NumberFieldProps) => 
   );
 };
 
+/** "1", "2", "3"… follow the position in the table. Codes from a takeoff ("C-1") belong to their item. */
+const isNumberedByPosition = (items: BoqItem[]) => items.every((item, i) => item.item_no === String(i + 1));
+
+const numberByPosition = (items: BoqItem[]) => ({
+  items: items.map((item, i) => ({ ...item, item_no: String(i + 1) })),
+  renumbered: new Map(items.map((item, i) => [item.item_no, String(i + 1)])),
+});
+
+/** BOQ items have no id of their own: one per row, for as long as the table is open. */
+const useRowIds = (count: number) => {
+  // From 1: dnd-kit reads 0 as "no id".
+  const next = useRef(1);
+  const ids = useRef<number[]>([]);
+  while (ids.current.length < count) ids.current.push(next.current++);
+  ids.current.length = count;
+  return ids;
+};
+
 const BoqTableEditable = ({ items, onItemsChange, disabled = false, currency = "" }: BoqTableEditableProps) => {
   const { t } = useTranslation("dashboard");
   const n = useNumberFormat();
+  const rowIds = useRowIds(items.length);
 
   const updateItem = (index: number, updates: Partial<BoqItem>) => {
     const next = items.map((item, i) => (i === index ? { ...item, ...updates } : item));
@@ -188,13 +211,32 @@ const BoqTableEditable = ({ items, onItemsChange, disabled = false, currency = "
   };
 
   const removeRow = (index: number) => {
-    const next = items
-      .filter((_, i) => i !== index)
-      .map((item, i) => ({
-        ...item,
-        item_no: String(i + 1),
-      }));
-    onItemsChange(next);
+    const next = numberByPosition(items.filter((_, i) => i !== index));
+    rowIds.current = rowIds.current.filter((_, i) => i !== index);
+    onItemsChange(next.items, next.renumbered);
+  };
+
+  const moveRow = (from: number, to: number) => {
+    const moved = arrayMove(items, from, to);
+    rowIds.current = arrayMove(rowIds.current, from, to);
+    if (!isNumberedByPosition(items)) return onItemsChange(moved);
+    const next = numberByPosition(moved);
+    onItemsChange(next.items, next.renumbered);
+  };
+
+  /** What a screen reader says while a row is moved. */
+  const say = (key: string, id: string | number, overId: string | number = id) => {
+    const positionOf = (rowId: string | number) => rowIds.current.indexOf(Number(rowId)) + 1;
+    return t(`boq.table.move.${key}`, { from: positionOf(id), to: positionOf(overId), total: items.length });
+  };
+  const moveTexts: SortableRowsProps<BoqItem>["accessibility"] = {
+    screenReaderInstructions: { draggable: t("boq.table.move.instructions") },
+    announcements: {
+      onDragStart: ({ active }) => say("lifted", active.id),
+      onDragOver: ({ active, over }) => (over ? say("over", active.id, over.id) : undefined),
+      onDragEnd: ({ active, over }) => say("dropped", active.id, over?.id),
+      onDragCancel: ({ active }) => say("cancelled", active.id),
+    },
   };
 
   const withCurrency = (label: string) => (currency ? `${label} (${currency})` : label);
@@ -205,7 +247,7 @@ const BoqTableEditable = ({ items, onItemsChange, disabled = false, currency = "
       <Box component="table" sx={tableSx}>
         <thead>
           <tr>
-            <Box component="th" scope="col" sx={{ width: 84 }}>
+            <Box component="th" scope="col" sx={{ width: disabled ? 84 : 100 }}>
               {t("boq.table.itemNo")}
             </Box>
             <th scope="col">{t("boq.table.description")}</th>
@@ -229,111 +271,144 @@ const BoqTableEditable = ({ items, onItemsChange, disabled = false, currency = "
         </thead>
 
         <tbody>
-          {items.map((item, index) => (
-            <tr key={index}>
-              <Box component="td" sx={{ whiteSpace: "nowrap" }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 34, px: { [TABLE]: 1 } }}>
-                  <Box
-                    aria-hidden
-                    sx={{
-                      display: { xs: "none", [TABLE]: "block" },
-                      width: 8,
-                      height: 8,
-                      bgcolor: elementColorOf(item.description) ?? "transparent",
-                    }}
-                  />
-                  {item.item_no}
-                </Box>
-              </Box>
-              <Box component="td" sx={{ gridColumn: disabled ? "2 / -1" : "2 / 5" }}>
-                <InputBase
-                  multiline
-                  value={item.description}
-                  onChange={(e) => updateItem(index, { description: e.target.value })}
-                  disabled={disabled}
-                  inputProps={{ "aria-label": t("boq.table.description") }}
-                  sx={fieldSx}
-                />
-              </Box>
-              <Box component="td" className="num" data-label={t("boq.table.quantity")} sx={{ gridColumn: 2, gridRow: 2 }}>
-                <NumberField
-                  label={t("boq.table.quantity")}
-                  value={item.quantity}
-                  onChange={(v) => updateItem(index, { quantity: parseFloat(v) || 0 })}
-                  disabled={disabled}
-                />
-              </Box>
-              <Box component="td" data-label={t("boq.table.unit")} sx={{ gridColumn: 3, gridRow: 2 }}>
-                <Select
-                  input={<InputBase />}
-                  value={item.unit}
-                  onChange={(e) => updateItem(index, { unit: e.target.value })}
-                  disabled={disabled}
-                  displayEmpty
-                  inputProps={{ "aria-label": t("boq.table.unit") }}
-                  sx={{
-                    ...fieldSx,
-                    "& .MuiSelect-icon": { fontSize: 18, opacity: 0.6 },
-                    "& .MuiSelect-select.MuiSelect-select": { pr: "22px", minHeight: 0 },
-                  }}
-                >
-                  <MenuItem value="">
-                    <em>{t("boq.table.selectUnit")}</em>
-                  </MenuItem>
-                  {[
-                    ...(item.unit && !MEASUREMENT_UNITS.includes(item.unit) ? [item.unit] : []),
-                    ...MEASUREMENT_UNITS,
-                  ].map((u) => (
-                    <MenuItem key={u} value={u}>
-                      {u}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </Box>
-              <Box component="td" className="num" data-label={t("boq.table.rate")} sx={{ gridColumn: 4, gridRow: 2 }}>
-                <NumberField
-                  label={t("boq.table.rate")}
-                  value={item.rate}
-                  onChange={(v) => updateItem(index, { rate: v === "" ? undefined : parseFloat(v) || 0 })}
-                  disabled={disabled}
-                />
-              </Box>
-              <Box
-                component="td"
-                className="num"
-                data-label={withCurrency(t("boq.table.amount"))}
-                sx={{ gridColumn: "4 / -1", gridRow: 3, fontWeight: 600, whiteSpace: "nowrap" }}
+          <SortableRows
+            items={items}
+            getId={(_, index) => rowIds.current[index]}
+            onMove={moveRow}
+            accessibility={moveTexts}
+            renderRow={(item, { index, rowProps, handleProps, isLifted }) => (
+              <tr
+                ref={rowProps.ref}
+                style={{ ...rowProps.style, ...(isLifted && { background: "var(--mui-palette-background-paper)" }) }}
               >
-                <Box sx={{ px: 1, py: "7px", lineHeight: 1.45, textAlign: { xs: "start", [TABLE]: "end" } }}>
-                  {item.amount != null && Number.isFinite(item.amount) ? n(item.amount) : "–"}
+                <Box component="td" sx={{ whiteSpace: "nowrap", gridColumn: 1, gridRow: "1 / span 3" }}>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      flexDirection: { xs: "column", [TABLE]: "row" },
+                      alignItems: "center",
+                      columnGap: 1,
+                      minHeight: 34,
+                      lineHeight: { xs: "34px", [TABLE]: "inherit" },
+                    }}
+                  >
+                    {!disabled && (
+                      <IconButton
+                        size="small"
+                        {...handleProps}
+                        aria-label={t("boq.table.moveRow", { number: item.item_no })}
+                        sx={{
+                          order: { xs: 1, [TABLE]: 0 },
+                          width: { xs: 34, [TABLE]: 24 },
+                          height: 34,
+                          color: "text.secondary",
+                        }}
+                      >
+                        <DragIndicatorIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+                    )}
+                    <Box
+                      aria-hidden
+                      sx={{
+                        display: { xs: "none", [TABLE]: "block" },
+                        width: 8,
+                        height: 8,
+                        bgcolor: elementColorOf(item.description) ?? "transparent",
+                      }}
+                    />
+                    {item.item_no}
+                  </Box>
                 </Box>
-              </Box>
-              <Box component="td" data-label={t("boq.table.notes")} sx={{ gridColumn: "2 / 4", gridRow: 3 }}>
-                <InputBase
-                  multiline
-                  value={item.notes}
-                  onChange={(e) => updateItem(index, { notes: e.target.value })}
-                  disabled={disabled}
-                  inputProps={{ "aria-label": t("boq.table.notes") }}
-                  sx={{ ...fieldSx, "& .MuiInputBase-input": { ...fieldSx["& .MuiInputBase-input"], color: "text.secondary" } }}
-                />
-              </Box>
-              {!disabled && (
-                <Box component="td" sx={{ gridColumn: 5, gridRow: 1 }}>
-                  <Tooltip title={t("boq.table.deleteRow")}>
-                    <IconButton
-                      size="small"
-                      onClick={() => removeRow(index)}
-                      aria-label={t("boq.table.deleteRow")}
-                      sx={{ width: 34, height: 34, color: "text.secondary", "&:hover": { color: "error.main" } }}
-                    >
-                      <DeleteOutlineIcon sx={{ fontSize: 18 }} />
-                    </IconButton>
-                  </Tooltip>
+                <Box component="td" sx={{ gridColumn: disabled ? "2 / -1" : "2 / 5", gridRow: 1 }}>
+                  <InputBase
+                    multiline
+                    value={item.description}
+                    onChange={(e) => updateItem(index, { description: e.target.value })}
+                    disabled={disabled}
+                    inputProps={{ "aria-label": t("boq.table.description") }}
+                    sx={fieldSx}
+                  />
                 </Box>
-              )}
-            </tr>
-          ))}
+                <Box component="td" className="num" data-label={t("boq.table.quantity")} sx={{ gridColumn: 2, gridRow: 2 }}>
+                  <NumberField
+                    label={t("boq.table.quantity")}
+                    value={item.quantity}
+                    onChange={(v) => updateItem(index, { quantity: parseFloat(v) || 0 })}
+                    disabled={disabled}
+                  />
+                </Box>
+                <Box component="td" data-label={t("boq.table.unit")} sx={{ gridColumn: 3, gridRow: 2 }}>
+                  <Select
+                    input={<InputBase />}
+                    value={item.unit}
+                    onChange={(e) => updateItem(index, { unit: e.target.value })}
+                    disabled={disabled}
+                    displayEmpty
+                    inputProps={{ "aria-label": t("boq.table.unit") }}
+                    sx={{
+                      ...fieldSx,
+                      "& .MuiSelect-icon": { fontSize: 18, opacity: 0.6 },
+                      "& .MuiSelect-select.MuiSelect-select": { pr: "22px", minHeight: 0 },
+                    }}
+                  >
+                    <MenuItem value="">
+                      <em>{t("boq.table.selectUnit")}</em>
+                    </MenuItem>
+                    {[
+                      ...(item.unit && !MEASUREMENT_UNITS.includes(item.unit) ? [item.unit] : []),
+                      ...MEASUREMENT_UNITS,
+                    ].map((u) => (
+                      <MenuItem key={u} value={u}>
+                        {u}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </Box>
+                <Box component="td" className="num" data-label={t("boq.table.rate")} sx={{ gridColumn: 4, gridRow: 2 }}>
+                  <NumberField
+                    label={t("boq.table.rate")}
+                    value={item.rate}
+                    onChange={(v) => updateItem(index, { rate: v === "" ? undefined : parseFloat(v) || 0 })}
+                    disabled={disabled}
+                  />
+                </Box>
+                <Box
+                  component="td"
+                  className="num"
+                  data-label={withCurrency(t("boq.table.amount"))}
+                  sx={{ gridColumn: "4 / -1", gridRow: 3, fontWeight: 600, whiteSpace: "nowrap" }}
+                >
+                  <Box sx={{ px: 1, py: "7px", lineHeight: 1.45, textAlign: { xs: "start", [TABLE]: "end" } }}>
+                    {item.amount != null && Number.isFinite(item.amount) ? n(item.amount) : "–"}
+                  </Box>
+                </Box>
+                <Box component="td" data-label={t("boq.table.notes")} sx={{ gridColumn: "2 / 4", gridRow: 3 }}>
+                  <InputBase
+                    multiline
+                    value={item.notes}
+                    onChange={(e) => updateItem(index, { notes: e.target.value })}
+                    disabled={disabled}
+                    inputProps={{ "aria-label": t("boq.table.notes") }}
+                    sx={{ ...fieldSx, "& .MuiInputBase-input": { ...fieldSx["& .MuiInputBase-input"], color: "text.secondary" } }}
+                  />
+                </Box>
+                {!disabled && (
+                  <Box component="td" sx={{ gridColumn: 5, gridRow: 1 }}>
+                    <Tooltip title={t("boq.table.deleteRow")}>
+                      <IconButton
+                        size="small"
+                        onClick={(e) => closeRowGap(e.currentTarget, () => removeRow(index))}
+                        aria-label={t("boq.table.deleteRow")}
+                        sx={{ width: 34, height: 34, color: "text.secondary", "&:hover": { color: "error.main" } }}
+                      >
+                        <DeleteOutlineIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+                )}
+              </tr>
+            )}
+          />
         </tbody>
       </Box>
 
@@ -360,7 +435,7 @@ const BoqTableEditable = ({ items, onItemsChange, disabled = false, currency = "
           {items.length > 0 && (
             <Box sx={{ display: "flex", gap: 2, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
               <span>{withCurrency(t("boq.total"))}</span>
-              <span>{total > 0 ? n(total) : "–"}</span>
+              {total > 0 ? <AnimatedNumber value={total} format={n} /> : <span>–</span>}
             </Box>
           )}
         </Box>

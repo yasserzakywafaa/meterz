@@ -21,6 +21,7 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 
+import { ActionButton, closeRowGap } from "@yasserzakywafaa/client-core/web/motion";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
@@ -49,8 +50,8 @@ const RESOURCE_TYPE_VALUES: Resource["type"][] = ["material", "labor", "plant"];
 interface ProjectResourcesFormProps {
   resources: Resource[];
   onChange: (resources: Resource[]) => void;
-  onSave: () => void;
-  saving: boolean;
+  /** Resolves with false when it failed. */
+  onSave: () => Promise<boolean>;
   projectId?: string;
 }
 
@@ -72,7 +73,6 @@ export default function ProjectResourcesForm({
   resources,
   onChange,
   onSave,
-  saving,
   projectId,
 }: ProjectResourcesFormProps) {
   const { t } = useTranslation("dashboard");
@@ -110,10 +110,6 @@ export default function ProjectResourcesForm({
   return (
     <Paper
       component="form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSave();
-      }}
       sx={{
         p: 2.5,
         mt: 3,
@@ -271,7 +267,7 @@ export default function ProjectResourcesForm({
                 <TableCell>
                   <IconButton
                     size="small"
-                    onClick={() => remove(r._id)}
+                    onClick={(e) => closeRowGap(e.currentTarget, () => remove(r._id))}
                     aria-label={t("projectResources.deleteAriaLabel")}
                     color="default"
                   >
@@ -314,16 +310,20 @@ export default function ProjectResourcesForm({
         >
           {t("projectResources.addResource")}
         </Button>
-        <Button
+        <ActionButton
           type="submit"
           variant="contained"
           size="small"
           startIcon={<SaveIcon />}
-          disabled={saving}
+          onClick={async (e) => {
+              if (!e.currentTarget.form?.checkValidity()) return false;
+              e.preventDefault();
+              return onSave();
+            }}
           sx={{ borderRadius: 1.5 }}
         >
-          {saving ? t("projectResources.saving") : t("projectResources.saveResources")}
-        </Button>
+          {t("projectResources.saveResources")}
+        </ActionButton>
       </Box>
     </Paper>
   );

@@ -26,18 +26,21 @@ import {
 import { Project, ProjectSettingsEmbedded } from "src/shared/types/project";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ActionButton, useMorph } from "@yasserzakywafaa/client-core/web/motion";
+import type { MorphLinkState } from "@yasserzakywafaa/client-core/web/motion/grid";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import EditIcon from "@mui/icons-material/Edit";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import ProjectBoqView from "./features/ProjectBoqView";
 import ProjectResourcesForm from "./features/ProjectResourcesForm";
 import ProjectSettingsForm from "./features/ProjectSettingsForm";
 import { Resource } from "src/shared/types/resource";
 import SaveIcon from "@mui/icons-material/Save";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import { getDashboardProjectInitialState } from "./store/state";
+import { routes } from "src/application/routes";
 import { useDashboardProjectContext } from "./store/Provider";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 interface TabPanelProps {
@@ -63,21 +66,23 @@ const TAB_SETTINGS = 0;
 const TAB_QTO = 1;
 const TAB_BOQ = 2;
 
+const emptyProject = getDashboardProjectInitialState().project;
+
 const DashboardProject = () => {
   const { t } = useTranslation("dashboard");
   const { t: tCommon } = useTranslation("common");
   const { projectId } = useParams<{ projectId: string }>();
+  const morph = useMorph(routes.dashboard.projects.projectById(projectId ?? ""));
+  const linkState = useLocation().state as MorphLinkState | null;
   const [tabValue, setTabValue] = useState(TAB_SETTINGS);
   const [initialTabSet, setInitialTabSet] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [localSettings, setLocalSettings] = useState<
     ProjectSettingsEmbedded | undefined
   >(undefined);
   const [localTenderInfo, setLocalTenderInfo] =
     useState<Project["tenderInfo"]>(undefined);
   const [localResources, setLocalResources] = useState<Resource[]>([]);
-  const [isSavingResources, setIsSavingResources] = useState(false);
   const [headerExpanded, setHeaderExpanded] = useState(false);
   const [pendingTab, setPendingTab] = useState<number | null>(null);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
@@ -87,11 +92,13 @@ const DashboardProject = () => {
 
   const {
     store: {
-      state: { project },
+      state: { project: storedProject },
       setProject,
     },
     manager: { setUp, handleGetProjectsById, handleUpdateProject },
   } = useDashboardProjectContext();
+  // On the first render the store may still hold the previous project.
+  const project = storedProject._id === projectId ? storedProject : emptyProject;
 
   useEffect(() => {
     if (projectId) {
@@ -138,26 +145,16 @@ const DashboardProject = () => {
   }, []);
 
   const handleSaveSettings = async () => {
-    if (!projectId) return;
-    setIsSavingSettings(true);
-    try {
-      await handleUpdateProject(projectId, {
-        settings: localSettings,
-        tenderInfo: localTenderInfo,
-      });
-    } finally {
-      setIsSavingSettings(false);
-    }
+    if (!projectId) return false;
+    return handleUpdateProject(projectId, {
+      settings: localSettings,
+      tenderInfo: localTenderInfo,
+    });
   };
 
   const handleSaveResources = async () => {
-    if (!projectId) return;
-    setIsSavingResources(true);
-    try {
-      await handleUpdateProject(projectId, { resources: localResources });
-    } finally {
-      setIsSavingResources(false);
-    }
+    if (!projectId) return false;
+    return handleUpdateProject(projectId, { resources: localResources });
   };
 
   const handleFieldChange = (
@@ -172,12 +169,14 @@ const DashboardProject = () => {
     });
   };
 
-  const handleSaveProject = async (e: React.FormEvent) => {
+  const handleSaveProject = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    // The browser points out what is missing.
+    if (!e.currentTarget.form?.checkValidity()) return false;
     e.preventDefault();
-    if (!projectId) return;
+    if (!projectId) return false;
     setIsSaving(true);
     try {
-      await handleUpdateProject(projectId, {
+      return await handleUpdateProject(projectId, {
         name: project.name,
         description: project.description,
         startDate: project.startDate,
@@ -219,11 +218,10 @@ const DashboardProject = () => {
   const showOnboarding = project?._id && boqItemCount === 0;
 
   return (
-    <Container maxWidth="xl" sx={{ margin: 0 }}>
+    <Container maxWidth="xl" sx={{ margin: 0 }} style={morph("card")}>
       {/* Compact Project Header (collapsible) */}
       <Paper
         component="form"
-        onSubmit={handleSaveProject}
         sx={{
           p: headerExpanded ? 2.5 : 0,
           bgcolor: headerExpanded ? "background.paper" : "transparent",
@@ -250,8 +248,9 @@ const DashboardProject = () => {
                 minWidth: 0,
               }}
             >
-              <Typography variant="h4" component="h1" sx={{ overflowWrap: "anywhere" }}>
-                {project.name || t("project.untitledProject")}
+              <Typography variant="h4" component="h1" sx={{ overflowWrap: "anywhere" }} style={morph("title")}>
+                {/* Until the project is loaded: the name the list passed along. */}
+                {(project._id ? project.name : linkState?.name) || t("project.untitledProject")}
               </Typography>
               {(project.startDate || project.endDate) && (
                 <Typography variant="body2" noWrap sx={{
@@ -379,16 +378,9 @@ const DashboardProject = () => {
                   gap: 2,
                 }}
               >
-                <Button
-                  type="submit"
-                  variant="contained"
-                  startIcon={<SaveIcon />}
-                  loading={isSaving}
-                  loadingIndicator={t("project.saving")}
-                >
+                <ActionButton type="submit" variant="contained" startIcon={<SaveIcon />} onClick={handleSaveProject}>
                   {t("project.saveProject")}
-                </Button>
-                {isSaving && <LoaderSpinner position="relative" />}
+                </ActionButton>
               </Grid>
             </Grid>
           </>
@@ -513,14 +505,12 @@ const DashboardProject = () => {
           tenderInfo={localTenderInfo}
           onTenderInfoChange={setLocalTenderInfo}
           onSave={handleSaveSettings}
-          saving={isSavingSettings}
         />
         <Box sx={{ mt: 3 }}>
           <ProjectResourcesForm
             resources={localResources}
             onChange={setLocalResources}
             onSave={handleSaveResources}
-            saving={isSavingResources}
             projectId={projectId}
           />
         </Box>

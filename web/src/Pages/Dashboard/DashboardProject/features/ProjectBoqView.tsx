@@ -37,6 +37,7 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import SaveIcon from "@mui/icons-material/Save";
+import { ActionButton } from "@yasserzakywafaa/client-core/web/motion";
 import axios from "src/application/shared/axiosConfig";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useDashboardProjectContext } from "../store/Provider";
@@ -59,7 +60,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
   } = useDashboardProjectContext();
 
   const [items, setItems] = useState<BoqItem[]>([]);
-  const [saving, setSaving] = useState(false);
   const [pricing, setPricing] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestions, setSuggestions] = useState<Record<string, string>>({});
@@ -138,24 +138,21 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
       .catch(() => setFinancialSummary(null));
   }, [projectId, items.length]);
 
-  const handleSave = useCallback(async () => {
-    if (!projectId) return;
-    setSaving(true);
-    try {
-      await handleSaveProjectBoq(projectId, {
-        boq: {
-          items,
-          qtoSummary: project?.boq?.qtoSummary,
-          processedAt: project?.boq?.processedAt ?? new Date().toISOString(),
-          sourceFiles: project?.boq?.sourceFiles,
-        },
-        tenderInfo: project?.tenderInfo,
-      });
-      savedItemsRef.current = items;
-      onDirtyChange?.(false);
-    } finally {
-      setSaving(false);
-    }
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (!projectId) return false;
+    const saved = await handleSaveProjectBoq(projectId, {
+      boq: {
+        items,
+        qtoSummary: project?.boq?.qtoSummary,
+        processedAt: project?.boq?.processedAt ?? new Date().toISOString(),
+        sourceFiles: project?.boq?.sourceFiles,
+      },
+      tenderInfo: project?.tenderInfo,
+    });
+    if (!saved) return false;
+    savedItemsRef.current = items;
+    onDirtyChange?.(false);
+    return true;
   }, [
     projectId,
     items,
@@ -165,6 +162,26 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
     project?.tenderInfo,
     handleSaveProjectBoq,
   ]);
+
+  /** The server suggests and prices what is saved: rows moved or edited since then would get another row's answer. */
+  const saveIfChanged = useCallback(
+    async () => JSON.stringify(items) === JSON.stringify(savedItemsRef.current) || handleSave(),
+    [items, handleSave],
+  );
+
+  const handleItemsChange = useCallback((next: BoqItem[], renumbered?: Map<string, string>) => {
+    setItems(next);
+    if (!renumbered) return;
+    // Suggestions are kept by item number: they move with their row.
+    setSuggestions((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).flatMap(([itemNo, text]) => {
+          const number = renumbered.get(itemNo);
+          return number ? [[number, text]] : [];
+        }),
+      ),
+    );
+  }, []);
 
   const downloadExport = useCallback(
     async (format: "xlsx" | "pdf", template?: "default" | "detailed") => {
@@ -207,6 +224,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
     if (!projectId || !items.length) return;
     setSuggesting(true);
     try {
+      if (!(await saveIfChanged())) return;
       const { data } = await axios.post<{
         suggestions: { item_no: string; suggestedDescription: string }[];
       }>(END_POINTS.DASHBOARD.PROJECTS.SUGGEST_BOQ_DESCRIPTIONS(projectId));
@@ -232,7 +250,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
     } finally {
       setSuggesting(false);
     }
-  }, [projectId, items.length]);
+  }, [projectId, items.length, saveIfChanged]);
 
   const acceptSuggestion = useCallback((itemNo: string, text: string) => {
     setItems((prev) =>
@@ -262,6 +280,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
     if (!projectId) return;
     setPricing(true);
     try {
+      if (!(await saveIfChanged())) return;
       await handleRunBoqPricing(projectId);
       trackEvent("boq_fill_rates", {
         source: "project_boq_view",
@@ -270,7 +289,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
     } finally {
       setPricing(false);
     }
-  }, [projectId, handleRunBoqPricing, items.length]);
+  }, [projectId, handleRunBoqPricing, items.length, saveIfChanged]);
 
   const handleFillRates = useCallback(async () => {
     if (!projectId) return;
@@ -463,16 +482,15 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
             {/* Save button */}
             <Tooltip title={t("boq.saveTooltip")}>
               <span>
-                <Button
+                <ActionButton
                   variant="contained"
                   size="medium"
                   startIcon={<SaveIcon />}
                   onClick={handleSave}
-                  disabled={saving}
                   sx={{ minWidth: 100 }}
                 >
-                  {saving ? t("boq.saving") : t("boq.save")}
-                </Button>
+                  {t("boq.save")}
+                </ActionButton>
               </span>
             </Tooltip>
           </Box>
@@ -560,7 +578,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
             </Button>
           </Paper>
         )}
-        <BoqTableEditable items={items} onItemsChange={setItems} currency={currency} />
+        <BoqTableEditable items={items} onItemsChange={handleItemsChange} currency={currency} />
       </Box>
       {/* Financial summary — only shown when BOQ has items */}
       {items.length > 0 && (
