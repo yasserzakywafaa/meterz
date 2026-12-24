@@ -627,6 +627,12 @@ class DWGQuantityExtractor:
         if self._is_ncs_non_material(layer_name):
             return "annotation"
 
+        # 0d. NCS structural major groups whose abbreviations no keyword below matches
+        # (S-FNDN is a foundation, S-STIR a stirrup, S-STRS a stair).
+        ncs = self._ncs_structural_material(layer_name)
+        if ncs:
+            return ncs
+
         # 1. Check Steel Keywords FIRST (most specific indicators)
         for keyword in self.STEEL_KEYWORDS:
             if keyword in layer_lower:
@@ -664,6 +670,22 @@ class DWGQuantityExtractor:
 
     NCS_NON_MATERIAL_DISCIPLINES = set("AGEMPFILQTXZ")
     NCS_ANNOTATION_GROUPS = {"ANNO", "IDEN", "NOTE", "SYMB", "TTLB", "SCHD", "NPLT", "DIMS", "TEXT", "PATT", "LEVL", "HRAL", "GRID"}
+
+    NCS_STRUCTURAL_MAJORS = {
+        "FNDN": "concrete", "FTNG": "concrete", "PILE": "concrete", "STRS": "concrete",
+        "STIR": "steel", "REIN": "steel", "RBAR": "steel", "REBR": "steel",
+    }
+
+    @classmethod
+    def _ncs_structural_material(cls, layer_name: str) -> Optional[str]:
+        """Material for S-<major> NCS codes in NCS_STRUCTURAL_MAJORS (outline/boundary minors excluded)."""
+        m = re.match(r"^[Ss]-([A-Za-z]{4})(?:-([A-Za-z0-9]{2,6}))?(?:-|$)", layer_name or "")
+        if not m:
+            return None
+        minor = (m.group(2) or "").upper()
+        if minor in {"MBND", "OTLN", "HIDD"}:
+            return None
+        return cls.NCS_STRUCTURAL_MAJORS.get(m.group(1).upper())
 
     @classmethod
     def _is_ncs_non_material(cls, layer_name: str) -> bool:
