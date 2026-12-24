@@ -11,6 +11,7 @@ import {
 import { useNavigate, useParams } from "react-router-dom";
 
 // import PaymentImage from "src/assets/images/bot_with_money.webp";
+import { CheckDraw } from "@yasserzakywafaa/client-core/web/motion";
 import Confetti from "src/assets/images/confetti.gif";
 import Page from "src/components/shared/Page/Page";
 import {
@@ -145,8 +146,10 @@ const PaymentStatusPage = () => {
                   display: "flex",
                   justifyContent: "center",
                   alignItems: "center",
+                  gap: 1.5,
                   marginY: 1
                 }}>
+                <CheckDraw size={36} />
                 <Typography variant="h4" component="h2" sx={{
                   color: "success.main"
                 }}>

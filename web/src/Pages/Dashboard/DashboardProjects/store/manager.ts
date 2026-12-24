@@ -9,6 +9,7 @@ import { DashboardProjectsStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
 import { Project } from "src/shared/types/project";
 import { useApplicationContext } from "src/application/store/Provider";
+import { collapseGridRow } from "@yasserzakywafaa/client-core/web/motion";
 import i18n from "src/i18n/init";
 
 export interface DashboardProjectsManager {
@@ -87,7 +88,7 @@ export const useDashboardProjectsManager = (
       });
 
       // Refresh the projects list
-      await handleGetProjectsByPage();
+      await collapseGridRow(projectId, () => handleGetProjectsByPage());
     } catch (error) {
       console.error("❌ Failed to delete project:", error);
       if (axios.isAxiosError(error) && error.response) {

@@ -440,7 +440,15 @@
       "notes": "Notes",
       "selectUnit": "Select unit",
       "addRow": "Add row",
-      "deleteRow": "Delete row"
+      "deleteRow": "Delete row",
+      "moveRow": "Move row {{number}}",
+      "move": {
+        "instructions": "Press space to lift the row, the arrow keys to move it, space again to drop it, or escape to cancel.",
+        "lifted": "Row {{from}} of {{total}} lifted.",
+        "over": "Over position {{to}} of {{total}}.",
+        "dropped": "Row dropped at position {{to}} of {{total}}.",
+        "cancelled": "Move cancelled. The row is back at position {{from}}."
+      }
     }
   },
   "bulkUpload": {

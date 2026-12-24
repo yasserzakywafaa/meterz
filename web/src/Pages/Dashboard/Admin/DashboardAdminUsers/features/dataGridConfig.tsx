@@ -9,6 +9,8 @@ import { Box, Chip, Typography } from "@mui/material";
 import DataGridRowActionsMenu from "./dataGridRowActionsMenu";
 import { GridColDef } from "@mui/x-data-grid";
 import ProfileAvatar from "src/components/shared/ProfileAvatar";
+import { MorphNameLink } from "@yasserzakywafaa/client-core/web/motion/grid";
+import { routes } from "src/application/routes";
 import { formatLocalizedDate } from "@yasserzakywafaa/client-core";
 
 export interface DashboardUsersGridFields {
@@ -156,11 +158,11 @@ export const getDashboardUsersDataGridConfig = (
                 justifyContent: "center",
                 height: "100%"
               }}>
-              <Typography variant="body2" sx={{
-                fontWeight: "medium"
-              }}>
-                {user.name.givenName} {user.name.familyName}
-              </Typography>
+              <MorphNameLink
+                to={routes.dashboard.user.userById(params.row.id)}
+                name={`${user.name.givenName} ${user.name.familyName}`.trim()}
+                tabIndex={params.tabIndex}
+              />
               <Typography variant="caption" sx={{
                 color: "text.secondary"
               }}>

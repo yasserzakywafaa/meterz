@@ -14,14 +14,14 @@ import { GridRenderCellParams } from "@mui/x-data-grid";
 import { UserStatus } from "src/shared/types/user";
 import { routes } from "src/application/routes";
 import { useDashboardUsersContext } from "../store/Provider";
-import { useNavigate } from "react-router-dom";
+import { useMorphNavigate } from "@yasserzakywafaa/client-core/web/motion/grid";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
   const { t } = useTranslation("dashboard");
   const { t: tCommon } = useTranslation("common");
-  const navigate = useNavigate();
+  const navigate = useMorphNavigate();
   const {
     manager: { handleBlockUser, handleUnblockUser, handleDeleteUser },
   } = useDashboardUsersContext();
@@ -43,7 +43,10 @@ const DataGridRowActionsMenu = (params: GridRenderCellParams) => {
 
   const handleOnClickViewEdit =
     (params: GridRenderCellParams<DashboardUsersGridFields>) => () => {
-      navigate(routes.dashboard.user.userById(params.row.id));
+      const { givenName, familyName } = params.row.user.name;
+      navigate(routes.dashboard.user.userById(params.row.id), {
+        name: `${givenName} ${familyName}`.trim(),
+      });
       handleMenuClose();
     };
 

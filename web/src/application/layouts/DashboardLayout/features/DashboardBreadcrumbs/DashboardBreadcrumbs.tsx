@@ -1,6 +1,7 @@
 import { Breadcrumbs, Link, Typography } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import type { MorphLinkState } from "@yasserzakywafaa/client-core/web/motion/grid";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import { primaryColor } from "src/application/shared/themes";
 import { useApplicationContext } from "src/application/store/Provider";
@@ -10,6 +11,7 @@ import { useDashboardUserContext } from "src/Pages/Dashboard/Admin/DashboardAdmi
 const DashboardBreadcrumbs = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const linkState = location.state as MorphLinkState | null;
   const {
     store: {
       state: {
@@ -80,6 +82,11 @@ const DashboardBreadcrumbs = () => {
 
     if (segment === "admin") {
       return "";
+    }
+
+    // Until it is loaded: the name the list passed along
+    if (isObjectId(segment) && index === segments.length - 1 && linkState?.name) {
+      return linkState.name;
     }
 
     // Format label: capitalize first letter and replace hyphens with spaces

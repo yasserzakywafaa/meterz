@@ -1,7 +1,6 @@
 import {
   Avatar,
   Box,
-  Button,
   Chip,
   Container,
   Grid,
@@ -11,6 +10,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { ActionButton, DecodeText } from "@yasserzakywafaa/client-core/web/motion";
 import { ContentCopy, Delete, PhotoCamera, Refresh } from "@mui/icons-material";
 import {
   Notify,
@@ -44,7 +44,6 @@ const DashboardWorkspace = () => {
 
   const [editName, setEditName] = useState("");
   const [localResources, setLocalResources] = useState<Resource[]>([]);
-  const [savingResources, setSavingResources] = useState(false);
 
   useEffect(() => {
     manager.setUp();
@@ -60,20 +59,13 @@ const DashboardWorkspace = () => {
     setLocalResources(workspace?.resources ?? []);
   }, [workspace?.resources]);
 
-  const handleSaveName = () => {
-    if (editName.trim() && editName !== workspace?.name) {
-      manager.handleUpdateWorkspace({ name: editName.trim() });
-    }
+  const handleSaveName = async () => {
+    const name = editName.trim();
+    return !!name && manager.handleUpdateWorkspace({ name });
   };
 
-  const handleSaveResources = async () => {
-    setSavingResources(true);
-    try {
-      await manager.handleUpdateWorkspaceResources(localResources);
-    } finally {
-      setSavingResources(false);
-    }
-  };
+  const handleSaveResources = () =>
+    manager.handleUpdateWorkspaceResources(localResources);
 
   const handleCopyCode = () => {
     if (workspace?.joinCode) {
@@ -182,7 +174,7 @@ const DashboardWorkspace = () => {
         </Box>
 
         {isOwner && (
-          <Button
+          <ActionButton
             variant="contained"
             size="small"
             sx={{ float: "right" }}
@@ -190,7 +182,7 @@ const DashboardWorkspace = () => {
             disabled={!editName.trim() || editName === workspace.name}
           >
             {t("workspace.save")}
-          </Button>
+          </ActionButton>
         )}
       </Paper>
       {/* Join Code */}
@@ -216,7 +208,7 @@ const DashboardWorkspace = () => {
               fontWeight: 600,
               letterSpacing: 3
             }}>
-            {workspace.joinCode}
+            <DecodeText text={workspace.joinCode} />
           </Typography>
           <Tooltip title={t("workspace.copyCode")}>
             <IconButton onClick={handleCopyCode} size="small">
@@ -291,7 +283,7 @@ const DashboardWorkspace = () => {
                         <IconButton
                           size="small"
                           color="default"
-                          onClick={() => manager.handleRemoveMember(member._id)}
+                          onClick={(e) => manager.handleRemoveMember(member._id, e.currentTarget)}
                         >
                           <Delete fontSize="small" />
                         </IconButton>
@@ -347,7 +339,6 @@ const DashboardWorkspace = () => {
           resources={localResources}
           onChange={setLocalResources}
           onSave={handleSaveResources}
-          saving={savingResources}
         />
       </Box>
       {/* Knowledge Base */}

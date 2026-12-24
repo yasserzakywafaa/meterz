@@ -16,6 +16,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { closeRowGap } from "@yasserzakywafaa/client-core/web/motion";
 import {
   AutoFixHigh as AutoFixHighIcon,
   CloudUpload as CloudUploadIcon,
@@ -141,14 +142,14 @@ const KnowledgeBaseContent = () => {
     }
   };
 
-  const handleDelete = async (docId: string) => {
+  const handleDelete = async (docId: string, inRow: Element) => {
     try {
       await axios.delete(
         END_POINTS.WORKSPACE.KNOWLEDGE_BASE.DELETE_DOCUMENT(docId),
         { withCredentials: true },
       );
       Notify({ content: t("toasts.kbDocumentDeleted"), type: ToastTypes.Success });
-      setDocuments((prev) => prev.filter((d) => d._id !== docId));
+      closeRowGap(inRow, () => setDocuments((prev) => prev.filter((d) => d._id !== docId)));
     } catch (error: any) {
       const msg =
         error.response?.data?.message || t("toasts.kbDocumentDeleteFailed");
@@ -353,7 +354,7 @@ const KnowledgeBaseContent = () => {
                           <IconButton
                             size="small"
                             color="default"
-                            onClick={() => handleDelete(doc._id)}
+                            onClick={(e) => handleDelete(doc._id, e.currentTarget)}
                           >
                             <DeleteIcon fontSize="small" />
                           </IconButton>

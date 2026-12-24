@@ -1,9 +1,11 @@
 import { Box, Button, Paper, Typography } from "@mui/material";
 
+import { CollapseRow } from "@yasserzakywafaa/client-core/web/motion";
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import FileItem from "./FileItem";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { StagedFile } from "src/shared/types/bulkUpload";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface FileStagingAreaProps {
@@ -24,6 +26,8 @@ const FileStagingArea = ({
   formatFileSize,
 }: FileStagingAreaProps) => {
   const { t } = useTranslation("dashboard");
+  /** Removed by the user: still in `files` while their row closes. */
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
   if (files.length === 0) {
     return null;
   }
@@ -96,13 +100,20 @@ const FileStagingArea = ({
         }}
       >
         {files.map((file) => (
-          <FileItem
+          <CollapseRow
             key={file.id}
-            file={file}
-            onRemove={onRemoveFile}
-            disabled={isProcessing}
-            formatFileSize={formatFileSize}
-          />
+            open={!removedIds.includes(file.id)}
+            onCollapsed={() => onRemoveFile(file.id)}
+            // The space above a row closes with it.
+            sx={{ mb: removedIds.includes(file.id) ? -1 : 0 }}
+          >
+            <FileItem
+              file={file}
+              onRemove={(id) => setRemovedIds((ids) => [...ids, id])}
+              disabled={isProcessing || removedIds.includes(file.id)}
+              formatFileSize={formatFileSize}
+            />
+          </CollapseRow>
         ))}
       </Box>
       {/* Start Processing Button */}

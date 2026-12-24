@@ -15,6 +15,7 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
+import { AnimatedNumber } from "@yasserzakywafaa/client-core/web/motion";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import axios from "src/application/shared/axiosConfig";
 import { isAxiosError } from "axios";
@@ -25,7 +26,7 @@ import { AggregatedBoqResult, BoqComparison } from "src/shared/types/bulkUpload"
 
 const fmt = (v: number, d = 2) => v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
 
-const Stat = ({ label, value, unit, hint, strong }: { label: string; value: string; unit: string; hint?: string; strong?: boolean }) => (
+const Stat = ({ label, value, digits = 2, unit, hint, strong }: { label: string; value: number | null; digits?: number; unit: string; hint?: string; strong?: boolean }) => (
   <Paper
     variant="outlined"
     sx={{ p: 2.5, flex: "1 1 200px", minWidth: 0, borderColor: strong ? "primary.main" : "divider" }}
@@ -34,7 +35,8 @@ const Stat = ({ label, value, unit, hint, strong }: { label: string; value: stri
       {label}
     </Typography>
     <Typography sx={{ fontSize: strong ? 34 : 28, fontWeight: 700, lineHeight: 1.2, fontVariantNumeric: "tabular-nums" }}>
-      {value} <Typography component="span" sx={{ fontSize: 16, fontWeight: 500, color: "text.secondary" }}>{unit}</Typography>
+      {value != null ? <AnimatedNumber value={value} format={(v) => fmt(v, digits)} animateOnMount /> : "–"}{" "}
+      <Typography component="span" sx={{ fontSize: 16, fontWeight: 500, color: "text.secondary" }}>{unit}</Typography>
     </Typography>
     {hint && (
       <Typography variant="caption" color="textSecondary">
@@ -92,9 +94,9 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
   return (
     <Box sx={{ mb: 3 }}>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, mb: 3 }}>
-        <Stat strong label="Reinforcement steel" value={fmt(steelT)} unit="t" hint={sched?.total_kg ? "From the rebar schedules where they cover an element" : undefined} />
-        <Stat label="Concrete" value={fmt(concreteM3, 1)} unit="m³" hint="Reinforced concrete; blinding listed in the BOQ" />
-        <Stat label="Steel per m³ of concrete" value={ratio ? fmt(ratio, 0) : "–"} unit="kg/m³" hint="A quick sense check: 80–150 kg/m³ is common" />
+        <Stat strong label="Reinforcement steel" value={steelT} unit="t" hint={sched?.total_kg ? "From the rebar schedules where they cover an element" : undefined} />
+        <Stat label="Concrete" value={concreteM3} digits={1} unit="m³" hint="Reinforced concrete; blinding listed in the BOQ" />
+        <Stat label="Steel per m³ of concrete" value={ratio || null} digits={0} unit="kg/m³" hint="A quick sense check: 80–150 kg/m³ is common" />
       </Box>
 
       {result.scheduleError && (

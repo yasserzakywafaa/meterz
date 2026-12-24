@@ -1,3 +1,4 @@
+import { closeRowGap } from "@yasserzakywafaa/client-core/web/motion";
 import {
   Notify,
   ToastTypes,
@@ -13,9 +14,12 @@ import i18n from "src/i18n/init";
 
 export interface DashboardWorkspaceManager {
   setUp: () => Promise<void>;
-  handleUpdateWorkspace: (body: { name?: string }) => Promise<void>;
-  handleUpdateWorkspaceResources: (resources: Resource[]) => Promise<void>;
-  handleRemoveMember: (memberId: string) => Promise<void>;
+  /** Resolves with false when it failed (the toast says why). */
+  handleUpdateWorkspace: (body: { name?: string }) => Promise<boolean>;
+  /** Resolves with false when it failed (the toast says why). */
+  handleUpdateWorkspaceResources: (resources: Resource[]) => Promise<boolean>;
+  /** `inRow`: the button in the member's row, so the rows below can close the gap. */
+  handleRemoveMember: (memberId: string, inRow: Element) => Promise<void>;
   handleRegenerateJoinCode: () => Promise<void>;
   handleUploadLogo: (file: File) => Promise<void>;
 }
@@ -48,26 +52,30 @@ export const useDashboardWorkspaceManager = (
     }
   };
 
-  const handleUpdateWorkspace = async (body: { name?: string }) => {
+  const handleUpdateWorkspace = async (body: { name?: string }): Promise<boolean> => {
     try {
       const res = await axios.put(END_POINTS.WORKSPACE.UPDATE, body, {
         withCredentials: true,
       });
       store.setWorkspace(res.data.results as Workspace);
       Notify({ content: i18n.t("dashboard:toasts.workspaceUpdated"), type: ToastTypes.Success });
+      return true;
     } catch (error) {
       console.error("Failed to update workspace:", error);
       Notify({ content: i18n.t("dashboard:toasts.workspaceUpdateFailed"), type: ToastTypes.Error });
+      return false;
     }
   };
 
-  const handleRemoveMember = async (memberId: string) => {
+  const handleRemoveMember = async (memberId: string, inRow: Element) => {
     try {
       await axios.delete(END_POINTS.WORKSPACE.REMOVE_MEMBER(memberId), {
         withCredentials: true,
       });
-      store.setMembers(
-        store.state.members.filter((m) => m._id !== memberId),
+      closeRowGap(
+        inRow,
+        () => store.setMembers(store.state.members.filter((m) => m._id !== memberId)),
+        ".MuiGrid-root",
       );
       Notify({ content: i18n.t("dashboard:toasts.memberRemoved"), type: ToastTypes.Success });
     } catch (error: any) {
@@ -95,7 +103,7 @@ export const useDashboardWorkspaceManager = (
     }
   };
 
-  const handleUpdateWorkspaceResources = async (resources: Resource[]) => {
+  const handleUpdateWorkspaceResources = async (resources: Resource[]): Promise<boolean> => {
     try {
       const res = await axios.put(
         END_POINTS.WORKSPACE.UPDATE,
@@ -104,9 +112,11 @@ export const useDashboardWorkspaceManager = (
       );
       store.setWorkspace(res.data.results as Workspace);
       Notify({ content: i18n.t("dashboard:toasts.resourceLibrarySaved"), type: ToastTypes.Success });
+      return true;
     } catch (error) {
       console.error("Failed to save resources:", error);
       Notify({ content: i18n.t("dashboard:toasts.resourceLibrarySaveFailed"), type: ToastTypes.Error });
+      return false;
     }
   };
 

@@ -6,6 +6,7 @@ import axios, { AxiosResponse } from "axios";
 
 import { DashboardOverviewStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
+import { User } from "src/shared/types/user";
 
 export interface DashboardOverviewManager {
   setUp: () => Promise<void>;
@@ -23,6 +24,7 @@ export const useDashboardOverviewManager = (
       await Promise.all([
         handleFetchProjectsCount(),
         handleFetchWorkspaceMembersCount(),
+        handleFetchMembers(),
       ]);
     } catch (error) {
       console.error("Failed to fetch dashboard overview data:", error);
@@ -67,6 +69,19 @@ export const useDashboardOverviewManager = (
           type: ToastTypes.Error,
         });
       }
+    }
+  };
+
+  /** Only for the faces next to the count: without a workspace, or if it fails, there are none. */
+  const handleFetchMembers = async (): Promise<void> => {
+    try {
+      const response: AxiosResponse<{ results: User[] }> = await axios.get(
+        END_POINTS.WORKSPACE.GET_MEMBERS,
+        { withCredentials: true },
+      );
+      store.setMembers(response.data.results ?? []);
+    } catch (error) {
+      console.error("❌ Failed to fetch workspace members:", error);
     }
   };
 

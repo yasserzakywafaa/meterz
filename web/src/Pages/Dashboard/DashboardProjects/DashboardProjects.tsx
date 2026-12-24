@@ -1,6 +1,7 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { DataGrid, GridPaginationModel } from "@mui/x-data-grid";
 
+import { createMorphRow } from "@yasserzakywafaa/client-core/web/motion/grid";
 import { dataGridStyle } from "src/application/shared/themes";
 import { getDashboardProjectsDataGridConfig } from "./features/dataGridConfig";
 import { routes } from "src/application/routes";
@@ -9,6 +10,8 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { localeFromLanguage } from "@yasserzakywafaa/client-core";
+
+const MorphRow = createMorphRow(routes.dashboard.projects.projectById);
 
 const DashboardProjects = () => {
   const { t, i18n } = useTranslation("dashboard");
@@ -71,6 +74,7 @@ const DashboardProjects = () => {
       </Box>
       <Box sx={{ overflowX: "auto", position: "relative", width: "100%" }}>
         <DataGrid
+          slots={{ row: MorphRow }}
           showToolbar
           rows={config.rows}
           columns={config.columns}

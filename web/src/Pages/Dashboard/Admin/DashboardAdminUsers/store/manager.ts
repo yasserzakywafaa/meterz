@@ -8,6 +8,7 @@ import { ApiResponseWithPaging } from "src/shared/types/types";
 import { DashboardUsersStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
 import { User } from "src/shared/types/user";
+import { collapseGridRow } from "@yasserzakywafaa/client-core/web/motion";
 import i18n from "src/i18n/init";
 
 export interface DashboardUsersManager {
@@ -123,7 +124,7 @@ export const useDashboardUsersManager = (
       });
 
       // Refresh the users list
-      await handleGetUsersByPage();
+      await collapseGridRow(userId, () => handleGetUsersByPage());
     } catch (error) {
       console.error("❌ Failed to delete user:", error);
       if (axios.isAxiosError(error) && error.response) {
