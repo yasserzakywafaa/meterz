@@ -31,7 +31,9 @@ const sheetRef = (file: PdfTakeoffFileDetail, page: PdfDraftPage): SheetRef => (
 // Totals by element type
 // ---------------------------------------------------------------------------
 
-const GROUPS: { label: string; types: PdfElementType[] }[] = [
+export type GroupLabel = "Slabs" | "Beams" | "Columns" | "Walls" | "Foundations";
+
+const GROUPS: { label: GroupLabel; types: PdfElementType[] }[] = [
   { label: "Slabs", types: ["slab"] },
   { label: "Beams", types: ["beam"] },
   { label: "Columns", types: ["column"] },
@@ -40,7 +42,7 @@ const GROUPS: { label: string; types: PdfElementType[] }[] = [
 ];
 
 export interface BreakdownRow {
-  label: string;
+  label: GroupLabel;
   count: number;
   volumeM3: number;
 }
@@ -85,7 +87,8 @@ export interface ScaleViewRef {
   fileName: string;
   pageIndex: number;
   viewId: string;
-  label: string;
+  pageNumber: number;
+  title: string | null;
   /** Ratio the drawing's dimensions suggest, as a hint. */
   impliedRatio: number | null;
   ratioUsed: number | null;
@@ -93,7 +96,8 @@ export interface ScaleViewRef {
 
 /** An element that needs a width and length, with a name the QS can find on the drawing. */
 export interface SizeRef extends ElementRef {
-  label: string;
+  elementType: PdfElementType;
+  pageNumber: number;
   tag: string | null;
 }
 
@@ -159,7 +163,8 @@ export const takeoffFacts = (block: PdfTakeoffBlock): TakeoffFacts => {
           pageIndex: r.pageIndex,
           polygonId: r.polygonId,
           tag: r.tag,
-          label: `${r.tag || r.elementType} · sheet ${page?.pageNumber ?? r.pageIndex + 1}`,
+          elementType: r.elementType,
+          pageNumber: page?.pageNumber ?? r.pageIndex + 1,
         });
       } else if (r.included) {
         f.counted++;
@@ -186,7 +191,8 @@ export const takeoffFacts = (block: PdfTakeoffBlock): TakeoffFacts => {
             fileName: file.fileName,
             pageIndex: page.pageIndex,
             viewId: s.viewId,
-            label: `Sheet ${page.pageNumber}${view?.title ? ` · ${view.title}` : ""}`,
+            pageNumber: page.pageNumber,
+            title: view?.title || null,
             impliedRatio: s.impliedRatio ? Math.round(s.impliedRatio) : null,
             ratioUsed: s.ratioUsed,
           });
@@ -228,28 +234,39 @@ export const sheetNeedsAction = (file: PdfTakeoffFileDetail, page: PdfDraftPage)
 
 export type ConfidenceBadge = "high" | "medium" | "low";
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** A reason as a text key (`bulkUpload.review.reason.*`) with its values, worded by the component. */
+export interface ReviewReason {
+  key:
+    | "scale" | "missing" | "aiErrors" | "placed" | "defaults" | "unsure" | "scaleStated" | "aiPoints" | "allGood"
+    | "notOutlined" | "duplicates" | "typical" | "laps" | "open";
+  count?: number;
+  floors?: string;
+}
 
-export const takeoffConfidence = (f: TakeoffFacts): { level: ConfidenceBadge; reasons: string[] } => {
-  const low: string[] = [];
-  const medium: string[] = [];
+/** `openSteel`: kinds of bars still open. A takeoff with any is never "ready to compare or price". */
+export const takeoffConfidence = (f: TakeoffFacts, openSteel = 0): { level: ConfidenceBadge; reasons: ReviewReason[] } => {
+  const low: ReviewReason[] = [];
+  const medium: ReviewReason[] = [];
+  const add = (list: ReviewReason[], key: ReviewReason["key"], count: number) => {
+    if (count) list.push({ key, count });
+  };
   const missing = f.needsHeight.length + f.needsSize.length;
-  if (f.scaleProblems.length) low.push(`${plural(f.scaleProblems.length, "sheet")} with a scale that could not be confirmed`);
-  if (missing && missing > 0.1 * (f.counted + missing)) low.push(`${plural(missing, "element")} not counted yet (missing height or size)`);
-  if (f.aiErrors) low.push(`${plural(f.aiErrors, "possible error")} found by the AI check`);
-  if (missing && !low.some((r) => r.includes("not counted"))) medium.push(`${plural(missing, "element")} not counted yet`);
-  if (f.aiPlaced.length) medium.push(`${plural(f.aiPlaced.length, "element")} placed by the AI, not yet accepted`);
-  if (f.defaults) medium.push(`${plural(f.defaults, "element")} using a default thickness or height`);
-  if (f.lowConfidence) medium.push(`${plural(f.lowConfidence, "element")} the AI was unsure about`);
-  if (f.scaleUnchecked.length) medium.push(`${plural(f.scaleUnchecked.length, "sheet")} with a scale that was read but not cross-checked`);
-  if (f.aiWarnings) medium.push(`${plural(f.aiWarnings, "point")} raised by the AI check`);
+  add(low, "scale", f.scaleProblems.length);
+  add(missing > 0.1 * (f.counted + missing) ? low : medium, "missing", missing);
+  add(low, "aiErrors", f.aiErrors);
+  add(medium, "open", openSteel);
+  add(medium, "placed", f.aiPlaced.length);
+  add(medium, "defaults", f.defaults);
+  add(medium, "unsure", f.lowConfidence);
+  add(medium, "scaleStated", f.scaleUnchecked.length);
+  add(medium, "aiPoints", f.aiWarnings);
   if (low.length) return { level: "low", reasons: [...low, ...medium] };
   if (medium.length) return { level: "medium", reasons: medium };
-  return { level: "high", reasons: ["Scales confirmed, all elements sized from the drawings."] };
+  return { level: "high", reasons: [{ key: "allGood" }] };
 };
 
 // ---------------------------------------------------------------------------
-// Comparison with the engineer's figure
+// Comparison with another total
 // ---------------------------------------------------------------------------
 
 export type DiffTone = "success" | "warning" | "error";
@@ -261,88 +278,18 @@ export const compareFigure = (ours: number, theirs: number | null): { pct: numbe
   return { pct: Math.round(pct * 10) / 10, tone: a <= 5 ? "success" : a <= 15 ? "warning" : "error" };
 };
 
-/** Usual reasons our figure differs from the engineer's, from what the takeoff already knows. */
-export const gapReasons = (f: TakeoffFacts): string[] => {
-  const out: string[] = [];
-  const missing = f.needsHeight.length + f.needsSize.length;
-  if (missing) out.push(`${plural(missing, "element")} not counted yet (no height or size on the drawings).`);
-  if (f.aiPlaced.length) out.push(`${plural(f.aiPlaced.length, "AI-placed element")} still waiting for accept/reject.`);
-  if (f.notOutlined) out.push(`${plural(f.notOutlined, "element")} the AI saw but could not outline (add them in Engineer mode).`);
-  if (f.scaleProblems.length) out.push(`${plural(f.scaleProblems.length, "sheet")} with an unconfirmed scale.`);
-  if (f.duplicatePlans) out.push(`${plural(f.duplicatePlans, "repeated plan")} counted once.`);
-  if (f.typicalFloors.length)
-    out.push(`Typical floors repeated: ${f.typicalFloors.map((t) => `${t.title} ×${t.repeat}`).join(", ")}.`);
-  out.push("Steel lap/wastage allowances or bars detailed on sheets that were not uploaded.");
+/** Usual reasons our figure differs from another one, from what the takeoff already knows. */
+export const gapReasons = (f: TakeoffFacts, openSteel = 0): ReviewReason[] => {
+  const counts: [ReviewReason["key"], number][] = [
+    ["open", openSteel],
+    ["missing", f.needsHeight.length + f.needsSize.length],
+    ["placed", f.aiPlaced.length],
+    ["notOutlined", f.notOutlined],
+    ["scale", f.scaleProblems.length],
+    ["duplicates", f.duplicatePlans],
+  ];
+  const out: ReviewReason[] = counts.filter(([, count]) => count).map(([key, count]) => ({ key, count }));
+  if (f.typicalFloors.length) out.push({ key: "typical", floors: f.typicalFloors.map((t) => `${t.title} ×${t.repeat}`).join(", ") });
+  out.push({ key: "laps" });
   return out;
 };
-
-// ---------------------------------------------------------------------------
-// One-click edits (return a new block)
-// ---------------------------------------------------------------------------
-
-const editElements = (
-  block: PdfTakeoffBlock,
-  refs: ElementRef[],
-  patch: (e: PdfDraftPage["elements"][number]) => PdfDraftPage["elements"][number],
-): PdfTakeoffBlock => {
-  const keys = new Set(refs.map((r) => `${r.fileName}#${r.pageIndex}#${r.polygonId}`));
-  return {
-    ...block,
-    files: block.files.map((file) => ({
-      ...file,
-      draft: {
-        ...file.draft,
-        pages: file.draft.pages.map((page) => ({
-          ...page,
-          elements: page.elements.map((e) =>
-            keys.has(`${file.fileName}#${page.pageIndex}#${e.polygonId}`) ? patch(e) : e,
-          ),
-        })),
-      },
-    })),
-  };
-};
-
-/** Give every column/wall without a height the same storey height. */
-export const applyHeight = (block: PdfTakeoffBlock, refs: ElementRef[], heightMm: number): PdfTakeoffBlock =>
-  editElements(block, refs, (e) => ({ ...e, heightMm, source: "user" }));
-
-/** Width and length typed for elements the drawing gives no size for. */
-export const applySize = (block: PdfTakeoffBlock, refs: ElementRef[], widthMm: number, lengthMm: number): PdfTakeoffBlock =>
-  editElements(block, refs, (e) => ({ ...e, widthMm, lengthMm, source: "user" }));
-
-/** Scale typed for one view (1 : ratio). */
-export const applyViewScale = (block: PdfTakeoffBlock, ref: ScaleViewRef, ratio: number): PdfTakeoffBlock => ({
-  ...block,
-  files: block.files.map((file) =>
-    file.fileName !== ref.fileName
-      ? file
-      : {
-          ...file,
-          draft: {
-            ...file.draft,
-            pages: file.draft.pages.map((page) =>
-              page.pageIndex !== ref.pageIndex
-                ? page
-                : {
-                    ...page,
-                    views: page.views.map((v) =>
-                      v.id === ref.viewId
-                        ? { ...v, scale: { ...v.scale, ratio, source: "user" as const, confidence: "high" as const } }
-                        : v,
-                    ),
-                  },
-            ),
-          },
-        },
-  ),
-});
-
-/** Accept or reject every AI-placed element (same as the per-sheet buttons). */
-export const decideAiPlaced = (block: PdfTakeoffBlock, refs: ElementRef[], accept: boolean): PdfTakeoffBlock =>
-  editElements(block, refs, (e) => ({
-    ...e,
-    source: "user",
-    include: accept,
-    confidence: accept ? "high" : e.confidence,
-  }));

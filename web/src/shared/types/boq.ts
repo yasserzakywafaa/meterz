@@ -3,6 +3,8 @@
  * QTO is part of the BOQ process and nested inside boq.
  */
 
+import type { Correction } from "./steel";
+
 export interface BoqItem {
   item_no: string;
   description: string;
@@ -37,6 +39,8 @@ export interface BoqDocument {
   sourceFiles?: string[];
   currency?: string;
   sections?: { code: string; title: string }[];
+  /** PDF takeoff: what was corrected in the review before it was saved */
+  corrections?: Correction[];
 }
 
 export interface SaveProjectBoqBody {

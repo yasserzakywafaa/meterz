@@ -12,6 +12,7 @@
  *   thickness/height, steel from bar schedules and mesh callouts.
  */
 
+import type { PdfSteelForFile } from "./steelForSet";
 import type {
   ConfidenceLevel,
   PdfDraftPage,
@@ -401,7 +402,11 @@ export const computePdfTakeoff = (
   draft: PdfTakeoffDraft,
   options: PdfTakeoffOptions = {},
   context?: PdfSetContext,
+  /** Steel of this file by the Meterz steel rules; the older steel of the elements it covers is left out. */
+  steelByRules?: PdfSteelForFile,
 ): PdfComputation => {
+  const replaced = new Set<string>(steelByRules?.replaces ?? []);
+  let barListsNotUsedKg = 0;
   const defaults: PdfTakeoffDefaults = { ...DEFAULT_PDF_TAKEOFF_DEFAULTS, ...(options.defaults || {}) };
   const warnings: string[] = [...(draft.warnings || [])];
   const elementResults: PdfElementResult[] = [];
@@ -456,6 +461,12 @@ export const computePdfTakeoff = (
       if (!(row.diameterMm > 0 && row.numberOfBars > 0 && row.lengthMm > 0)) continue;
       const lengthM = (row.numberOfBars * row.lengthMm) / 1000;
       const kg = lengthM * barKgPerM(row.diameterMm);
+      const typed = row.elementType && row.elementType !== "other";
+      // a bar list for elements already taken off bar by bar, or for no element in particular
+      if (replaced.size && (!typed || replaced.has(row.elementType!))) {
+        barListsNotUsedKg += kg;
+        continue;
+      }
       if (row.elementType && row.elementType !== "other") scheduleTypes.add(FAMILY[row.elementType] || row.elementType);
       else scheduleUntyped = true;
       scheduleSteelKg += kg;
@@ -923,7 +934,7 @@ export const computePdfTakeoff = (
       // Mesh reinforcement callouts (estimated; uplift for laps/chairs/waste)
       for (const mesh of page.meshReinforcement || []) {
         const res = viewResults.find((r) => r.polygonId === mesh.polygonId);
-        if (!res || !(mesh.diameterMm > 0 && mesh.spacingMm > 0)) continue;
+        if (!res || !(mesh.diameterMm > 0 && mesh.spacingMm > 0) || replaced.has(res.elementType)) continue;
         const layers = Math.max(1, Math.min(2, Math.round(mesh.layers || 1)));
         const directions = Math.max(1, Math.min(2, Math.round(mesh.directions || 1)));
         const lengthM = res.netAreaM2 * (1000 / mesh.spacingMm) * layers * directions;
@@ -1022,6 +1033,17 @@ export const computePdfTakeoff = (
       notes: `${scheduleNotes.slice(0, 6).join("; ")}${scheduleNotes.length > 6 ? "; …" : ""}`.slice(0, 200),
     });
   }
+  if (barListsNotUsedKg > 0) {
+    warnings.push(
+      `${draft.fileName}: a bar list of ${round(barListsNotUsedKg / 1000, 2)} t is not counted, because the steel of these elements is taken off from the drawings and schedules.`,
+    );
+  }
+  for (const item of steelByRules?.items ?? []) {
+    steelKg += item.kg;
+    steelLengthM += item.metres;
+    const st = steel(item.kg / 1000);
+    items.push({ item_no: `S-${n++}`, description: item.description, quantity: st.q, unit: st.u, notes: item.notes });
+  }
   for (const [elementType, bucket] of Object.entries(meshSteel)) {
     steelKg += bucket.kg;
     steelLengthM += bucket.lengthM;
@@ -1112,7 +1134,7 @@ export const computePdfTakeoff = (
       const rates = { ...DEFAULT_STEEL_RATES_KG_M3, ...(options.steelRatesKgPerM3 || {}) };
       const volByType = new Map<string, number>();
       for (const r of measured) {
-        if (!CONCRETE_TYPES.includes(r.elementType)) continue;
+        if (!CONCRETE_TYPES.includes(r.elementType) || replaced.has(r.elementType)) continue;
         const key = FAMILY[r.elementType] || r.elementType;
         volByType.set(key, (volByType.get(key) || 0) + r.volumeM3);
       }

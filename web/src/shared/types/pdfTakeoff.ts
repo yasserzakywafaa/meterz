@@ -1,6 +1,7 @@
 // Types for the PDF + AI takeoff flow (mirror of server/src/models/types/pdfTakeoff.ts)
 
 import { AggregatedBoqResult } from "./bulkUpload";
+import { Correction, SteelImage } from "./steel";
 
 export type PdfElementType =
   | "slab"
@@ -232,6 +233,8 @@ export interface PdfTakeoffBlock {
 
 export interface PdfTakeoffResponse extends AggregatedBoqResult {
   pdfTakeoff: PdfTakeoffBlock;
+  /** Pictures of the plans for the steel steps: with the first result only. */
+  steelImages?: SteelImage[];
 }
 
 export interface PdfTakeoffOptions {
@@ -251,9 +254,6 @@ export interface PdfTakeoffOptions {
   };
 }
 
-/** Preview images are kept client-side, keyed by `${fileName}#${pageIndex}`. */
-export const previewKey = (fileName: string, pageIndex: number) => `${fileName}#${pageIndex}`;
-
 /** A background PDF takeoff job as returned by GET /api/v1/qto/jobs/:jobId (polled). */
 export interface QtoJobView {
   jobId: string;
@@ -267,6 +267,8 @@ export interface QtoJobView {
   };
   error: string | null;
   fileNames: string[];
+  /** what was corrected since it finished */
+  corrections?: Correction[];
   createdAt: string;
   updatedAt: string;
 }

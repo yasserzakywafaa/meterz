@@ -1,0 +1,390 @@
+/**
+ * Joins what was read on all sheets into records: a mark on a plan gets its bars from the schedule,
+ * a storey gets its height from the printed levels. By code, so the same drawings always give the
+ * same records. Anything that cannot be joined becomes an Open record, never a guess.
+ */
+
+import type { ReadBar, ReadBeam, ReadNotes, ReadSchedule, ReadView, ScheduleRow, SheetFacts } from "./facts";
+import { linkPerimeter } from "./calculator";
+import type { BarRecord, BarRole, ConcreteVolume, Measure, RecordStatus, SteelElement } from "./records";
+import { DEFAULT_SETTINGS, RULES, ruleOf, type RuleId, type SteelRule, type SteelSettings } from "./rulebook";
+
+export interface Assembled {
+  records: BarRecord[];
+  volumes: ConcreteVolume[];
+  /** what could not be read or joined, in plain words */
+  unread: { where: string; what: string; reason: string }[];
+  /** things worth knowing that do not change the records */
+  remarks: string[];
+}
+
+/** The rulebook's side bars, in the form the drawing's own note is read in. */
+export const defaultSideBars = ({ sideBars: s }: Readonly<SteelSettings>) => ({ count: s.count, dia: s.dia_mm, spacing: s.spacing_mm, over_depth_mm: s.over_depth_mm });
+
+/** "FIRST FLOOR FRAMING PLAN" -> "First floor" */
+export const floorName = (title: string): string => {
+  const t = title
+    .replace(/\b(STRUCTURAL|FRAMING|REINFORCEMENT|LAYOUT|PLAN|PLANS|SLAB)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+  return t ? t[0].toUpperCase() + t.slice(1) : title || "-";
+};
+
+const mostCommon = (values: number[]): number | null => {
+  const n = new Map<number, number>();
+  for (const v of values) n.set(v, (n.get(v) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? null;
+};
+
+export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelSettings> = {}, rules: readonly SteelRule[] = RULES): Assembled => {
+  const settings: SteelSettings = { ...DEFAULT_SETTINGS, ...settingsIn };
+  const records: BarRecord[] = [];
+  const volumes: ConcreteVolume[] = [];
+  const unread: Assembled["unread"] = [];
+  const remarks: string[] = [];
+  /** elements with a member of unknown volume: no kg/m³ for them, it would be too high */
+  const noVolume = new Set<SteelElement>();
+  const repeated = new Set<ReadView>();
+
+  // ---- schedules and notes of the whole set -------------------------------------------------
+  const schedules: Record<ReadSchedule["kind"], Map<string, ScheduleRow>> = {
+    beam: new Map(), tie_beam: new Map(), slab: new Map(), column: new Map(), footing: new Map(),
+  };
+  const notes: ReadNotes = {};
+  const shapes = new Map<string, ReadBar[]>();
+  for (const s of sheets) {
+    Object.assign(notes, s.rebar.notes);
+    for (const c of s.rebar.shape_codes) shapes.set(c.shape, c.links);
+    for (const sch of s.rebar.schedules)
+      for (const row of sch.rows) {
+        const known = schedules[sch.kind].get(row.mark);
+        if (known && JSON.stringify({ ...known, unread: 0 }) !== JSON.stringify({ ...row, unread: 0 }))
+          unread.push({ where: s.sheet, what: `${row.mark} in "${sch.title || sch.kind}"`, reason: "two schedules give this mark different bars; the first is used" });
+        if (!known) schedules[sch.kind].set(row.mark, row);
+        for (const u of row.unread) unread.push({ where: s.sheet, what: `${row.mark} in "${sch.title || sch.kind}"`, reason: `cell not understood: ${u}` });
+      }
+  }
+
+  const seen = new Map<string, string>();
+  for (const s of sheets)
+    for (const v of s.rebar.views) {
+      // the same plan printed on two sheets is counted once
+      const marks = [...v.beams, ...v.sets, ...v.counted].map((x) => x.text).sort();
+      const same = marks.length >= 5 ? JSON.stringify([v.title.toUpperCase().replace(/\W+/g, " ").trim(), marks, v.marks.footing.length]) : "";
+      if (same && seen.has(same)) {
+        remarks.push(`${s.sheet}, ${floorName(v.title)}: the same plan as on ${seen.get(same)}; counted once.`);
+        repeated.add(v);
+        continue;
+      }
+      if (same) seen.set(same, s.sheet);
+      readView(s, v);
+    }
+  columns();
+  if (records.length) sections();
+  return { records, volumes: volumes.filter((v) => !noVolume.has(v.element)), unread, remarks };
+
+  // ---- steel drawn only in sections -------------------------------------------------------------
+  /** Often the same bars as on the plans, but not always (parapets, kerbs, beams without a mark): open until someone compares them. */
+  function sections() {
+    for (const s of sheets) {
+      const d = s.rebar.section_bars;
+      if (!d) continue;
+      records.push({
+        id: `${s.sheet}-${s.page}-sections`, rule: "ADD-COUNT", sheet: s.sheet, page: s.page, floor: "", element: "other", mark: "", role: "additional",
+        dia_mm: 0, measure: null, times: d.sections.length || 1, status: "open", check: "sections", at: d.bbox,
+        reason: `bars drawn in the sections of ${s.sheet}${d.sections.length ? ` (${d.sections.map((x) => x.replace(/^[A-Za-z. ]*\(?\s*|\s*\)?$/g, "")).join(", ")})` : ""} are not taken off; compare them with the plans`,
+        evidence: [d.sections.join(", "), d.bars.join(", ")].filter(Boolean).join(": "),
+      });
+    }
+  }
+
+  // ---- one plan -----------------------------------------------------------------------------
+  function readView(s: SheetFacts, v: ReadView) {
+    const floor = floorName(v.title);
+    const where = `${s.sheet}, ${floor}`;
+    let n = 0;
+    const copies = v.repeat && v.repeat > 1 ? Math.round(v.repeat) : 1;
+    if (copies > 1) remarks.push(`${where}: this plan stands for ${copies} identical floors, so its bars count ${copies} times.`);
+    for (const f of v.note_flags ?? []) remarks.push(`${where}: please check this note, it may change "${ruleOf(f.rule as RuleId, rules).title}": ${f.text}`);
+    const add = (r: Omit<BarRecord, "id" | "sheet" | "floor" | "page" | "times"> & { times?: number }) =>
+      records.push({ ...r, times: (r.times ?? 1) * copies, id: `${s.sheet}-${s.page}-${v.view_id}-${String(++n).padStart(3, "0")}`, sheet: s.sheet, floor, page: s.page, view: v.view_id });
+    const addVolume = (element: SteelElement, m3: number) => volumes.push({ element, floor, m3: m3 * copies });
+    const openRecord = (rule: RuleId, element: SteelElement, role: BarRole, reason: string, x: Partial<BarRecord> = {}) =>
+      add({ rule, element, role, mark: "", dia_mm: 0, measure: null, evidence: "", ...x, status: "open", reason });
+
+    for (const u of v.unread) unread.push({ where, ...u });
+    if (v.scale?.differs)
+      remarks.push(`${where}: the sheet says 1:${v.scale.stated}, but ${v.scale.agreeing} written dimensions show it is printed at 1:${v.scale.ratio}. The measured scale is used.`);
+
+    // mesh
+    const kinds = new Map(v.mesh.map((m) => [JSON.stringify([m.top, m.bottom]), m]));
+    if (v.mesh.length && !v.slab) {
+      for (const m of kinds.values())
+        for (const [role, layer] of [["bottom", m.bottom], ["top", m.top]] as const)
+          if (layer) openRecord("MESH", "slab", role, "the slab area could not be measured", { known: { spacing_mm: layer.spacing }, dia_mm: layer.dia, evidence: meshText(layer, role), at: m.bbox });
+    } else if (kinds.size === 1 && v.slab) {
+      const m = [...kinds.values()][0];
+      for (const [role, layer] of [["bottom", m.bottom], ["top", m.top]] as const) {
+        if (!layer) openRecord("MESH", "slab", role, `the mesh note gives no ${role} layer`, { at: m.bbox, known: { area_m2: v.slab.mesh_m2 } });
+        else
+          add({
+            rule: "MESH", element: "slab", role, mark: "", dia_mm: layer.dia, status: "estimated",
+            reason: "area measured on the drawing", evidence: `${meshText(layer, role)} (${v.mesh.length} notes)`, at: m.bbox, also: v.mesh.slice(1).map((x) => x.bbox),
+            measure: { kind: "area", area_m2: v.slab.mesh_m2, spacing_mm: layer.spacing, directions: 2 },
+          });
+      }
+    } else if (kinds.size > 1) {
+      const rooms = new Map((v.slab?.rooms ?? []).map((z) => [z.id, z]));
+      const free = [...rooms.values()].reduce((a, z) => a + z.area_m2, 0);
+      // the slab over the beams is shared between the zones by their size
+      const share = v.slab && free > 0 ? v.slab.mesh_m2 / free : 0;
+      const linkedZones = new Set<string>();
+      for (const [key, m] of kinds) {
+        const zones = [...new Set(v.mesh.filter((x) => JSON.stringify([x.top, x.bottom]) === key).flatMap((x) => x.zones ?? []))].filter((z) => rooms.has(z) && !linkedZones.has(z));
+        zones.forEach((z) => linkedZones.add(z));
+        const area = zones.reduce((a, z) => a + rooms.get(z)!.area_m2, 0) * share;
+        for (const [role, layer] of [["bottom", m.bottom], ["top", m.top]] as const) {
+          if (!layer) continue;
+          const x = { dia_mm: layer.dia, evidence: meshText(layer, role), at: m.bbox };
+          if (!area) openRecord("MESH", "slab", role, "the plan has different meshes and their areas are not linked yet", { ...x, known: { spacing_mm: layer.spacing } });
+          else
+            add({ ...x, rule: "MESH", element: "slab", role, mark: "", status: "estimated", reason: `area measured on the drawing; zones linked by the AI: ${zones.join(", ")}`,
+              measure: { kind: "area", area_m2: area, spacing_mm: layer.spacing, directions: 2 } });
+        }
+      }
+      const rest = [...rooms.values()].filter((z) => !linkedZones.has(z.id)).reduce((a, z) => a + z.area_m2, 0) * share;
+      if (linkedZones.size && rest > 0.01) openRecord("MESH", "slab", "bottom", `${f2(rest)} m² of slab has no mesh linked to it`);
+    } else if (v.slab || (v.beams.some((b) => !b.tie) && v.sets.some((b) => b.length_mm && b.width_mm))) {
+      openRecord("MESH", "slab", "bottom", "no mesh note was read on this plan", { known: v.slab ? { area_m2: v.slab.mesh_m2 } : {} });
+    }
+
+    // slab panels with a mark
+    for (const p of v.slab?.panels ?? []) {
+      const row = schedules.slab.get(p.row_mark ?? p.mark);
+      if (!row?.bottom?.length) {
+        openRecord("MESH", "slab", "bottom", "no schedule row with bars for this mark", { mark: p.mark, at: p.bbox, known: { area_m2: p.area_m2 } });
+        continue;
+      }
+      for (const b of row.bottom) {
+        if (!b.spacing) openRecord("MESH", "slab", "bottom", "the schedule gives no spacing", { mark: p.mark, dia_mm: b.dia, evidence: b.text, at: p.bbox, known: { area_m2: p.area_m2 } });
+        else
+          add({
+            rule: "MESH", element: "slab", role: "bottom", mark: p.mark, dia_mm: b.dia, status: "estimated",
+            reason: why("area measured on the drawing; taken both ways", p), evidence: `${p.mark}: ${b.text}`, at: p.bbox,
+            measure: { kind: "area", area_m2: p.area_m2, spacing_mm: b.spacing, directions: 2 },
+          });
+      }
+      for (const b of row.top ?? [])
+        openRecord("MESH", "slab", "special_top", "the length of slab top bars (C1) is not given", { mark: p.mark, dia_mm: b.dia, known: b.spacing ? { spacing_mm: b.spacing } : {}, evidence: `${p.mark} top: ${b.text}`, at: p.bbox });
+    }
+
+    // additional bars
+    for (const b of v.sets) {
+      const base = { rule: "ADD-SET" as const, element: (b.stair ? "stair" : "slab") as SteelElement, role: "additional" as const, mark: "", dia_mm: b.dia, at: b.bbox };
+      if (!b.length_mm || !b.width_mm) {
+        const isStarter = !v.mesh.length && !v.slab;
+        openRecord("ADD-SET", isStarter ? "stair" : base.element, "additional",
+          b.stair ? "stair bars: length and width are not printed on the plan"
+            : b.own_area_m2 ? `this part of the slab (${f2(b.own_area_m2)} m²) has its own bars and their direction is not printed; the general mesh is not counted here`
+            : isStarter ? "starter bars: length and width are not printed"
+              : !b.length_mm ? "no length (L) printed beside the bar" : "no width found for this bar",
+          { ...base, element: isStarter ? "stair" : base.element, evidence: b.text, times: b.both_faces ? 2 : 1,
+            known: { spacing_mm: b.spacing, ...(b.length_mm ? { length_mm: b.length_mm } : {}), ...(b.width_mm ? { width_mm: b.width_mm } : {}) } });
+        continue;
+      }
+      add({
+        ...base, status: b.linked?.length ? "estimated" : "read", times: b.both_faces ? 2 : 1,
+        reason: b.linked?.length ? why("", b) : b.width_from === "text" ? "width read from the text; its arrow could not be checked" : b.width_from === "arrow" ? "width found by its arrow" : "",
+        evidence: `${b.text}, L = ${b.length_mm}, W = ${b.width_mm}`,
+        measure: { kind: "spread", width_mm: b.width_mm, spacing_mm: b.spacing, length_mm: b.length_mm },
+      });
+    }
+    for (const b of v.counted) {
+      const base = { rule: "ADD-COUNT" as const, element: "slab" as const, role: "additional" as const, mark: "", dia_mm: b.dia, evidence: b.text, at: b.bbox };
+      if (!b.length_mm) openRecord("ADD-COUNT", "slab", "additional", "the drawn bar could not be found", { ...base, known: { count: b.count * b.faces } });
+      else add({ ...base, status: "estimated", reason: b.linked?.length ? why("", b) : "length measured on the drawn bar", measure: { kind: "count", count: b.count * b.faces, length_m: b.length_mm / 1000 } });
+    }
+
+    // beams and tie beams
+    for (const b of v.beams) if (!b.same_as) beam(b);
+
+    // footings
+    const footings = countMarks(v.marks.footing.map((m) => m.mark));
+    for (const [mark, times] of footings) {
+      const first = v.marks.footing.find((m) => m.mark === mark);
+      const row = schedules.footing.get(first?.row_mark ?? mark);
+      const at = first?.bbox;
+      const also = v.marks.footing.filter((m) => m.mark === mark && m !== first).map((m) => m.bbox);
+      const [l, w, d] = row?.rc_mm ?? [];
+      if (!row || !l || !w) {
+        openRecord("FOOTING", "footing", "bottom", row ? "the schedule gives no size" : "no schedule row for this mark", { mark, times, at, also });
+        noVolume.add("footing");
+        continue;
+      }
+      addVolume("footing", (l * w * (d ?? 0) * times) / 1e9);
+      for (const role of ["bottom", "top"] as const) {
+        const bars = row[role] ?? [];
+        // first bar note runs along the length, second along the width; a single note is both ways
+        const two = bars.length === 1 ? [bars[0], bars[0]] : bars.slice(0, 2);
+        two.forEach((bar, i) => {
+          const [length_mm, width_mm] = i === 0 ? [l, w] : [w, l];
+          if (!bar.spacing) openRecord("FOOTING", "footing", role, "the schedule gives no spacing", { mark, times, dia_mm: bar.dia, evidence: bar.text, at, also, known: { width_mm, length_mm } });
+          else
+            add({
+              rule: "FOOTING", element: "footing", role, mark, times, dia_mm: bar.dia, status: first?.linked?.length ? "estimated" : "read", reason: why("", first), at, also,
+              evidence: `${mark}: ${l}×${w}×${d ?? "?"}, ${bar.text}`,
+              measure: { kind: "spread", width_mm, spacing_mm: bar.spacing, length_mm },
+            });
+        });
+      }
+    }
+
+    function beam(b: ReadBeam): void {
+      const tie = b.tie;
+      const element: SteelElement = tie ? "tie_beam" : "beam";
+      const row = (tie ? schedules.tie_beam : schedules.beam).get(b.row_mark ?? b.mark);
+      const base = { element, mark: b.mark, at: b.bbox };
+      const rule = (r: RuleId): RuleId => (tie ? "TIE-BEAM" : r);
+      if (!row) {
+        openRecord(rule("BEAM-BOTTOM"), element, "bottom", "no schedule row for this mark", { ...base, evidence: b.text });
+        return;
+      }
+      const mm = settings.beamLength === "centre" ? b.length_centre_mm : b.length_clear_mm;
+      if (!mm) {
+        openRecord(rule("BEAM-BOTTOM"), element, "bottom", "the span could not be measured", { ...base, evidence: b.text });
+        return;
+      }
+      const L = mm / 1000;
+      const width = b.b_mm ?? row.b_mm ?? null;
+      const depth = b.h_mm ?? row.h_mm ?? null;
+      const span = `${b.text}, ${f2(L)} m`;
+      const measured = why("length measured on the drawing", b);
+      if (width && depth && b.length_clear_mm && !b.stepped) addVolume(element, (width * depth * b.length_clear_mm) / 1e9);
+      else noVolume.add(element);
+
+      const along = (r: RuleId, role: BarRole, bar: ReadBar, length_m: number, status: RecordStatus = "estimated", reason = measured): void => {
+        if (!bar.count) openRecord(rule(r), element, role, "the schedule gives no number of bars", { ...base, dia_mm: bar.dia, known: { length_m }, evidence: `${span}: ${bar.text}` });
+        else add({ ...base, rule: rule(r), role, dia_mm: bar.dia, status, reason, evidence: `${span}: ${bar.text}`, measure: { kind: "count", count: bar.count, length_m } });
+      };
+      for (const bar of row.bottom ?? []) along("BEAM-BOTTOM", "bottom", bar, L);
+      const longTop = L + 2 * settings.topExtension_m;
+      for (const bar of row.top ?? []) tie ? along("BEAM-TOP", "top", bar, L) : along("BEAM-TOP", "special_top", bar, longTop);
+      const internal = !!b.continues?.[0] && !!b.continues?.[1];
+      if (!internal) for (const bar of row.top_external ?? []) along("BEAM-TOP", "special_top", bar, longTop, "estimated", "external span; length measured on the drawing");
+      if (row.hangers?.length) for (const bar of row.hangers) along("BEAM-HANGER", "hanger", bar, L);
+      else if (!tie) {
+        const { count, dia_mm } = settings.hangerDefault;
+        along("BEAM-HANGER", "hanger", { dia: dia_mm, count, grade: "T", spacing: null, text: `${count}T${dia_mm} (default)` }, L, "estimated", `the schedule gives no hangers: ${count}T${dia_mm} is used`);
+      }
+      if (row.common?.length && b.continues?.some(Boolean))
+        openRecord("BEAM-TOP", element, "special_top", "the length of common top bars (C5) is not given",
+          { ...base, known: row.common[0].count ? { count: row.common[0].count } : {}, dia_mm: row.common[0].dia, evidence: `${b.mark}, ${row.common_between ?? ""}: ${row.common.map((x) => x.text).join(", ")}` });
+
+      // stirrups
+      const ends = row.links_ends ?? [];
+      const middle = row.links_middle ?? [];
+      const zones: [ReadBar, number, string][] =
+        row.links?.length ? row.links.map((x) => [x, 1, ""])
+          : ends.length && middle.length && (ends[0].spacing !== middle[0].spacing || ends[0].dia !== middle[0].dia)
+            ? [[ends[0], settings.closeZonePercent / 100, "F1"], [middle[0], 1 - settings.closeZonePercent / 100, "G1"]]
+            : (ends.length ? ends : middle).slice(0, 1).map((x) => [x, 1, ""]);
+      if (!zones.length) openRecord(rule("BEAM-LINK"), element, "link", "the schedule gives no stirrups", { ...base, evidence: span });
+      for (const [bar, share, zone] of zones) {
+        if (share <= 0) continue;
+        const ev = { ...base, dia_mm: bar.dia, known: { run_m: L * share, ...(bar.spacing ? { spacing_mm: bar.spacing } : {}) }, evidence: `${span}: ${zone ? `${zone} ` : ""}${bar.text}` };
+        if (b.stepped) openRecord(rule("BEAM-LINK"), element, "link", "stepped section (like 120/250): the stirrup shape is not known", ev);
+        else if (!width || !depth || !bar.spacing) openRecord(rule("BEAM-LINK"), element, "link", "section or spacing is missing", ev);
+        else {
+          const branches = width >= (notes.four_branches?.from_width_mm ?? settings.fourBranchesFrom_mm) ? 2 : 1;
+          add({
+            ...ev, rule: rule("BEAM-LINK"), role: "link", times: branches * (bar.count ?? 1), status: "estimated",
+            reason: zone ? `${measured}; ${zone} zone taken as ${Math.round(share * 100)}% of the span` : measured,
+            measure: { kind: "links", perimeter_m: linkPerimeter(width, depth, settings), run_m: L * share, spacing_mm: bar.spacing },
+          });
+        }
+      }
+      for (const bar of row.links_inner ?? []) openRecord(rule("BEAM-LINK"), element, "link", "inner stirrups: their size is not given", { ...base, dia_mm: bar.dia, known: { run_m: L, ...(bar.spacing ? { spacing_mm: bar.spacing } : {}) }, evidence: `${span}: ${bar.text}` });
+
+      // side bars
+      for (const bar of row.side ?? []) along("BEAM-SIDE", "side", bar, L);
+      if (!tie && !row.side?.length && depth) {
+        const r = notes.side_bars ?? defaultSideBars(settings);
+        const slabs = b.slab_mm ? [b.slab_mm] : [...new Set(v.thickness.map((t) => t.mm))];
+        const rows = sideRows(depth, slabs, r);
+        const needed = rows.map((n) => n > 0);
+        if (b.slab_mm && !b.stepped) remarks.push(`${where}: ${span} has a ${b.slab_mm} mm slab beside it, linked by the AI, so it has ${rows[0] ? `${rows[0]} row(s) of` : "no"} side bars. Please check.`);
+        const ev = { ...base, dia_mm: r.dia, known: { length_m: L }, evidence: `${span}: ${r.count}T${r.dia} every ${r.spacing} mm when deeper than ${r.over_depth_mm} below the slab` };
+        if (b.stepped && needed.some(Boolean)) openRecord("BEAM-SIDE", element, "side", "stepped section: the notes give it its own side bars and closed stirrups", ev);
+        else if (rows.length > 1) openRecord("BEAM-SIDE", element, "side", "depends on which slab thickness is beside the beam", ev);
+        else if (rows[0]) add({ ...ev, rule: "BEAM-SIDE", role: "side", status: "estimated", reason: measured, measure: { kind: "count", count: r.count * rows[0], length_m: L } });
+      }
+    }
+  }
+
+  // ---- columns: marks on one plan, bars and storeys from the schedule, heights from the levels --
+  function columns() {
+    const views = sheets.flatMap((s) => s.rebar.views.map((v) => ({ s, v })));
+    const plan = views.filter((x) => x.v.marks.column.length && !repeated.has(x.v)).sort((a, b) => b.v.marks.column.length - a.v.marks.column.length)[0];
+    if (!plan) return;
+    const levels = views.map(({ v }) => ({ name: floorName(v.title).toUpperCase(), level: mostCommon(v.levels) })).filter((x) => x.level !== null);
+    const foundation = mostCommon([...schedules.tie_beam.values()].flatMap((r) => (r.toc === undefined ? [] : [r.toc])));
+    const levelOf = (name: string): { level: number; from: string } | null => {
+      const hit = levels.find((x) => x.name.includes(name) || name.includes(x.name));
+      if (hit) return { level: hit.level as number, from: `${hit.level}` };
+      return /FOUND|FOOTING/.test(name) && foundation !== null ? { level: foundation, from: `${foundation} (top of the tie beams)` } : null;
+    };
+    let n = 0;
+    const { s, v } = plan;
+    for (const [mark, times] of countMarks(v.marks.column.map((m) => m.mark))) {
+      const first = v.marks.column.find((m) => m.mark === mark);
+      const row = schedules.column.get(first?.row_mark ?? mark);
+      const common = { sheet: s.sheet, page: s.page, view: v.view_id, element: "column" as const, mark, times, at: first?.bbox, also: v.marks.column.filter((m) => m.mark === mark && m !== first).map((m) => m.bbox) };
+      const id = () => `${s.sheet}-${s.page}-${v.view_id}-C${String(++n).padStart(3, "0")}`;
+      const push = (rule: RuleId, role: BarRole, floor: string, dia_mm: number, evidence: string, measure: Measure | null, status: RecordStatus, reason: string, known?: BarRecord["known"]) =>
+        records.push({ ...common, id: id(), rule, role, floor, dia_mm, evidence, measure, status, reason, ...(known ? { known } : {}) });
+      if (!row?.storeys?.length) {
+        push("COLUMN-BAR", "vertical", floorName(v.title), 0, mark, null, "open", "no schedule row for this mark");
+        continue;
+      }
+      for (const st of row.storeys) {
+        const m = st.span.replace(/\s+/g, " ").match(/FROM (.+?) TO (.+)/);
+        const [lo, hi] = m ? [levelOf(m[1].trim()), levelOf(m[2].trim())] : [null, null];
+        const floor = m ? floorName(`${m[1]} to ${m[2]}`) : st.span;
+        const height = lo && hi ? hi.level - lo.level : 0;
+        const size = `${mark} ${st.b_mm ?? "?"}×${st.h_mm ?? "?"}`;
+        const ok = height > 0;
+        const from = ok ? why(`height ${f2(height)} m from the levels ${lo?.from} and ${hi?.from}`, first) : "the levels of this storey were not found";
+        if (ok && st.b_mm && st.h_mm) volumes.push({ element: "column", floor, m3: (st.b_mm * st.h_mm * height * times) / 1e6 });
+        else noVolume.add("column");
+        for (const b of st.bars)
+          push("COLUMN-BAR", "vertical", floor, b.dia, `${size}: ${b.text}`, ok && b.count ? { kind: "count", count: b.count, length_m: height } : null, ok && b.count ? "estimated" : "open", ok && !b.count ? "the schedule gives no number of bars" : from, { ...(b.count ? { count: b.count } : {}), ...(ok ? { length_m: height } : {}) });
+        const links = st.shape ? shapes.get(st.shape) : undefined;
+        if (!links?.length || !st.b_mm || !st.h_mm) {
+          push("COLUMN-LINK", "link", floor, 0, size, null, "open", "the links of this shape code were not found");
+          continue;
+        }
+        for (const l of links) {
+          const measure: Measure | null = ok && l.spacing ? { kind: "links", perimeter_m: linkPerimeter(st.b_mm, st.h_mm, settings), run_m: height, spacing_mm: l.spacing } : null;
+          push("COLUMN-LINK", "link", floor, l.dia, `${size}, shape ${st.shape}: ${l.text}, outer link`, measure, measure ? "estimated" : "open", from, { perimeter_m: linkPerimeter(st.b_mm, st.h_mm, settings), ...(l.spacing ? { spacing_mm: l.spacing } : {}) });
+          if ((l.count ?? 1) > 1)
+            push("COLUMN-LINK", "link", floor, l.dia, `${size}, shape ${st.shape}: ${l.text}, inner link`, null, "open", "the size of the inner column link is not given", { ...(ok ? { run_m: height } : {}), ...(l.spacing ? { spacing_mm: l.spacing } : {}) });
+        }
+      }
+    }
+  }
+};
+
+const countMarks = (marks: string[]): [string, number][] => {
+  const n = new Map<string, number>();
+  for (const m of marks) n.set(m, (n.get(m) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true }));
+};
+/** Rows of side bars for each slab thickness it could be: one number when the thickness makes no difference. */
+export const sideRows = (depth_mm: number, slabs: number[], r: { spacing: number; over_depth_mm: number }): number[] => [
+  ...new Set((slabs.length ? slabs : [0]).map((t) => (depth_mm - t > r.over_depth_mm ? Math.max(1, Math.ceil((depth_mm - t) / r.spacing - 1e-9) - 1) : 0))),
+];
+/** The reason of a line, with what the AI linked for it. */
+const why = (reason: string, x?: { linked?: string[] }) => [reason, x?.linked?.length ? `linked by the AI: ${x.linked.join("; ")}` : ""].filter(Boolean).join("; ");
+const f2 = (v: number) => v.toFixed(2);
+const meshText = (l: { dia: number; grade: string; spacing: number }, role: string) => `${l.grade}${l.dia}-${l.spacing} ${role}`;

@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Paper, Typography } from "@mui/material";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
@@ -14,6 +14,7 @@ import {
   useBulkUploadContext,
 } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 import { trackEvent } from "src/shared/utils/ga4";
+import { demoTakeoffConnection } from "./demoTakeoffConnection";
 
 const DemoTakeoff = () => {
   const { t } = useTranslation("page");
@@ -26,7 +27,7 @@ const DemoTakeoff = () => {
   } = useRegisterModalContext();
   const {
     store: {
-      state: { currentStep, isProcessing },
+      state: { currentStep },
     },
   } = useBulkUploadContext();
   const signedIn = app.auth.isAuthenticated;
@@ -71,12 +72,6 @@ const DemoTakeoff = () => {
 
       <BulkUploadFeature />
 
-      {currentStep === "stage" && isProcessing && (
-        <Alert severity="info" role="status" sx={{ mt: 3 }}>
-          {t("demo.wait")}
-        </Alert>
-      )}
-
       {currentStep === "results" && (
         <Paper
           variant="outlined"
@@ -117,12 +112,14 @@ const DemoTakeoff = () => {
   );
 };
 
-/** Public takeoff at /demo: upload, review, results. No login, no project. */
+/** Public takeoff at /demo: the same takeoff as in a project, connected to the demo (no login, nothing saved). */
 const DemoPage = () => {
   const { t } = useTranslation("page");
+  const limitsHint = t("demo.fileLimits");
+  const connection = useMemo(() => demoTakeoffConnection(limitsHint), [limitsHint]);
   return (
     <Page title={t("demo.pageTitle")} className="demo-page">
-      <BulkUploadContextProvider demo>
+      <BulkUploadContextProvider connection={connection}>
         <DemoTakeoff />
       </BulkUploadContextProvider>
     </Page>

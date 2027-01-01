@@ -6,7 +6,8 @@ Usage: review_overlay.py <pdf> <page_index> <spec.json> <out.jpg>
 
 spec.json: {"clip": [x0, y0, x1, y1] | null,
             "items": [{"points": [[x, y], ...], "kind": "shape"|"line",
-                       "color": [r, g, b], "label": "12 slab S1"}]}
+                       "color": [r, g, b], "label": "12 slab S1"}],
+            "long_side": 2000, "quality": 75, "outline_only": false}
 Coordinates are PDF points (origin top-left), as in pdf_extractor.py output.
 """
 
@@ -33,7 +34,7 @@ def main(pdf_path: str, page_index: int, spec_path: str, out_path: str) -> int:
             pass
     clip = spec.get("clip")
     rect = fitz.Rect(clip) & page.rect if clip else page.rect
-    zoom = LONG_SIDE_PX / max(rect.width, rect.height)
+    zoom = float(spec.get("long_side") or LONG_SIDE_PX) / max(rect.width, rect.height)
     font = 13.0 / zoom  # ~13 px labels in the output image, readable at any sheet size
     shape = page.new_shape()
     labels = []
@@ -47,7 +48,8 @@ def main(pdf_path: str, page_index: int, spec_path: str, out_path: str) -> int:
             shape.finish(color=color, width=2.5 / zoom * 2, stroke_opacity=0.9)
         else:
             shape.draw_polyline(pts + [pts[0]])
-            shape.finish(color=color, fill=color, width=1.5 / zoom * 2, fill_opacity=0.25, stroke_opacity=0.9)
+            shape.finish(color=color, fill=color, width=1.5 / zoom * 2, stroke_opacity=0.9,
+                         fill_opacity=0 if spec.get("outline_only") else 0.25)
         label = item.get("label")
         if label:
             xs = [p.x for p in pts]
@@ -74,7 +76,7 @@ def main(pdf_path: str, page_index: int, spec_path: str, out_path: str) -> int:
         shape.insert_text(at, text, fontsize=font, color=color)
     shape.commit(overlay=True)
     pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), clip=rect, alpha=False)
-    pix.save(out_path, jpg_quality=75)
+    pix.save(out_path, jpg_quality=int(spec.get("quality") or 75))
     doc.close()
     return 0
 

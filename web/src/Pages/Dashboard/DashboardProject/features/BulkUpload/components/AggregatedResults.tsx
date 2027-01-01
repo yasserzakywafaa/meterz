@@ -23,11 +23,12 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SaveIcon from "@mui/icons-material/Save";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DwgReviewPanel from "./DwgReviewPanel";
 import HybridTakeoffPanel from "./HybridTakeoffPanel";
 import BimTakeoffPanel from "./BimTakeoffPanel";
 import SteelResults from "./SteelResults";
+import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
 import { useTranslation } from "react-i18next";
 
 // ── Confidence Report Panel ──────────────────────────────────────────────
@@ -225,11 +226,9 @@ const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
 interface AggregatedResultsProps {
   result: AggregatedBoqResult;
   onReset: () => void;
-  /** PDF flow: go back to the review step. */
-  onBack?: () => void;
-  projectId?: string;
-  onSaveToProject?: (projectId: string) => void;
-  onBoqSaved?: () => Promise<void>;
+  onBack: () => void;
+  /** Resolves with false when it could not be saved. Left out: no save button. */
+  onSave?: () => Promise<boolean>;
   /** Called when the QS applies a review finding (typical-floor multiplier). */
   onResultChange?: (result: AggregatedBoqResult) => void;
 }
@@ -238,25 +237,21 @@ const AggregatedResults = ({
   result,
   onReset,
   onBack,
-  projectId,
-  onSaveToProject,
-  onBoqSaved,
+  onSave,
   onResultChange,
 }: AggregatedResultsProps) => {
   const { t } = useTranslation("dashboard");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // other totals than the saved ones (e.g. a steel rule was confirmed meanwhile) can be saved again
+  useEffect(() => setSaved(false), [result]);
   const [showDetails, setShowDetails] = useState(false);
 
   const handleSave = async () => {
-    if (!projectId || !onSaveToProject) return;
+    if (!onSave) return;
     setSaving(true);
     try {
-      await onSaveToProject(projectId);
-      setSaved(true);
-      if (onBoqSaved) {
-        await onBoqSaved();
-      }
+      setSaved(await onSave());
     } finally {
       setSaving(false);
     }
@@ -313,7 +308,7 @@ const AggregatedResults = ({
             </Typography>
           </Box>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-            {projectId && onSaveToProject && (
+            {onSave && (
               <Button
                 variant="contained"
                 color={saved ? "success" : "primary"}
@@ -337,11 +332,9 @@ const AggregatedResults = ({
               </Button>
             )}
 
-            {onBack && (
-              <Button variant="outlined" onClick={onBack} disabled={saved}>
-                Back to review
-              </Button>
-            )}
+            <Button variant="outlined" onClick={onBack} disabled={saved}>
+              {t("bulkUpload.steelResults.backToReview")}
+            </Button>
             <Button
               variant="outlined"
               startIcon={<RefreshIcon />}
@@ -374,7 +367,7 @@ const AggregatedResults = ({
           sx={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", px: 2.5, py: 1.5 }}
         >
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-            How it was measured
+            {t("bulkUpload.steelResults.howMeasured")}
           </Typography>
           {showDetails ? <ExpandLessIcon /> : <ExpandMoreIcon />}
         </ButtonBase>
@@ -533,6 +526,7 @@ const AggregatedResults = ({
               </TableCell>
               <TableCell align="right">
                 <strong>{result.totalSteel.weight_tonnes.toFixed(2)}</strong>
+                <PartialLabel steel={result.steel} />
               </TableCell>
               <TableCell align="right">
                 <strong>{result.totalSteel.length_m.toFixed(2)}</strong>

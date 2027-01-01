@@ -35,6 +35,9 @@ import ProjectBoqView from "./features/ProjectBoqView";
 import ProjectResourcesForm from "./features/ProjectResourcesForm";
 import ProjectSettingsForm from "./features/ProjectSettingsForm";
 import { Resource } from "src/shared/types/resource";
+import { projectTakeoffConnection } from "./projectTakeoffConnection";
+import { useApplicationContext } from "src/application/store/Provider";
+import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import SaveIcon from "@mui/icons-material/Save";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { getDashboardProjectInitialState } from "./store/state";
@@ -71,6 +74,7 @@ const emptyProject = getDashboardProjectInitialState().project;
 const DashboardProject = () => {
   const { t } = useTranslation("dashboard");
   const { t: tCommon } = useTranslation("common");
+  const { store: application } = useApplicationContext();
   const { projectId } = useParams<{ projectId: string }>();
   const morph = useMorph(routes.dashboard.projects.projectById(projectId ?? ""));
   const linkState = useLocation().state as MorphLinkState | null;
@@ -517,11 +521,8 @@ const DashboardProject = () => {
       </TabPanel>
       {/* Tab 1: Quantity Takeoff */}
       <TabPanel value={tabValue} index={TAB_QTO}>
-        <BulkUploadContextProvider>
-          <BulkUploadFeature
-            projectId={projectId ?? undefined}
-            onBoqSaved={handleBoqSavedFromQto}
-          />
+        <BulkUploadContextProvider connection={projectTakeoffConnection(projectId ?? "", project, handleBoqSavedFromQto, hasAdminRights(application.state.auth.user))}>
+          <BulkUploadFeature />
         </BulkUploadContextProvider>
       </TabPanel>
       {/* Tab 2: BOQ */}

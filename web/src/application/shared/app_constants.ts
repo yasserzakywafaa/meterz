@@ -24,6 +24,11 @@ const APP_CONSTANTS = {
     AUTHENTICATED: "isAuthenticated",
     COOKIE_CONSENT: "cookieConsent",
   },
+  /**
+   * The steel rules page is for admins. To open it to every signed-in user (to read, never to
+   * change), set this to true and STEEL_RULES_ACCESS=users on the server, which has the last word.
+   */
+  STEEL_RULES_FOR_USERS: false,
   MAX_APP_LIMIT_FREE: 4,
   MAX_APP_LIMIT_LITE: 20,
   MAX_APP_LIMIT_BASIC: 50,

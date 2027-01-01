@@ -121,35 +121,115 @@ AI review pass (1 call per measured sheet, PDF_TAKEOFF_REVIEW_PASS)
 Review step (client)  ─► recompute (no AI) ─► Results / Save to project
 ```
 
+## Steel by the Meterz method
+
+Steel is taken off bar by bar with fixed formulas. Code reads and calculates; the AI may only link:
+
+```
+PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar)   facts, no weights
+        scale from written dimensions · mesh notes · additional bars with length and width ·
+        beams with spans · slab outline, openings, stairs, marked panels · column and footing
+        marks · levels · slab thickness · schedules · notes · what could not be read
+    ─► steelTakeoff/links.ts        app only: AI links by id what code could not link
+    ─► steelTakeoff/assemble.ts     marks on plans + schedule rows of all sheets → records
+    ─► steelTakeoff/edits.ts        app only: values corrected by a person in the review
+    ─► steelTakeoff/calculator.ts   one formula per rule → kg
+    ─► pdfTakeoff/steelForSet.ts    app only: into the BOQ, in place of the provisional steel it covers
+```
+
+- **AI links** (one call per plan that has something open, `PDF_TAKEOFF_STEEL_LINK_PASS`): the AI gets the plan picture with
+  numbered items and answers with ids only, e.g. "set A3's length is text T12". Code reads the number from that printed
+  text and refuses an id that is unknown, already used, of the wrong kind or too far away. Refused links are listed. The
+  answer schema has no number field, so the AI cannot return a quantity. Linked lines are "estimated" and say so.
+- **Decisions** (`steelTakeoff/decisions.ts`): what a person has to decide, the largest weight first. Three kinds: a rule
+  awaiting confirmation (the weight that uses it, in the total), bars that are open (an indication from similar counted bars,
+  shown as "about", never added to the total; null when there is nothing similar), and sections to compare. Both review
+  pages, the command and the workbook lead with this list.
+- **Corrections** are one list of events (`pdfTakeoff/corrections.ts`): what, from what to what, where, why it was open, who and
+  when, and the weight of the line before and after. The browser sends the list so far and the new inputs (`corrections`, `changes`); the
+  server checks them, stamps time and signed-in name ("" for a visitor), applies the list to the drafts and returns it. Applying
+  the same list again changes nothing. It is kept with the job (a reload restores it), saved with the project's BOQ, and is a
+  sheet of the workbook. Recalculating needs no AI. A corrected line is "estimated" with "entered in the review"; a line taken
+  out becomes open, so the total stays partial. **Corrections count for their own takeoff only: nothing learns from them, and no
+  rule or default changes through them.**
+- **Steel drawn only in sections** (bar notes outside every plan and table) is not taken off: code cannot tell a bar drawn
+  again from one that is only there (parapet, kerb, beam without a mark). Each sheet with such notes is one open line, so the
+  total stays partial. "Compared, nothing missing" (`sections`) closes that one line for that one sheet, with who and when, and
+  can be undone (`sections_undone`); no other open line is touched. If the sections on the sheet are read differently later, the
+  confirmation does not apply any more.
+- **No double counting**: a part of a slab with its own bars has no general mesh (its bars are open when their direction is not
+  printed). In the BOQ, an element whose main bars were read by this method has no provisional or mesh steel besides it. An
+  element with only secondary bars read keeps the provisional rate, with a remark.
+
+- `steelTakeoff/rulebook.ts` is the single source of the formulas, notation and defaults. `yarn steel:rules`
+  writes them into the Claude skill (`.claude/skills/steel-takeoff/references/rules.md`); a test fails if they differ.
+- **Steel rules page** (`/dashboard/steel-rules`, admins only) opens with the **Meterz rule checklist**: every rule, those awaiting
+  confirmation first. Confirming keeps who and when, can be undone, and changes the wording everywhere (`claim`, `rulesUsed`,
+  BOQ notes, workbook). Every result carries `rulesVersion`; the review asks for the current one (`steel-rules-version`) when it is
+  opened or looked at again and calculates again when it differs. Below the checklist the page shows every rule with its formula, inputs, defaults, source,
+  confirmed mark and a worked example that the calculator works out. It is generated from the rulebook
+  (`rulebookView.ts`); there is no second copy of a formula in the web app. Translations are found by their English text
+  (`rulebookText.ts`), so a changed rule shows English until it is translated; a test fails until then.
+- **What a confirmation covers**: the rule with its defaults as they were. Changing a default takes back the confirmation of every
+  rule that uses it (`uses` in `rulebook.ts`), until it is confirmed again; the old value coming back is another change, not a
+  confirmation. A title or note never does, nor saving a value that is the same. Every confirmation, undo and changed default is
+  added to `log` in the same document with who and when, and shown with the rule. A confirmation carries the defaults its reader
+  saw (`covers`) and is refused (409) when they changed meanwhile. The weight table and the laps and waste percentage belong to
+  the rule "Total", which every counted line rests on (`rulesOfLine`), so changing them puts the whole total on an unconfirmed rule.
+- **Edits**: admins can change a rule's title, note, confirmed mark and defaults, not its formula. Edits are kept with who and
+  when in one document of the `steelRulebook` collection (`rulebookEdits.ts`), over the rulebook's own values. Every takeoff,
+  recalculation, workbook and the demo read them (`currentRulebook()`), so the calculator, BOQ notes and Excel use the edited
+  value, and the workbook lists what was changed. Saved BOQs stay as they were saved. A stored value that no longer
+  fits is ignored with a warning; if the edits cannot be read at all, the takeoff fails instead of using other values.
+  `yarn steel:takeoff` and the Claude skill have no database and always use the standard rulebook.
+- **Opening the page to users later** (to read only): `STEEL_RULES_ACCESS=users` on the server and
+  `STEEL_RULES_FOR_USERS: true` in `web/src/application/shared/app_constants.ts`. Changing rules stays with admins.
+- Every line is **read** (all numbers printed), **estimated** (a measured length or area, or a default) or **open**
+  (something is missing; never in the total).
+- A total with open lines is labelled "partial" by the calculator, and no option removes the label.
+- The result is never called accurate until every rule it uses is confirmed **and** it was checked against a reference total for the
+  same drawings. Until then: "Follows the Meterz method. Some of its rules are awaiting confirmation." or, with all rules
+  confirmed, "... with confirmed rules. Not checked against a reference total."
+  The rules for columns, footings, tie beams and counted additional bars are awaiting confirmation.
+
+```bash
+cd server && yarn steel:takeoff plans.pdf schedules.pdf [--out steel.xlsx] [--json steel.json]
+```
+
+The workbook has live formulas. No AI and no API key are needed. The app makes the same workbook from the reviewed drafts.
+
+Build plan:
+
+| Phase | Content | State |
+|---|---|---|
+| 1 | Rulebook, calculator, command, skill | built |
+| 2 | Reading bars, schedules, beams, areas and scale from the PDF | built |
+| 3 | AI links what code cannot link (never a weight) | built |
+| 4 | Steps and results in the app; replaces the provisional steel where it covers an element | built |
+| 5 | Scanned and messy sheets | out of scope |
+
+The AI links were tested with recorded answers. A test with the real model is still to come.
+
 ## User flow
 
 1. **Quantity Takeoff** tab → drop one or more `.pdf` files → **Run AI Takeoff**.
    PDFs and DWG/DXF files cannot be mixed in one run.
-2. **Review AI Takeoff** has two modes (switch at the top, remembered in the browser):
-   - **Simple (default)**: concrete and steel totals with concrete by element type, a
-     High / Medium / Low confidence badge with the reasons, at most five "Needs your
-     input" items with one-click fixes (storey height *Apply to all* for columns/walls
-     without a height, *Accept all* / *Reject all* AI-placed elements, open the sheet
-     with a scale problem or AI check point), and *Compare with your engineer's figure*
-     (difference in %: green within ±5 %, amber within ±15 %, red beyond, with the usual
-     reasons for a gap). Logic in `PdfReviewStep/reviewSummary.ts`.
-   - **Engineer mode**: one card per sheet that has elements, sheets that need action
-     first and open, the others collapsed to a one-line header; information-only sheet
-     notes are folded into "Show N notes". Each card:
-   - Each measured view shows its own scale chip (*verified* / *not cross-checked* /
-     *mismatch* / *no scale*); type a scale to override it. Sections, details and
-     elevations are listed as "not measured".
-   - Fix element types, fill in missing thickness/height (red fields; grey
-     values show where they came from: schedule, section, notes, default),
-     untick anything that must not be measured. Columns/walls marked
-     **needs height** are not in the totals until a height is entered.
-   - Imperial drawings show and accept feet-inches (`1'-6"`, `8 1/2"`), SF and CY.
-   - **AI-placed** elements (dashed) can be accepted or rejected one by one or
-     all at once; unsized ones ask for W × L. **AI check** issues can be dismissed.
-   - Click a dashed grey outline (or a blue dashed line, for a beam or strip
-     footing) to add an element the AI missed, or use **Draw area / Draw line**
-     when the drawing has no outline at all. Line elements have a width column.
-   - **Recalculate** (instant, no AI call), then **Confirm & view BOQ**.
+2. **Review AI Takeoff**. When bars were read on the sheets it opens on the **Decisions** (`steel/DecisionView.tsx`): the steel
+   total with its "Partial" label, the concrete, what is still open per step, and the decisions needed, the largest weight first.
+   Each row opens its lines in the step, confirms the compared sections, or (admins) opens the rule checklist. Scales,
+   heights and sizes that the concrete needs are below (`ReviewNeeds.tsx`). Behind it are five steps, **1 Mesh → 2 Additional bars → 3 Beams →
+   4 Columns and footings → 5 Total** (`PdfReviewStep/steel/`):
+   - Steps 1 to 4 show the plan with a number at every place a bar was read, and beside it the same numbers as a table.
+     Choosing a row shows its place on the drawing and the other way round. An open row shows each line with its
+     formula, kg, status and reason.
+   - Values are corrected in the table (there is no drawing editor). An open line closes when its missing value is filled
+     in; the same value can be used for all lines that miss the same thing. A line can be taken out, and a change undone.
+   - Step 5 has the total with its "Partial" label, steel by element, floor and bar size, what is not in the total and why,
+     remarks, the Excel file and the record of corrections (`steel/CorrectionRecord.tsx`).
+   - Then, as for any PDF: concrete by element type, a High / Medium / Low confidence badge with the reasons (never
+     "ready" while steel is partial) and *Compare with another total* (green within ±5 %, amber within ±15 %, red beyond, with the usual reasons for a gap). Logic in
+     `PdfReviewStep/reviewSummary.ts`. Without bars on the sheets only this page is shown.
+   - Every answer recalculates at once (no AI call). Then **Confirm & view BOQ**.
 3. **Results**: the usual Confidence Report (scale, labelling, thickness sources,
    overlaps, deductions), merged BOQ, **Save to project**.
 
@@ -175,7 +255,13 @@ sheet-pass fields that may be absent are plain numbers/strings where 0 / "" mean
 | GET | `/api/v1/qto/jobs/:jobId` | — | Owner only. `{ job: { jobId, status: queued\|running\|done\|failed, progress: { stage, percent, message, files: [{ fileName, percent }] }, error } }`. Polled every 3 s; exempt from the rate limit |
 | GET | `/api/v1/qto/jobs/:jobId/result` | — | Owner only, when done. Gzipped JSON: `AggregatedBoqResult` + `pdfTakeoff: { model, files: [{ fileName, draft, elements, pageScales, warnings }] }` |
 | GET | `/api/v1/qto/jobs/active?projectId=` | — | The user's running takeoff (the QTO tab resumes it after a reload) |
-| POST | `/api/v1/qto/pdf-takeoff/recompute` | multipart text fields: `drafts` (JSON array of drafts), optional `options` + tender fields | Auth required. No AI call. Send drafts without `previewImage` |
+| POST | `/api/v1/qto/pdf-takeoff/recompute` | multipart text fields: `drafts` (JSON array of drafts), optional `options` + tender fields | Auth required. No AI call. Send drafts without `previewImage`. 400 when the steel facts in a draft are malformed |
+| GET | `/api/v1/dashboard/steel-rulebook?lang=en\|ar\|de\|fr` | — | The steel rules page. Admins only, unless `STEEL_RULES_ACCESS=users` |
+| PUT | `/api/v1/dashboard/admin/steel-rulebook/rules/:ruleId` | `{ title?, note?, confirmed?, settings?: { key: value } }`, `null` = back to the rulebook | Admins only. Answers with the whole page; 400 with the reason when a value does not fit |
+| POST | `/api/v1/qto/steel-workbook` | as recompute | Auth required. The steel lines as `.xlsx` with live formulas; 404 when the drawings hold no steel lines. Public twin under `/api/v1/demo/qto/` |
+
+The result also carries `steel` (every line with formula, status, reason and place on the sheet; totals, open items, remarks;
+`null` when nothing was read) and, with the first result only, `steelImages` (a picture of each plan for the review steps).
 
 `options`:
 
@@ -206,6 +292,8 @@ sheet-pass fields that may be absent are plain numbers/strings where 0 / "" mean
 | `PDF_TAKEOFF_CONCURRENCY` | `3` | Sheets processed in parallel |
 | `PDF_TAKEOFF_MAX_TEXT_CHARS` | `24000` | Drawing text sent per sheet |
 | `PDF_TAKEOFF_REVIEW_PASS` | `true` | AI checks the computed takeoff drawn over each measured sheet |
+| `PDF_TAKEOFF_STEEL_LINK_PASS` | `true` | AI links steel items that code could not link (ids only). `false`: they stay open |
+| `STEEL_RULES_ACCESS` | `admins` | Who may read the steel rules page: `admins` or `users` (everyone signed in) |
 | `PDF_TAKEOFF_CACHE` | `true` | Reuse the extraction of an identical file for 6 h |
 | `PDF_TAKEOFF_WORKERS` | min(4, CPUs) | Sheets extracted in parallel processes |
 
@@ -257,6 +345,17 @@ through the real sanitisers:
   excavation / backfill / provisional steel against hand calculations, the
   two-file pipeline with the review overlay, and the extraction cache.
 
+### Steel
+
+```bash
+cd server && npx vitest run src/services/steelTakeoff                         # formulas, joining, labels
+cd server/python/pdf_takeoff && python3 -m unittest discover -s tests         # the reader
+```
+
+The reader tests draw their own sheet with invented values: printed at 1:110 with "1 : 100" in the title, upright and
+rotated, crossed and close bars, a width under a revision cloud, a beam ending on a beam, schedules with and without
+their mark column, Arabic digits stored backwards.
+
 ### Score (regression gate)
 
 ```bash
@@ -307,6 +406,9 @@ in `server/python/pdf_takeoff/tests/samples/` (git-ignored).
   depth of the footing + blinding is measured (flagged). Provisional steel is a
   rate, not a takeoff.
 - Overlapping elements (e.g. wall over slab) are flagged, not auto-resolved.
+- Steel by the Meterz method needs vector text and lines, at least a
+  few written dimensions, and one mesh for a whole floor; otherwise the lines are open. Stepped beam sections (`120/250X1000`)
+  have open stirrups and side bars.
 - Curves are approximated by one midpoint per Bézier segment.
 - Accuracy on real projects is **unmeasured** until the benchmark below is run.
 

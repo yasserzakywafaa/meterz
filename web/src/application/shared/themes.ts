@@ -277,6 +277,13 @@ const themeOptions = (rtl: boolean): ThemeOptions => {
           outlined: ({ theme }) => ({ borderColor: theme.vars.palette.borderStrong }),
         },
       },
+      // without an RTL plugin these two stay on the left side in Arabic
+      MuiStepConnector: {
+        styleOverrides: { alternativeLabel: { "[dir=rtl] &": { left: "calc(50% + 20px)", right: "calc(-50% + 20px)" } } },
+      },
+      MuiStepLabel: {
+        styleOverrides: { iconContainer: { "[dir=rtl] &:not(.MuiStepLabel-alternativeLabel)": { paddingRight: 0, paddingLeft: 8 } } },
+      },
       MuiStepIcon: {
         styleOverrides: { text: { fontWeight: 600 } },
       },

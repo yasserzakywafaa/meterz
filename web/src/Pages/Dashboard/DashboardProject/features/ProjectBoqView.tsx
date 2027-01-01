@@ -146,6 +146,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         qtoSummary: project?.boq?.qtoSummary,
         processedAt: project?.boq?.processedAt ?? new Date().toISOString(),
         sourceFiles: project?.boq?.sourceFiles,
+        corrections: project?.boq?.corrections,
       },
       tenderInfo: project?.tenderInfo,
     });
@@ -159,6 +160,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
     project?.boq?.qtoSummary,
     project?.boq?.processedAt,
     project?.boq?.sourceFiles,
+    project?.boq?.corrections,
     project?.tenderInfo,
     handleSaveProjectBoq,
   ]);

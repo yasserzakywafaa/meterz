@@ -1,5 +1,8 @@
 /** Types for the PDF + AI takeoff pipeline (vector PDF -> labelled geometry -> BOQ). */
 
+import type { SheetRebar } from "../../services/steelTakeoff/facts";
+import type { Rulebook } from "../../services/steelTakeoff/rulebook";
+
 export type PdfElementType =
   | "slab"
   | "wall"
@@ -150,6 +153,8 @@ export interface PdfPageExtraction {
   views: PdfViewExtraction[];
   tables: PdfTableExtraction[];
   texts: PdfTextLine[];
+  /** what the sheet says about steel (rebar_reader.py); null on scanned sheets or when it could not be read */
+  rebar?: SheetRebar | null;
   polygons: PdfPolygon[];
   polygon_count_total: number;
   polygons_truncated: boolean;
@@ -415,6 +420,8 @@ export interface PdfDraftPage {
   viewTagCounts?: Record<string, Record<string, number>>;
   /** Problems found by the AI review pass. */
   reviewIssues?: PdfReviewIssue[];
+  /** Bars, beams, marks and schedules read by code, with the AI's checked links in them. */
+  rebar?: SheetRebar;
   warnings: string[];
 }
 
@@ -454,6 +461,8 @@ export interface PdfTakeoffOptions {
    * Default false: they are shown as "needs height" and kept out of totals.
    */
   includeDefaultHeights?: boolean;
+  /** The steel rules in force (the rulebook with the admins' edits); set by the server, never by the request. */
+  steelRulebook?: Rulebook;
   /** kg/m³ for the provisional reinforcement line when a type has no steel from the drawings. */
   steelRatesKgPerM3?: Record<string, number>;
   /** Add formwork, blinding and earthworks items (default true). */

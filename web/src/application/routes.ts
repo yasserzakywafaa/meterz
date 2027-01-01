@@ -56,6 +56,7 @@ export const routes = {
     howItWorks: "/dashboard/how-it-works",
     workspace: "/dashboard/workspace",
     marketPrices: "/dashboard/market-prices",
+    steelRules: "/dashboard/steel-rules",
     user: {
       base: "/dashboard/users",
       profile: "/dashboard/users/profile",

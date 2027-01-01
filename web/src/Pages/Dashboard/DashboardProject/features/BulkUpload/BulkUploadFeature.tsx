@@ -1,187 +1,119 @@
-import {
-  AggregatedResults,
-  FileDropZone,
-  FileStagingArea,
-} from "./components";
-import { Box, Step, StepLabel, Stepper, Typography } from "@mui/material";
-
-import { DisciplineTrade } from "src/shared/types/bulkUpload";
-import { useBulkUploadContext } from "./store/Provider";
-import { useDashboardProjectContext } from "../../store/Provider";
-import { useEffect } from "react";
-import CadReviewStep from "./components/CadReviewStep";
-import PdfReviewStep from "./PdfReviewStep/PdfReviewStep";
+import { Alert, Box, Step, StepLabel, Stepper, Typography } from "@mui/material";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-interface BulkUploadFeatureProps {
-  projectId?: string;
-  onBoqSaved?: () => Promise<void>;
-}
+import { DisciplineTrade } from "src/shared/types/bulkUpload";
+import { AggregatedResults, FileDropZone, FileStagingArea } from "./components";
+import CadReviewStep from "./components/CadReviewStep";
+import PdfReviewStep from "./PdfReviewStep/PdfReviewStep";
+import { useBulkUploadContext } from "./store/Provider";
 
-const CAD_STEP_KEYS = ["stage", "results"];
-const PDF_STEP_KEYS = ["stage", "reviewAi", "results"];
-const DEMO_STEP_KEYS = ["upload", "review", "results"];
+const STEP_KEYS = ["upload", "review", "results"] as const;
 
-const BulkUploadFeature = ({ projectId, onBoqSaved }: BulkUploadFeatureProps) => {
+/**
+ * The takeoff: upload, review, results. The same on every page that shows it; what differs (where the
+ * data comes from, limits, saving) is in the connection given to the provider.
+ */
+const BulkUploadFeature = () => {
   const { t } = useTranslation("dashboard");
-  const { t: tPage } = useTranslation("page");
-  const { store, manager, demo } = useBulkUploadContext();
+  const { store, manager, connection } = useBulkUploadContext();
   const { state } = store;
-  const {
-    store: { state: { project: openProject } },
-  } = useDashboardProjectContext();
-  // The demo belongs to no project, even if one was open in the dashboard before.
-  const project = demo ? null : openProject;
+  const { project, limits, save } = connection;
 
-  // A PDF AI takeoff runs on the server as a job: tag it with the project and,
-  // when the tab opens (e.g. after a reload), follow a takeoff still running.
+  // A PDF takeoff runs on the server as a job: tag it with the project and, when the page opens
+  // (e.g. after a reload), follow one still running.
   useEffect(() => {
-    store.setProjectId(projectId);
-    manager.resumePdfTakeoff(projectId);
+    store.setProjectId(project?.id);
+    manager.resumePdfTakeoff();
     return () => manager.stopPdfPolling();
-  }, [projectId]);
+  }, [project?.id]);
 
-  // Sync project tender info into BulkUpload state for API metadata
+  // Tender details and steel uplift of the project go with every request
   useEffect(() => {
-    const ti = project?.tenderInfo;
     store.setFormData({
-      tenderReferenceId: ti?.referenceId ?? "",
-      submissionDeadline: ti?.submissionDeadline ?? "",
-      discipline: ti?.discipline ?? DisciplineTrade.ALL,
+      tenderReferenceId: project?.tenderInfo?.referenceId ?? "",
+      submissionDeadline: project?.tenderInfo?.submissionDeadline ?? "",
+      discipline: project?.tenderInfo?.discipline ?? DisciplineTrade.ALL,
     });
   }, [project?.tenderInfo]);
-
-  // Sync project steel uplift factors for QTO overrides
   useEffect(() => {
-    store.setSteelUpliftFactors(project?.settings?.steelUpliftFactors);
-  }, [project?.settings?.steelUpliftFactors]);
+    store.setSteelUpliftFactors(project?.steelUpliftFactors);
+  }, [project?.steelUpliftFactors]);
 
-  const isPdfFlow =
-    state.pdfTakeoff !== null ||
-    (state.stagedFiles.length > 0 &&
-      state.stagedFiles.every((f) => f.name.toLowerCase().endsWith(".pdf")));
-  const STEPS = demo
-    ? DEMO_STEP_KEYS.map((k) => tPage(`demo.steps.${k}`))
-    : (isPdfFlow ? PDF_STEP_KEYS : CAD_STEP_KEYS).map((k) => t(`bulkUpload.steps.${k}`));
+  const result = state.aggregatedResult;
 
-  // Results step
-  if (state.currentStep === "results" && state.aggregatedResult) {
-    return (
-      <>
-        <Stepper activeStep={STEPS.length - 1} sx={{ mb: 3 }}>
-          {STEPS.map((label) => (
-            <Step key={label}>
-              <StepLabel>{label}</StepLabel>
-            </Step>
-          ))}
-        </Stepper>
-        <AggregatedResults
-          result={state.aggregatedResult}
-          onReset={manager.startOver}
-          onBack={
-            state.pdfTakeoff
-              ? () => store.setCurrentStep("review-pdf")
-              : demo
-                ? () => store.setCurrentStep("review-cad")
-                : undefined
-          }
-          projectId={projectId}
-          onSaveToProject={projectId ? manager.handleSaveToProject : undefined}
-          onBoqSaved={onBoqSaved}
-          onResultChange={store.setAggregatedResult}
-        />
-      </>
-    );
-  }
+  // A rule confirmed or changed on the steel rules page counts here at once: when a result is shown, and
+  // when the reader comes back to this page
+  const follow = useRef(manager.followSteelRules);
+  follow.current = manager.followSteelRules;
+  const rulesVersion = result?.steel?.rulesVersion;
+  useEffect(() => {
+    if (!rulesVersion) return;
+    const look = () => {
+      if (document.visibilityState === "visible") void follow.current();
+    };
+    look();
+    window.addEventListener("focus", look);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      window.removeEventListener("focus", look);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, [rulesVersion]);
 
-  // PDF review step
-  if (state.currentStep === "review-pdf" && state.pdfTakeoff) {
-    return (
-      <>
-        <Stepper activeStep={1} sx={{ mb: 3 }}>
-          {STEPS.map((label) => (
-            <Step key={label}>
-              <StepLabel>{label}</StepLabel>
-            </Step>
-          ))}
-        </Stepper>
-        <PdfReviewStep />
-      </>
-    );
-  }
+  const step =
+    state.currentStep === "results" && result ? 2
+    : (state.currentStep === "review-pdf" && state.pdfTakeoff) || (state.currentStep === "review-cad" && result) ? 1
+    : 0;
 
-  // Demo: what was read from the drawings and models, before the results
-  if (state.currentStep === "review-cad" && state.aggregatedResult) {
-    return (
-      <>
-        <Stepper activeStep={1} sx={{ mb: 3 }}>
-          {STEPS.map((label) => (
-            <Step key={label}>
-              <StepLabel>{label}</StepLabel>
-            </Step>
-          ))}
-        </Stepper>
-        <CadReviewStep />
-      </>
-    );
-  }
-
-  // Stage files step (default)
   return (
     <Box>
-      <Stepper activeStep={0} sx={{ mb: 3 }}>
-        {STEPS.map((label) => (
-          <Step key={label}>
-            <StepLabel>{label}</StepLabel>
+      <Stepper activeStep={step} sx={{ mb: 3 }}>
+        {STEP_KEYS.map((key) => (
+          <Step key={key}>
+            <StepLabel>{t(`bulkUpload.steps.${key}`)}</StepLabel>
           </Step>
         ))}
       </Stepper>
 
-      <Box
-        sx={{
-          mb: 3,
-          p: 3,
-          bgcolor: "background.paper",
-          border: "1px solid",
-          borderColor: "divider",
-          }}
-      >
-        <Typography
-          variant="h5"
-          component="h2"
-          gutterBottom
-          sx={{
-            fontWeight: 600,
-            letterSpacing: "-0.01em"
-          }}>
-          {t("bulkUpload.title")}
-        </Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-            maxWidth: 560,
-            mb: 3,
-          }}
-        >
-          {t("bulkUpload.subtitle")}
-        </Typography>
-
-        <FileDropZone
-          onFilesSelected={manager.handleFilesSelected}
-          disabled={state.isProcessing}
-          limits={demo ? tPage("demo.fileLimits") : undefined}
+      {step === 2 && result && (
+        <AggregatedResults
+          result={result}
+          onReset={manager.startOver}
+          onBack={() => store.setCurrentStep(state.pdfTakeoff ? "review-pdf" : "review-cad")}
+          onSave={save && (() => save(result))}
+          onResultChange={store.setAggregatedResult}
         />
-      </Box>
-      {/* Staged Files List (directly after drop zone for uninterrupted flow) */}
-      <FileStagingArea
-        files={state.stagedFiles}
-        isProcessing={state.isProcessing}
-        onRemoveFile={store.removeFile}
-        onClearAll={store.clearFiles}
-        onStartProcessing={manager.startBulkProcessing}
-        formatFileSize={manager.formatFileSize}
-      />
+      )}
+
+      {step === 1 && (state.currentStep === "review-pdf" ? <PdfReviewStep /> : <CadReviewStep />)}
+
+      {step === 0 && (
+        <>
+          <Box sx={{ mb: 3, p: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}>
+            <Typography variant="h5" component="h2" gutterBottom sx={{ fontWeight: 600, letterSpacing: "-0.01em" }}>
+              {t("bulkUpload.title")}
+            </Typography>
+            <Typography variant="body2" color="textSecondary" sx={{ maxWidth: 560, mb: 3 }}>
+              {t("bulkUpload.subtitle")}
+            </Typography>
+            <FileDropZone onFilesSelected={manager.handleFilesSelected} disabled={state.isProcessing} limits={limits.hint} />
+          </Box>
+          <FileStagingArea
+            files={state.stagedFiles}
+            isProcessing={state.isProcessing}
+            onRemoveFile={store.removeFile}
+            onClearAll={store.clearFiles}
+            onStartProcessing={manager.startBulkProcessing}
+            formatFileSize={manager.formatFileSize}
+          />
+          {state.isProcessing && (
+            <Alert severity="info" role="status" sx={{ mt: 3 }}>
+              {t("bulkUpload.wait")}
+            </Alert>
+          )}
+        </>
+      )}
     </Box>
   );
 };

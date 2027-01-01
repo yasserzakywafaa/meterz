@@ -7,11 +7,11 @@ import DwgReviewPanel from "./DwgReviewPanel";
 import HybridTakeoffPanel from "./HybridTakeoffPanel";
 
 /**
- * Review of drawings (DWG/DXF) and models (RVT/IFC) before the results, in the demo: which files
+ * Review of drawings (DWG/DXF) and models (RVT/IFC) before the results: which files
  * were read, what was measured from them, what is missing and what the AI check flagged.
  */
 const CadReviewStep = () => {
-  const { t } = useTranslation("page");
+  const { t } = useTranslation("dashboard");
   const { store, manager } = useBulkUploadContext();
   const result = store.state.aggregatedResult;
   if (!result) return null;
@@ -31,17 +31,17 @@ const CadReviewStep = () => {
     <Box>
       <Box sx={{ mb: 3, p: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}>
         <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>
-          {t("demo.review.title")}
+          {t("bulkUpload.cadReview.title")}
         </Typography>
         <Typography variant="body2" color="textSecondary" sx={{ maxWidth: 680, mt: 0.5 }}>
-          {t("demo.review.subtitle")}
+          {t("bulkUpload.cadReview.subtitle")}
         </Typography>
       </Box>
 
       {files.length > 0 && (
         <Paper variant="outlined" sx={{ p: 2.5, mb: 3 }}>
           <Typography variant="h6" component="h3" sx={{ fontWeight: 600, mb: 1 }}>
-            {t("demo.review.files")}
+            {t("bulkUpload.cadReview.files")}
           </Typography>
           {files.map((f, i) => (
             <Box key={`${f.name}-${i}`} sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 0.75 }}>
@@ -59,7 +59,7 @@ const CadReviewStep = () => {
                 size="small"
                 variant="outlined"
                 color={f.ok ? "success" : "error"}
-                label={f.ok ? t("demo.review.read") : t("demo.review.failed")}
+                label={f.ok ? t("bulkUpload.cadReview.read") : t("bulkUpload.cadReview.failed")}
               />
             </Box>
           ))}
@@ -68,7 +68,7 @@ const CadReviewStep = () => {
 
       {empty && (
         <Alert severity="warning" sx={{ mb: 3 }}>
-          {t("demo.review.nothing")}
+          {t("bulkUpload.cadReview.nothing")}
         </Alert>
       )}
 
@@ -78,10 +78,10 @@ const CadReviewStep = () => {
 
       <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 2, mt: 3 }}>
         <Button variant="outlined" onClick={manager.startOver}>
-          {t("demo.review.back")}
+          {t("bulkUpload.cadReview.back")}
         </Button>
         <Button variant="contained" onClick={() => store.setCurrentStep("results")} disabled={empty}>
-          {t("demo.review.next")}
+          {t("bulkUpload.cadReview.next")}
         </Button>
       </Box>
     </Box>

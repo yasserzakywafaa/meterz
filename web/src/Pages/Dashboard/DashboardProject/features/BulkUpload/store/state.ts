@@ -7,6 +7,7 @@ import {
 
 import { SteelUpliftFactors } from "src/shared/types/project";
 import { PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
+import { SteelImage } from "src/shared/types/steel";
 
 export type BulkUploadStep = "stage" | "review-pdf" | "review-cad" | "results";
 
@@ -21,12 +22,10 @@ export interface BulkUploadState {
   steelUpliftFactors?: SteelUpliftFactors;
   // PDF + AI takeoff
   pdfTakeoff: PdfTakeoffBlock | null;
-  /** Sheet preview images keyed by `${fileName}#${pageIndex}` (kept out of drafts). */
-  pdfPreviews: Record<string, string>;
-  /** True when drafts were edited since the last recompute. */
-  pdfDirty: boolean;
-  /** The engineer's own figures the user compares against (this session only). */
-  engineerFigures: { steelT: number | null; concreteM3: number | null };
+  /** Pictures of the plans for the steel steps (kept over a recompute). */
+  steelImages: SteelImage[];
+  /** Totals from elsewhere that the user compares against (this session only). */
+  referenceFigures: { steelT: number | null; concreteM3: number | null };
   /** Project the QTO runs for (background jobs are tagged with it, to resume after a reload). */
   projectId?: string;
 }
@@ -43,7 +42,6 @@ export const getBulkUploadInitialState = (): BulkUploadState => ({
   aggregatedResult: null,
   currentStep: "stage",
   pdfTakeoff: null,
-  pdfPreviews: {},
-  pdfDirty: false,
-  engineerFigures: { steelT: null, concreteM3: null },
+  steelImages: [],
+  referenceFigures: { steelT: null, concreteM3: null },
 });
