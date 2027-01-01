@@ -6,7 +6,8 @@
     "howItWorks": "How It Works",
     "admin": "Admin",
     "users": "Users",
-    "marketPrices": "Market prices"
+    "marketPrices": "Market prices",
+    "steelRules": "Steel rules"
   },
   "overview": {
     "welcomeBack": "Welcome back, {{name}}!",
@@ -703,7 +704,7 @@
         "estimated": "{{kg}} kg of it uses lengths or areas measured on the drawing, or a default.",
         "unconfirmed": "{{kg}} kg uses rules the engineer has not confirmed yet.",
         "notIncluded": "Not included: laps, hooks and bends, starter bars, column bars below the top of the tie beams, chairs and waste.",
-        "notIncludedExtra": "Laps and waste are in the project's extra percentage. Not included: hooks and bends, starter bars, column bars below the top of the tie beams, and chairs.",
+        "notIncludedExtra": "Laps and waste are added as an extra percentage. Not included: hooks and bends, starter bars, column bars below the top of the tie beams, and chairs.",
         "openTitle": "Not in the total yet:",
         "ai": "The AI only joins what belongs together; every number is read or calculated by code. Links used: {{applied}}. Links refused by the check: {{refused}}."
       },
@@ -843,5 +844,64 @@
       "backToReview": "Back to review",
       "howMeasured": "How it was measured"
     }
+  },
+  "steelRules": {
+    "title": "Steel rules",
+    "intro": "How Meterz takes steel off a structural drawing. Pick a step to see its formula, where each number comes from, and a worked example.",
+    "confirmedOf": "{{confirmed}} of {{total}} rules are confirmed by the engineer.",
+    "reach": "Changes count from the next takeoff or recalculation, in projects and in the demo. Saved BOQs stay as they are until they are recalculated. The formulas are part of the code and cannot be changed here. The Claude skill and the command line always use the standard rulebook, without these changes.",
+    "map": "Steps of the steel takeoff",
+    "stage": {
+      "read": "Read the drawing",
+      "element": "Take off each element",
+      "result": "Add up"
+    },
+    "fixed": "Always holds",
+    "confirmed": "Confirmed by the engineer",
+    "notConfirmed": "Not confirmed yet",
+    "edit": "Edit",
+    "editRule": "Edit: {{rule}}",
+    "input": "Needs",
+    "from": "Where it comes from",
+    "example": "Example",
+    "barNote": "Bar",
+    "barNoteFrom": "the bar note, for the weight per metre",
+    "noBars": "No bars needed with these defaults",
+    "source": "Source of the rule",
+    "question": "Question for the engineer: {{question}}",
+    "rulebookValue": "Rulebook: {{value}}.",
+    "changedBy": "Changed by {{name}}, {{date}}",
+    "changedOn": "Changed {{date}}",
+    "field": {
+      "title": "Title",
+      "note": "Note",
+      "confirmed": "Confirmation"
+    },
+    "questions": "Open questions for the engineer",
+    "usedNow": "Now: {{value}}",
+    "notIncluded": "Never in the total until there is a rule",
+    "editHint": "A changed default is used for every new calculation, for all users.",
+    "confirmedHint": "Turn this on only when the engineer has agreed with the rule. A result is still not called accurate until it was checked against the engineer's own total.",
+    "ownWords": "Your own words are shown as you write them in every language.",
+    "alsoUsedBy": "Also used by: {{rules}}",
+    "range": "{{min}} to {{max}}",
+    "reset": "Back to the rulebook: {{value}}",
+    "resetNote": "Back to the rulebook's note",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "saved": "Changes saved",
+    "saveFailed": "The changes could not be saved. Please try again.",
+    "loadFailed": "The steel rules could not be loaded.",
+    "retry": "Try again",
+    "unit": {
+      "mm": "mm",
+      "m": "m",
+      "m2": "m²",
+      "kg": "kg"
+    },
+    "rules_one": "{{count}} rule",
+    "rules_other": "{{count}} rules",
+    "notConfirmedCount_one": "{{count}} not confirmed",
+    "notConfirmedCount_other": "{{count}} not confirmed"
   }
 }

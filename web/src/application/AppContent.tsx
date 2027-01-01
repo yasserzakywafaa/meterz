@@ -96,6 +96,11 @@ const DashboardMarketPricesPage = lazy(
   () => import("../Pages/Dashboard/DashboardMarketPrices/DashboardMarketPrices"),
 );
 
+const DashboardSteelRulesPage = lazy(
+  () =>
+    import("../Pages/Dashboard/Admin/DashboardSteelRules/DashboardSteelRules"),
+);
+
 const DashboardAdminUsersPage = lazy(
   () =>
     import("../Pages/Dashboard/Admin/DashboardAdminUsers/DashboardAdminUsers"),
@@ -209,6 +214,14 @@ const AppContent = () => {
                   path={routes.dashboard.billing.paymentStatus(":sessionId")}
                   element={<PaymentStatusPage />}
                 />
+
+                {(APP_CONSTANTS.STEEL_RULES_FOR_USERS ||
+                  hasAdminRights(state.auth.user)) && (
+                  <Route
+                    path={routes.dashboard.steelRules}
+                    element={<DashboardSteelRulesPage />}
+                  />
+                )}
 
                 {state.auth.isAuthenticated &&
                   !!state.auth.user &&

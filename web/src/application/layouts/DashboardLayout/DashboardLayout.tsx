@@ -1,3 +1,4 @@
+import RuleIcon from "@mui/icons-material/Rule";
 import ShowChartIcon from "@mui/icons-material/ShowChart";
 import { useTranslation } from "react-i18next";
 
@@ -35,6 +36,7 @@ import { InstallAppModal } from "src/components/Modals/InstallAppModal/InstallAp
 import ScrollToTopButton from "src/components/shared/ScrollToTopButton";
 import SettingsMenuButton from "src/components/shared/SettingsMenuButton";
 import UserAccountMenuButton from "src/components/shared/UserAccountButton";
+import APP_CONSTANTS from "src/application/shared/app_constants";
 import { UserRole } from "src/shared/types/user";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import { routes } from "../../../application/routes";
@@ -86,6 +88,7 @@ const DashboardLayout = () => {
     const adminSubPaths = [
       routes.dashboard.admin.users.base,
       routes.dashboard.admin.projects.base,
+      routes.dashboard.steelRules,
     ];
 
     const isOnAdminSubPage = adminSubPaths.some((subPath) =>
@@ -102,6 +105,11 @@ const DashboardLayout = () => {
   const { auth } = state;
   const user = auth.user;
 
+  const steelRulesItem: DashboardMenuItem = {
+    label: t("nav.steelRules"),
+    path: routes.dashboard.steelRules,
+    icon: <RuleIcon />,
+  };
   const menuItems: DashboardMenuItem[] = [
     {
       label: t("nav.overview"),
@@ -123,6 +131,7 @@ const DashboardLayout = () => {
       path: routes.dashboard.marketPrices,
       icon: <ShowChartIcon />,
     },
+    { ...steelRulesItem, hide: !APP_CONSTANTS.STEEL_RULES_FOR_USERS },
     {
       label: t("nav.howItWorks"),
       path: routes.dashboard.howItWorks,
@@ -144,6 +153,7 @@ const DashboardLayout = () => {
           path: routes.dashboard.admin.projects.base,
           icon: <ArticleIcon />,
         },
+        ...(APP_CONSTANTS.STEEL_RULES_FOR_USERS ? [] : [steelRulesItem]),
       ],
     },
   ];

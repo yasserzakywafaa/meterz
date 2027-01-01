@@ -44,7 +44,8 @@
     │   │   │   │   ├── DashboardCreateProject/             # New project creation
     │   │   │   │   └── Admin/
     │   │   │   │       ├── DashboardAdminUsers/            # Admin user list
-    │   │   │   │       └── DashboardAdminUser/             # Single admin user editor
+    │   │   │   │       ├── DashboardAdminUser/             # Single admin user editor
+    │   │   │   │       └── DashboardSteelRules/            # Steel rules: map, rule cards, edit dialog
     │   │   │   ├── Features/                               # Marketing features page
     │   │   │   ├── Pricing/                                # Pricing page with modal
     │   │   │   ├── Brand/                                  # Brand guidelines page (/brand, /brand.md)

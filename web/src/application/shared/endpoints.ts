@@ -160,6 +160,10 @@ const END_POINTS = {
       JOB: (jobId: string) => `${publicApiUrl}/api/v1/qto/jobs/${encodeURIComponent(jobId)}`,
       JOB_RESULT: (jobId: string) => `${publicApiUrl}/api/v1/qto/jobs/${encodeURIComponent(jobId)}/result`,
     },
+    STEEL_RULEBOOK: {
+      GET: `${publicApiUrl}/api/v1/dashboard/steel-rulebook`,
+      UPDATE_RULE: (ruleId: string) => `${publicApiUrl}/api/v1/dashboard/admin/steel-rulebook/rules/${encodeURIComponent(ruleId)}`,
+    },
     MARKET_PRICES: {
       LIST: `${publicApiUrl}/api/v1/market-prices`,
       HISTORY: `${publicApiUrl}/api/v1/market-prices/history`,

@@ -6,7 +6,8 @@
     "howItWorks": "So funktioniert's",
     "admin": "Admin",
     "users": "Benutzer",
-    "marketPrices": "Marktpreise"
+    "marketPrices": "Marktpreise",
+    "steelRules": "Stahlregeln"
   },
   "overview": {
     "welcomeBack": "Willkommen zurück, {{name}}!",
@@ -703,7 +704,7 @@
         "estimated": "Davon beruhen {{kg}} kg auf im Plan gemessenen Längen oder Flächen oder auf einem Standardwert.",
         "unconfirmed": "{{kg}} kg folgen Regeln, die der Ingenieur noch nicht bestätigt hat.",
         "notIncluded": "Nicht enthalten: Übergreifungen, Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken, Abstandhalter und Verschnitt.",
-        "notIncludedExtra": "Übergreifungen und Verschnitt sind im Zuschlag des Projekts enthalten. Nicht enthalten: Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken und Abstandhalter.",
+        "notIncludedExtra": "Übergreifungen und Verschnitt sind als Zuschlag in Prozent enthalten. Nicht enthalten: Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken und Abstandhalter.",
         "openTitle": "Noch nicht in der Summe:",
         "ai": "Die KI verbindet nur, was zusammengehört; jede Zahl wird vom Code gelesen oder berechnet. Verwendete Zuordnungen: {{applied}}. Von der Prüfung abgelehnt: {{refused}}."
       },
@@ -843,5 +844,64 @@
       "backToReview": "Zurück zur Prüfung",
       "howMeasured": "So wurde gemessen"
     }
+  },
+  "steelRules": {
+    "title": "Stahlregeln",
+    "intro": "So ermittelt Meterz den Stahl aus einem Bewehrungsplan. Wählen Sie einen Schritt für Formel, Herkunft jeder Zahl und ein Rechenbeispiel.",
+    "confirmedOf": "{{confirmed}} von {{total}} Regeln hat der Ingenieur bestätigt.",
+    "reach": "Änderungen gelten ab der nächsten Ermittlung oder Neuberechnung, in Projekten und in der Demo. Gespeicherte Leistungsverzeichnisse bleiben, bis sie neu berechnet werden. Die Formeln sind Teil des Codes und hier nicht änderbar. Der Claude-Skill und die Befehlszeile verwenden immer das Standard-Regelwerk ohne diese Änderungen.",
+    "map": "Schritte der Stahlermittlung",
+    "stage": {
+      "read": "Plan lesen",
+      "element": "Jedes Bauteil ermitteln",
+      "result": "Zusammenzählen"
+    },
+    "fixed": "Gilt immer",
+    "confirmed": "Vom Ingenieur bestätigt",
+    "notConfirmed": "Noch nicht bestätigt",
+    "edit": "Bearbeiten",
+    "editRule": "Bearbeiten: {{rule}}",
+    "input": "Benötigt",
+    "from": "Herkunft",
+    "example": "Beispiel",
+    "barNote": "Stab",
+    "barNoteFrom": "die Stabangabe, für das Gewicht je Meter",
+    "noBars": "Mit diesen Standardwerten keine Stäbe nötig",
+    "source": "Quelle der Regel",
+    "question": "Frage an den Ingenieur: {{question}}",
+    "rulebookValue": "Regelwerk: {{value}}.",
+    "changedBy": "Geändert von {{name}}, {{date}}",
+    "changedOn": "Geändert am {{date}}",
+    "field": {
+      "title": "Titel",
+      "note": "Hinweis",
+      "confirmed": "Bestätigung"
+    },
+    "questions": "Offene Fragen an den Ingenieur",
+    "usedNow": "Derzeit: {{value}}",
+    "notIncluded": "Nie in der Summe, solange es keine Regel gibt",
+    "editHint": "Ein geänderter Standardwert gilt für jede neue Berechnung, für alle Benutzer.",
+    "confirmedHint": "Nur einschalten, wenn der Ingenieur der Regel zugestimmt hat. Ein Ergebnis heisst erst genau, wenn es mit der eigenen Summe des Ingenieurs verglichen wurde.",
+    "ownWords": "Ihr Text erscheint in allen Sprachen so, wie Sie ihn schreiben.",
+    "alsoUsedBy": "Auch verwendet von: {{rules}}",
+    "range": "{{min}} bis {{max}}",
+    "reset": "Zurück zum Regelwerk: {{value}}",
+    "resetNote": "Zurück zum Hinweis des Regelwerks",
+    "save": "Änderungen speichern",
+    "cancel": "Abbrechen",
+    "saved": "Änderungen gespeichert",
+    "saveFailed": "Die Änderungen konnten nicht gespeichert werden. Bitte erneut versuchen.",
+    "loadFailed": "Die Stahlregeln konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "unit": {
+      "mm": "mm",
+      "m": "m",
+      "m2": "m²",
+      "kg": "kg"
+    },
+    "rules_one": "{{count}} Regel",
+    "rules_other": "{{count}} Regeln",
+    "notConfirmedCount_one": "{{count}} nicht bestätigt",
+    "notConfirmedCount_other": "{{count}} nicht bestätigt"
   }
 }

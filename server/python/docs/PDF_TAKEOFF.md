@@ -152,6 +152,18 @@ PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar) 
 
 - `steelTakeoff/rulebook.ts` is the single source of the formulas, notation and defaults. `yarn steel:rules`
   writes them into the Claude skill (`.claude/skills/steel-takeoff/references/rules.md`); a test fails if they differ.
+- **Steel rules page** (`/dashboard/steel-rules`, admins only) shows every rule with its formula, inputs, defaults, source,
+  confirmed mark and a worked example that the calculator works out. It is generated from the rulebook
+  (`rulebookView.ts`); there is no second copy of a formula in the web app. Translations are found by their English text
+  (`rulebookText.ts`), so a changed rule shows English until it is translated; a test fails until then.
+- **Edits**: admins can change a rule's title, note, confirmed mark and defaults, not its formula. Edits are kept with who and
+  when in one document of the `steelRulebook` collection (`rulebookEdits.ts`), over the rulebook's own values. Every takeoff,
+  recalculation, workbook and the demo read them (`currentRulebook()`), so the calculator, BOQ notes and Excel use the edited
+  value, and the workbook lists what was changed. Saved BOQs stay until they are recalculated. A stored value that no longer
+  fits is ignored with a warning; if the edits cannot be read at all, the takeoff fails instead of using other values.
+  `yarn steel:takeoff` and the Claude skill have no database and always use the standard rulebook.
+- **Opening the page to users later** (to read only): `STEEL_RULES_ACCESS=users` on the server and
+  `STEEL_RULES_FOR_USERS: true` in `web/src/application/shared/app_constants.ts`. Changing rules stays with admins.
 - Every line is **read** (all numbers printed), **estimated** (a measured length or area, or a default) or **open**
   (something is missing; never in the total).
 - A total with open lines is labelled "partial" by the calculator, and no option removes the label.
@@ -223,6 +235,8 @@ sheet-pass fields that may be absent are plain numbers/strings where 0 / "" mean
 | GET | `/api/v1/qto/jobs/:jobId/result` | — | Owner only, when done. Gzipped JSON: `AggregatedBoqResult` + `pdfTakeoff: { model, files: [{ fileName, draft, elements, pageScales, warnings }] }` |
 | GET | `/api/v1/qto/jobs/active?projectId=` | — | The user's running takeoff (the QTO tab resumes it after a reload) |
 | POST | `/api/v1/qto/pdf-takeoff/recompute` | multipart text fields: `drafts` (JSON array of drafts), optional `options` + tender fields | Auth required. No AI call. Send drafts without `previewImage`. 400 when the steel facts in a draft are malformed |
+| GET | `/api/v1/dashboard/steel-rulebook?lang=en\|ar\|de\|fr` | — | The steel rules page. Admins only, unless `STEEL_RULES_ACCESS=users` |
+| PUT | `/api/v1/dashboard/admin/steel-rulebook/rules/:ruleId` | `{ title?, note?, confirmed?, settings?: { key: value } }`, `null` = back to the rulebook | Admins only. Answers with the whole page; 400 with the reason when a value does not fit |
 | POST | `/api/v1/qto/steel-workbook` | as recompute | Auth required. The steel lines as `.xlsx` with live formulas; 404 when the drawings hold no steel lines. Public twin under `/api/v1/demo/qto/` |
 
 The result also carries `steel` (every line with formula, status, reason and place on the sheet; totals, open items, remarks;
@@ -258,6 +272,7 @@ The result also carries `steel` (every line with formula, status, reason and pla
 | `PDF_TAKEOFF_MAX_TEXT_CHARS` | `24000` | Drawing text sent per sheet |
 | `PDF_TAKEOFF_REVIEW_PASS` | `true` | AI checks the computed takeoff drawn over each measured sheet |
 | `PDF_TAKEOFF_STEEL_LINK_PASS` | `true` | AI links steel items that code could not link (ids only). `false`: they stay open |
+| `STEEL_RULES_ACCESS` | `admins` | Who may read the steel rules page: `admins` or `users` (everyone signed in) |
 | `PDF_TAKEOFF_CACHE` | `true` | Reuse the extraction of an identical file for 6 h |
 | `PDF_TAKEOFF_WORKERS` | min(4, CPUs) | Sheets extracted in parallel processes |
 

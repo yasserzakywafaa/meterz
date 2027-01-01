@@ -6,7 +6,8 @@
     "howItWorks": "Comment ça marche",
     "admin": "Admin",
     "users": "Utilisateurs",
-    "marketPrices": "Prix du marché"
+    "marketPrices": "Prix du marché",
+    "steelRules": "Règles d'acier"
   },
   "overview": {
     "welcomeBack": "Bon retour, {{name}} !",
@@ -704,7 +705,7 @@
         "estimated": "Dont {{kg}} kg d'après des longueurs ou surfaces mesurées sur le plan, ou une valeur par défaut.",
         "unconfirmed": "{{kg}} kg suivent des règles que l'ingénieur n'a pas encore confirmées.",
         "notIncluded": "Non compris : recouvrements, crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines, distanciers et chutes.",
-        "notIncludedExtra": "Les recouvrements et les chutes sont dans le pourcentage du projet. Non compris : crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines et distanciers.",
+        "notIncludedExtra": "Les recouvrements et les chutes sont ajoutés en pourcentage. Non compris : crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines et distanciers.",
         "openTitle": "Pas encore dans le total :",
         "ai": "L'IA relie seulement ce qui va ensemble ; chaque nombre est lu ou calculé par le code. Liens utilisés : {{applied}}. Liens refusés au contrôle : {{refused}}."
       },
@@ -844,5 +845,64 @@
       "backToReview": "Retour au contrôle",
       "howMeasured": "Comment c'est mesuré"
     }
+  },
+  "steelRules": {
+    "title": "Règles d'acier",
+    "intro": "Comment Meterz métre l'acier d'un plan de structure. Choisissez une étape pour voir sa formule, l'origine de chaque nombre et un exemple calculé.",
+    "confirmedOf": "{{confirmed}} règles sur {{total}} sont confirmées par l'ingénieur.",
+    "reach": "Les changements comptent dès le prochain métré ou recalcul, dans les projets et dans la démo. Les bordereaux enregistrés restent tels quels jusqu'à leur recalcul. Les formules font partie du code et ne se changent pas ici. Le skill Claude et la ligne de commande utilisent toujours les règles standard, sans ces changements.",
+    "map": "Étapes du métré d'acier",
+    "stage": {
+      "read": "Lire le plan",
+      "element": "Métrer chaque élément",
+      "result": "Additionner"
+    },
+    "fixed": "Toujours valable",
+    "confirmed": "Confirmé par l'ingénieur",
+    "notConfirmed": "Pas encore confirmé",
+    "edit": "Modifier",
+    "editRule": "Modifier : {{rule}}",
+    "input": "Données",
+    "from": "Origine",
+    "example": "Exemple",
+    "barNote": "Barre",
+    "barNoteFrom": "la note de la barre, pour le poids par mètre",
+    "noBars": "Aucune barre nécessaire avec ces valeurs par défaut",
+    "source": "Source de la règle",
+    "question": "Question à l'ingénieur : {{question}}",
+    "rulebookValue": "Valeur d'origine : {{value}}.",
+    "changedBy": "Modifié par {{name}}, {{date}}",
+    "changedOn": "Modifié le {{date}}",
+    "field": {
+      "title": "Titre",
+      "note": "Note",
+      "confirmed": "Confirmation"
+    },
+    "questions": "Questions ouvertes pour l'ingénieur",
+    "usedNow": "Actuellement : {{value}}",
+    "notIncluded": "Jamais dans le total tant qu'il n'y a pas de règle",
+    "editHint": "Une valeur par défaut modifiée vaut pour chaque nouveau calcul, pour tous les utilisateurs.",
+    "confirmedHint": "À activer seulement quand l'ingénieur a approuvé la règle. Un résultat n'est dit exact qu'après comparaison avec le total de l'ingénieur.",
+    "ownWords": "Votre texte s'affiche tel quel dans toutes les langues.",
+    "alsoUsedBy": "Aussi utilisé par : {{rules}}",
+    "range": "De {{min}} à {{max}}",
+    "reset": "Revenir à l'origine : {{value}}",
+    "resetNote": "Revenir à la note d'origine",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "saved": "Modifications enregistrées",
+    "saveFailed": "Les modifications n'ont pas pu être enregistrées. Réessayez.",
+    "loadFailed": "Les règles d'acier n'ont pas pu être chargées.",
+    "retry": "Réessayer",
+    "unit": {
+      "mm": "mm",
+      "m": "m",
+      "m2": "m²",
+      "kg": "kg"
+    },
+    "rules_one": "{{count}} règle",
+    "rules_other": "{{count}} règles",
+    "notConfirmedCount_one": "{{count}} non confirmée",
+    "notConfirmedCount_other": "{{count}} non confirmées"
   }
 }
