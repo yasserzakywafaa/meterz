@@ -65,6 +65,8 @@ export interface ReadSet {
   /** "text and arrow": printed and checked against its drawn arrow */
   width_from: "text and arrow" | "text" | "arrow" | null;
   stair: boolean;
+  /** this note is the whole reinforcement of a part of the slab of this area, so the general mesh is not counted there */
+  own_area_m2?: number;
   bbox: Box;
 }
 
@@ -114,6 +116,8 @@ export interface ReadView {
     stairs_m2: number;
     mesh_m2: number;
     panels: { mark: string; area_m2: number; bbox: Box }[];
+    /** parts with their own top and bottom bars, already taken out of mesh_m2 */
+    own_bars?: { text: string; area_m2: number; bbox: Box }[];
     openings: Box[];
     outline: [number, number][];
   } | null;

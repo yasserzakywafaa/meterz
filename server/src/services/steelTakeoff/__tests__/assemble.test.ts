@@ -87,10 +87,16 @@ describe("slabs", () => {
     expect(steelFromSheets([sheet([view({ slab: { ...slab, panels: [] }, mesh: [mesh, other] })])]).total_kg).toBe(0);
     expect(steelFromSheets([sheet([view({ mesh: [mesh] })])])).toMatchObject({ total_kg: 0, partial: true });
   });
+  const set = { dia: 12, grade: "T" as const, spacing: 200, text: "T12-200", both_faces: false, length_mm: null, width_mm: 4000, width_from: null, stair: false, bbox: box };
   it("leaves a bar without a printed length open", () => {
-    const set = { dia: 12, grade: "T" as const, spacing: 200, text: "T12-200", both_faces: false, length_mm: null, width_mm: 4000, width_from: null, stair: false, bbox: box };
     const t = steelFromSheets([sheet([view({ mesh: [mesh], slab: { ...slab, panels: [] }, sets: [set] })])]);
     expect(t.open[0].reason).toMatch(/no length/);
+  });
+  it("keeps the bars of a slab part with its own note open, and says its mesh is not counted", () => {
+    const own = { ...set, both_faces: true, length_mm: null, width_mm: null, own_area_m2: 2.4 };
+    const t = steelFromSheets([sheet([view({ mesh: [mesh], slab: { ...slab, panels: [] }, sets: [own] })])]);
+    expect(t.lines.find((l) => l.rule === "ADD-SET")).toMatchObject({ status: "open", element: "slab", reason: expect.stringContaining("2.40 m²") });
+    expect(t.partial).toBe(true);
   });
 });
 

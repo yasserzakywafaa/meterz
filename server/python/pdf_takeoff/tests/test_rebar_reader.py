@@ -83,7 +83,7 @@ class Plan:
             self.page.draw_circle(p, 12, color=BLACK, fill=BLACK, width=4)
 
 
-def floor_plan(rotation=0) -> str:
+def floor_plan(rotation=0, ledge=False) -> str:
     """9.25 × 6.25 m over the beams, a beam at 3 m, an opening, a counted bar and four sets."""
     d = Plan()
     for x in (0, 3000, 9000):
@@ -125,6 +125,11 @@ def floor_plan(rotation=0) -> str:
     d.line(6460, 2100, 6460, 5400, 0.84)
     d.text(6150, 2600, "3T12 T&B", 6, True)
     d.text(8300, 2200, "T10-200", 6)  # no length: must stay open
+    if ledge:  # outside the last beam, with its own bars in both faces
+        d.line(9125, 3900, 9900, 3900)
+        d.line(9125, 5700, 9900, 5700)
+        d.line(9900, 3900, 9900, 5700)
+        d.text(9500, 4800, "T10-200 T&B", 6, True)
     for a, b in ((0, 3000), (3000, 9000)):
         d.dimension(a, b, -1400)
     d.dimension(0, 9000, -2000)
@@ -209,6 +214,18 @@ class FloorPlan(unittest.TestCase):
 
 class RotatedFloorPlan(FloorPlan):
     rotation = 90
+
+
+class LedgeWithItsOwnBars(unittest.TestCase):
+    def test_the_general_mesh_is_not_counted_there_as_well(self):
+        plain, v = read(floor_plan())["slab"], read(floor_plan(ledge=True))
+        s, own = v["slab"], v["slab"]["own_bars"]
+        self.assertEqual([o["text"] for o in own], ["T10-200 T&B"])
+        self.assertAlmostEqual(own[0]["area_m2"], 0.775 * 1.8, delta=0.05)
+        self.assertAlmostEqual(s["gross_m2"], plain["gross_m2"] + 0.775 * 1.8, delta=0.05)
+        self.assertAlmostEqual(s["mesh_m2"], plain["mesh_m2"], delta=0.05)
+        self.assertEqual([x["own_area_m2"] for x in v["sets"] if x.get("own_area_m2")], [own[0]["area_m2"]])
+        self.assertEqual(plain["own_bars"], [])
 
 
 class TwiceTheSame(unittest.TestCase):

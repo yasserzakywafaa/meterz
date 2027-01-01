@@ -134,6 +134,7 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
         const isStarter = !v.mesh.length && !v.slab;
         openRecord("ADD-SET", isStarter ? "stair" : base.element, "additional",
           b.stair ? "stair bars: length and width are not printed on the plan"
+            : b.own_area_m2 ? `this part of the slab (${f2(b.own_area_m2)} m²) has its own bars and their direction is not printed; the general mesh is not counted here`
             : isStarter ? "starter bars: length and width are not printed"
               : !b.length_mm ? "no length (L) printed beside the bar" : "no width found for this bar",
           { ...base, element: isStarter ? "stair" : base.element, evidence: b.text });

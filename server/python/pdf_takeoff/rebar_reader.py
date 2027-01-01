@@ -1112,9 +1112,21 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
             key = f"{s['mark']}@{round(room.centroid.x)},{round(room.centroid.y)}"
             panels[key] = {"mark": s["mark"], "area_m2": round(m2(room), 3), "bbox": [round(v, 1) for v in room.bounds], "_g": room}
         taken = unary_union([p.pop("_g") for p in panels.values()]) if panels else Polygon()
+        # a part of the slab with its own "T10-200 T&B" has that instead of the general mesh, not as well
+        own = []
+        for s in sets:
+            if not s["both_faces"] or s["length_mm"] or s["stair"]:
+                continue
+            at = Point((s["bbox"][0] + s["bbox"][2]) / 2, (s["bbox"][1] + s["bbox"][3]) / 2)
+            room = next((g for g in rooms if g.contains(at)), None)
+            if room is None or m2(room) > 0.2 * m2(floor):
+                continue
+            s["own_area_m2"] = round(m2(room.difference(taken)), 3)
+            own.append({"text": s["text"], "area_m2": s["own_area_m2"], "bbox": [round(v, 1) for v in room.bounds]})
+            taken = taken.union(room)
         out["slab"] = {
             "gross_m2": round(m2(floor), 3), "openings_m2": round(m2(void.intersection(floor)), 3),
-            "stairs_m2": round(m2(stair_u), 3), "panels": list(panels.values()),
+            "stairs_m2": round(m2(stair_u), 3), "panels": list(panels.values()), "own_bars": own,
             "mesh_m2": round(m2(rest.difference(taken)), 3),
             "openings": [[round(v, 1) for v in o] for o in openings],
             "outline": [[round(x, 1), round(y, 1)] for x, y in floor.exterior.coords],
