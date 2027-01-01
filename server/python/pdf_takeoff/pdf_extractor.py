@@ -38,6 +38,8 @@ import re
 import sys
 from typing import Dict, List, Optional, Tuple
 
+import rebar_reader
+
 try:
     import pymupdf as fitz  # PyMuPDF >= 1.24
 except ImportError:  # pragma: no cover
@@ -631,7 +633,8 @@ def detect_paper_size(width_pt: float, height_pt: float) -> Optional[str]:
     return None
 
 
-def extract_tables(page, max_rows: int = 200, drawings: Optional[list] = None) -> List[dict]:
+def extract_tables(page, max_rows: int = 200, drawings: Optional[list] = None,
+                   lines: Optional[List[dict]] = None) -> List[dict]:
     tables = []
     try:
         # reuse the vector paths already read for the geometry (saves a second pass)
@@ -643,7 +646,10 @@ def extract_tables(page, max_rows: int = 200, drawings: Optional[list] = None) -
             rows = t.extract()
         except Exception:
             continue
-        rows = [[(c or "").strip() for c in r] for r in rows if any((c or "").strip() for c in r)]
+        rows = [[(c or "").strip() for c in r] for r in rows]
+        if lines:
+            rows = rebar_reader.add_row_marks(t, rows, lines)
+        rows = [r for r in rows if any(r)]
         if len(rows) < 2:
             continue
         # Grids and dimension lattices in a plan look like tables to find_tables().
@@ -1147,7 +1153,7 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
         f["source"] = "dashed-face"
         faces.append(f)
     lines = extract_text_lines(page, max_text_lines)
-    tables = extract_tables(page, drawings=drawings)
+    tables = extract_tables(page, drawings=drawings, lines=lines)
 
     # scanned sheet detection
     image_cover = 0.0
@@ -1359,6 +1365,13 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
         warnings.append(f"Page {page_number}: {total_candidates - len(polygons)} smaller shapes were not "
                         f"outlined (limit {max_per_view} per view).")
 
+    rebar = None
+    if is_vector:
+        try:
+            rebar = rebar_reader.read_page(page, drawings, views, tables, scale_candidates)
+        except Exception as e:  # steel is extra information: the sheet's other quantities still count
+            warnings.append(f"Page {page_number}: the steel on this sheet could not be read ({type(e).__name__}: {e}).")
+
     preview_path = os.path.join(out_dir, f"page_{page_number}.jpg")
     pw, ph, ppp = render_preview(doc, i, preview_path)
     if views and polygons is not None:
@@ -1388,6 +1401,7 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
         "title_block": title_block,
         "views": views,
         "tables": tables,
+        "rebar": rebar,
         "texts": lines,
         "polygons": polygons,
         "polygon_count_total": total_candidates,

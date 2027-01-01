@@ -1,0 +1,302 @@
+"""
+Reader tests on a drawing made here, with invented values. Run:
+  cd server/python/pdf_takeoff && python3 -m unittest discover -s tests
+"""
+
+import os
+import sys
+import tempfile
+import unittest
+
+import pymupdf as fitz
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import rebar_reader as R  # noqa: E402
+from pdf_extractor import extract_tables, extract_text_lines, open_pdf  # noqa: E402
+
+RATIO = 110  # the title says 1:100, the sheet is printed smaller
+K = 72 / 25.4 / RATIO
+X0, Y0 = 150.0, 150.0
+BLACK = (0, 0, 0)
+
+
+class Plan:
+    """Draws in mm from the corner of the first column."""
+
+    def __init__(self):
+        self.doc = fitz.open()
+        self.page = self.doc.new_page(width=900, height=700)
+
+    def at(self, x, y):
+        return fitz.Point(X0 + x * K, Y0 + y * K)
+
+    def line(self, x0, y0, x1, y1, width=0.36, dashes=None):
+        self.page.draw_line(self.at(x0, y0), self.at(x1, y1), color=BLACK, width=width, dashes=dashes)
+
+    def rect(self, x0, y0, x1, y1, width=0.36, fill=None):
+        self.page.draw_rect(fitz.Rect(self.at(x0, y0), self.at(x1, y1)), color=BLACK, width=width, fill=fill)
+
+    def text(self, x, y, s, size=7, vertical=False):
+        """Centred on x, y."""
+        w = fitz.get_text_length(s, fontsize=size)
+        p = self.at(x, y)
+        if vertical:
+            self.page.insert_text(fitz.Point(p.x + size * 0.35, p.y + w / 2), s, fontsize=size, rotate=90)
+        else:
+            self.page.insert_text(fitz.Point(p.x - w / 2, p.y + size * 0.35), s, fontsize=size)
+
+    def dimension(self, a, b, c, vertical=False):
+        """A dimension line from a to b at c, with end marks and its number in the middle."""
+        n = str(round(b - a))
+        if vertical:
+            self.line(c, a, c, b, 0.24)
+            for v in (a, b):
+                self.line(c - 150, v, c + 150, v, 0.24)
+            self.text(c - 200, (a + b) / 2, n, vertical=True)
+        else:
+            self.line(a, c, b, c, 0.24)
+            for v in (a, b):
+                self.line(v, c - 150, v, c + 150, 0.24)
+            self.text((a + b) / 2, c - 200, n)
+
+    def bar(self, x, y, note, length, width, vertical=False, cloud=False):
+        """An additional bar at x, y: its line between "T12-200" and "L =2400", and the crossing arrow."""
+        half, off = length / 2, 190
+        if vertical:
+            self.line(x, y - half, x, y + half, 0.84)
+            self.text(x - off, y, note, 6, True)
+            self.text(x + off, y, f"L ={length}", 6, True)
+            self.line(x - width / 2, y + half * 0.6, x + width / 2, y + half * 0.6, 0.6)
+            for v in () if cloud else (x - width / 2, x + width / 2):  # the cloud hides the end marks too
+                self.line(v, y + half * 0.6 - 120, v, y + half * 0.6 + 120, 0.6)
+            self.text(x + width * 0.2, y + half * 0.6 + 180, str(width), 6)
+        else:
+            self.line(x - half, y, x + half, y, 0.84)
+            self.text(x, y - off, note, 6)
+            self.text(x, y + off, f"L ={length}", 6)
+            self.line(x + half * 0.6, y - width / 2, x + half * 0.6, y + width / 2, 0.6)
+            for v in (y - width / 2, y + width / 2):
+                self.line(x + half * 0.6 - 120, v, x + half * 0.6 + 120, v, 0.6)
+            self.text(x + half * 0.6 + 180, y + width * 0.2, str(width), 6, True)
+        if cloud:  # a revision cloud drawn over the number
+            p = self.at(x + width * 0.2, y + half * 0.6 + 180) if vertical else self.at(x + half * 0.6 + 180, y + width * 0.2)
+            self.page.draw_circle(p, 12, color=BLACK, fill=BLACK, width=4)
+
+
+def floor_plan(rotation=0) -> str:
+    """9.25 × 6.25 m over the beams, a beam at 3 m, an opening, a counted bar and four sets."""
+    d = Plan()
+    for x in (0, 3000, 9000):
+        for y in (0, 6000):
+            d.rect(x - 150, y - 150, x + 150, y + 150, 1.2, (0.75, 0.75, 0.75))
+    for y in (0, 6000):  # beams between the columns
+        for a, b in ((150, 2850), (3150, 8850)):
+            d.line(a, y - 125, b, y - 125)
+            d.line(a, y + 125, b, y + 125)
+    for x in (0, 3000, 9000):
+        d.line(x - 125, 150, x - 125, 5850)
+        d.line(x + 125, 150, x + 125, 5850)
+    for y in (4375, 4625):  # a secondary beam from beam to beam
+        d.line(125, y, 2875, y)
+    d.text(1500, 4050, "B6 (250X400)")
+    d.text(1500, -420, "B1 (250X500)")
+    d.text(6000, -420, "B2 (250X600)")
+    d.text(1500, 6420, "B1 (250X500)")
+    d.text(6000, 6420, "B3 (120/250X1000)")
+    d.text(-420, 3000, "B4 (250X500)", vertical=True)
+    d.text(3420, 1400, "B5 (250X600)", vertical=True)
+    d.text(9420, 3000, "B4 (250X500)", vertical=True)
+    d.rect(7600, 400, 8600, 1200)  # opening
+    d.line(7600, 400, 8600, 1200, 0.24)
+    d.line(7600, 1200, 8600, 400, 0.24)
+    d.text(1000, 1000, "S1", 9)
+    for x, y, n in ((1900, 1900, "150"), (5200, 800, "200")):
+        d.text(x, y, n)
+        d.page.draw_circle(d.at(x, y), 11, color=BLACK, width=0.6)
+    d.text(6500, 1500, "T10-200 TOP")
+    d.text(6500, 1850, "T12-200 BOT")
+    d.text(5200, 1300, "TOC( 103.850 )")
+    # a crossed pair, a bar close to it, and one with its width under a cloud
+    d.bar(4700, 3200, "T12-200", 2400, 2000)
+    d.bar(4700, 3200, "T16-150", 2000, 3000, vertical=True)
+    d.bar(5500, 4900, "T12-400", 2200, 1400)
+    d.bar(7600, 4000, "T18-200", 2600, 2200, vertical=True, cloud=True)
+    d.line(6400, 2100, 6400, 5400, 0.84)  # a counted bar, drawn double
+    d.line(6460, 2100, 6460, 5400, 0.84)
+    d.text(6150, 2600, "3T12 T&B", 6, True)
+    d.text(8300, 2200, "T10-200", 6)  # no length: must stay open
+    for a, b in ((0, 3000), (3000, 9000)):
+        d.dimension(a, b, -1400)
+    d.dimension(0, 9000, -2000)
+    d.dimension(0, 6000, -1400, vertical=True)
+    d.text(4500, 8200, "FIRST FLOOR PLAN", 14)
+    d.text(4500, 8800, "1 : 100", 9)
+    if rotation:
+        d.page.set_rotation(rotation)
+    path = tempfile.mktemp(suffix=".pdf")
+    d.doc.save(path)
+    return path
+
+
+def read(path: str) -> dict:
+    page = open_pdf(path)[0]
+    view = {"id": "v1", "title": "FIRST FLOOR PLAN", "bbox": list(page.rect)}
+    r = R.read_page(page, page.get_drawings(), [view], [], [{"ratio": 100}])
+    os.unlink(path)
+    return r["views"][0]
+
+
+class FloorPlan(unittest.TestCase):
+    rotation = 0
+
+    @classmethod
+    def setUpClass(cls):
+        cls.v = read(floor_plan(cls.rotation))
+
+    def test_scale_comes_from_the_dimensions_not_the_title(self):
+        self.assertAlmostEqual(self.v["scale"]["ratio"], RATIO, delta=0.6)
+        self.assertEqual(self.v["scale"]["stated"], 100)
+        self.assertTrue(self.v["scale"]["differs"])
+
+    def test_additional_bars(self):
+        got = sorted((s["text"], s["length_mm"], s["width_mm"]) for s in self.v["sets"] if s["length_mm"])
+        self.assertEqual(got, [("T12-200", 2400, 2000), ("T12-400", 2200, 1400), ("T16-150", 2000, 3000),
+                               ("T18-200", 2600, 2200)])
+
+    def test_how_each_width_was_found(self):
+        got = {s["text"]: s["width_from"] for s in self.v["sets"] if s["length_mm"]}
+        self.assertEqual(got, {"T12-200": "text and arrow", "T12-400": "text and arrow", "T16-150": "text and arrow", "T18-200": "text"})
+
+    def test_a_bar_without_a_length_is_reported_as_such(self):
+        self.assertEqual([(s["text"], s["width_mm"]) for s in self.v["sets"] if not s["length_mm"]], [("T10-200", None)])
+
+    def test_counted_bar_is_measured_on_its_line(self):
+        c, = self.v["counted"]
+        self.assertEqual((c["count"], c["dia"], c["faces"]), (3, 12, 2))
+        self.assertAlmostEqual(c["length_mm"], 3300, delta=40)
+
+    def test_beams(self):
+        beams = sorted((b["mark"], b["b_mm"], b["h_mm"], b["stepped"]) for b in self.v["beams"])
+        self.assertEqual(beams, [("B1", 250, 500, False)] * 2 + [("B2", 250, 600, False), ("B3", 250, 1000, True)]
+                         + [("B4", 250, 500, False)] * 2 + [("B5", 250, 600, False), ("B6", 250, 400, False)])
+        want = {"B1": (2700, 3000), "B2": (5700, 6000), "B3": (5700, 6000), "B4": (5700, 6000), "B5": (5700, 6000), "B6": (2750, 3000)}
+        for b in self.v["beams"]:
+            clear, centre = want[b["mark"]]
+            self.assertAlmostEqual(b["length_clear_mm"], clear, delta=40, msg=b["text"])
+            self.assertAlmostEqual(b["length_centre_mm"], centre, delta=40, msg=b["text"])
+        self.assertEqual({b["mark"]: sum(b["continues"]) for b in self.v["beams"]}, {"B1": 1, "B2": 1, "B3": 1, "B4": 0, "B5": 0, "B6": 0})
+        self.assertEqual([b["ends"] for b in self.v["beams"] if b["mark"] == "B6"], [["beam", "beam"]])
+
+    def test_slab_areas(self):
+        s = self.v["slab"]
+        # beams and columns included: the columns stand 25 mm out of the beams
+        self.assertAlmostEqual(s["gross_m2"], 9.25 * 6.25, delta=0.25)
+        self.assertAlmostEqual(s["openings_m2"], 0.8, delta=0.02)
+        panel, = s["panels"]
+        self.assertEqual(panel["mark"], "S1")
+        self.assertAlmostEqual(panel["area_m2"], 2.75 * 4.25, delta=0.1)
+        self.assertAlmostEqual(s["mesh_m2"], s["gross_m2"] - s["openings_m2"] - panel["area_m2"], delta=0.02)
+
+    def test_mesh_thickness_and_level(self):
+        m, = self.v["mesh"]
+        self.assertEqual((m["top"]["dia"], m["bottom"]["dia"], m["top"]["spacing"]), (10, 12, 200))
+        self.assertEqual(sorted(t["mm"] for t in self.v["thickness"]), [150, 200])
+        self.assertEqual(self.v["levels"], [103.85])
+
+    def test_nothing_was_left_unread(self):
+        self.assertEqual(self.v["unread"], [])
+
+
+class RotatedFloorPlan(FloorPlan):
+    rotation = 90
+
+
+class TwiceTheSame(unittest.TestCase):
+    def test_same_file_same_facts(self):
+        self.assertEqual(read(floor_plan()), read(floor_plan()))
+
+
+class NoScale(unittest.TestCase):
+    def test_without_dimensions_nothing_is_measured(self):
+        d = Plan()
+        d.text(1000, 1000, "B2 (250X600)")
+        path = tempfile.mktemp(suffix=".pdf")
+        d.doc.save(path)
+        v = read(path)
+        self.assertIsNone(v["scale"])
+        self.assertEqual(v["beams"], [])
+        self.assertEqual([u["what"] for u in v["unread"]], ["scale"])
+
+
+def table(page, x, y, rows, widths, skip_first_border=False):
+    """A ruled table. `skip_first_border`: the first column is text only, outside the grid."""
+    h = 16
+    xs = [x]
+    for w in widths:
+        xs.append(xs[-1] + w)
+    left = 1 if skip_first_border else 0
+    for i in range(len(rows) + 1):
+        page.draw_line((xs[left], y + i * h), (xs[-1], y + i * h), width=0.5)
+    for v in xs[left:]:
+        page.draw_line((v, y), (v, y + len(rows) * h), width=0.5)
+    for i, r in enumerate(rows):
+        for j, c in enumerate(r):
+            page.insert_text((xs[j] + 3, y + i * h + 11), c, fontsize=7)
+
+
+class Schedules(unittest.TestCase):
+    def read(self, title, rows, widths, outside=False):
+        doc = fitz.open()
+        page = doc.new_page(width=900, height=500)
+        page.insert_text((120, 80), title, fontsize=12)
+        table(page, 100, 100, rows, widths, outside)
+        lines = extract_text_lines(page, 1000)
+        tables = extract_tables(page, lines=lines)
+        self.assertEqual(len(tables), 1)
+        return R.read_schedule(tables[0], R.read_texts(page))
+
+    def test_beam_schedule(self):
+        s = self.read("BEAMS REINFORCEMENT SCHEDULE", [
+            ["TYPE", "A1", "A2", "C1", "C2/C3/C4", "C6", "F1", "G1"],
+            ["B1", "3T12", "-", "-", "2T16", "-", "R8-200", "R8-200"],
+            ["B2", "2T16+2T12", "1T12", "3T16", "-", "2T12", "R8-125", "R8-200"],
+        ], [50, 70, 50, 50, 70, 50, 60, 60])
+        self.assertEqual(s["kind"], "beam")
+        b1, b2 = s["rows"]
+        notes = lambda row, key: [b["text"] for b in row.get(key, [])]
+        self.assertEqual((notes(b1, "bottom"), notes(b1, "top"), notes(b1, "top_external"), notes(b1, "hangers")),
+                         (["3T12"], ["2T16"], [], []))
+        self.assertEqual((notes(b2, "bottom"), notes(b2, "top_external"), notes(b2, "links_ends"), notes(b2, "links_middle")),
+                         (["2T16", "2T12", "1T12"], ["3T16"], ["R8-125"], ["R8-200"]))
+
+    def test_marks_drawn_outside_the_table_are_put_back(self):
+        s = self.read("FOOTINGS REINFORCEMENT SCHEDULE", [
+            ["TYPE", "RC LENGTH", "RC WIDTH", "RC DEPTH", "BOTTOM", "BOTTOM"],
+            ["F1", "1500", "1200", "400", "T12-200", "T12-150"],
+            ["F2", "2000", "1800", "500", "T16-200", "T16-200"],
+        ], [40, 70, 70, 70, 70, 70], outside=True)
+        self.assertEqual(s["kind"], "footing")
+        self.assertEqual([(r["mark"], r["rc_mm"]) for r in s["rows"]], [("F1", [1500, 1200, 400]), ("F2", [2000, 1800, 500])])
+        self.assertEqual([b["text"] for b in s["rows"][0]["bottom"]], ["T12-200", "T12-150"])
+
+    def test_cells_that_are_not_bars_are_listed(self):
+        bars, unread = R.parse_bars("3T16 + see note")
+        self.assertEqual([b["text"] for b in bars], ["3T16"])
+        self.assertEqual(unread, ["see note"])
+
+
+class Notes(unittest.TestCase):
+    def test_arabic_digits_stored_backwards(self):
+        self.assertEqual(R.western_digits("-٠٠٣"), "-300")
+        self.assertEqual(R.western_digits("٠٥١"), "150")
+        self.assertEqual(R.western_digits("١٥"), "15")
+
+    def test_side_bar_rule(self):
+        parts = [("2- SIDE BARS 2T10", (10, 10, 90, 18)), ("-٠٠٣FOR BEAMS WITH DEPTH GRATER THAN 600 mm BELOW SLAB.", (91, 10, 300, 18))]
+        n = R.read_notes([R.Text(t, b, True, i) for i, (t, b) in enumerate(parts)])
+        self.assertEqual({k: n["side_bars"][k] for k in ("count", "dia", "spacing", "over_depth_mm")},
+                         {"count": 2, "dia": 10, "spacing": 300, "over_depth_mm": 600})
+
+
+if __name__ == "__main__":
+    unittest.main()

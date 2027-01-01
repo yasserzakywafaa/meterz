@@ -1,5 +1,7 @@
 /** Types for the PDF + AI takeoff pipeline (vector PDF -> labelled geometry -> BOQ). */
 
+import type { SheetRebar } from "../../services/steelTakeoff/facts";
+
 export type PdfElementType =
   | "slab"
   | "wall"
@@ -150,6 +152,8 @@ export interface PdfPageExtraction {
   views: PdfViewExtraction[];
   tables: PdfTableExtraction[];
   texts: PdfTextLine[];
+  /** what the sheet says about steel (rebar_reader.py); null on scanned sheets or when it could not be read */
+  rebar?: SheetRebar | null;
   polygons: PdfPolygon[];
   polygon_count_total: number;
   polygons_truncated: boolean;
