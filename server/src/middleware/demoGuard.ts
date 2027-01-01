@@ -3,46 +3,15 @@
  * an off switch, a cap on takeoffs per visitor and per day, a cap on how many run
  * at once, and a cap on the size of an upload.
  */
-import {
-  createMemoryRateLimitStore,
-  createMongoRateLimitStore,
-  createRateLimiter,
-  type RateLimitStore,
-} from "@yasserzakywafaa/server-core";
+import { createRateLimiter, type RateLimitStore } from "@yasserzakywafaa/server-core";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import type { Db } from "mongodb";
 import multer from "multer";
 import path from "path";
 
 import CONFIG from "../config";
 
 const HOUR = 60 * 60_000;
-const DB_TIMEOUT_MS = 3000;
 const MB = 1024 * 1024;
-
-/** Counters in MongoDB (shared by every instance, kept over restarts); in memory while it is down. */
-export const createDemoStore = (getDb: () => Db | Promise<Db>): RateLimitStore => {
-  const mongo = createMongoRateLimitStore({ getDb, collectionName: "demoRateLimits" });
-  const memory = createMemoryRateLimitStore();
-  return {
-    hit: async (key, ms, now) => {
-      let timer: NodeJS.Timeout | undefined;
-      try {
-        return await Promise.race([
-          mongo.hit(key, ms, now),
-          new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error("timed out")), DB_TIMEOUT_MS);
-          }),
-        ]);
-      } catch (error) {
-        console.warn("[demo] rate limit database unavailable, counting in memory", error);
-        return memory.hit(key, ms, now);
-      } finally {
-        clearTimeout(timer);
-      }
-    },
-  };
-};
 
 const OFF = "The demo is switched off at the moment.";
 const BUSY = "The demo is busy with other visitors. Please try again in a few minutes.";

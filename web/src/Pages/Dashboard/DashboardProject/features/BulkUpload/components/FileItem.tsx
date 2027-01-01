@@ -23,7 +23,7 @@ const STATUS = {
   [FileUploadStatus.ERROR]: { key: "error", color: "error", icon: <ErrorIcon /> },
 } as const;
 
-/** A staged file and where it is. How far the whole takeoff is stands once, in the progress panel. */
+/** An added file; after a failed takeoff, why this one failed. */
 const FileItem = ({ file, onRemove, disabled, formatFileSize }: FileItemProps) => {
   const { t } = useTranslation("dashboard");
   const { key, color, icon } = STATUS[file.status];
@@ -36,14 +36,12 @@ const FileItem = ({ file, onRemove, disabled, formatFileSize }: FileItemProps) =
         display: "flex",
         alignItems: "center",
         gap: { xs: 1, sm: 2 },
-        p: 1.5,
-        bgcolor: "background.paper",
-        border: "1px solid",
+        py: 1,
+        borderBottom: "1px solid",
         borderColor: tone ?? "divider",
-        "&:hover": { bgcolor: "action.hover" },
       }}
     >
-      <InsertDriveFileIcon sx={{ color: tone ?? "text.secondary", fontSize: 32 }} />
+      <InsertDriveFileIcon sx={{ color: tone ?? "text.secondary", fontSize: 24 }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="body2" noWrap title={file.name} dir="auto" sx={{ fontWeight: 500, textAlign: "start" }}>
           {file.name}
@@ -60,7 +58,8 @@ const FileItem = ({ file, onRemove, disabled, formatFileSize }: FileItemProps) =
           </Typography>
         )}
       </Box>
-      <Chip label={t(`bulkUpload.fileStatus.${key}`)} size="small" icon={icon} color={color} data-file-status={key} />
+      {/* ready to start says nothing new */}
+      {key !== "pending" && <Chip label={t(`bulkUpload.fileStatus.${key}`)} size="small" icon={icon} color={color} data-file-status={key} />}
       <Tooltip title={t(disabled ? "bulkUpload.fileStatus.cannotRemoveWhileProcessing" : "bulkUpload.fileStatus.removeFile")}>
         <span>
           <IconButton

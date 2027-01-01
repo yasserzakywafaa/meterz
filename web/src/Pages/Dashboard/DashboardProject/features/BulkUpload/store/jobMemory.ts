@@ -2,21 +2,21 @@ import axios from "src/application/shared/axiosConfig";
 import type { QtoJobView } from "src/shared/types/pdfTakeoff";
 
 /**
- * Remembers the PDF takeoff started in this browser tab, so that it is found again after a reload,
+ * Remembers the PDF takeoff started in this browser, so that it is found again when the page is opened again,
  * also when it finished in the meantime.
  */
 export const jobMemory = (key: string, jobUrl: (jobId: string) => string) => {
   const remember = (jobId: string | null) => {
     try {
-      if (jobId) sessionStorage.setItem(key, jobId);
-      else sessionStorage.removeItem(key);
+      if (jobId) localStorage.setItem(key, jobId);
+      else localStorage.removeItem(key);
     } catch {
       /* storage blocked: no resume after a reload */
     }
   };
   const remembered = () => {
     try {
-      return sessionStorage.getItem(key);
+      return localStorage.getItem(key);
     } catch {
       return null;
     }

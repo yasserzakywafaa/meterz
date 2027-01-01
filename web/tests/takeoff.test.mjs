@@ -5,7 +5,7 @@ import { roundToTotal } from "../src/shared/utils/roundToTotal.ts";
 
 const feature = "../src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 const { elapsed, jobProgress, resumeProgress, startProgress, uploadProgress } = await import(`${feature}/store/progress.ts`);
-const { basisRows, concreteState, decisionCounts, fileRole, groupOverlaps } = await import(`${feature}/resultFacts.ts`);
+const { basisRows, concreteState, fileRole, groupOverlaps, notRead, roughDigits, roughly, steelRows } = await import(`${feature}/resultFacts.ts`);
 
 const { plansOf, shownKg, STEEL_STEPS } = await import(`${feature}/PdfReviewStep/steel/steelSteps.ts`);
 
@@ -57,13 +57,21 @@ describe("progress of a takeoff", () => {
     let p = startProgress("pdf", 0);
     p = uploadProgress(p, 1);
     assert.deepEqual([p.stage, p.percent], ["upload", 5]);
-    const seen = [job("queued", 0), job("extract", 10), job("sheets", 20, { done: 1, total: 3 }), job("sheets", 12, { done: 2, total: 3 }), job("links", 75), job("views", 70), job("done", 100)].map((j) => (p = jobProgress(p, j)));
-    assert.deepEqual(seen.map((x) => x.stage), ["extract", "extract", "sheets", "sheets", "links", "links", "compute"]);
+    const seen = [job("queued", 0), job("extract", 10), job("sheets", 20, { done: 1, total: 3 }), job("sheets", 12, { done: 2, total: 3 }), job("views", 70), job("links", 75), job("done", 100)].map((j) => (p = jobProgress(p, j)));
+    assert.deepEqual(seen.map((x) => x.stage), ["extract", "extract", "sheets", "sheets", "views", "views", "compute"]);
     const percents = seen.map((x) => x.percent);
     assert.deepEqual(percents, [...percents].sort((a, b) => a - b));
     assert.equal(percents.at(-1), 99, "100 is the result on the screen");
     assert.deepEqual(seen[2].step, { done: 1, total: 3 });
     assert.equal(seen[5].step, undefined, "no sheet count of a stage that is over");
+  });
+  it("shows the steel as soon as it is known, and keeps it", () => {
+    const steel = { kg: 17956.85, partial: true, allowanceKg: 1233 };
+    const early = job("sheets", 20);
+    early.progress.steel = steel;
+    const p = jobProgress(startProgress("pdf", 0), early);
+    assert.deepEqual(p.steel, steel);
+    assert.deepEqual(jobProgress(p, job("views", 60)).steel, steel);
   });
   it("keeps the stage it knows when the server names a new one", () => assert.equal(jobProgress(startProgress("pdf", 0), job("something", 1)).stage, "upload"));
   it("does not pretend to know how far drawings and models are", () => {
@@ -119,9 +127,31 @@ describe("what the concrete leaves out", () => {
   it("says nothing when nothing is known against the figure", () => assert.equal(concreteState({ steel: steel("slab") }, block([element("slab")])), null));
 });
 
-it("the decisions add up: bars and sections are the open kinds, rules are in the total", () => {
-  const decisions = [...Array(5).fill({ kind: "rule" }), ...Array(10).fill({ kind: "open" }), { kind: "sections" }];
-  assert.deepEqual(decisionCounts({ decisions }), { all: 16, bars: 10, sections: 1, rules: 5 });
+describe("the steel on the quantities page", () => {
+  const item = (description, quantity, unit = "tonnes", x = {}) => ({ item_no: description, description, quantity, unit, notes: "", ...x });
+  const result = (items, t) => ({ mergedBoq: { items }, totalSteel: { weight_tonnes: t, length_m: 0 } });
+  const allowance = item("Allowance: reinforcement steel the drawings do not fully describe (not in the steel total)", 1.2, "tonnes", { allowance: true });
+  it("adds up to what was counted, and never with the allowance", () => {
+    const rows = steelRows(result([item("Slab concrete", 120, "m³"), item("Reinforcement steel: slabs (partial)", 8.358), item("Reinforcement steel: beams (partial)", 9.599), allowance], 17.957));
+    assert.deepEqual(rows.map((r) => r.item.quantity), [8.358, 9.599]);
+    assert.equal(sum(rows.map((r) => r.t)), 17.96);
+    assert.equal(sum(rows.map((r) => r.share)), 100);
+  });
+  it("shows a provisional rate beside the total, not in it", () => {
+    const rows = steelRows(result([item("Reinforcement steel: slabs", 5), item("Reinforcement steel to columns (PROVISIONAL)", 2)], 5));
+    assert.deepEqual(rows.map((r) => [r.t, r.share]), [[5, 100], [2, null]]);
+  });
+  it("turns the tons of imperial drawings into tonnes", () => assert.deepEqual(steelRows(result([item("Reinforcement steel: slabs", 11.02, "tons")], 10)).map((r) => r.t), [10]));
+  it("keeps a rough weight rough", () => {
+    assert.deepEqual([1233, 1.233, 0.0817, 14.6].map(roughly), [1200, 1.2, 0.082, 15]);
+    assert.deepEqual([1.233, 0.3, 14.6].map(roughDigits), [1, 2, 0]);
+  });
+  it("counts what the AI did not read, whatever was uploaded", () => {
+    assert.equal(notRead({}), 0);
+    assert.equal(notRead({ limited: { sheets: 2, plans: 1 } }), 3);
+    assert.equal(notRead({ hybrid: { viewsSkipped: 4 } }), 4);
+    assert.equal(concreteState({ limited: { sheets: 0, plans: 1 } }).partial, true, "concrete with an unread plan is never complete");
+  });
 });
 
 it("the parts of the total leave out the empty ones, and older results have none", () => {

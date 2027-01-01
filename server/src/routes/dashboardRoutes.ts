@@ -10,8 +10,15 @@ import {
 import { Router } from "express";
 import multer from "multer";
 import CONFIG from "../config";
+import { createCountStore, createTakeoffLimit } from "../middleware/takeoffLimit";
+import { database } from "../models/mongoDb";
 
 const dashboardRoutes = Router();
+
+const takeoffLimit = createTakeoffLimit(
+  createCountStore(() => database, "takeoffRateLimits"),
+  { perHour: CONFIG.TAKEOFF_LIMITS.PER_HOUR, perDay: CONFIG.TAKEOFF_LIMITS.PER_DAY },
+);
 
 // Define API routes
 dashboardRoutes.get(
@@ -152,12 +159,14 @@ dashboardRoutes.post(
 // QTO - Bulk upload (multiple files or single file)
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.BULK_UPLOAD,
+  takeoffLimit,
   multer({ storage: multer.memoryStorage() }).array("dwgFiles", 30),
   DashboardController.bulkUploadQto,
 );
 
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.PROCESS_ZIP,
+  takeoffLimit,
   multer({ storage: multer.memoryStorage() }).single("zipFile"),
   DashboardController.processZipQto,
 );
@@ -179,6 +188,7 @@ const pdfUpload = multer({
 
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.PDF_TAKEOFF,
+  takeoffLimit,
   (req, res, next) =>
     pdfUpload.array("pdfFiles", CONFIG.PDF_TAKEOFF.MAX_FILES)(req, res, (err: unknown) => {
       if (err) {
@@ -205,9 +215,9 @@ dashboardRoutes.post(
 dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.STEEL_RULES_VERSION, DashboardController.steelRulesVersion);
 
 dashboardRoutes.post(
-  END_POINTS.DASHBOARD.QTO.STEEL_WORKBOOK,
+  END_POINTS.DASHBOARD.QTO.WORKBOOK,
   multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
-  DashboardController.steelWorkbook,
+  DashboardController.takeoffWorkbook,
 );
 
 // Client BOQ against the takeoff (no AI)

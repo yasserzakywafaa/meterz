@@ -453,25 +453,20 @@
     }
   },
   "bulkUpload": {
-    "title": "Relevé de quantités",
-    "subtitle": "Importez votre projet : plans DWG/DXF ou PDF, une maquette Revit ou IFC, et les nomenclatures d'armatures si vous les avez. Meterz calcule l'acier et le béton et prépare le DQE.",
+    "title": "Les quantités de vos plans",
+    "subtitle": "L'acier, le béton et un bordereau de quantités. Rien à configurer.",
     "dropZone": {
+      "title": "Déposez vos plans ici",
+      "types": "ou cliquez pour choisir : PDF, DWG, DXF, Revit, IFC, nomenclatures d'armatures (XLSX, CSV) ou un ZIP",
       "processing": "Traitement…",
-      "dropFiles": "Déposez les fichiers ici",
       "waitForProcessing": "Veuillez patienter jusqu'à la fin du traitement",
-      "dragHint": "Plans (DWG, DXF, PDF), maquettes (RVT, IFC), nomenclatures d'armatures (XLSX, CSV) ou un ZIP · Cliquez ou glissez-déposez",
       "fileLimits": "Jusqu'à 100 Mo par plan, 500 Mo par maquette · 10 PDF max. par métré IA"
     },
     "staging": {
-      "stagedFiles": "Fichiers en attente ({{count}})",
-      "totalSize": "Taille totale : {{size}}",
-      "zipArchive": " (archive ZIP)",
-      "clearAll": "Tout effacer",
-      "processZip": "Traiter l'archive ZIP",
-      "processFiles_one": "Traiter {{count}} fichier",
-      "processFiles_other": "Traiter {{count}} fichiers",
-      "runAiTakeoff_one": "Lancer le métré IA sur {{count}} PDF",
-      "runAiTakeoff_other": "Lancer le métré IA sur {{count}} PDF"
+      "files_one": "{{count}} fichier",
+      "files_other": "{{count}} fichiers",
+      "clearAll": "Tout retirer",
+      "start": "Obtenir les quantités"
     },
     "fileStatus": {
       "pending": "Prêt",
@@ -482,25 +477,63 @@
       "cannotRemoveWhileProcessing": "Impossible de supprimer pendant le traitement",
       "removeFile": "Supprimer le fichier"
     },
+    "quantities": {
+      "title": "Vos quantités",
+      "read_one": "{{count}} fichier lu.",
+      "read_other": "{{count}} fichiers lus.",
+      "preliminary_one": "Provisoire : Meterz vérifie encore {{count}} de ses propres règles, qui concerne {{percent}} % de cet acier.",
+      "preliminary_other": "Provisoire : Meterz vérifie encore {{count}} de ses propres règles, qui concernent {{percent}} % de cet acier.",
+      "excel": "Télécharger Excel",
+      "excelFailed": "Le fichier Excel n'a pas pu être créé. Veuillez réessayer.",
+      "startOver": "Nouveaux plans",
+      "tonnesCounted": "t comptées",
+      "noSteel": "Aucun acier n'a été trouvé dans ces fichiers.",
+      "about": "environ {{t}} t",
+      "plus": "+ {{about}} de provision",
+      "allowanceFor": "pour les barres que les plans ne décrivent pas complètement. Hors du chiffre compté.",
+      "seeAllowance": "Voir ce que couvre la provision",
+      "hideAllowance": "Masquer ce que couvre la provision",
+      "changedByLinks": "Pendant la lecture, {{before}} t étaient affichées ici. Le chiffre a changé quand l'IA a relié des barres à leurs tableaux.",
+      "fillIn": "Compléter ce qui manque",
+      "seeMissing": "Voir ce qui manque",
+      "ratio": "{{kg}} kg d'acier par m³ de béton. Habituellement 80 à 150.",
+      "counted": "Compté",
+      "allowanceRow": "Provision, hors du chiffre ci-dessus",
+      "notRead_one": "{{count}} partie de vos plans n'a pas été lue, car un métré a une limite. Ses quantités manquent ici. Envoyez moins de fichiers à la fois pour que tout soit lu.",
+      "notRead_other": "{{count}} parties de vos plans n'ont pas été lues, car un métré a une limite. Leurs quantités manquent ici. Envoyez moins de fichiers à la fois pour que tout soit lu.",
+      "floors": "Un plan représente peut-être plusieurs étages. L'acier vaut pour un étage tant que vous ne l'indiquez pas sous « Vérifier ou modifier un chiffre ».",
+      "nothing": "Rien n'a pu être mesuré dans ces fichiers. Essayez un plan de structure ou une maquette.",
+      "boq_one": "Bordereau de quantités, {{count}} ligne",
+      "boq_other": "Bordereau de quantités, {{count}} lignes",
+      "boqHint": "La provision figure en ligne supplémentaire à la fin.",
+      "check": "Vérifier ou modifier un chiffre",
+      "checkHint": "Facultatif. Chaque barre du plan, sur une ligne que vous pouvez corriger.",
+      "checkConcreteHint": "Facultatif. Hauteurs, dimensions et échelles à compléter ou à corriger.",
+      "checkCadHint": "Facultatif. Quelques points à regarder avant d'utiliser les chiffres.",
+      "how": "Comment c'est mesuré",
+      "howHint": "Ce qui était écrit, ce qui a été mesuré, et quelles règles nous vérifions encore.",
+      "rulesTitle": "Règles que nous vérifions encore",
+      "rulesText": "Leur poids est compté. Tant qu'une règle n'est pas vérifiée, considérez cette part comme provisoire.",
+      "open": "Ouvrir",
+      "close": "Fermer"
+    },
+    "allowance": {
+      "title": "Ce que couvre la provision",
+      "intro": "Ces barres sont sur vos plans, mais une dimension ou une longueur manque. Nous les avons estimées à partir de barres semblables, sans les compter dans le total.",
+      "bars": "Barres",
+      "missing": "Ce qui manque sur les plans",
+      "weight": "Provision",
+      "about": "environ {{kg}} kg",
+      "unknown": "pas encore connu",
+      "sections": "Coupes de {{sheet}}",
+      "total": "Provision",
+      "without_one": "{{count}} type de barres n'a pas encore de chiffre et n'est pas dans cette somme.",
+      "without_other": "{{count}} types de barres n'ont pas encore de chiffre et ne sont pas dans cette somme."
+    },
     "results": {
-      "title": "Résultats du relevé de quantités",
-      "filesProcessed_one": "{{count}} fichier traité",
-      "filesProcessed": "{{count}} fichiers traités",
-      "tenderRef": " | Appel d'offres : {{ref}}",
-      "failedCount": " | {{count}} échoué(s)",
       "saving": "Enregistrement…",
       "saved": "Enregistré",
       "saveToProject": "Enregistrer dans le projet",
-      "newUpload": "Nouveau téléchargement",
-      "nextSteps": "Prochaines étapes",
-      "nextStep1": "Enregistrer dans le projet pour remplir votre BOQ",
-      "nextStep2": "Passer à l'onglet BOQ pour générer les descriptions et remplir les tarifs",
-      "nextStep3": "Exporter votre BOQ prêt pour l'appel d'offres",
-      "totalConcreteVolume": "Volume total de béton",
-      "totalConcreteWeight": "Poids total de béton",
-      "totalSteelWeight": "Poids total d'acier",
-      "totalSteelLength": "Longueur totale d'acier",
-      "mergedBoq": "Bill of Quantities (BOQ) fusionné",
       "perFileBreakdown": "Répartition par fichier",
       "fileName": "Nom du fichier",
       "concreteM3": "Béton (m³)",
@@ -508,24 +541,10 @@
       "steelT": "Acier (t)",
       "steelM": "Acier (m)",
       "status": "Statut",
-      "failed": "Échoué",
-      "total": "TOTAL",
-      "filesRead": "{{done}} sur {{count}} lus"
-    },
-    "steps": {
-      "upload": "Importez vos fichiers",
-      "review": "Vérifiez",
-      "results": "Voyez les résultats"
-    },
-    "cadReview": {
-      "title": "Vérifiez ce qui a été lu",
-      "subtitle": "Meterz a lu et mesuré vos fichiers. Parcourez ce qu'il a trouvé avant d'ouvrir les résultats.",
-      "files": "Vos fichiers",
-      "read": "Lu",
       "failed": "Lecture impossible",
-      "nothing": "Rien n'a pu être mesuré dans ces fichiers. Essayez un plan ou une maquette de structure.",
-      "back": "Importer d'autres fichiers",
-      "next": "Voir les résultats"
+      "total": "TOTAL",
+      "filesRead": "{{done}} sur {{count}} lus",
+      "read": "Lu"
     },
     "hybrid": {
       "title": "Lu par l'IA, mesuré par le code",
@@ -710,17 +729,15 @@
       },
       "total": {
         "title": "Acier d'armature",
-        "download": "Excel avec formules",
-        "downloadFailed": "Le fichier Excel n'a pas pu être créé. Réessayez.",
         "byElement": "Par élément",
         "byFloor": "Par étage",
         "byDia": "Par diamètre",
         "notIncluded": "Non compris : recouvrements, crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines, distanciers et chutes.",
         "notIncludedExtra": "Les recouvrements et les chutes sont ajoutés en pourcentage. Non compris : crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines et distanciers.",
-        "openTitle": "Pas encore dans le total :",
         "ai": "L'IA relie seulement ce qui va ensemble ; chaque nombre est lu ou calculé par le code. Liens utilisés : {{applied}}. Liens refusés au contrôle : {{refused}}."
       },
       "kg": "{{v}} kg",
+      "tonnes": "{{v}} t",
       "floor": {
         "foundation": "Fondations",
         "basement": "Sous-sol",
@@ -742,38 +759,12 @@
         "checked": "Comparé à un total de référence."
       },
       "decide": {
-        "openIn_one": "{{step}} : {{count}} ligne",
-        "openIn_other": "{{step}} : {{count}} lignes",
-        "openSections_one": "feuille de coupes à comparer avec les plans",
-        "openSections_other": "feuilles de coupes à comparer avec les plans",
-        "openRules_one": "règle en attente de confirmation",
-        "openRules_other": "règles en attente de confirmation",
-        "nothingOpen": "Rien n'est ouvert.",
-        "title": "Décisions à prendre",
-        "order": "Classées par poids, le plus grand d'abord. « Environ » est une indication tirée de barres semblables et n'est pas dans le total.",
-        "rule": "Confirmer la règle : {{rule}}",
-        "ruleText": "Le poids est dans le total. La règle appliquée attend sa confirmation.",
-        "openRule": "Ouvrir la liste",
-        "awaiting": "En attente de confirmation",
-        "sections": "Comparer les coupes de {{sheet}} avec les plans",
         "sectionsText": "Dessiné dans les coupes : {{what}}. Confirmez quand tout se trouve aussi sur les plans.",
         "compared": "Comparé, rien ne manque",
         "comparedDone": "{{sheet}} : coupes comparées, rien ne manque.",
         "undo": "Annuler",
-        "open": "Compléter dans « {{step}} »",
-        "about": "environ {{kg}} kg",
-        "unknown": "poids pas encore connu",
-        "inTotal": "dans le total",
         "notIn": "pas dans le total",
-        "all": "Afficher les {{count}} décisions",
-        "allUnknown": "(poids inconnu pour {{count}})",
-        "fewer": "Afficher moins",
-        "count": "{{open}} ouverts, {{rules}} à confirmer",
-        "stillOpen_one": "Encore ouvert : {{count}} décision",
-        "stillOpen_other": "Encore ouvert : {{count}} décisions",
-        "bars_one": "type de barres à compléter",
-        "bars_other": "types de barres à compléter",
-        "reconcile": "La mention « partiel » compte les deux premiers ensemble : {{bars}} + {{sections}} = {{count}} types de barres hors du total. Un type peut avoir plusieurs lignes."
+        "fewer": "Afficher moins"
       },
       "record": {
         "title": "Corrections",
@@ -812,12 +803,7 @@
       }
     },
     "review": {
-      "title": "Vérifier le métré",
-      "intro": "L'IA a lu vos plans et le logiciel les a mesurés. Vérifiez les totaux, répondez aux points sous « À compléter » et comparez avec un autre total si vous en avez un.",
-      "introSteel": "Le logiciel a lu et calculé les barres de vos plans. Commencez par les décisions : le poids le plus grand est en premier. Les cinq étapes suivantes montrent chaque numéro du dessin comme une ligne que vous pouvez corriger.",
       "failed": "Échec du traitement",
-      "back": "Retour",
-      "next": "Suivant : {{step}}",
       "level": {
         "high": "Confiance élevée",
         "medium": "Confiance moyenne",
@@ -829,7 +815,6 @@
         "low": "Corrigez les points ci-dessous avant de vous fier à ces chiffres."
       },
       "why": "Pourquoi : {{reasons}}.",
-      "quantities": "Quantités d'après vos plans",
       "concrete": "Béton",
       "steel": "Acier d'armature",
       "group": {
@@ -864,13 +849,7 @@
       "aiPoints_other": "Le contrôle par l'IA du métré terminé a relevé {{count}} points.",
       "sheetNotes_one": "{{count}} feuille a des notes qui peuvent changer les quantités.",
       "sheetNotes_other": "{{count}} feuilles ont des notes qui peuvent changer les quantités.",
-      "compare": "Comparer avec un autre total",
-      "compareHint": "Facultatif. Saisissez les totaux reçus pour voir l'écart avec ce métré.",
-      "steelField": "Acier (t)",
-      "concreteField": "Béton (m³)",
-      "versus": "nous {{ours}} contre {{theirs}} {{unit}}",
       "gapTitle": "Raisons habituelles d'un écart :",
-      "nextPrices": "Ensuite : les prix sont ajoutés au DQE d'après le pays et les ressources de votre projet.",
       "reason": {
         "scale": "feuilles dont l'échelle n'a pas pu être confirmée : {{count}}",
         "missing": "éléments pas encore comptés (hauteur ou taille manquante) : {{count}}",
@@ -887,15 +866,11 @@
         "laps": "majorations de recouvrement et de chute, ou barres détaillées sur des feuilles non envoyées",
         "open": "types de barres encore ouverts, hors de notre total d'acier : {{count}}"
       },
-      "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez.",
-      "alsoCheck": "À vérifier aussi",
-      "seePartial": "Voir les résultats partiels"
+      "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez."
     },
     "steelResults": {
       "fromSchedules": "D'après les nomenclatures là où elles couvrent un élément",
       "concreteHint": "Béton armé ; béton de propreté dans le DQE",
-      "ratio": "Acier par m³ de béton",
-      "ratioHint": "Contrôle rapide : 80–150 kg/m³ est courant",
       "byElement": "Acier par élément",
       "byDia": "Par diamètre :",
       "byFloor": "D'après les nomenclatures, par étage :",
@@ -932,10 +907,7 @@
         "Suspended slabs": "dalles de plancher",
         "Plain concrete": "béton non armé",
         "Other": "autres"
-      },
-      "backToReview": "Retour au contrôle",
-      "howMeasured": "Comment c'est mesuré",
-      "ratioPartial": "L'acier ou le béton est incomplet : pas encore un contrôle"
+      }
     },
     "progress": {
       "title": {
@@ -956,9 +928,14 @@
         "measure": "Lecture et mesure"
       },
       "expect": {
-        "pdf": "Trois feuilles prennent en général cinq à six minutes, un jeu plus grand davantage. La barre peut rester immobile pendant que l'IA lit une feuille. Gardez cet onglet ouvert ; après un rechargement, le travail continue ici.",
-        "cad": "La plupart des fichiers prennent quelques minutes, les grands jeux davantage. Pour ces fichiers, le serveur ne peut pas dire où il en est. Gardez cette page ouverte jusqu'à la fin."
-      }
+        "upload": "Gardez cette page ouverte pendant l'envoi de vos fichiers.",
+        "pdf": "Cela prend quelques minutes, davantage pour un grand jeu. Vous pouvez fermer cette page et revenir.",
+        "cad": "La plupart des fichiers prennent quelques minutes, les grands jeux davantage. Gardez cette page ouverte jusqu'à la fin."
+      },
+      "steelReady": "L'acier est prêt. Le béton est encore en cours de mesure.",
+      "counted": "Compté sur vos plans",
+      "countedPartial": "Compté sur vos plans. Partiel : certaines barres n'y sont pas encore.",
+      "measuring": "En cours de mesure"
     },
     "concrete": {
       "partial": "Partiel, manquants ou incomplets : {{what}}",

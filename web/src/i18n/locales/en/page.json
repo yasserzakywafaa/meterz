@@ -500,10 +500,8 @@
     "publicNotice": "Demo files may be public. Don't upload confidential drawings.",
     "fileLimits": "Up to 10 files and 200 MB in total",
     "cta": {
-      "title": "Want to keep this takeoff?",
-      "body": "The Excel file of the steel is free and needs no account. With a free account you can save takeoffs to projects, add prices, and export the priced BOQ to Excel or PDF.",
-      "button": "Create free account",
-      "dashboard": "Go to my projects"
+      "keep": "Create an account to save",
+      "projects": "Go to my projects"
     }
   }
 }

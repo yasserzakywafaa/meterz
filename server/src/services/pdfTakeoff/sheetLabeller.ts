@@ -43,6 +43,9 @@ import {
   PdfViewKind,
   PdfViewLabels,
 } from "../../models/types/pdfTakeoff";
+import { answerKey, storeAnswer, storedAnswer } from "../ai/answers";
+import { createAiRouter, type AiPass, type AiRoute } from "../ai/router";
+import { currentAiRun, recordAiCall } from "../ai/run";
 import { STEEL_LINK_SCHEMA, steelLinkPrompt } from "../steelTakeoff/links";
 import { PT_TO_MM } from "./PdfQuantityCalculator";
 import { parseScales, usBarDiameterMm } from "./units";
@@ -222,9 +225,9 @@ export const VIEW_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["polygonId", "elementType", "tag", "thicknessMm", "heightMm", "widthMm", "confidence", "evidence"],
+        required: ["polygonIds", "elementType", "tag", "thicknessMm", "heightMm", "widthMm", "confidence", "evidence"],
         properties: {
-          polygonId: { type: "string" },
+          polygonIds: { type: "array", items: { type: "string" } },
           elementType: { type: "string", enum: PDF_ELEMENT_TYPES },
           tag: nullable("string"),
           thicknessMm: nullable("number"),
@@ -302,11 +305,11 @@ export const VIEW_PROMPT = `You are an experienced quantity surveyor labelling O
 You receive image tile(s) of the view: closed shapes outlined in red with red number labels, and dashed lines traced in blue with blue labels L1, L2... You also get the list of shapes and lines (id, label, paper size/length, flags), the text in and around the view, and context from the rest of the sheet (notes, schedules, tag dimensions).
 
 Your job is to LABEL and READ, never to measure or calculate. Software computes all areas and volumes from the vector geometry.
-- elements: only shapes that are structural concrete in this plan: slab, wall, beam, column, foundation, footing, raft, pile, plus "opening" for voids/holes/shafts/stair voids inside them. Ignore grid bubbles, symbols, text boxes, dimension marks, furniture, doors swings, rooms and anything outside the structure. Hatched or filled thin shapes are usually walls; small filled squares/rectangles at grid intersections are usually columns. Use polygon ids exactly as given; never invent ids. Do not label the same physical element twice.
+- elements: only shapes that are structural concrete in this plan: slab, wall, beam, column, foundation, footing, raft, pile, plus "opening" for voids/holes/shafts/stair voids inside them. Ignore grid bubbles, symbols, text boxes, dimension marks, furniture, doors swings, rooms and anything outside the structure. Hatched or filled thin shapes are usually walls; small filled squares/rectangles at grid intersections are usually columns. Use polygon ids exactly as given; never invent ids. Do not label the same physical element twice. Keep the answer short: shapes that share type, tag, sizes and confidence are ONE entry with all their ids in polygonIds (all columns C1 together); only shapes that differ in one of these get their own entry. Every structural shape must be in exactly one entry.
 - Linear elements drawn as dashed or hidden lines (downstand/edge beams under a slab, strip footings and ground beams under walls, grade beams) are measured along a blue line: label ONE line per run (for a beam drawn as two parallel dashed lines pick one of them), with its width and depth. Ignore lines that are grid lines, outlines of shapes you already labelled, setting-out or hidden edges of other things.
 - tag: the element's tag if written next to it (S1, W1, C1, B1, PF1, SF1).
 - thicknessMm (slab/raft/footing/foundation thickness, or beam depth), heightMm (wall/column/pile height) and widthMm (width of a beam/strip footing/wall labelled on a line): ONLY if written on the drawing or in the sheet context for that element (e.g. "450 D x 500 W" -> thicknessMm 450, widthMm 500; footing schedule "PF1 600 x 600 x 450 deep" -> thicknessMm 450). Otherwise null - software looks the tag up in schedules or applies a flagged default.
-- evidence: quote the short text you relied on. confidence: high = tag/legend/note identifies it; medium = clear from drawing conventions; low = a guess.
+- evidence: quote the short text you relied on, at most 8 words. confidence: high = tag/legend/note identifies it; medium = clear from drawing conventions; low = a guess.
 - meshReinforcement: bar callouts over an element area, e.g. "T12@200 B1 & T1 BOTH WAYS" -> diameter 12, spacing 200, layers 2, directions 2, linked to the element's polygon id. A general note applying to all slabs applies to each slab element.
 - scaleChecks: up to 3 written dimensions (e.g. "20000", "24'-0"") that clearly span the full width or height of one shape, or the full length of one blue line: polygon id, edge ("width" = horizontal, "height" = vertical, "length" = along a line) and the dimension in mm, evidence = the dimension text. Prefer long dimensions on different shapes. Empty if none is certain - they verify the scale.
 - storeyHeight: the height of the columns/walls in this plan when it can be read from the context (levels, section heights, schedules) - e.g. ground floor plan with levels GF RL 0.000 and L1 RL 3.600 -> 3600. evidence = how you got it. null when unknown; never guess.
@@ -659,7 +662,11 @@ export const sanitizeViewPass = (
 
   const seen = new Set<string>();
   const elements: PdfSheetLabels["elements"] = [];
-  for (const e of Array.isArray(r.elements) ? r.elements : []) {
+  // one entry may stand for several shapes that are the same (polygonIds)
+  const entries = (Array.isArray(r.elements) ? r.elements : []).flatMap((e: any) =>
+    Array.isArray(e?.polygonIds) ? e.polygonIds.map((polygonId: unknown) => ({ ...e, polygonId })) : [e],
+  );
+  for (const e of entries) {
     const id = str(e?.polygonId);
     if (!id || !validIds.has(id)) {
       if (id) warnings.push(`AI referenced unknown shape ${id}; ignored.`);
@@ -828,11 +835,6 @@ const replayCall = async (
   throw new PendingAnswerError(`answer pending (${safe})`);
 };
 
-/**
- * Call the vision model with a JSON schema. Retries transient failures and
- * invalid JSON; if the provider rejects strict json_schema, retries with
- * json_object and the schema in the prompt.
- */
 /** Schemas the provider rejected in strict json_schema mode (for this process). */
 const STRICT_SCHEMA_REJECTED = new Set<string>();
 
@@ -845,22 +847,41 @@ export const providerErrorDetail = (err: unknown): string => {
   return [provider, text].filter(Boolean).join(": ").slice(0, 600);
 };
 
+/** Model and thinking of every pass (services/ai/router.ts). */
+export const routeFor = createAiRouter(CONFIG.OPENROUTER_VISION_MODEL_NAME, process.env);
+
+/**
+ * Call the vision model with a JSON schema. Retries transient failures and
+ * invalid JSON; if the provider rejects strict json_schema, retries with
+ * json_object and the schema in the prompt. An earlier answer to the same
+ * question is used again; a call the run has no money for is not made.
+ */
 const callModelJson = async (
-  model: string,
+  route: AiRoute,
   system: string,
   content: ContentPart[],
-  schemaName: string,
   schema: unknown,
   logLabel: string,
   attempts = 3,
 ): Promise<unknown> => {
+  const { pass, model, effort } = route;
+  const key = CONFIG.AI.STORE_ANSWERS ? answerKey({ model, effort, system, content, schema }) : null;
+  if (key) {
+    const started = Date.now();
+    const answer = await storedAnswer(key);
+    if (answer !== undefined) {
+      recordAiCall({ pass, model, tokensIn: 0, tokensOut: 0, tokensThinking: 0, usd: 0, ms: Date.now() - started, stored: true, ok: true });
+      return answer;
+    }
+  }
   const messages: ChatMessage[] = [
     { role: "system", content: system },
     { role: "user", content },
   ];
   let lastError: unknown;
-  let useSchema = !STRICT_SCHEMA_REJECTED.has(schemaName);
+  let useSchema = !STRICT_SCHEMA_REJECTED.has(pass);
   for (let attempt = 1; attempt <= attempts; attempt++) {
+    const ended = currentAiRun()?.begin(route);
     try {
       const response: any = await handleOpenRouterAIRequest(
         model,
@@ -871,20 +892,26 @@ const callModelJson = async (
               { role: "user", content: `Respond with a single JSON object matching this JSON schema:\n${JSON.stringify(schema)}` },
             ],
         {
+          pass,
           max_tokens: CONFIG.AI_MAX_TOKENS.PDF_TAKEOFF,
+          ...(effort ? { reasoning: { effort } } : {}),
           response_format: useSchema
-            ? { type: "json_schema", json_schema: { name: schemaName, strict: true, schema: schema as Record<string, unknown> } }
+            ? { type: "json_schema", json_schema: { name: pass, strict: true, schema: schema as Record<string, unknown> } }
             : { type: "json_object" },
         },
       );
-      const c = response?.choices?.[0]?.message?.content;
+      const choice = response?.choices?.[0];
+      const c = choice?.message?.content;
       const text = Array.isArray(c) ? c.map((x: any) => x?.text || "").join("") : String(c || "");
       if (!text.trim()) throw new Error("Empty response from model");
       const usage = response?.usage;
       if (usage) {
         console.log(`[PDF takeoff] ${logLabel}: ${usage.prompt_tokens} in / ${usage.completion_tokens} out tokens (${model})`);
       }
-      return parseModelJson(text);
+      const answer = parseModelJson(text);
+      // an answer that was cut off is used for what it has, but not kept
+      if (key && choice?.finish_reason === "stop") await storeAnswer(key, answer);
+      return answer;
     } catch (err) {
       lastError = err;
       const status = (err as { status?: number })?.status;
@@ -894,23 +921,26 @@ const callModelJson = async (
       if (useSchema && (status === 400 || /response_format|json_schema|schema/i.test(message))) {
         // the provider rejected strict mode for this schema: use json_object from now on, retry at once
         useSchema = false;
-        STRICT_SCHEMA_REJECTED.add(schemaName);
+        STRICT_SCHEMA_REJECTED.add(pass);
         continue;
       }
       if (attempt < attempts) await sleep(1000 * Math.pow(2, attempt - 1));
+    } finally {
+      ended?.();
     }
   }
   throw lastError instanceof Error ? lastError : new Error("AI labelling failed");
 };
 
-export type Ask = (system: string, content: ContentPart[], name: string, schema: unknown, label: string, images: string[]) => Promise<unknown>;
+/** One question of a pass. `model` only to override the router, e.g. to compare two models. */
+export type Ask = (system: string, content: ContentPart[], pass: AiPass, schema: unknown, label: string, images: string[]) => Promise<unknown>;
 
-export const asker = (model: string, fileKey: string): Ask => {
+export const asker = (model: string | undefined, fileKey: string): Ask => {
   const replayDir = process.env.PDF_TAKEOFF_REPLAY_DIR;
-  return (system, content, name, schema, label, images) =>
+  return (system, content, pass, schema, label, images) =>
     replayDir
       ? replayCall(replayDir, `${fileKey}${label}`, system, content, schema, images)
-      : callModelJson(model, system, content, name, schema, label);
+      : callModelJson(routeFor(pass, model), system, content, schema, label);
 };
 
 export type SheetReading = Omit<PdfSheetLabels, "elements" | "meshReinforcement">;
@@ -918,7 +948,7 @@ export type SheetReading = Omit<PdfSheetLabels, "elements" | "meshReinforcement"
 /** Pass 1: read one sheet (views, scales, schedules, levels, notes). Throws if the call fails. */
 export const readSheet = async (
   page: PdfPageExtraction,
-  model: string = CONFIG.OPENROUTER_VISION_MODEL_NAME,
+  model?: string,
   fileKey = "",
 ): Promise<SheetReading> => {
   const ask = asker(model, fileKey);
@@ -942,7 +972,7 @@ export const labelViews = async (
   page: PdfPageExtraction,
   sheet: SheetReading,
   set: PdfSetContext | undefined,
-  model: string = CONFIG.OPENROUTER_VISION_MODEL_NAME,
+  model?: string,
   fileKey = "",
 ): Promise<PdfSheetLabels> => {
   const ask = asker(model, fileKey);
@@ -988,7 +1018,7 @@ export const labelViews = async (
 /** Both passes for one sheet on its own (no other sheets as context). */
 export const labelSheet = async (
   page: PdfPageExtraction,
-  model: string = CONFIG.OPENROUTER_VISION_MODEL_NAME,
+  model?: string,
   fileKey = "",
 ): Promise<PdfSheetLabels> => {
   const sheet = await readSheet(page, model, fileKey);
@@ -1033,7 +1063,7 @@ Report only real problems a QS must fix, most important first (max 15):
 polygonId = the element id, or null for a general issue. severity "error" = the quantity is wrong; "warning" = worth checking. Do not repeat the existing warnings. If everything looks right, return an empty list. Return only JSON matching the schema.`;
 
 /** Steel: ask which printed texts, schedule rows and zones belong together. The answer is checked in steelTakeoff/links.ts. */
-export const askSteelLinks = async (imagePath: string, context: string, label: string, model: string = CONFIG.OPENROUTER_VISION_MODEL_NAME, fileKey = ""): Promise<unknown> =>
+export const askSteelLinks = async (imagePath: string, context: string, label: string, model?: string, fileKey = ""): Promise<unknown> =>
   asker(model, fileKey)(
     steelLinkPrompt(),
     [imagePart(await fs.promises.readFile(imagePath), "image/jpeg", "high"), textPart(context)],
@@ -1049,7 +1079,7 @@ export const reviewSheet = async (
   tableText: string,
   pageNumber: number,
   validIds: Set<string>,
-  model: string = CONFIG.OPENROUTER_VISION_MODEL_NAME,
+  model?: string,
   fileKey = "",
 ): Promise<PdfReviewIssue[]> => {
   const ask = asker(model, fileKey);

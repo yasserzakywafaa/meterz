@@ -7,7 +7,9 @@ export * from "./rulesDoc";
 export * from "./links";
 export * from "./edits";
 export * from "./decisions";
+export * from "./allowance";
 
+import { allowanceOf, type SteelAllowance } from "./allowance";
 import { assembleRecords, type Assembled } from "./assemble";
 import { computeSteel, type SteelResult } from "./calculator";
 import { decisionsOf, type SteelDecision } from "./decisions";
@@ -18,6 +20,8 @@ import { STANDARD_RULEBOOK, type ReferenceTotal, type Rulebook, type SteelSettin
 export interface SteelTakeoff extends SteelResult {
   /** what a person has to decide, the largest first */
   decisions: SteelDecision[];
+  /** a rough weight for the bars that are not counted: beside the total, never in it */
+  allowance: SteelAllowance;
   /** sheets whose sections were compared with the plans, nothing missing */
   compared: ComparedSections[];
   unread: Assembled["unread"];
@@ -34,9 +38,11 @@ export const steelFromSheets = (
   const a = assembleRecords(sheets, settings, book.rules);
   const { records, compared } = applySectionChecks(applyEdits(a.records, opts.edits), opts.checks);
   const result = computeSteel(records, { settings, rules: book.rules, reference: opts.reference, volumes: a.volumes });
+  const decisions = decisionsOf(result.lines, result.open, book.rules, settings);
   return {
     ...result,
-    decisions: decisionsOf(result.lines, result.open, book.rules, settings),
+    decisions,
+    allowance: allowanceOf(decisions),
     compared,
     unread: a.unread,
     remarks: a.remarks,

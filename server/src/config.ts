@@ -79,20 +79,40 @@ const CONFIG = {
   OPENROUTER_VISION_MODEL_NAME:
     process.env.OPENROUTER_VISION_MODEL_NAME || "anthropic/claude-opus-5.5",
 
+  /** What the AI of a takeoff may cost (USD), and how long its records are kept. Models and thinking per pass: services/ai/router.ts. */
+  AI: {
+    /** One takeoff on /demo. */
+    DEMO_LIMIT_USD: Number(process.env.AI_DEMO_LIMIT_USD) || 1.5,
+    /** Each sheet of a signed-in user's takeoff (for a DWG: each view that is read). */
+    LIMIT_USD_PER_SHEET: Number(process.env.AI_LIMIT_USD_PER_SHEET) || 0.35,
+    /** Same sheet, same question: answer from the store. */
+    STORE_ANSWERS: process.env.AI_STORE_ANSWERS !== "false",
+    KEEP_ANSWERS_DAYS: Number(process.env.AI_KEEP_ANSWERS_DAYS) || 30,
+    KEEP_COSTS_DAYS: Number(process.env.AI_KEEP_COSTS_DAYS) || 180,
+  },
+
+  /** Takeoffs one signed-in user can start. */
+  TAKEOFF_LIMITS: {
+    PER_HOUR: Number(process.env.TAKEOFFS_PER_HOUR) || 10,
+    PER_DAY: Number(process.env.TAKEOFFS_PER_DAY) || 40,
+  },
+
   // PDF + AI takeoff (vector PDF drawings -> labelled geometry -> BOQ)
   PDF_TAKEOFF: {
     ENABLED: process.env.PDF_TAKEOFF_ENABLED !== "false",
     MAX_FILES: Number(process.env.PDF_TAKEOFF_MAX_FILES) || 10,
     MAX_FILE_SIZE_MB: Number(process.env.PDF_TAKEOFF_MAX_FILE_SIZE_MB) || 50,
     MAX_PAGES_PER_FILE: Number(process.env.PDF_TAKEOFF_MAX_PAGES) || 30,
+    /** Sheets of one takeoff the AI reads, the plans first. The steel reader reads every sheet: it uses no AI. */
+    MAX_SHEETS: Number(process.env.PDF_TAKEOFF_MAX_SHEETS) || 60,
     MAX_POLYGONS_PER_PAGE: Number(process.env.PDF_TAKEOFF_MAX_POLYGONS) || 600,
     MAX_POLYGONS_PER_VIEW: Number(process.env.PDF_TAKEOFF_MAX_POLYGONS_PER_VIEW) || 200,
     /** Plan views labelled per sheet (one AI call each, plus one per sheet). */
     MAX_VIEWS_PER_SHEET: Number(process.env.PDF_TAKEOFF_MAX_VIEWS_PER_SHEET) || 6,
     /** Parallel AI calls (one per sheet). */
     CONCURRENCY: Number(process.env.PDF_TAKEOFF_CONCURRENCY) || 3,
-    /** AI checks the finished takeoff drawn over each sheet (one extra call per measured sheet). */
-    REVIEW_PASS: process.env.PDF_TAKEOFF_REVIEW_PASS !== "false",
+    /** AI checks the finished takeoff drawn over the sheet: "flagged" (default: only sheets where something looks wrong), "all" or "false". */
+    REVIEW_PASS: ["false", "all"].includes(process.env.PDF_TAKEOFF_REVIEW_PASS ?? "") ? (process.env.PDF_TAKEOFF_REVIEW_PASS as "false" | "all") : "flagged",
     /** AI links what the code could not join on a steel plan (one extra call per plan that needs it). It only points at ids. */
     STEEL_LINK_PASS: process.env.PDF_TAKEOFF_STEEL_LINK_PASS !== "false",
     /** Cache extraction results by file content for a few hours (re-runs skip extraction). */
@@ -114,6 +134,8 @@ const CONFIG = {
     TAKEOFFS_PER_HOUR: Number(process.env.DEMO_TAKEOFFS_PER_HOUR) || 5,
     /** Takeoffs all visitors together can start per day. */
     TAKEOFFS_PER_DAY: Number(process.env.DEMO_TAKEOFFS_PER_DAY) || 100,
+    /** Sheets of one demo takeoff the AI reads (see PDF_TAKEOFF.MAX_SHEETS). */
+    MAX_SHEETS: Number(process.env.DEMO_MAX_SHEETS) || 12,
     /** Takeoffs running at once, so demo visitors can't starve signed-in users. */
     MAX_CONCURRENT: Number(process.env.DEMO_MAX_CONCURRENT) || 2,
   },

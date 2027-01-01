@@ -2,7 +2,40 @@
 
 import type { AggregatedBoqResult, FileResult, QtoConfidenceMeta } from "src/shared/types/bulkUpload";
 import type { PdfElementType, PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
+import type { BoqItem } from "src/shared/types/boq";
 import type { SteelTakeoff, SteelTable } from "src/shared/types/steel";
+import { roundToTotal } from "src/shared/utils/roundToTotal";
+
+// ---- steel ----------------------------------------------------------------------------------------
+
+/** A rough weight must not look exact: two figures. As on the server (boq/allowanceLine.ts). */
+export const roughly = (v: number): number => Number(v.toPrecision(2));
+/** Decimals a rough weight needs to show its two figures. */
+export const roughDigits = (v: number): number => (roughly(v) >= 10 ? 0 : roughly(v) >= 1 ? 1 : 2);
+
+const TONNES: Record<string, number> = { t: 1, tonnes: 1, tons: 0.90718474 };
+
+/**
+ * The steel lines of the BOQ, in tonnes. The counted ones add up to the steel total. A provisional rate
+ * stands in the BOQ but not in the total (share null); the allowance is no steel line at all.
+ */
+export const steelRows = ({ mergedBoq, totalSteel }: Pick<AggregatedBoqResult, "mergedBoq" | "totalSteel">): { item: BoqItem; t: number; share: number | null }[] => {
+  const rows = (mergedBoq?.items ?? [])
+    .filter((i) => !i.allowance && i.quantity > 0 && TONNES[(i.unit ?? "").toLowerCase()])
+    .map((item) => ({ item, t: item.quantity * TONNES[item.unit.toLowerCase()], counted: !/provisional/i.test(item.description) }));
+  const counted = rows.filter((r) => r.counted);
+  const total = totalSteel.weight_tonnes;
+  const t = roundToTotal(counted.map((r) => r.t), total);
+  const share = roundToTotal(counted.map((r) => (total ? (r.t / total) * 100 : 0)), 100, 0);
+  return rows.map((r) => {
+    const i = counted.indexOf(r);
+    return { item: r.item, t: i < 0 ? r.t : t[i], share: i < 0 ? null : share[i] };
+  });
+};
+
+/** Parts of the drawings the AI did not read because one takeoff has a limit. */
+export const notRead = ({ limited, hybrid }: Pick<AggregatedBoqResult, "limited" | "hybrid">): number =>
+  (limited ? limited.sheets + limited.plans : 0) + (hybrid?.viewsSkipped ?? 0);
 
 // ---- files ----------------------------------------------------------------------------------------
 
@@ -85,9 +118,9 @@ const ORDER: ConcreteElement[] = ["Foundations", "Columns", "Walls", "Beams", "S
 const STEEL_GROUP: Record<string, ConcreteElement | undefined> = { slab: "Slabs", beam: "Beams", column: "Columns", footing: "Foundations", stair: "Stairs" };
 
 /** What the concrete figure leaves out, from what the takeoff already knows; `low`: its confidence level is low. Null for a figure nothing is known against. */
-export const concreteState = (result: Pick<AggregatedBoqResult, "hybrid" | "steel">, block?: PdfTakeoffBlock | null, low = false): ConcreteState | null => {
+export const concreteState = (result: Pick<AggregatedBoqResult, "hybrid" | "steel" | "limited">, block?: PdfTakeoffBlock | null, low = false): ConcreteState | null => {
   const missing = new Set<ConcreteElement>();
-  let unread = result.hybrid?.missing.length ?? 0;
+  let unread = (result.hybrid?.missing.length ?? 0) + notRead(result);
   if (block) {
     const volume = new Map<ConcreteElement, number>();
     for (const f of block.files) {
@@ -109,13 +142,7 @@ export const concreteState = (result: Pick<AggregatedBoqResult, "hybrid" | "stee
   return partial || low ? { partial, missing: ORDER.filter((g) => missing.has(g)), unread, low } : null;
 };
 
-// ---- decisions --------------------------------------------------------------------------------------
-
-/** The decisions by kind. bars + sections are the kinds in the "partial" label; the rules are in the total. */
-export const decisionCounts = (steel: Pick<SteelTakeoff, "decisions">) => {
-  const of = (kind: string) => steel.decisions.filter((d) => d.kind === kind).length;
-  return { all: steel.decisions.length, bars: of("open"), sections: of("sections"), rules: of("rule") };
-};
+// ---- what the total rests on ----------------------------------------------------------------------
 
 /** The total in the parts it rests on, which add up to it; empty parts are left out. Null for a result without them. */
 export const basisRows = ({ basis_kg: b }: Pick<SteelTakeoff, "basis_kg">) =>

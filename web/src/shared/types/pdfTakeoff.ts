@@ -255,6 +255,13 @@ export interface PdfTakeoffOptions {
 }
 
 /** A background PDF takeoff job as returned by GET /api/v1/qto/jobs/:jobId (polled). */
+/** The steel while the concrete is still being measured. */
+export interface SteelPreview {
+  kg: number;
+  partial: boolean;
+  allowanceKg: number | null;
+}
+
 export interface QtoJobView {
   jobId: string;
   kind: "pdf-takeoff";
@@ -266,6 +273,8 @@ export interface QtoJobView {
     /** sheets done in this stage, and how many there are */
     step?: { done: number; total: number };
     files: Array<{ fileName: string; percent: number }>;
+    /** the steel as the code alone read it, as soon as it is known */
+    steel?: SteelPreview;
   };
   error: string | null;
   fileNames: string[];

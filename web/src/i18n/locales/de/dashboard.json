@@ -453,25 +453,20 @@
     }
   },
   "bulkUpload": {
-    "title": "Mengenermittlung",
-    "subtitle": "Laden Sie Ihr Projekt hoch: DWG/DXF- oder PDF-Zeichnungen, ein Revit- oder IFC-Modell und, falls vorhanden, die Bewehrungslisten. Meterz ermittelt Stahl und Beton und erstellt das LV.",
+    "title": "Die Mengen aus Ihren Plänen",
+    "subtitle": "Stahl, Beton und ein Leistungsverzeichnis. Nichts einzurichten.",
     "dropZone": {
+      "title": "Pläne hier ablegen",
+      "types": "oder klicken und wählen: PDF, DWG, DXF, Revit, IFC, Bewehrungslisten (XLSX, CSV) oder ein ZIP",
       "processing": "Wird verarbeitet…",
-      "dropFiles": "Dateien hier ablegen",
       "waitForProcessing": "Bitte warten Sie, bis die Verarbeitung abgeschlossen ist",
-      "dragHint": "Zeichnungen (DWG, DXF, PDF), Modelle (RVT, IFC), Bewehrungslisten (XLSX, CSV) oder ein ZIP · Klicken oder ziehen",
       "fileLimits": "Bis 100 MB pro Zeichnung, 500 MB pro Modell · Max. 10 PDFs pro KI-Aufmaß"
     },
     "staging": {
-      "stagedFiles": "Bereitgestellte Dateien ({{count}})",
-      "totalSize": "Gesamtgröße: {{size}}",
-      "zipArchive": " (ZIP-Archiv)",
-      "clearAll": "Alle löschen",
-      "processZip": "ZIP-Archiv verarbeiten",
-      "processFiles_one": "{{count}} Datei verarbeiten",
-      "processFiles_other": "{{count}} Dateien verarbeiten",
-      "runAiTakeoff_one": "KI-Mengenermittlung für {{count}} PDF starten",
-      "runAiTakeoff_other": "KI-Mengenermittlung für {{count}} PDFs starten"
+      "files_one": "{{count}} Datei",
+      "files_other": "{{count}} Dateien",
+      "clearAll": "Alle entfernen",
+      "start": "Mengen ermitteln"
     },
     "fileStatus": {
       "pending": "Bereit",
@@ -482,25 +477,63 @@
       "cannotRemoveWhileProcessing": "Während der Verarbeitung nicht entfernbar",
       "removeFile": "Datei entfernen"
     },
+    "quantities": {
+      "title": "Ihre Mengen",
+      "read_one": "{{count}} Datei gelesen.",
+      "read_other": "{{count}} Dateien gelesen.",
+      "preliminary_one": "Vorläufig: Meterz prüft noch {{count}} eigene Regel. Sie betrifft {{percent}} % dieses Stahls.",
+      "preliminary_other": "Vorläufig: Meterz prüft noch {{count}} eigene Regeln. Sie betreffen {{percent}} % dieses Stahls.",
+      "excel": "Excel herunterladen",
+      "excelFailed": "Die Excel-Datei konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+      "startOver": "Neue Pläne",
+      "tonnesCounted": "t gezählt",
+      "noSteel": "In diesen Dateien wurde kein Stahl gefunden.",
+      "about": "etwa {{t}} t",
+      "plus": "+ {{about}} Zuschlag",
+      "allowanceFor": "für Stäbe, die die Pläne nicht vollständig beschreiben. Nicht in der gezählten Menge.",
+      "seeAllowance": "Zeigen, was der Zuschlag umfasst",
+      "hideAllowance": "Ausblenden, was der Zuschlag umfasst",
+      "changedByLinks": "Während des Lesens standen hier {{before}} t. Der Wert änderte sich, als die KI Stäbe mit ihren Listen verbunden hat.",
+      "fillIn": "Fehlendes ergänzen",
+      "seeMissing": "Zeigen, was fehlt",
+      "ratio": "{{kg}} kg Stahl pro m³ Beton. Üblich sind 80 bis 150.",
+      "counted": "Gezählt",
+      "allowanceRow": "Zuschlag, nicht in der Zahl darüber",
+      "notRead_one": "{{count}} Teil Ihrer Pläne wurde nicht gelesen, weil eine Mengenermittlung eine Grenze hat. Die Mengen daraus fehlen hier. Senden Sie weniger Dateien auf einmal, damit alles gelesen wird.",
+      "notRead_other": "{{count}} Teile Ihrer Pläne wurden nicht gelesen, weil eine Mengenermittlung eine Grenze hat. Die Mengen daraus fehlen hier. Senden Sie weniger Dateien auf einmal, damit alles gelesen wird.",
+      "floors": "Ein Grundriss steht vielleicht für mehrere Geschosse. Der Stahl gilt für ein Geschoss, bis Sie es unter «Eine Zahl prüfen oder ändern» angeben.",
+      "nothing": "In diesen Dateien konnte nichts gemessen werden. Versuchen Sie es mit einem Tragwerksplan oder einem Modell.",
+      "boq_one": "Leistungsverzeichnis, {{count}} Position",
+      "boq_other": "Leistungsverzeichnis, {{count}} Positionen",
+      "boqHint": "Der Zuschlag steht als zusätzliche Position am Ende.",
+      "check": "Eine Zahl prüfen oder ändern",
+      "checkHint": "Freiwillig. Jeder Stab im Plan als Zeile, die Sie korrigieren können.",
+      "checkConcreteHint": "Freiwillig. Höhen, Masse und Massstäbe, die Sie ergänzen oder korrigieren können.",
+      "checkCadHint": "Freiwillig. Punkte, die einen Blick wert sind, bevor Sie die Zahlen verwenden.",
+      "how": "So wurde gemessen",
+      "howHint": "Was angeschrieben war, was gemessen wurde und welche unserer Regeln wir noch prüfen.",
+      "rulesTitle": "Regeln, die wir noch prüfen",
+      "rulesText": "Ihr Gewicht ist mitgezählt. Betrachten Sie diesen Teil als vorläufig, bis die Regel geprüft ist.",
+      "open": "Öffnen",
+      "close": "Schliessen"
+    },
+    "allowance": {
+      "title": "Was der Zuschlag umfasst",
+      "intro": "Diese Stäbe stehen in Ihren Plänen, aber ein Mass oder eine Länge fehlt. Wir haben sie anhand ähnlicher Stäbe geschätzt und nicht mitgezählt.",
+      "bars": "Stäbe",
+      "missing": "Was in den Plänen fehlt",
+      "weight": "Zuschlag",
+      "about": "etwa {{kg}} kg",
+      "unknown": "noch nicht bekannt",
+      "sections": "Schnitte auf {{sheet}}",
+      "total": "Zuschlag",
+      "without_one": "{{count}} Stabart hat noch keinen Wert und ist nicht in dieser Summe.",
+      "without_other": "{{count}} Stabarten haben noch keinen Wert und sind nicht in dieser Summe."
+    },
     "results": {
-      "title": "Mengenermittlungsergebnisse",
-      "filesProcessed_one": "{{count}} Datei verarbeitet",
-      "filesProcessed": "{{count}} Dateien verarbeitet",
-      "tenderRef": " | Ausschreibung: {{ref}}",
-      "failedCount": " | {{count}} fehlgeschlagen",
       "saving": "Wird gespeichert…",
       "saved": "Gespeichert",
       "saveToProject": "In Projekt speichern",
-      "newUpload": "Neuer Upload",
-      "nextSteps": "Nächste Schritte",
-      "nextStep1": "In Projekt speichern, um Ihren BOQ zu befüllen",
-      "nextStep2": "Zum BOQ-Tab wechseln, um Beschreibungen zu generieren und Preise auszufüllen",
-      "nextStep3": "Ihren ausschreibungsfertigen BOQ exportieren",
-      "totalConcreteVolume": "Gesamtbetonvolumen",
-      "totalConcreteWeight": "Gesamtbetongewicht",
-      "totalSteelWeight": "Gesamtstahlgewicht",
-      "totalSteelLength": "Gesamtstahllänge",
-      "mergedBoq": "Zusammengeführter Bill of Quantities (BOQ)",
       "perFileBreakdown": "Aufschlüsselung pro Datei",
       "fileName": "Dateiname",
       "concreteM3": "Beton (m³)",
@@ -508,24 +541,10 @@
       "steelT": "Stahl (t)",
       "steelM": "Stahl (m)",
       "status": "Status",
-      "failed": "Fehlgeschlagen",
-      "total": "GESAMT",
-      "filesRead": "{{done}} von {{count}} gelesen"
-    },
-    "steps": {
-      "upload": "Dateien hochladen",
-      "review": "Prüfen",
-      "results": "Ergebnisse ansehen"
-    },
-    "cadReview": {
-      "title": "Prüfen, was gelesen wurde",
-      "subtitle": "Meterz hat Ihre Dateien gelesen und gemessen. Sehen Sie sich an, was gefunden wurde, bevor Sie die Ergebnisse öffnen.",
-      "files": "Ihre Dateien",
-      "read": "Gelesen",
       "failed": "Nicht lesbar",
-      "nothing": "In diesen Dateien konnte nichts gemessen werden. Versuchen Sie es mit einem Tragwerksplan oder -modell.",
-      "back": "Andere Dateien hochladen",
-      "next": "Ergebnisse ansehen"
+      "total": "GESAMT",
+      "filesRead": "{{done}} von {{count}} gelesen",
+      "read": "Gelesen"
     },
     "hybrid": {
       "title": "Von KI gelesen, von Code gemessen",
@@ -709,17 +728,15 @@
       },
       "total": {
         "title": "Bewehrungsstahl",
-        "download": "Excel mit Formeln",
-        "downloadFailed": "Die Excel-Datei konnte nicht erstellt werden. Bitte erneut versuchen.",
         "byElement": "Nach Bauteil",
         "byFloor": "Nach Geschoss",
         "byDia": "Nach Durchmesser",
         "notIncluded": "Nicht enthalten: Übergreifungen, Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken, Abstandhalter und Verschnitt.",
         "notIncludedExtra": "Übergreifungen und Verschnitt sind als Zuschlag in Prozent enthalten. Nicht enthalten: Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken und Abstandhalter.",
-        "openTitle": "Noch nicht in der Summe:",
         "ai": "Die KI verbindet nur, was zusammengehört; jede Zahl wird vom Code gelesen oder berechnet. Verwendete Zuordnungen: {{applied}}. Von der Prüfung abgelehnt: {{refused}}."
       },
       "kg": "{{v}} kg",
+      "tonnes": "{{v}} t",
       "floor": {
         "foundation": "Fundament",
         "basement": "Untergeschoss",
@@ -741,38 +758,12 @@
         "checked": "Mit einer Referenzsumme verglichen."
       },
       "decide": {
-        "openIn_one": "{{step}}: {{count}} Zeile",
-        "openIn_other": "{{step}}: {{count}} Zeilen",
-        "openSections_one": "Blatt mit Schnitten, mit den Grundrissen zu vergleichen",
-        "openSections_other": "Blätter mit Schnitten, mit den Grundrissen zu vergleichen",
-        "openRules_one": "Regel wartet auf Bestätigung",
-        "openRules_other": "Regeln warten auf Bestätigung",
-        "nothingOpen": "Nichts ist offen.",
-        "title": "Nötige Entscheidungen",
-        "order": "Nach Gewicht geordnet, das grösste zuerst. «Etwa» ist ein Anhaltspunkt aus ähnlichen Stäben und nicht in der Summe.",
-        "rule": "Regel bestätigen: {{rule}}",
-        "ruleText": "Das Gewicht ist in der Summe. Die Regel dahinter wartet auf Bestätigung.",
-        "openRule": "Checkliste öffnen",
-        "awaiting": "Wartet auf Bestätigung",
-        "sections": "Schnitte auf {{sheet}} mit den Grundrissen vergleichen",
         "sectionsText": "In den Schnitten gezeichnet: {{what}}. Bestätigen Sie, wenn alles davon auch in den Grundrissen steht.",
         "compared": "Verglichen, nichts fehlt",
         "comparedDone": "{{sheet}}: Schnitte verglichen, nichts fehlt.",
         "undo": "Zurücknehmen",
-        "open": "Ergänzen unter «{{step}}»",
-        "about": "etwa {{kg}} kg",
-        "unknown": "Gewicht noch unbekannt",
-        "inTotal": "in der Summe",
         "notIn": "nicht in der Summe",
-        "all": "Alle {{count}} Entscheidungen zeigen",
-        "allUnknown": "(bei {{count}} ist das Gewicht unbekannt)",
-        "fewer": "Weniger zeigen",
-        "count": "{{open}} offen, {{rules}} zu bestätigen",
-        "stillOpen_one": "Noch offen: {{count}} Entscheidung",
-        "stillOpen_other": "Noch offen: {{count}} Entscheidungen",
-        "bars_one": "Stabart zu ergänzen",
-        "bars_other": "Stabarten zu ergänzen",
-        "reconcile": "Die Kennzeichnung «Teilsumme» zählt die ersten beiden zusammen: {{bars}} + {{sections}} = {{count}} Stabarten, die nicht in der Summe sind. Eine Art kann mehrere Zeilen haben."
+        "fewer": "Weniger zeigen"
       },
       "record": {
         "title": "Korrekturen",
@@ -811,12 +802,7 @@
       }
     },
     "review": {
-      "title": "Auszug prüfen",
-      "intro": "Die KI hat Ihre Pläne gelesen, die Software hat sie gemessen. Prüfen Sie die Summen, beantworten Sie die Punkte unter «Ihre Eingabe» und vergleichen Sie mit einer anderen Summe, falls vorhanden.",
-      "introSteel": "Die Software hat die Stäbe in Ihren Plänen gelesen und berechnet. Beginnen Sie mit den Entscheidungen: Das grösste Gewicht steht zuerst. Die fünf Schritte dahinter zeigen jede Nummer im Plan als Zeile, die Sie korrigieren können.",
       "failed": "Verarbeitung fehlgeschlagen",
-      "back": "Zurück",
-      "next": "Weiter: {{step}}",
       "level": {
         "high": "Hohe Sicherheit",
         "medium": "Mittlere Sicherheit",
@@ -828,7 +814,6 @@
         "low": "Klären Sie die Punkte unten, bevor Sie sich auf diese Zahlen verlassen."
       },
       "why": "Grund: {{reasons}}.",
-      "quantities": "Mengen aus Ihren Plänen",
       "concrete": "Beton",
       "steel": "Bewehrungsstahl",
       "group": {
@@ -862,13 +847,7 @@
       "aiPoints_one": "Die KI-Prüfung des fertigen Auszugs hat {{count}} Punkt ergeben.",
       "aiPoints_other": "Die KI-Prüfung des fertigen Auszugs hat {{count}} Punkte ergeben.",
       "sheetNotes": "{{count}} Blatt/Blätter haben Hinweise, die die Mengen beeinflussen können.",
-      "compare": "Mit einer anderen Summe vergleichen",
-      "compareHint": "Optional. Tippen Sie die erhaltenen Summen ein, um zu sehen, wie nah dieser Auszug liegt.",
-      "steelField": "Stahl (t)",
-      "concreteField": "Beton (m³)",
-      "versus": "unsere {{ours}} gegenüber {{theirs}} {{unit}}",
       "gapTitle": "Übliche Gründe für eine Abweichung:",
-      "nextPrices": "Danach: Preise kommen im Leistungsverzeichnis aus Land und Ressourcen Ihres Projekts dazu.",
       "reason": {
         "scale": "Blätter mit unbestätigtem Massstab: {{count}}",
         "missing": "noch nicht gezählte Elemente (Höhe oder Grösse fehlt): {{count}}",
@@ -885,15 +864,11 @@
         "laps": "Zuschläge für Übergreifung und Verschnitt oder Stäbe auf nicht hochgeladenen Blättern",
         "open": "noch offene Stabarten, nicht in unserer Stahlsumme: {{count}}"
       },
-      "recalculateFailed": "Der Auszug konnte nicht neu berechnet werden. Es wurde nichts geändert; bitte erneut versuchen.",
-      "alsoCheck": "Ausserdem zu prüfen",
-      "seePartial": "Teilergebnisse ansehen"
+      "recalculateFailed": "Der Auszug konnte nicht neu berechnet werden. Es wurde nichts geändert; bitte erneut versuchen."
     },
     "steelResults": {
       "fromSchedules": "Aus den Stahllisten, wo sie ein Bauteil abdecken",
       "concreteHint": "Stahlbeton; Sauberkeitsschicht steht im Leistungsverzeichnis",
-      "ratio": "Stahl je m³ Beton",
-      "ratioHint": "Kurze Plausibilität: üblich sind 80–150 kg/m³",
       "byElement": "Stahl nach Bauteil",
       "byDia": "Nach Durchmesser:",
       "byFloor": "Aus den Stahllisten, nach Geschoss:",
@@ -930,10 +905,7 @@
         "Suspended slabs": "Geschossdecken",
         "Plain concrete": "unbewehrter Beton",
         "Other": "Andere"
-      },
-      "backToReview": "Zurück zur Prüfung",
-      "howMeasured": "So wurde gemessen",
-      "ratioPartial": "Stahl oder Beton ist noch unvollständig, daher noch keine Plausibilitätsprüfung"
+      }
     },
     "progress": {
       "title": {
@@ -954,9 +926,14 @@
         "measure": "Lesen und messen"
       },
       "expect": {
-        "pdf": "Drei Blätter brauchen meist fünf bis sechs Minuten, ein grösserer Satz länger. Der Balken kann stillstehen, während die KI ein Blatt liest. Lassen Sie diesen Tab offen; nach einem Neuladen geht es hier weiter.",
-        "cad": "Die meisten Dateien brauchen einige Minuten, grosse Sätze länger. Bei diesen Dateien kann der Server nicht sagen, wie weit er ist. Lassen Sie diese Seite offen, bis er fertig ist."
-      }
+        "upload": "Lassen Sie diese Seite offen, bis Ihre Dateien gesendet sind.",
+        "pdf": "Das dauert einige Minuten, bei einem grossen Satz länger. Sie können diese Seite schliessen und später zurückkommen.",
+        "cad": "Die meisten Dateien brauchen einige Minuten, grosse Sätze länger. Lassen Sie diese Seite offen, bis alles fertig ist."
+      },
+      "steelReady": "Der Stahl ist fertig. Der Beton wird noch gemessen.",
+      "counted": "Aus Ihren Plänen gezählt",
+      "countedPartial": "Aus Ihren Plänen gezählt. Teilsumme: Einige Stäbe sind noch nicht dabei.",
+      "measuring": "Wird gemessen"
     },
     "concrete": {
       "partial": "Teilsumme: {{what}} fehlen oder sind unvollständig",

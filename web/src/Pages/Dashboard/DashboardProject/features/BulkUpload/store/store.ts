@@ -35,13 +35,11 @@ export interface BulkUploadStore {
   setCurrentFileIndex: (index: number | null) => void;
   // Results
   setAggregatedResult: (result: AggregatedBoqResult | null) => void;
-  // Layer mapping pipeline
   setCurrentStep: (step: BulkUploadStep) => void;
   setSteelUpliftFactors: (factors: SteelUpliftFactors | undefined) => void;
   // PDF + AI takeoff
   setPdfTakeoff: (block: PdfTakeoffBlock | null) => void;
   setSteelImages: (images: SteelImage[]) => void;
-  setReferenceFigures: (figures: BulkUploadState["referenceFigures"]) => void;
   // Reset
   reset: () => void;
 }
@@ -156,7 +154,6 @@ const useBulkUploadStore = (): BulkUploadStore => {
     }));
   };
 
-  // Layer mapping pipeline
   const setCurrentStep = (step: BulkUploadStep) => {
     setState((prev) => ({ ...prev, currentStep: step }));
   };
@@ -172,10 +169,6 @@ const useBulkUploadStore = (): BulkUploadStore => {
 
   const setSteelImages = (steelImages: SteelImage[]) => {
     setState((prev) => ({ ...prev, steelImages }));
-  };
-
-  const setReferenceFigures = (referenceFigures: BulkUploadState["referenceFigures"]) => {
-    setState((prev) => ({ ...prev, referenceFigures }));
   };
 
   // Reset
@@ -203,7 +196,6 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setSteelUpliftFactors,
     setPdfTakeoff,
     setSteelImages,
-    setReferenceFigures,
     reset,
   };
 };

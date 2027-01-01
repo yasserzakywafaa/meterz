@@ -98,6 +98,8 @@ export interface AggregatedBoqResult {
   steel?: SteelTakeoff | null;
   /** PDF drawings: everything corrected in the review, the newest last. */
   corrections?: Correction[];
+  /** PDF drawings: sheets and plans the AI did not read, because one takeoff has a limit. */
+  limited?: { sheets: number; plans: number };
 }
 
 export interface RebarScheduleFile {

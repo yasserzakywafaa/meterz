@@ -56,7 +56,7 @@ const PerFileTable = ({ result }: { result: AggregatedBoqResult }) => {
                 </TableCell>
               ))}
               <TableCell sx={{ ...fromSm, textAlign: "start" }}>
-                <Chip size="small" variant="outlined" color={f.qtoResult.success ? "success" : "error"} label={t(f.qtoResult.success ? "bulkUpload.cadReview.read" : "bulkUpload.results.failed")} />
+                <Chip size="small" variant="outlined" color={f.qtoResult.success ? "success" : "error"} label={t(f.qtoResult.success ? "bulkUpload.results.read" : "bulkUpload.results.failed")} />
               </TableCell>
             </TableRow>
           ))}

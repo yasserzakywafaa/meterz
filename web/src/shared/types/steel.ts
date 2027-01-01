@@ -86,6 +86,11 @@ export interface SteelTakeoff {
   partial: boolean;
   open: SteelOpenItem[];
   decisions: SteelDecision[];
+  /**
+   * What the open kinds may weigh, by similar bars of the same set; never part of total_kg. kg is null when
+   * none of them has a figure. Missing in results calculated before it was added.
+   */
+  allowance?: { kg: number | null; items: (SteelOpenItem & { kg: number | null })[] };
   compared: ComparedSections[];
   /** the rules this result uses; `at` is when an admin confirmed one */
   rulesUsed: { id: SteelRuleId; title: Record<"en" | "ar" | "de" | "fr", string>; confirmed: boolean; at?: string; kg: number }[];
@@ -97,7 +102,8 @@ export interface SteelTakeoff {
   unread: { where: string; what: string; reason: string }[];
   /** the files, and what each gives the others */
   sheets: { sheet: string; fileName: string; schedules?: SteelTable[]; sections?: number }[];
-  ai: { applied: number; refused: string[] } | null;
+  /** codeKg: the total before the links of the AI */
+  ai: { applied: number; refused: string[]; codeKg?: number } | null;
   notInBoq: SteelElement[];
 }
 

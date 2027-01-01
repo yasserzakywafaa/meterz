@@ -23,6 +23,8 @@ import { MalformedDraftError } from "../services/pdfTakeoff/steelForSet";
 import PdfTakeoffService, { type ReviewCorrections } from "../services/PdfTakeoffService";
 import { compareBoq, readClientBoq } from "../services/BoqCompareService";
 import type { BoqItem } from "../models/types/boq";
+import { buildTakeoffWorkbook } from "../services/boq/takeoffWorkbook";
+import { withAiRun, type AiRunOptions } from "../services/ai/run";
 import { jobStore, newJob, publicJob, QtoJob, runJob } from "../services/qtoJobs";
 import CONFIG from "../config";
 import { userName } from "../models/types/user";
@@ -572,7 +574,7 @@ const bulkUploadQto = async (
     };
     const overrides = parseOverrides(request.body);
 
-    const result = await QtoService.processMultipleFiles(files, metadata, overrides);
+    const result = await withAiRun(userRun(request, "cad", files.length), () => QtoService.processMultipleFiles(files, metadata, overrides));
     response.status(200).json(result);
   } catch (error) {
     console.error("❌ Failed to bulk upload QTO:", error);
@@ -605,7 +607,8 @@ const processZipQto = async (
     };
     const overrides = parseOverrides(request.body);
 
-    const result = await QtoService.processZipFile(request.file, metadata, overrides);
+    const zip = request.file;
+    const result = await withAiRun(userRun(request, "cad", 1), () => QtoService.processZipFile(zip, metadata, overrides));
     response.status(200).json(result);
   } catch (error) {
     console.error("❌ Failed to process ZIP for QTO:", error);
@@ -699,7 +702,9 @@ const pdfTakeoffQto = async (
     await store.create(job);
     // not awaited: runs after the response; progress and result go to the job
     void runJob(job._id, (report) =>
-      PdfTakeoffService.processPdfFiles(files, metadata, options, undefined, report),
+      withAiRun({ ...userRun(request, "pdf", files.length), jobId: job._id }, () =>
+        PdfTakeoffService.processPdfFiles(files, metadata, options, undefined, report),
+      ),
     );
     response.status(202).json({ job: publicJob(job) });
   } catch (error) {
@@ -713,6 +718,17 @@ const jobUserId = (request: Request): string => {
   const user = (request as AuthenticatedRequest).user as { _id?: { toString(): string } } | undefined;
   return user?._id?.toString() || "anonymous";
 };
+
+/** What the AI may cost in a takeoff of a signed-in user. */
+const userRun = (request: Request, kind: AiRunOptions["kind"], files: number): AiRunOptions => ({
+  surface: "app",
+  kind,
+  files,
+  userId: jobUserId(request),
+  limitUsdPerSheet: CONFIG.AI.LIMIT_USD_PER_SHEET,
+  lastPlanMayGoOver: true,
+  maxSheets: CONFIG.PDF_TAKEOFF.MAX_SHEETS,
+});
 
 /** A job the requesting user owns, or a 404 already sent. */
 const ownedJob = async (request: Request, response: Response): Promise<QtoJob | null> => {
@@ -870,18 +886,33 @@ const pdfTakeoffRecompute = async (
   }
 };
 
-/** The steel lines of reviewed drafts as an Excel file with live formulas (no AI call). */
-const steelWorkbook = async (request: Request, response: Response, next: NextFunction) => {
+/** BOQ lines sent by the web app, or null with a 400 already sent. */
+const itemsFrom = (request: Request, response: Response): BoqItem[] | null => {
   try {
-    const drafts = draftsFrom(request, response);
-    if (!drafts) return;
-    const file = await PdfTakeoffService.steelWorkbook(drafts, await pdfTakeoffOptionsFor(request.body), reviewFrom(request));
-    if (!file) {
-      response.status(404).json({ message: "No steel was read on these drawings" });
-      return;
+    const items = JSON.parse(String(request.body?.items || "[]"));
+    if (Array.isArray(items) && items.every((i) => i && typeof i === "object")) return items;
+  } catch {
+    // answered below
+  }
+  response.status(400).json({ message: "Invalid takeoff items" });
+  return null;
+};
+
+/** The takeoff as one Excel file (no AI call): a PDF takeoff from its `drafts`, any other from its BOQ `items`. */
+const takeoffWorkbook = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    let file: Buffer;
+    if (request.body?.drafts) {
+      const drafts = draftsFrom(request, response);
+      if (!drafts) return;
+      file = await PdfTakeoffService.takeoffWorkbook(drafts, tenderMetadataFrom(request.body), await pdfTakeoffOptionsFor(request.body), reviewFrom(request));
+    } else {
+      const items = itemsFrom(request, response);
+      if (!items) return;
+      file = await buildTakeoffWorkbook({ items });
     }
     response.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    response.setHeader("Content-Disposition", 'attachment; filename="steel-takeoff.xlsx"');
+    response.setHeader("Content-Disposition", 'attachment; filename="meterz-quantities.xlsx"');
     response.status(200).send(file);
   } catch (error) {
     if (answeredBadReview(error, response)) return;
@@ -900,17 +931,8 @@ const compareClientBoq = async (request: Request, response: Response, next: Next
       response.status(400).json({ message: "Upload the client's BOQ (.xlsx or .csv)" });
       return;
     }
-    let items: BoqItem[];
-    try {
-      items = JSON.parse(String(request.body?.items || "[]"));
-    } catch {
-      response.status(400).json({ message: "Invalid takeoff items" });
-      return;
-    }
-    if (!Array.isArray(items)) {
-      response.status(400).json({ message: "Invalid takeoff items" });
-      return;
-    }
+    const items = itemsFrom(request, response);
+    if (!items) return;
     let client;
     try {
       client = await readClientBoq(file.buffer, file.originalname);
@@ -955,7 +977,7 @@ const DashboardController = {
   processZipQto,
   pdfTakeoffQto,
   pdfTakeoffRecompute,
-  steelWorkbook,
+  takeoffWorkbook,
   steelRulesVersion,
   compareClientBoq,
   getQtoJob,

@@ -29,13 +29,7 @@ const HybridTakeoffPanel = ({ result }: { result: AggregatedBoqResult }) => {
   const [open, setOpen] = useState(false);
   const h = result.hybrid;
 
-  if (!h) {
-    return result.hybridError ? (
-      <Alert severity="info" sx={{ mb: 3 }}>
-        {t("bulkUpload.hybrid.failed")}
-      </Alert>
-    ) : null;
-  }
+  if (!h) return null;
 
   return (
     <Paper elevation={0} sx={{ p: 2.5, mb: 3, border: "1px solid", borderColor: "divider", borderRadius: 2 }}>

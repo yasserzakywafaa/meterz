@@ -5,9 +5,8 @@ import type { SteelBox, SteelField, SteelKind, SteelLine, SteelTakeoff } from "s
 
 export type SteelStep = "mesh" | "additional" | "beams" | "columns";
 export const STEEL_STEPS: SteelStep[] = ["mesh", "additional", "beams", "columns"];
-/** The review: the decisions first, then the five steps, the last of them the total. */
-export const REVIEW_VIEWS = ["decisions", "mesh", "additional", "beams", "columns", "total"] as const;
-export type ReviewView = (typeof REVIEW_VIEWS)[number];
+/** The five steps, the last of them the total. */
+export type ReviewView = SteelStep | "total";
 
 /** Steel drawn only in sections has no place on a plan, so it is in no step but in the list of the total. */
 export const stepOf = ({ rule, element }: Pick<SteelLine, "rule" | "element">): SteelStep | null =>

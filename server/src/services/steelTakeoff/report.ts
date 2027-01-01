@@ -64,6 +64,7 @@ export const renderText = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RULEBO
   const basis = basisRows(t);
   if (basis.length) out.push("", "What the total rests on (each kg is in one row only):", ...basis.map(([k, v]) => `  ${pad(k, 74)}${num(v)} kg`));
   if (t.claim.unconfirmedRules.length) out.push(`Awaiting confirmation: ${t.claim.unconfirmedRules.map((r) => ruleOf(r).title.toLowerCase()).join(", ")}.`);
+  if (t.allowance.kg) out.push("", `Allowance for the open bars, rough and not in the total: ${Math.round(t.allowance.kg).toLocaleString("en-US")} kg.`);
   if (t.open.length) out.push("", "OPEN, not in the total:", ...t.open.map((o) => `  ${String(o.count).padStart(4)} × ${ELEMENT[o.element] ?? o.element}, ${o.what}: ${o.reason}`));
   if (t.compared.length) out.push("", ...t.compared.map(comparedText));
   out.push("", `Not included: ${t.notIncluded.join(", ")}.`);
@@ -93,11 +94,14 @@ export const buildWorkbook = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RUL
   const last = Math.max(2, lines.rowCount);
   for (const [k, fmt] of [["metres", "#,##0.00"], ["kg", "#,##0.00"]] as const) lines.getColumn(k).numFmt = fmt;
 
-  open.columns = [{ header: "Number", key: "count", width: 9 }, { header: "Element", key: "element", width: 11 }, { header: "Bars", key: "what", width: 16 }, { header: "Why it is not in the total", key: "reason", width: 80 }, { header: "IDs", key: "ids", width: 80 }];
-  for (const o of t.open) open.addRow({ count: o.count, element: ELEMENT[o.element], what: o.what, reason: o.reason, ids: o.ids.join(", ") });
+  open.columns = [{ header: "Number", key: "count", width: 9 }, { header: "Element", key: "element", width: 11 }, { header: "Bars", key: "what", width: 16 }, { header: "Why it is not in the total", key: "reason", width: 80 }, { header: "Rough kg, not in the total", key: "kg", width: 26 }, { header: "IDs", key: "ids", width: 80 }];
+  const rough = new Map(t.allowance.items.map((i) => [i.ids.join(), i.kg]));
+  for (const o of t.open) open.addRow({ count: o.count, element: ELEMENT[o.element], what: o.what, reason: o.reason, kg: rough.get(o.ids.join()) ?? "no weight yet", ids: o.ids.join(", ") });
+  open.getColumn("kg").numFmt = "#,##0";
 
   sum.columns = [{ width: 46 }, { width: 18 }, { width: 70 }];
   sum.addRow([t.partial ? "Steel total (partial)" : "Steel total", { formula: `SUM(Lines!J2:J${last})`, result: t.total_kg }, t.partial ? `Partial: ${t.open.length} kinds of bars are still open, see the sheet "Open".` : ""]);
+  if (t.allowance.kg) sum.addRow(["Allowance, not in the total above", Math.round(t.allowance.kg), 'Rough weight of the bars in the sheet "Open". Not counted from the drawings.']);
   sum.addRow([t.claim.text]);
   sum.addRow([]);
   if (t.decisions.length) {

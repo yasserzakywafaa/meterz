@@ -500,10 +500,8 @@
     "publicNotice": "Demo-Dateien können öffentlich sein. Laden Sie keine vertraulichen Pläne hoch.",
     "fileLimits": "Bis zu 10 Dateien und insgesamt 200 MB",
     "cta": {
-      "title": "Möchten Sie dieses Aufmaß behalten?",
-      "body": "Die Excel-Datei zum Stahl ist frei und braucht kein Konto. Mit einem kostenlosen Konto speichern Sie Aufmasse in Projekten, ergänzen Preise und exportieren das LV mit Preisen als Excel oder PDF.",
-      "button": "Kostenloses Konto erstellen",
-      "dashboard": "Zu meinen Projekten"
+      "keep": "Konto erstellen und speichern",
+      "projects": "Zu meinen Projekten"
     }
   }
 }

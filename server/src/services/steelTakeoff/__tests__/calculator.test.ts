@@ -112,8 +112,9 @@ describe("open lines and the partial label", () => {
     expect(r.partial).toBe(true);
     expect(r.label).toMatch(/partial/);
     expect(r.claim.accurate).toBe(false);
-    const t = { ...r, decisions: [], compared: [], unread: [], remarks: [] };
+    const t = { ...r, decisions: [], allowance: { kg: 500, items: [] }, compared: [], unread: [], remarks: [] };
     expect(renderText(t).split("\n")[0]).toMatch(/partial/);
+    expect(renderText(t)).toMatch(/Allowance.*not in the total: 500 kg/);
     expect(String(buildWorkbook(t).getWorksheet("Summary")?.getCell("A1").value)).toMatch(/partial/);
   });
   it("opens a line with a missing or zero number instead of counting it as 0 or NaN", () => {

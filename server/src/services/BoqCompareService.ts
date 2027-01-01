@@ -9,6 +9,7 @@
 
 import ExcelJS from "exceljs";
 import type { BoqItem } from "../models/types/boq";
+import { isAllowance } from "./boq/allowanceLine";
 
 export interface ClientRow {
   row: number;
@@ -202,6 +203,7 @@ export const readClientBoq = async (buffer: Buffer, fileName: string): Promise<{
 const ourGroups = (items: BoqItem[]) => {
   const m = new Map<string, number>();
   for (const i of items) {
+    if (isAllowance(i)) continue;
     const u = (i.unit || "").toLowerCase().trim();
     // imperial takeoffs bill concrete in CY and steel in US (short) tons
     const usTons = /^(tons?|short\s*tons?)$/.test(u);

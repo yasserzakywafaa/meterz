@@ -16,7 +16,8 @@
 import fs from "fs";
 import CONFIG from "../../config";
 import { imagePart, textPart } from "../../utils/openRouterClient";
-import { asker, PendingAnswerError } from "../pdfTakeoff/sheetLabeller";
+import { AiLimitError, currentAiRun } from "../ai/run";
+import { asker, PendingAnswerError, routeFor } from "../pdfTakeoff/sheetLabeller";
 import { computeAll, sanitizeElement, type HybridElement, type HybridLine, type HybridTotals, type LayerMeasure, type ViewMeasures } from "./calculator";
 import { MERGE_PROMPT, MERGE_SCHEMA, READ_PROMPT, READ_SCHEMA, VIEW_KINDS } from "./schema";
 
@@ -187,12 +188,18 @@ export const runHybridTakeoff = async (
 ): Promise<HybridTakeoff> => {
   const cfg = CONFIG.DWG_HYBRID;
   const model = options.model || CONFIG.OPENROUTER_VISION_MODEL_NAME;
-  const ask = asker(model, `hybrid-${options.key || "set"}`);
+  const ask = asker(options.model, `hybrid-${options.key || "set"}`);
   const warnings: string[] = [];
   const { read, skipped } = pickViews(pkgs, cfg.MAX_VIEWS);
   if (skipped) warnings.push(`${skipped} view(s) not read (limit ${cfg.MAX_VIEWS} per upload).`);
 
+  // the merge turns the readings into quantities: without it they are worth nothing, so its price is kept free
+  const run = currentAiRun();
+  run?.atLeastSheets(read.length);
+  run?.hold(routeFor("dwg_hybrid_merge", options.model));
+
   let pending: PendingAnswerError | undefined;
+  let notRead = 0;
   const readings = (
     await pool(read, cfg.CONCURRENCY, async ({ pkg, view }) => {
       const ref = `${pkg.file}#${view.id}`;
@@ -209,12 +216,14 @@ export const runHybridTakeoff = async (
         return sanitizeReading(raw, ref);
       } catch (err) {
         if (err instanceof PendingAnswerError) pending = pending ?? err;
+        else if (err instanceof AiLimitError) notRead++;
         else warnings.push(`AI could not read ${ref}: ${err instanceof Error ? err.message : "unknown error"}`);
         return null;
       }
     })
   ).filter((r): r is HybridViewReading => !!r);
   if (pending) throw pending;
+  if (notRead) warnings.push(`${notRead} view(s) not read: ${new AiLimitError().message}.`);
 
   const measures = new Map<string, ViewMeasures>();
   for (const p of pkgs) for (const v of p.views) measures.set(`${p.file}#${v.id}`, { layers: v.layers, callout_kg: v.callout_kg || 0 });
@@ -235,9 +244,9 @@ export const runHybridTakeoff = async (
 
   return {
     model,
-    calls: read.length + 1,
+    calls: read.length - notRead + 1,
     viewsRead: readings.length,
-    viewsSkipped: skipped,
+    viewsSkipped: skipped + notRead,
     views: readings.map(({ ref, view_kind, title, floor }) => ({ ref, view_kind, title, floor })),
     lines,
     totals,

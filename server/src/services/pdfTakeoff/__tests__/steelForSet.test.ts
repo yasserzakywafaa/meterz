@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import type { PdfTakeoffDraft } from "../../../models/types/pdfTakeoff";
 import type { Box, ReadView, SheetRebar } from "../../steelTakeoff";
-import { recomputeFromDrafts, steelWorkbook } from "../../PdfTakeoffService";
+import { recomputeFromDrafts, takeoffWorkbook } from "../../PdfTakeoffService";
 import { MalformedDraftError, sheetNames } from "../steelForSet";
 
 const box: Box = [0, 0, 1, 1];
@@ -75,6 +75,34 @@ describe("steel in the BOQ", () => {
   });
 });
 
+describe("the allowance", () => {
+  const sets = [openSet, { ...openSet, text: "T12-150", length_mm: 2400, width_mm: 3000 }];
+  const open = () => recomputeFromDrafts([draft("a.pdf", rebar([view({ sets })]))], {});
+  it("stands beside the total and is in no total", () => {
+    const r = open();
+    const without = recomputeFromDrafts([draft("a.pdf", rebar([view({ sets: [sets[1]] })]))], {});
+    expect(r.steel!.total_kg).toBe(without.steel!.total_kg);
+    expect(r.totalSteel).toEqual(without.totalSteel);
+    expect(r.steel!.partial).toBe(true);
+    expect(r.steel!.allowance.kg).toBeGreaterThan(0);
+    const last = r.mergedBoq.items.at(-1)!;
+    expect(last).toMatchObject({ allowance: true, unit: "tonnes", description: expect.stringContaining("not in the steel total") });
+    expect(r.mergedBoq.items.slice(0, -1)).toEqual(without.mergedBoq.items.map((i, n) => ({ ...i, description: r.mergedBoq.items[n].description, notes: r.mergedBoq.items[n].notes })));
+  });
+  it("names the kinds that have no weight yet", () => {
+    const r = recomputeFromDrafts([draft("a.pdf", rebar([view({ sets: [openSet] })]))], {});
+    expect(r.steel!.allowance).toMatchObject({ kg: null, items: [{ kg: null, count: 1 }] });
+    expect(r.mergedBoq.items.some((i) => i.allowance)).toBe(false);
+  });
+  it("leaves out what a person took out of the total", () => {
+    const line = open().steel!.lines.find((l) => l.status === "open")!;
+    const r = recomputeFromDrafts([draft("a.pdf", rebar([view({ sets })]))], {}, {}, { added: [{ kind: "left_out", line: line.id }] });
+    expect(r.steel!.partial).toBe(true);
+    expect(r.steel!.open).toHaveLength(1);
+    expect(r.steel!.allowance).toEqual({ kg: null, items: [] });
+  });
+});
+
 describe("a drawing set", () => {
   it("adds up files of the same name, and edits reach the right one", () => {
     expect(sheetNames(["a.pdf", "a.pdf", "b.PDF"])).toEqual(["a", "a (2)", "b"]);
@@ -112,12 +140,15 @@ describe("a drawing set", () => {
     expect(() => recomputeFromDrafts([broken], {})).toThrow(MalformedDraftError);
   });
   it("can be downloaded with live formulas", async () => {
-    const file = await steelWorkbook([draft("a.pdf", rebar([view()]))]);
+    const file = await takeoffWorkbook([draft("a.pdf", rebar([view()]))], {});
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(file as unknown as ArrayBuffer);
     let formulas = 0;
     book.eachSheet((s) => s.eachRow((row) => row.eachCell((c) => void (c.formula && formulas++))));
     expect(formulas).toBeGreaterThan(3);
-    expect(await steelWorkbook([draft("a.pdf")])).toBeNull();
+    expect(book.worksheets.map((s) => s.name).slice(0, 4)).toEqual(["BOQ", "Steel summary", "Lines", "Open"]);
+    const plain = new ExcelJS.Workbook();
+    await plain.xlsx.load((await takeoffWorkbook([draft("a.pdf")], {})) as unknown as ArrayBuffer);
+    expect(plain.worksheets.map((s) => s.name)).toEqual(["BOQ"]);
   });
 });

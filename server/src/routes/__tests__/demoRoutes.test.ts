@@ -24,7 +24,7 @@ vi.mock("../../services/amazonS3", () => ({
   },
 }));
 vi.mock("../../services/QtoService", () => ({ default: { processMultipleFiles: h.takeoff, processZipFile: h.zip } }));
-vi.mock("../../services/PdfTakeoffService", () => ({ default: { processPdfFiles: h.pdf, recomputeFromDrafts: () => ({ ok: true }), steelWorkbook: async (d: { fileName: string }[]) => (d[0].fileName === "a.pdf" ? Buffer.from("xlsx") : null) } }));
+vi.mock("../../services/PdfTakeoffService", () => ({ default: { processPdfFiles: h.pdf, recomputeFromDrafts: () => ({ ok: true }), takeoffWorkbook: async () => Buffer.from("xlsx") } }));
 vi.mock("../../middleware/authMiddleware", () => ({
   authMiddleware: (_req: any, res: any) => res.status(401).json({ message: "Unauthorized" }),
 }));
@@ -129,7 +129,7 @@ describe("demo takeoff", () => {
 
   it("applies the off switch and a size cap to recalculating and comparing", async () => {
     const big = Buffer.alloc(46 * 1024 * 1024);
-    for (const [path, field] of [["pdf-takeoff/recompute", "drafts"], ["steel-workbook", "drafts"], ["compare-boq", "clientBoq"]]) {
+    for (const [path, field] of [["pdf-takeoff/recompute", "drafts"], ["workbook", "drafts"], ["compare-boq", "clientBoq"]]) {
       expect((await post(path, field, [["a.csv", big]])).status).toBe(413);
       CONFIG.DEMO.ENABLED = false;
       expect((await post(path, field, [["a.csv", "a"]])).status).toBe(503);
@@ -165,18 +165,22 @@ describe("demo takeoff", () => {
     expect(recompute.status).toBe(200);
   });
 
-  it("gives the steel as an Excel file", async () => {
+  it("gives the takeoff as one Excel file, also without drafts", async () => {
     const ask = (drafts: unknown) => {
       const body = new FormData();
       body.append("drafts", JSON.stringify(drafts));
-      return fetch(`${base}/api/v1/demo/qto/steel-workbook`, { method: "POST", body });
+      return fetch(`${base}/api/v1/demo/qto/workbook`, { method: "POST", body });
     };
     const res = await ask([{ fileName: "a.pdf", pages: [] }]);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("spreadsheetml");
     expect(await res.text()).toBe("xlsx");
-    expect((await ask([{ fileName: "b.pdf", pages: [] }])).status).toBe(404);
     expect((await ask([{ nothing: 1 }])).status).toBe(400);
+    const body = new FormData();
+    body.append("items", JSON.stringify([{ item_no: "1", description: "Reinforced concrete: slabs", quantity: 12, unit: "m³", notes: "" }]));
+    const cad = await fetch(`${base}/api/v1/demo/qto/workbook`, { method: "POST", body });
+    expect(cad.status).toBe(200);
+    expect((await cad.arrayBuffer()).byteLength).toBeGreaterThan(1000);
   });
 
   it("caps what one visitor can start", async () => {

@@ -4,7 +4,7 @@ import type { QtoJobView } from "src/shared/types/pdfTakeoff";
 import type { Project } from "src/shared/types/project";
 
 /**
- * What the takeoff is connected to. The steps, the review and the results are the same on every page;
+ * What the takeoff is connected to. The upload, the progress and the quantities are the same on every page;
  * a page only brings its own connection: where the data comes from, its limits, and whether and where
  * the result can be saved. Nothing in this feature may ask which page it is on.
  */
@@ -27,4 +27,6 @@ export interface TakeoffConnection {
   steelRulesPath?: string;
   /** Saves the result and resolves with false when it failed (a toast says why). Left out: no save button. */
   save?: (result: AggregatedBoqResult) => Promise<boolean>;
+  /** Instead of saving: what a reader without a project can do to keep the result. */
+  keep?: { label: string; open: () => void };
 }

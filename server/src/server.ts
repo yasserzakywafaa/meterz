@@ -21,6 +21,7 @@ import { apiGuard } from "./middleware/apiGuards";
 import paymentsRoutes from "./routes/paymentsRoutes";
 import rateLimit from "express-rate-limit";
 import { createJobIndexes, jobStore } from "./services/qtoJobs";
+import { keepAiRecords } from "./services/ai/database";
 import scheduleRoutes from "./routes/scheduleRoutes";
 import testRoutes from "./routes/testRoutes";
 import workspaceRoutes from "./routes/workspaceRoutes";
@@ -129,6 +130,11 @@ const startServer = async () => {
       if (interrupted) console.warn(`⚠ ${interrupted} QTO job(s) interrupted by a restart`);
     } catch (err) {
       console.error("❌ QTO jobs init:", err);
+    }
+    try {
+      await keepAiRecords();
+    } catch (err) {
+      console.error("❌ AI cost records:", err);
     }
     try {
       await createMarketPriceIndexes();

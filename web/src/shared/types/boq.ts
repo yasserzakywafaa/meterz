@@ -17,6 +17,8 @@ export interface BoqItem {
   suggestedDescription?: string;
   /** Optional link to project resource for rate buildup. */
   resourceId?: string;
+  /** A line for what the drawings do not fully describe: not in any total. */
+  allowance?: true;
 }
 
 export interface QtoSummaryEmbedded {

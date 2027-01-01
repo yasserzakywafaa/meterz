@@ -2,13 +2,17 @@
  * PDF + AI quantity takeoff.
  *
  *   vector PDFs ──(Python/PyMuPDF)──> polygons, text, scale candidates, labelled images
+ *     ──(steelTakeoff, no AI)──> steel, shown at once; the rest follows
  *     ──(AI pass 1, every sheet of every file)──> views, scales, schedules, levels, notes
  *     ──(set context: the whole drawing set)──> schedules/heights/notes shared by all sheets
  *     ──(AI pass 2, each plan view)──> element labels + positions of unoutlined elements
  *     ──(placement + PdfQuantityCalculator)──> quantities, BOQ items, confidence
- *     ──(AI steel links, only plans with something left to join)──> steelTakeoff: bars, beams,
- *        columns and footings by the Meterz steel rules, replacing rate-based steel
- *     ──(AI pass 3, takeoff drawn over each sheet)──> review issues ──> recompute
+ *     ──(AI steel links, beside pass 1, only plans with something left to join)──> steelTakeoff: bars,
+ *        beams, columns and footings by the Meterz steel rules, replacing rate-based steel
+ *     ──(AI pass 3, takeoff drawn over the sheets where something looks wrong)──> review issues ──> recompute
+ *
+ * What the AI may cost is limited per run (services/ai/run.ts). At the limit the takeoff carries on
+ * without the missing answers and says what was not read (`limited`).
  *
  * The result has the same AggregatedBoqResult shape as the DWG pipeline, plus a
  * `pdfTakeoff` block with the reviewable drafts so the QS can correct labels
@@ -24,11 +28,14 @@ import { extractPdf } from "./pdfTakeoff/pdfExtractor";
 import { execFile } from "child_process";
 import { askSteelLinks, labelViews, PendingAnswerError, readSheet, reviewSheet, SheetReading } from "./pdfTakeoff/sheetLabeller";
 import { computePdfTakeoff, PdfComputation, sheetPrintFactor } from "./pdfTakeoff/PdfQuantityCalculator";
+import { reviewReasons } from "./pdfTakeoff/reviewChoice";
 import { buildSetContext, setContextFromDrafts } from "./pdfTakeoff/setContext";
 import { countViewTags, placeElements } from "./pdfTakeoff/placement";
-import { draftRebar, linkPage, sheetNames, steelOfDrafts, steelPerFile, type SteelForSet, type SteelImage } from "./pdfTakeoff/steelForSet";
+import { draftRebar, linkPage, sheetNames, steelOfDrafts, steelPerFile, steelPreview, type SteelForSet, type SteelImage, type SteelPreview } from "./pdfTakeoff/steelForSet";
 import { applyCorrections, type Correction, type CorrectionInput } from "./pdfTakeoff/corrections";
-import { buildWorkbook } from "./steelTakeoff/report";
+import { AiLimitError, currentAiRun } from "./ai/run";
+import { withAllowance } from "./boq/allowanceLine";
+import { buildTakeoffWorkbook } from "./boq/takeoffWorkbook";
 import type {
   PdfDraftPage,
   PdfDraftView,
@@ -62,7 +69,15 @@ export interface PdfTakeoffResponse extends AggregatedBoqResult {
   corrections?: Correction[];
   /** Pictures of the plans for the steel steps (first result only, not on a recompute). */
   steelImages?: SteelImage[];
+  /** What the AI did not read because the takeoff reached its limit (first result only). */
+  limited?: { sheets: number; plans: number };
 }
+
+/** The BOQ with the allowance as its last line. The totals above it stay what was counted. */
+const withSteelAllowance = (result: AggregatedBoqResult, steel: SteelForSet | null): AggregatedBoqResult => ({
+  ...result,
+  mergedBoq: { ...result.mergedBoq, items: withAllowance(result.mergedBoq.items, steel?.allowance) },
+});
 
 /** The AI steps, injectable for tests. */
 export interface PdfAiSteps {
@@ -308,6 +323,8 @@ export interface PdfTakeoffProgress {
   /** sheets of this stage that are done, and how many it has */
   step: { done: number; total: number };
   files: Array<{ fileName: string; percent: number }>;
+  /** the steel the code counted, as soon as it is known */
+  steel?: SteelPreview;
 }
 
 export type PdfProgressFn = (p: PdfTakeoffProgress) => void;
@@ -330,6 +347,7 @@ export class ProgressTracker {
   private stage: PdfTakeoffStage = "extract";
   private message = "Reading the drawings";
   private last = -1;
+  private steel?: SteelPreview;
 
   constructor(private fileNames: string[], private emit?: PdfProgressFn) {
     for (const f of fileNames) {
@@ -340,6 +358,12 @@ export class ProgressTracker {
 
   setTotal(stage: keyof typeof STAGE_WEIGHT, fileName: string, n: number) {
     this.total.get(fileName)![stage] = n;
+  }
+
+  /** The steel is known: shown from now on. */
+  foundSteel(steel: SteelPreview | undefined) {
+    this.steel = steel;
+    this.publish(true);
   }
 
   start(stage: keyof typeof STAGE_WEIGHT, message: string) {
@@ -393,6 +417,7 @@ export class ProgressTracker {
       message: this.message,
       step: this.step(),
       files: this.fileNames.map((f) => ({ fileName: f, percent: this.pct([f]) })),
+      ...(this.steel ? { steel: this.steel } : {}),
     };
   }
 
@@ -411,6 +436,10 @@ export class ProgressTracker {
   }
 }
 
+/** What makes a sheet worth reading first when there are more than the AI may read: plans, then reinforcement, then tables. */
+const usefulness = (p: PdfPageExtraction): number =>
+  (p.views.some((v) => v.kind_hint === "plan") ? 100 : 0) + (p.rebar?.views.length ? 50 : 0) + (p.tables.length ? 30 : 0) + Math.min(20, p.polygons.length);
+
 const errText = (err: unknown) => (err instanceof Error ? err.message : "unknown error");
 
 /**
@@ -427,12 +456,12 @@ export const processPdfFiles = async (
   const progress = new ProgressTracker(files.map((f) => f.originalname), onProgress);
   const model = CONFIG.OPENROUTER_VISION_MODEL_NAME;
   const steps: PdfAiSteps = ai || {
-    readSheet: (page, fileName) => readSheet(page, model, `${fileName}__`),
-    labelViews: (page, sheet, set, fileName) => labelViews(page, sheet, set, model, `${fileName}__`),
+    readSheet: (page, fileName) => readSheet(page, undefined, `${fileName}__`),
+    labelViews: (page, sheet, set, fileName) => labelViews(page, sheet, set, undefined, `${fileName}__`),
     ...(CONFIG.PDF_TAKEOFF.STEEL_LINK_PASS
-      ? { linkSteel: (img: string, context: string, label: string, fileName: string) => askSteelLinks(img, context, label, model, `${fileName}__`) }
+      ? { linkSteel: (img: string, context: string, label: string, fileName: string) => askSteelLinks(img, context, label, undefined, `${fileName}__`) }
       : {}),
-    review: (img, table, n, ids, fileName) => reviewSheet(img, table, n, ids, model, `${fileName}__`),
+    review: (img, table, n, ids, fileName) => reviewSheet(img, table, n, ids, undefined, `${fileName}__`),
   };
   const replayDir = process.env.PDF_TAKEOFF_REPLAY_DIR;
 
@@ -481,14 +510,54 @@ export const processPdfFiles = async (
       progress.setTotal("review", job.name, mine);
     }
 
-    // 2. AI pass 1 on every sheet of every file
+    // 1b. The steel the code counts without any AI, so that it can be shown while the rest is read
+    const extracted = jobs.filter((j) => j.extraction);
+    const codeDrafts = await Promise.all(
+      extracted.map((j) => buildDraft(j.extraction!, j.extraction!.pages.map((p) => emptyLabels(p.index, "")), null, false)),
+    );
+    const codeSteel = steelOfDrafts(codeDrafts, setContextFromDrafts(codeDrafts), { uplift: options.upliftMap, rulebook: options.steelRulebook });
+    progress.foundSteel(steelPreview(codeSteel));
+
+    // The AI reads a limited number of sheets: the most useful ones first
+    const aiRun = currentAiRun();
+    const forAi = pages.filter(({ p }) => !isBlank(p)).sort((x, y) => usefulness(y.p) - usefulness(x.p)).slice(0, aiRun?.maxSheets ?? Infinity);
+    const chosen = new Set(forAi.map(({ p }) => p));
+    aiRun?.atLeastSheets(chosen.size);
+    const limited = { sheets: sheetCount - chosen.size, plans: 0 };
+
+    // 2a. Steel: pictures of the plans, and the AI's links where the code could not join everything.
+    //     It needs nothing of the other passes, so it runs beside them.
+    const names = new Map(sheetNames(extracted.map((j) => j.name)).map((n, i) => [extracted[i], n]));
+    const facts = pages.flatMap(({ j, p }) => (p.rebar ? [{ sheet: names.get(j)!, page: p.page_number, rebar: p.rebar }] : []));
+    const steelImages: SteelImage[] = [];
+    const linkWarnings = new Map<number, string[]>();
+    const ai = { applied: 0, refused: [] as string[], codeKg: codeSteel?.total_kg ?? 0 };
+    let asked = 0;
+    const linking = mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }, i) => {
+      if (!p.rebar?.views.length) return;
+      const link = chosen.has(p) ? steps.linkSteel : undefined;
+      const r = await linkPage(p, facts, { pdfPath: j.pdfPath, outDir: j.outDir, sheet: names.get(j)! }, link && ((img, context, label) => link(img, context, label, j.name)), options.steelRulebook);
+      j.extraction!.pages = j.extraction!.pages.map((x) => (x === p ? r.page : x));
+      linkWarnings.set(i, r.warnings);
+      steelImages.push(...r.images);
+      ai.applied += r.applied;
+      ai.refused.push(...r.refused);
+      asked += r.asked;
+      progress.tick("links", j.name);
+    });
+    // awaited below; until then a failure must not count as unhandled
+    linking.catch(() => undefined);
+
+    // 2. AI pass 1 on the sheets of every file
     let sheetsRead = 0;
     progress.start("sheets", `Reading ${sheetCount} sheet(s)`);
     const readings = await mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }) => {
       if (isBlank(p)) return null;
       try {
+        if (!chosen.has(p)) return emptyReading(p.index, `Not read by the AI: it reads the ${chosen.size} most useful sheets of a takeoff.`);
         return await steps.readSheet(p, j.name);
       } catch (err) {
+        if (err instanceof AiLimitError) limited.sheets++;
         return emptyReading(p.index, `AI could not read this sheet: ${errText(err)}`);
       } finally {
         progress.tick("sheets", j.name, `Read sheet ${++sheetsRead} of ${sheetCount}`);
@@ -529,29 +598,10 @@ export const processPdfFiles = async (
 
     progress.finish("views");
 
-    // 4b. Steel: pictures of the plans, and the AI's links where the code could not join everything
-    const read = jobs.filter((j) => j.extraction);
-    const names = new Map(sheetNames(read.map((j) => j.name)).map((n, i) => [read[i], n]));
-    const facts = pages.flatMap(({ j, p }) => (p.rebar ? [{ sheet: names.get(j)!, page: p.page_number, rebar: p.rebar }] : []));
-    const withSteel = pages.filter(({ p }) => p.rebar?.views.length);
-    const steelImages: SteelImage[] = [];
-    const ai = { applied: 0, refused: [] as string[] };
-    let asked = 0;
-    let joined = 0;
-    if (withSteel.length) progress.start("links", `Joining the reinforcement on ${withSteel.length} sheet(s)`);
-    await mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }, i) => {
-      if (!p.rebar?.views.length) return;
-      const link = steps.linkSteel;
-      const r = await linkPage(p, facts, { pdfPath: j.pdfPath, outDir: j.outDir, sheet: names.get(j)! }, link && ((img, context, label) => link(img, context, label, j.name)), options.steelRulebook);
-      j.extraction!.pages = j.extraction!.pages.map((x) => (x === p ? r.page : x));
-      labels[i] = { ...labels[i], warnings: [...labels[i].warnings, ...r.warnings] };
-      steelImages.push(...r.images);
-      ai.applied += r.applied;
-      ai.refused.push(...r.refused);
-      asked += r.asked;
-      progress.tick("links", j.name, `Joined the reinforcement on sheet ${++joined} of ${withSteel.length}`);
-    });
+    await linking;
     progress.finish("links");
+    for (const [i, warnings] of linkWarnings) labels[i] = { ...labels[i], warnings: [...labels[i].warnings, ...warnings] };
+    limited.plans = aiRun?.refused.view_labels ?? 0;
 
     // 5. Drafts, then quantities with the context of all files
     const drafts: Array<PdfTakeoffDraft | null> = [];
@@ -572,32 +622,32 @@ export const processPdfFiles = async (
     };
     let computations = compute();
 
-    // 6. AI pass 3: review each measured sheet, then recompute with the issues
-    if (CONFIG.PDF_TAKEOFF.REVIEW_PASS && steps.review) {
+    // 6. AI pass 3: look again at the sheets where something may be wrong, then recompute with the issues
+    const review = steps.review;
+    if (CONFIG.PDF_TAKEOFF.REVIEW_PASS !== "false" && review) {
       let reviewed = 0;
       let checked = 0;
-      const toCheck = drafts.reduce((n, d) => n + (d ? d.pages.length : 0), 0);
-      drafts.forEach((d, k) => progress.setTotal("review", jobs[k].name, d ? d.pages.length : 0));
-      progress.start("review", `Checking the takeoff on ${toCheck} sheet(s)`);
-      for (const [k, draft] of drafts.entries()) {
-        if (!draft) continue;
-        const job = jobs[k];
-        for (const page of draft.pages) {
-          try {
-            const issues = await reviewPage(job.pdfPath, job.outDir, draft, page, computations.get(draft)!, steps.review);
-            if (issues) {
-              page.reviewIssues = issues;
-              reviewed++;
-            }
-          } catch (err) {
-            page.warnings.push(
-              err instanceof PendingAnswerError ? err.message : `AI review of this sheet failed: ${errText(err)}`,
-            );
-          } finally {
-            progress.tick("review", job.name, `Checked sheet ${++checked} of ${toCheck}`);
+      const toCheck = drafts.flatMap((draft, k) =>
+        (draft?.pages ?? [])
+          .filter((page) => CONFIG.PDF_TAKEOFF.REVIEW_PASS === "all" || reviewReasons(page, computations.get(draft!)!).length > 0)
+          .map((page) => ({ job: jobs[k], draft: draft!, page })),
+      );
+      for (const job of jobs) progress.setTotal("review", job.name, toCheck.filter((t) => t.job === job).length);
+      progress.start("review", `Checking the takeoff on ${toCheck.length} sheet(s)`);
+      await mapLimit(toCheck, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ job, draft, page }) => {
+        try {
+          const issues = await reviewPage(job.pdfPath, job.outDir, draft, page, computations.get(draft)!, review);
+          if (issues) {
+            page.reviewIssues = issues;
+            reviewed++;
           }
+        } catch (err) {
+          // the check only raises flags: a takeoff without it is complete
+          if (!(err instanceof AiLimitError)) page.warnings.push(err instanceof PendingAnswerError ? err.message : `AI review of this sheet failed: ${errText(err)}`);
+        } finally {
+          progress.tick("review", job.name, `Checked sheet ${++checked} of ${toCheck.length}`);
         }
-      }
+      });
       if (reviewed) {
         ctx = setContextFromDrafts(ok);
         steel = steelOfDrafts(ok, ctx, { uplift: options.upliftMap, ai: asked ? ai : null, rulebook: options.steelRulebook });
@@ -626,7 +676,13 @@ export const processPdfFiles = async (
       });
     }
     progress.complete();
-    return { ...aggregateResults(fileResults, metadata), pdfTakeoff: { model, files: details }, steel, steelImages };
+    return {
+      ...withSteelAllowance(aggregateResults(fileResults, metadata), steel),
+      pdfTakeoff: { model, files: details },
+      steel,
+      steelImages,
+      ...(limited.sheets || limited.plans ? { limited } : {}),
+    };
   } finally {
     for (const job of jobs) {
       fs.promises.unlink(job.pdfPath).catch(() => undefined);
@@ -681,18 +737,24 @@ export const recomputeFromDrafts = (
     }
   }
   return {
-    ...aggregateResults(fileResults, metadata),
+    ...withSteelAllowance(aggregateResults(fileResults, metadata), steel),
     pdfTakeoff: { model: drafts[0]?.model || CONFIG.OPENROUTER_VISION_MODEL_NAME, files: details },
     steel,
     corrections,
   };
 };
 
-/** The steel as a workbook with live formulas, from the reviewed drafts; null when there is none. */
-export const steelWorkbook = async (drafts: PdfTakeoffDraft[], options: PdfTakeoffOptions = {}, review: ReviewCorrections = {}): Promise<Buffer | null> => {
-  const { steel, corrections } = correctedSet(drafts, options, review);
-  return steel ? Buffer.from(await buildWorkbook(steel, options.steelRulebook, corrections).xlsx.writeBuffer()) : null;
+/** The Excel file of the takeoff: the BOQ and, when steel was read, its lines with live formulas. */
+export const takeoffWorkbook = async (drafts: PdfTakeoffDraft[], metadata: TenderMetadata, options: PdfTakeoffOptions = {}, review: ReviewCorrections = {}): Promise<Buffer> => {
+  const r = recomputeFromDrafts(drafts, metadata, options, review);
+  return buildTakeoffWorkbook({
+    items: r.mergedBoq.items,
+    steel: r.steel ?? undefined,
+    rulebook: options.steelRulebook,
+    corrections: r.corrections,
+    notes: r.pdfTakeoff.files.flatMap((f) => f.warnings),
+  });
 };
 
-const PdfTakeoffService = { processPdfFiles, recomputeFromDrafts, steelWorkbook, buildDraft };
+const PdfTakeoffService = { processPdfFiles, recomputeFromDrafts, takeoffWorkbook, buildDraft };
 export default PdfTakeoffService;

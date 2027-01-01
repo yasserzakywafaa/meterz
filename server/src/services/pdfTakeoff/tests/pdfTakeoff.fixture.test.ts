@@ -33,6 +33,7 @@ import {
   SHEET_SCHEMA,
   VIEW_SCHEMA,
 } from "../sheetLabeller";
+import CONFIG from "../../../config";
 import { barKgPerM, computePdfTakeoff, DEFAULT_STEEL_RATES_KG_M3, polygonPerimeter, resolveViewScale, sheetPrintFactor } from "../PdfQuantityCalculator";
 import { buildSetContext, setContextFromDrafts } from "../setContext";
 import { sanitizeProjectData } from "../sheetLabeller";
@@ -601,6 +602,8 @@ const roadmapFeatures = async (dir: string) => {
 
 /** The whole pipeline with stub AI steps: two files read as one set, review pass on the overlay. */
 const wholeSet = async (dir: string) => {
+  // by default only sheets with a sign of trouble are checked again (reviewChoice.ts); here every one
+  CONFIG.PDF_TAKEOFF.REVIEW_PASS = "all";
   const plan = path.join(dir, "set_plan.pdf");
   execFileSync("python3", [path.join(PY_TESTS, "make_fixture.py"), plan]);
   const seen: { viewContext: string[]; reviewImage?: string; reviewTable?: string } = { viewContext: [] };
