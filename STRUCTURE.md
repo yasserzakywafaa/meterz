@@ -45,7 +45,7 @@
     │   │   │   │   └── Admin/
     │   │   │   │       ├── DashboardAdminUsers/            # Admin user list
     │   │   │   │       ├── DashboardAdminUser/             # Single admin user editor
-    │   │   │   │       └── DashboardSteelRules/            # Steel rules: map, rule cards, edit dialog
+    │   │   │   │       └── DashboardSteelRules/            # Steel rules: Meterz rule checklist, map, rule cards, edit dialog
     │   │   │   ├── Features/                               # Marketing features page
     │   │   │   ├── Pricing/                                # Pricing page with modal
     │   │   │   ├── Brand/                                  # Brand guidelines page (/brand, /brand.md)
@@ -101,6 +101,7 @@
     │   │   │   ├── pdfTakeoff/
     │   │   │   │   ├── pdfExtractor.ts           # Spawns python/pdf_takeoff/pdf_extractor.py
     │   │   │   │   ├── sheetLabeller.ts          # Vision LLM labelling (OpenRouter), JSON schema, sanitiser
+    │   │   │   │   ├── corrections.ts            # Record of corrections: checked, stamped, applied to the drafts
     │   │   │   │   ├── PdfQuantityCalculator.ts  # Deterministic scale/area/volume/steel + BOQ items
     │   │   │   │   └── tests/pdfTakeoff.fixture.test.ts  # yarn test:pdf-takeoff
     │   │   │   ├── BoqDescriptionService.ts      # AI SMM-compliant description suggestions
