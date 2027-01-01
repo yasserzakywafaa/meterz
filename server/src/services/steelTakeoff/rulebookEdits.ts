@@ -2,6 +2,10 @@
  * What an admin changed in the steel rules: the title, note and confirmed mark of a rule, and the
  * defaults. Kept in one document in MongoDB with who and when, laid over the rulebook for every
  * takeoff. Without an edit the rulebook counts. Formulas are code and cannot be changed here.
+ *
+ * A confirmation covers a rule with its defaults as they were at that moment. Changing one of them puts
+ * every rule that uses it back to "awaiting confirmation" until it is confirmed again, also when the old
+ * value comes back. A title or note never does.
  */
 
 import { createHash } from "crypto";
@@ -23,14 +27,29 @@ export interface Edit<T = unknown> {
 }
 export const RULE_FIELDS = ["title", "note", "confirmed"] as const;
 export type RuleField = (typeof RULE_FIELDS)[number];
-export type RuleEdits = Partial<Record<RuleField, Edit>>;
+export interface ConfirmedEdit extends Edit<boolean> {
+  /** the defaults of the rule it was confirmed with */
+  covers?: Partial<SteelSettings>;
+  /** not taken back by a person, but by a changed default */
+  reset?: boolean;
+}
+export type RuleEdits = { title?: Edit; note?: Edit; confirmed?: ConfirmedEdit };
+
+/** What happened to a rule's confirmation or to a default, in the order it happened. Only added to. */
+export type RuleEvent = { at: Date; by: Editor } & (
+  | { kind: "confirmed" | "undone"; rule: RuleId }
+  | { kind: "default"; key: SettingKey; from: unknown; to: unknown }
+);
 export interface RulebookEdits {
   rules: Partial<Record<RuleId, RuleEdits>>;
   settings: Partial<Record<SettingKey, Edit>>;
+  log: RuleEvent[];
 }
 
 /** The change cannot be saved; the message says why. */
 export class RuleEditError extends Error {}
+/** Someone changed the rule's defaults after the page was opened, so the confirmation would cover other values. */
+export class RuleChangedError extends Error {}
 
 const LIMITS = { title: 80, note: 600 };
 
@@ -65,28 +84,33 @@ const fieldValue = (field: RuleField, v: unknown): string | boolean => {
   return text;
 };
 
-const same = (a: unknown, b: unknown) => (a && typeof a === "object" ? Object.entries(a).every(([k, v]) => (b as Record<string, unknown>)[k] === v) : a === b);
+const same = (a: unknown, b: unknown): boolean =>
+  a && b && typeof a === "object" && typeof b === "object" ? Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => same(v, (b as Record<string, unknown>)[k])) : a === b;
 
-/** What a save changes, as paths in the document: a new value, or back to the rulebook. */
+/** What a save changes, as paths in the document: a new value, or back to the rulebook; and what joins the log. */
 export interface EditChange {
   set: Record<string, unknown>;
   unset: string[];
+  log?: RuleEvent[];
 }
+
+const coveredBy = (rule: SteelRule, settings: Readonly<SteelSettings>): Partial<SteelSettings> => Object.fromEntries(rule.uses.map((k) => [k, settings[k]]));
 
 /**
  * Checks the whole request before anything is stored. `null`, or the rulebook's own value, takes the
  * edit away. A default can only be changed from a rule that uses it. A confirmation (or taking one
- * back) is always kept, so that it is known who decided it and when.
+ * back) is always kept, so that it is known who decided it and when, and never comes with a changed default.
  */
 export const readRuleEdit = (ruleId: string, body: unknown): EditChange => {
   const rule = RULES.find((r) => r.id === ruleId) ?? fail("There is no such rule");
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail("Nothing to save");
-  const { settings = {}, ...fields } = body as Record<string, unknown>;
+  // `covers`: the defaults the reader saw, checked in saveRuleEdit
+  const { settings = {}, covers: _covers, ...fields } = body as Record<string, unknown>;
   const out: EditChange = { set: {}, unset: [] };
   const put = (path: string, value: unknown, standard: unknown) => (value === null || same(value, standard) ? void out.unset.push(path) : void (out.set[path] = value));
   for (const [k, v] of Object.entries(fields)) {
     const field = RULE_FIELDS.find((f) => f === k) ?? fail(`"${k.slice(0, 40)}" cannot be changed`);
-    put(`rules.${rule.id}.${field}`, v === null ? null : fieldValue(field, v), field === "confirmed" ? undefined : rule[field]);
+    put(`rules.${rule.id}.${field}`, v === null && field !== "confirmed" ? null : fieldValue(field, v), field === "confirmed" ? undefined : rule[field]);
   }
   if (!settings || typeof settings !== "object" || Array.isArray(settings)) return fail("The defaults are not readable");
   for (const [k, v] of Object.entries(settings)) {
@@ -94,13 +118,14 @@ export const readRuleEdit = (ruleId: string, body: unknown): EditChange => {
     put(`settings.${key}`, v === null ? null : settingValue(specOf(key), v), STANDARD_RULEBOOK.settings[key]);
   }
   if (!Object.keys(out.set).length && !out.unset.length) return fail("Nothing to save");
+  if (fields.confirmed === true && Object.keys(settings).length) return fail("Save the changed defaults first, then confirm the rule");
   return out;
 };
 
 /** Edits that no longer fit the rulebook (an old id, a value outside new limits) are left out, and said so in the log. */
 export const usableEdits = (stored: unknown): RulebookEdits => {
   const raw = (stored ?? {}) as Partial<RulebookEdits>;
-  const out: RulebookEdits = { rules: {}, settings: {} };
+  const out: RulebookEdits = { rules: {}, settings: {}, log: (raw.log ?? []).filter((e) => (e.kind === "default" ? SETTING_SPECS.some((s) => s.key === e.key) : RULES.some((r) => r.id === e.rule))) };
   const keep = (what: string, save: () => void) => {
     try {
       save();
@@ -111,7 +136,7 @@ export const usableEdits = (stored: unknown): RulebookEdits => {
   for (const r of RULES)
     for (const f of RULE_FIELDS) {
       const edit = raw.rules?.[r.id]?.[f];
-      if (edit) keep(`${f} of ${r.id}`, () => void ((out.rules[r.id] ??= {})[f] = { ...edit, value: fieldValue(f, edit.value) }));
+      if (edit) keep(`${f} of ${r.id}`, () => void Object.assign((out.rules[r.id] ??= {}), { [f]: { ...edit, value: fieldValue(f, edit.value) } }));
     }
   for (const spec of SETTING_SPECS) {
     const edit = raw.settings?.[spec.key];
@@ -122,14 +147,24 @@ export const usableEdits = (stored: unknown): RulebookEdits => {
 
 /** The rulebook with the edits laid over it: what the calculator, the BOQ and the workbook use. */
 export const withEdits = (edits: RulebookEdits): Rulebook => {
-  const rules = RULES.map((r): SteelRule => ({ ...r, ...Object.fromEntries(Object.entries(edits.rules[r.id] ?? {}).map(([k, e]) => [k, e!.value])) }));
   const settings = { ...STANDARD_RULEBOOK.settings, ...Object.fromEntries(Object.entries(edits.settings).map(([k, e]) => [k, e!.value])) } as SteelSettings;
+  const rules = RULES.map((r): SteelRule => {
+    const { title, note, confirmed } = edits.rules[r.id] ?? {};
+    // never confirmed for other defaults than it was confirmed with, however they came to differ
+    const covers = confirmed ? confirmed.covers : coveredBy(r, STANDARD_RULEBOOK.settings);
+    return {
+      ...r,
+      ...(title ? { title: title.value as string } : {}),
+      ...(note ? { note: note.value as string } : {}),
+      confirmed: (confirmed?.value ?? r.confirmed) && (!covers || same(coveredBy(r, settings), covers)),
+    };
+  });
   const edited = [
     ...SETTING_SPECS.filter((s) => edits.settings[s.key]).map((s) => `${s.label}: ${settingText(s.key, settings)} (rulebook: ${settingText(s.key, STANDARD_RULEBOOK.settings)})`),
-    ...rules.filter((r) => r.confirmed !== ruleOf(r.id).confirmed).map((r) => `${r.title}: ${r.confirmed ? "confirmed" : "marked as unconfirmed"}`),
+    ...rules.filter((r) => r.confirmed !== ruleOf(r.id).confirmed).map((r) => `${r.title}: ${r.confirmed ? "confirmed" : "awaiting confirmation"}`),
   ];
   const confirmedAt = Object.fromEntries(
-    Object.entries(edits.rules).filter(([, e]) => e?.confirmed?.value === true).map(([id, e]) => [id, new Date(e!.confirmed!.updatedAt).toISOString()]),
+    rules.flatMap((r) => (r.confirmed && edits.rules[r.id]?.confirmed ? [[r.id, new Date(edits.rules[r.id]!.confirmed!.updatedAt).toISOString()]] : [])),
   );
   return { rules, settings, edited, confirmedAt };
 };
@@ -152,10 +187,10 @@ export const mongoRulebookStore = (): RulebookStore => {
   const col = () => database.collection<{ _id: string }>(DBCollectionsEnum.steelRulebook);
   return {
     read: () => col().findOne({ _id: DOC_ID }),
-    async write({ set, unset }) {
+    async write({ set, unset, log }) {
       await col().updateOne(
         { _id: DOC_ID },
-        { ...(Object.keys(set).length ? { $set: set } : {}), ...(unset.length ? { $unset: Object.fromEntries(unset.map((p) => [p, ""])) } : {}) },
+        { ...(Object.keys(set).length ? { $set: set } : {}), ...(unset.length ? { $unset: Object.fromEntries(unset.map((p) => [p, ""])) } : {}), ...(log?.length ? { $push: { log: { $each: log } } } : {}) } as object,
         { upsert: true },
       );
     },
@@ -165,9 +200,10 @@ export const mongoRulebookStore = (): RulebookStore => {
 /** For tests and for a server without a database. */
 export const memoryRulebookStore = (): RulebookStore => {
   const doc = new Map<string, unknown>();
+  const events: RuleEvent[] = [];
   return {
     async read() {
-      const out: Record<string, any> = {};
+      const out: Record<string, any> = { log: [...events] };
       for (const [path, value] of doc) {
         const keys = path.split(".");
         const last = keys.pop()!;
@@ -175,7 +211,8 @@ export const memoryRulebookStore = (): RulebookStore => {
       }
       return out;
     },
-    async write({ set, unset }) {
+    async write({ set, unset, log }) {
+      events.push(...(log ?? []));
       for (const p of unset) doc.delete(p);
       for (const [p, v] of Object.entries(set)) doc.set(p, v);
     },
@@ -199,8 +236,34 @@ export const readEdits = async (): Promise<RulebookEdits> => usableEdits(await r
  */
 export const currentRulebook = async (): Promise<Rulebook> => withEdits(await readEdits());
 
+/**
+ * Saves a change and, with it in the same write, what follows from it: a changed default takes back the
+ * confirmation of every rule that uses it, and both go into the log with who and when.
+ */
 export const saveRuleEdit = async (ruleId: string, body: unknown, editor: Editor): Promise<void> => {
   const { set, unset } = readRuleEdit(ruleId, body);
-  const stamp = { updatedAt: new Date(), updatedBy: editor };
-  await rulebookStore().write({ set: Object.fromEntries(Object.entries(set).map(([p, value]) => [p, { value, ...stamp }])), unset });
+  const { title, note, confirmed, settings, covers } = body as { title?: unknown; note?: unknown; confirmed?: boolean; settings?: Partial<Record<SettingKey, unknown>>; covers?: Partial<SteelSettings> };
+  const at = new Date();
+  const stamp = { updatedAt: at, updatedBy: editor };
+  const change: EditChange & { log: RuleEvent[] } = { set: {}, unset: unset.filter((p) => !p.startsWith("settings.")), log: [] };
+  const book = withEdits(await readEdits());
+  const rule = ruleOf(ruleId as RuleId, book.rules);
+
+  for (const field of Object.entries({ title, note }).filter(([, v]) => v != null).map(([k]) => `rules.${ruleId}.${k}`)) if (field in set) change.set[field] = { value: set[field], ...stamp };
+  for (const key of Object.keys(settings ?? {}) as SettingKey[]) {
+    const path = `settings.${key}`;
+    const to = path in set ? set[path] : STANDARD_RULEBOOK.settings[key];
+    if (same(to, book.settings[key])) continue;
+    if (path in set) change.set[path] = { value: to, ...stamp };
+    else change.unset.push(path);
+    change.log.push({ kind: "default", key, from: book.settings[key], to, at, by: editor });
+    for (const r of book.rules) if (r.confirmed && r.uses.includes(key)) change.set[`rules.${r.id}.confirmed`] = { value: false, reset: true, ...stamp };
+  }
+  if (confirmed !== undefined) {
+    const now = coveredBy(rule, book.settings);
+    if (confirmed && covers && !same(now, covers)) throw new RuleChangedError("The defaults of this rule changed since the page was opened. Check them and confirm again.");
+    change.set[`rules.${ruleId}.confirmed`] = { value: confirmed, ...(confirmed ? { covers: now } : {}), ...stamp };
+    change.log.push({ kind: confirmed ? "confirmed" : "undone", rule: rule.id, at, by: editor });
+  }
+  if (Object.keys(change.set).length || change.unset.length) await rulebookStore().write(change);
 };

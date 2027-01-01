@@ -1,15 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReadBar, ReadView, SheetFacts } from "../facts";
 import { buildWorkbook } from "../report";
 import { steelFromSheets } from "../index";
 import { DEFAULT_SETTINGS, PRINCIPLES, RULES, SETTING_SPECS, STANDARD_RULEBOOK, TOPICS, type RuleId, type SettingKey } from "../rulebook";
-import { currentRulebook, memoryRulebookStore, readEdits, readRuleEdit, RuleEditError, saveRuleEdit, setRulebookStore, usableEdits } from "../rulebookEdits";
+import { currentRulebook, memoryRulebookStore, readEdits, readRuleEdit, RuleChangedError, RuleEditError, saveRuleEdit, setRulebookStore, usableEdits, withEdits } from "../rulebookEdits";
 import { EXAMPLES, workedExample } from "../rulebookExamples";
 import { TRANSLATIONS } from "../rulebookText";
 import { rulebookTexts, rulebookView } from "../rulebookView";
 
-const NONE = { rules: {}, settings: {} };
+const NONE = { rules: {}, settings: {}, log: [] };
 const admin1 = { id: "a1", name: "Test Admin" };
+const admin2 = { id: "a2", name: "Second Admin" };
 const bar = (text: string, dia: number, count: number | null, spacing: number | null = null): ReadBar => ({ text, dia, count, spacing, grade: "T" });
 
 /** One deep beam and one spread of additional bars: every default has a part in them. */
@@ -96,7 +97,7 @@ describe("edits", () => {
     await saveRuleEdit(ruleUsing(key), { settings: { [key]: value } }, admin1);
     const book = await currentRulebook();
     expect(book.settings[key]).toEqual(value);
-    expect(book.edited.length).toBe(Object.keys(from ?? {}).length + 1);
+    for (const k of [key, ...Object.keys(from ?? {})]) expect(book.edited.some((x) => x.startsWith(`${SETTING_SPECS.find((s) => s.key === k)!.label}: `)), k).toBe(true);
     expect(Math.abs((await inForce()).total_kg - before)).toBeGreaterThan(0.01);
     await saveRuleEdit(ruleUsing(key), { settings: { [key]: null } }, admin1);
     expect((await inForce()).total_kg).toBe(before);
@@ -118,7 +119,7 @@ describe("edits", () => {
     expect(t.unconfirmed_kg).toBeCloseTo(2 * 5 * 1.58, 10);
     expect(t.claim.unconfirmedRules).toEqual(["BEAM-BOTTOM"]);
     for (const r of RULES) if (!r.confirmed) await saveRuleEdit(r.id, { confirmed: true }, admin1);
-    await saveRuleEdit("BEAM-BOTTOM", { confirmed: null }, admin1);
+    await saveRuleEdit("BEAM-BOTTOM", { confirmed: true }, admin1);
     expect((await currentRulebook()).rules.every((r) => r.confirmed)).toBe(true);
     expect((await inForce()).claim).toMatchObject({ accurate: false, unconfirmedRules: [], text: "Follows the Meterz method with confirmed rules. Not checked against a reference total." });
   });
@@ -164,6 +165,104 @@ describe("edits", () => {
     expect((await currentRulebook()).confirmedAt).toEqual({});
   });
 
+  describe("a confirmation covers the rule with its defaults", () => {
+    const rule = async (id: RuleId) => rulebookView(await readEdits(), "en", true).topics.flatMap((t) => t.rules).find((r) => r.id === id)!;
+    const unconfirmed = async () => (await currentRulebook()).rules.filter((r) => !r.confirmed).map((r) => r.id);
+    const standard = RULES.filter((r) => !r.confirmed).map((r) => r.id);
+    beforeEach(() => setRulebookStore(memoryRulebookStore()));
+
+    it.each(changes)("a changed %s takes it back for every rule that uses it, and for no other", async (key, value) => {
+      await saveRuleEdit(ruleUsing(key), { settings: { [key]: value } }, admin1);
+      expect(await unconfirmed()).toEqual(RULES.filter((r) => !r.confirmed || r.uses.includes(key)).map((r) => r.id));
+    });
+
+    it("a title, a note, or saving the value it has already does not", async () => {
+      await saveRuleEdit("BEAM-TOP", { title: "Top bars", note: "Other words" }, admin1);
+      await saveRuleEdit("BEAM-TOP", { title: null, note: null }, admin1);
+      await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: 1 } }, admin1);
+      expect(await unconfirmed()).toEqual(standard);
+      expect(await readEdits()).toEqual(NONE);
+      await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: 1.5 } }, admin1);
+      await saveRuleEdit("BEAM-TOP", { confirmed: true }, admin2);
+      const before = await readEdits();
+      await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: 1.5 } }, admin1);
+      expect(await readEdits()).toEqual(before);
+      await saveRuleEdit("BEAM-TOP", { note: "Other words" }, admin1);
+      expect((await rule("BEAM-TOP")).confirmed).toBe(true);
+    });
+
+    it("confirming it again restores it, and both are kept with who and when", async () => {
+      await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: 1.5 } }, admin1);
+      const at = expect.stringMatching(/^\d{4}-/);
+      const changed = { kind: "default", key: "topExtension_m", from: 1, to: 1.5, by: "Test Admin", at };
+      expect(await rule("BEAM-TOP")).toMatchObject({ confirmed: false, reset: [changed], history: [changed] });
+      await saveRuleEdit("BEAM-TOP", { confirmed: true, covers: { topExtension_m: 1.5, beamLength: "centre" } }, admin2);
+      const again = { kind: "confirmed", by: "Second Admin", at };
+      expect(await rule("BEAM-TOP")).toMatchObject({ confirmed: true, reset: [], history: [again, changed], edited: { confirmed: { by: "Second Admin" } } });
+      expect((await currentRulebook()).confirmedAt).toEqual({ "BEAM-TOP": at });
+      // the next change starts a new round, and the earlier ones stay on record
+      await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: 2 } }, admin2);
+      const next = { ...changed, from: 1.5, to: 2, by: "Second Admin" };
+      expect(await rule("BEAM-TOP")).toMatchObject({ confirmed: false, reset: [next], history: [next, again, changed] });
+      expect((await currentRulebook()).confirmedAt).toEqual({});
+      const forUsers = JSON.stringify(rulebookView(await readEdits(), "en", false));
+      expect(forUsers).not.toMatch(/Test Admin|Second Admin/);
+    });
+
+    it("the old value coming back is another change, not a confirmation", async () => {
+      await saveRuleEdit("BEAM-TOP", { confirmed: true }, admin1);
+      await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: 1.5 } }, admin1);
+      await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: null } }, admin2);
+      const r = await rule("BEAM-TOP");
+      expect(r.confirmed).toBe(false);
+      expect(r.reset.map((e) => e.kind === "default" && [e.from, e.to, e.by])).toEqual([[1.5, 1, "Second Admin"], [1, 1.5, "Test Admin"]]);
+    });
+
+    it("a confirmation of values the rule no longer has is refused", async () => {
+      await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: 1.5 } }, admin1);
+      const before = await readEdits();
+      await expect(saveRuleEdit("BEAM-TOP", { confirmed: true, covers: { topExtension_m: 1, beamLength: "centre" } }, admin2)).rejects.toThrow(RuleChangedError);
+      expect(await readEdits()).toEqual(before);
+    });
+
+    it("never counts for defaults it was not given for, also when both were saved at the same moment", async () => {
+      const edit = (value: unknown, more = {}) => ({ value, updatedAt: new Date(), updatedBy: admin1, ...more });
+      const stored = (rules: object, settings: object) => withEdits(usableEdits({ rules, settings } as never)).rules.find((r) => r.id === "BEAM-TOP")!.confirmed;
+      const covers = { topExtension_m: 1, beamLength: "centre" };
+      expect(stored({ "BEAM-TOP": { confirmed: edit(true, { covers }) } }, {})).toBe(true);
+      expect(stored({ "BEAM-TOP": { confirmed: edit(true, { covers }) } }, { topExtension_m: edit(1.5) })).toBe(false);
+      expect(stored({}, { topExtension_m: edit(1.5) })).toBe(false);
+    });
+
+    it("the result says it: claim, weight, decisions and workbook follow", async () => {
+      const sure = { unconfirmed_kg: 0, claim: { unconfirmedRules: [], text: "Follows the Meterz method with confirmed rules. Not checked against a reference total." } };
+      expect(await inForce()).toMatchObject(sure);
+      await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: 1.5 } }, admin1);
+      const t = await inForce();
+      const top = t.lines.filter((l) => l.rule === "BEAM-TOP" && l.status !== "open").reduce((a, l) => a + l.kg, 0);
+      expect(t.unconfirmed_kg).toBeCloseTo(top, 9);
+      expect(t.claim).toMatchObject({ unconfirmedRules: ["BEAM-TOP"], text: "Follows the Meterz method. Some of its rules are awaiting confirmation." });
+      expect(t.decisions.filter((d) => d.kind === "rule")).toEqual([expect.objectContaining({ rule: "BEAM-TOP", kg: expect.closeTo(top, 9) })]);
+      const book = await currentRulebook();
+      const summary = JSON.stringify(buildWorkbook(t, book).getWorksheet("Summary")!.getSheetValues());
+      expect(summary).toContain(`Awaiting confirmation: ${RULES.find((r) => r.id === "BEAM-TOP")!.title}`);
+      await saveRuleEdit("BEAM-TOP", { confirmed: true }, admin2);
+      const again = await inForce();
+      expect(again).toMatchObject({ ...sure, total_kg: t.total_kg, partial: t.partial });
+    });
+
+    it("the weight table and the percentage belong to the total, so all of it then awaits confirmation", async () => {
+      for (const settings of [{ weights: "formula" }, { lapsAndWastePercent: 5 }]) {
+        await saveRuleEdit("TOTAL", { settings }, admin1);
+        const t = await inForce();
+        expect(t.unconfirmed_kg).toBeCloseTo(t.total_kg, 9);
+        expect(t.claim.unconfirmedRules).toEqual(["TOTAL"]);
+        await saveRuleEdit("TOTAL", { confirmed: true }, admin2);
+        expect((await inForce()).unconfirmed_kg).toBe(0);
+      }
+    });
+  });
+
   it.each<[string, string, unknown]>([
     ["an unknown rule", "NOPE", { note: "x" }],
     ["a path in the rule id", "FOOTING.note", { note: "x" }],
@@ -176,6 +275,8 @@ describe("edits", () => {
     ["a note that is too long", "FOOTING", { note: "x".repeat(601) }],
     ["a note that is not text", "FOOTING", { note: { $gt: "" } }],
     ["confirmed as text", "FOOTING", { confirmed: "yes" }],
+    ["a confirmation back to the rulebook, which would leave no name", "MESH", { confirmed: null }],
+    ["a confirmation together with a changed default", "FOOTING", { confirmed: true, settings: { barCount: "round_up_plus_one" } }],
     ["a default of another rule", "FOOTING", { settings: { topExtension_m: 2 } }],
     ["the project's uplift", "TOTAL", { settings: { uplift: { slab: 1 } } }],
     ["an unknown choice", "FOOTING", { settings: { barCount: "guess" } }],

@@ -139,7 +139,7 @@ describe("nothing is learned from a correction", () => {
     const before = JSON.stringify([STANDARD_RULEBOOK, await currentRulebook(), two]);
     steps({ kind: "steel", line: openSet.id, set: { width_mm: 3000 } }, { kind: "left_out", line: counted.id }, { kind: "sections", line: sectionsOf("a").id });
     expect(JSON.stringify([STANDARD_RULEBOOK, await currentRulebook(), two])).toBe(before);
-    expect(await readEdits()).toEqual({ rules: {}, settings: {} });
+    expect(await readEdits()).toEqual({ rules: {}, settings: {}, log: [] });
     expect(recomputeFromDrafts(two, {}).steel).toEqual(plain.steel);
   });
 });

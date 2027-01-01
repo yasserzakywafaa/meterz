@@ -4,7 +4,7 @@
  * order: it is marked as one and is never added to a total.
  */
 
-import { computeLine, type SteelLine, type SteelOpenItem } from "./calculator";
+import { computeLine, rulesOfLine, type SteelLine, type SteelOpenItem } from "./calculator";
 import { ruleOf, type RuleId, type SteelRule, type SteelSettings } from "./rulebook";
 
 export interface SteelDecision {
@@ -49,10 +49,10 @@ const openKg = (ids: string[], byId: Map<string, SteelLine>, counted: SteelLine[
 export const decisionsOf = (lines: SteelLine[], open: SteelOpenItem[], rules: readonly SteelRule[], settings: SteelSettings): SteelDecision[] => {
   const byId = new Map(lines.map((l) => [l.id, l]));
   const counted = lines.filter((l) => l.status !== "open");
-  const unconfirmed = [...new Set(counted.map((l) => l.rule))].filter((id) => !ruleOf(id, rules).confirmed);
+  const unconfirmed = [...new Set(counted.flatMap(rulesOfLine))].filter((id) => !ruleOf(id, rules).confirmed);
   const out: SteelDecision[] = [
     ...unconfirmed.map((rule): SteelDecision => {
-      const mine = counted.filter((l) => l.rule === rule);
+      const mine = counted.filter((l) => rulesOfLine(l).includes(rule));
       return { kind: "rule", rule, item: null, ids: mine.map((l) => l.id), kg: mine.reduce((a, l) => a + l.kg, 0), basis: "counted" };
     }),
     ...open.map((item): SteelDecision =>

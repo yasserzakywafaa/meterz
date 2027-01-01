@@ -1,15 +1,20 @@
 /** The rulebook for the steel rules page, in the reader's language: generated, like the skill's chapter, so there is no second copy to keep in step. */
 
 import { NOTATION, NOT_INCLUDED, OPEN_QUESTIONS, PRINCIPLES, RULES, TOPICS, ruleOf, specOf, STANDARD_RULEBOOK, type NumberField, type RuleId, type SettingKey, type SteelRule, type TopicId } from "./rulebook";
-import { withEdits, type Edit, type RulebookEdits } from "./rulebookEdits";
+import { withEdits, type Edit, type Editor, type RulebookEdits } from "./rulebookEdits";
 import { workedExample, type WorkedExample } from "./rulebookExamples";
 import { rulebookText, type RulebookLanguage } from "./rulebookText";
+
+const HISTORY_SHOWN = 10;
 
 /** Who changed it is only told to admins. */
 export interface EditView {
   at: string;
   by?: string;
 }
+
+/** What happened to a rule's confirmation, or to one of its defaults. */
+export type RuleEventView = EditView & ({ kind: "confirmed" | "undone" } | { kind: "default"; key: SettingKey; from: unknown; to: unknown });
 
 export interface SettingView {
   key: SettingKey;
@@ -35,6 +40,10 @@ export interface RuleView {
   confirmed: boolean;
   standard: { title: string; note: string; confirmed: boolean };
   edited: Partial<Record<"title" | "note" | "confirmed", EditView>>;
+  /** the changed defaults that took its confirmation back; empty for every other reason */
+  reset: RuleEventView[];
+  /** the newest first */
+  history: RuleEventView[];
   inputs: { key: string; name: string; unit: string; from: string }[];
   settings: SettingView[];
   example: WorkedExample | null;
@@ -61,7 +70,13 @@ export interface RulebookView {
 export const rulebookView = (edits: RulebookEdits, lang: RulebookLanguage = "en", canEdit = false): RulebookView => {
   const t = (text: string) => rulebookText(text, lang);
   const book = withEdits(edits);
-  const seen = (e?: Edit): EditView | null => (e ? { at: new Date(e.updatedAt).toISOString(), ...(canEdit ? { by: e.updatedBy.name } : {}) } : null);
+  const stamp = (at: Date, by: Editor): EditView => ({ at: new Date(at).toISOString(), ...(canEdit ? { by: by.name } : {}) });
+  const seen = (e?: Edit): EditView | null => (e ? stamp(e.updatedAt, e.updatedBy) : null);
+  const historyOf = (r: SteelRule): RuleEventView[] =>
+    edits.log
+      .filter((e) => (e.kind === "default" ? r.uses.includes(e.key) : e.rule === r.id))
+      .map((e): RuleEventView => ({ ...stamp(e.at, e.by), ...(e.kind === "default" ? { kind: e.kind, key: e.key, from: e.from, to: e.to } : { kind: e.kind }) }))
+      .reverse();
   /** An admin's own words are shown as they wrote them. */
   const own = (id: RuleId, field: "title" | "note", text: string) => (edits.rules[id]?.[field] ? text : t(text));
   const field = (f: NumberField): NumberField => ({ ...f, label: t(f.label), oneOf: f.oneOf });
@@ -83,6 +98,8 @@ export const rulebookView = (edits: RulebookEdits, lang: RulebookLanguage = "en"
     const mine = edits.rules[r.id] ?? {};
     // in signs only, so that it reads the same in every language
     const example = workedExample(r.id, book.settings);
+    const history = historyOf(r);
+    const decided = history.findIndex((e) => e.kind !== "default");
     return {
       id: r.id,
       title: own(r.id, "title", r.title),
@@ -92,6 +109,8 @@ export const rulebookView = (edits: RulebookEdits, lang: RulebookLanguage = "en"
       confirmed: r.confirmed,
       standard: { title: t(standard.title), note: t(standard.note), confirmed: standard.confirmed },
       edited: Object.fromEntries(Object.entries(mine).map(([k, e]) => [k, seen(e)])),
+      reset: !r.confirmed && mine.confirmed?.reset ? history.slice(0, decided < 0 ? undefined : decided) : [],
+      history: history.slice(0, HISTORY_SHOWN),
       inputs: r.inputs.map((i) => ({ ...i, name: t(i.name), from: t(i.from) })),
       settings: r.uses.map((k) => settingView(k, r)),
       example: example && { ...example, working: example.working.replace(/ (bars\/|per )m\b/, "/m") },

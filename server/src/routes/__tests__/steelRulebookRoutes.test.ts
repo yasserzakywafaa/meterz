@@ -73,14 +73,21 @@ describe("who may change them", () => {
   it("not a user, not a visitor", async () => {
     expect((await call("PUT", RULE("FOOTING"), undefined, { confirmed: true })).status).toBe(401);
     expect((await call("PUT", RULE("FOOTING"), "user", { confirmed: true })).status).toBe(403);
-    expect(await readEdits()).toEqual({ rules: {}, settings: {} });
+    expect(await readEdits()).toEqual({ rules: {}, settings: {}, log: [] });
   });
   it.each(["admin", "super_admin"])("%s, and the answer shows the change with who and when", async (role) => {
-    const r = await call("PUT", RULE("FOOTING"), role, { confirmed: true, settings: { barCount: "round_up_plus_one" } });
+    const r = await call("PUT", RULE("FOOTING"), role, { confirmed: true });
     expect(r.status).toBe(200);
     const rule = (await r.json()).topics.find((t: any) => t.id === "footings").rules[0];
     expect(rule).toMatchObject({ confirmed: true, standard: { confirmed: false }, edited: { confirmed: { by: `Sam ${role}` } } });
     expect((await readEdits()).rules.FOOTING?.confirmed?.updatedBy.id).toBe(`id-${role}`);
+  });
+  it("a confirmation of other defaults than the rule has now is refused, and nothing is saved", async () => {
+    await call("PUT", RULE("FOOTING"), "super_admin", { settings: { barCount: "round_up_plus_one" } });
+    const r = await call("PUT", RULE("FOOTING"), "admin", { confirmed: true, covers: { barCount: "exact" } });
+    expect(r.status).toBe(409);
+    expect((await readEdits()).rules).toEqual({ "ADD-SET": { confirmed: expect.objectContaining({ value: false, reset: true }) } });
+    expect((await call("PUT", RULE("FOOTING"), "admin", { confirmed: true, covers: { barCount: "round_up_plus_one" } })).status).toBe(200);
   });
   it("a wrong value is refused with its reason", async () => {
     const r = await call("PUT", RULE("BEAM-TOP"), "admin", { settings: { topExtension_m: 50 } });
@@ -120,6 +127,32 @@ describe("a change reaches the takeoff", () => {
     for (const kg of await both()) expect(kg).toBeCloseTo(13 * 0.888, 9);
     await call("PUT", RULE("ADD-SET"), "admin", { settings: { barCount: null } });
     for (const kg of await both()) expect(kg).toBeCloseTo(12 * 0.888, 9);
+  });
+
+  it("a changed default puts the rule back to awaiting confirmation in both, a changed note does not, and confirming it again restores it", async () => {
+    const steel = async (path: string, role?: string) => {
+      const body = new FormData();
+      body.append("drafts", JSON.stringify([draft]));
+      return (await (await fetch(base + path, { method: "POST", body, headers: role ? { "x-role": role } : {} })).json()).steel;
+    };
+    const both = async () => [await steel("/api/v1/qto/pdf-takeoff/recompute", "user"), await steel("/api/v1/demo/qto/pdf-takeoff/recompute")];
+    const confirmedText = "Follows the Meterz method with confirmed rules. Not checked against a reference total.";
+    for (const body of [null, { note: "Other words", title: "Spread bars" }]) {
+      if (body) expect((await call("PUT", RULE("ADD-SET"), "admin", body)).status).toBe(200);
+      for (const s of await both()) expect(s).toMatchObject({ unconfirmed_kg: 0, claim: { text: confirmedText, unconfirmedRules: [] }, decisions: [] });
+    }
+    await call("PUT", RULE("ADD-SET"), "admin", { settings: { barCount: "round_up_plus_one" } });
+    for (const s of await both()) {
+      expect(s.unconfirmed_kg).toBeCloseTo(13 * 0.888, 9);
+      expect(s).toMatchObject({ claim: { accurate: false, text: "Follows the Meterz method. Some of its rules are awaiting confirmation.", unconfirmedRules: ["ADD-SET"] }, decisions: [{ kind: "rule", rule: "ADD-SET" }] });
+      expect(s.rulesUsed.find((r: any) => r.id === "ADD-SET")).toMatchObject({ confirmed: false });
+    }
+    await call("PUT", RULE("ADD-SET"), "super_admin", { confirmed: true });
+    for (const s of await both()) {
+      expect(s.total_kg).toBeCloseTo(13 * 0.888, 9);
+      expect(s).toMatchObject({ unconfirmed_kg: 0, claim: { accurate: false, text: confirmedText }, decisions: [] });
+      expect(JSON.stringify(s)).not.toContain("Sam");
+    }
   });
 
   describe("and what people correct stays with the job", () => {

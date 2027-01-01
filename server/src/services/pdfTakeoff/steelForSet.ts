@@ -9,7 +9,7 @@ import fs from "fs";
 import path from "path";
 import type { PdfDraftPage, PdfElementType, PdfPageExtraction, PdfSetContext, PdfTakeoffDraft } from "../../models/types/pdfTakeoff";
 import {
-  applyLinks, linkContext, linkTask, readLinkAnswer, ruleOf, STANDARD_RULEBOOK, steelFromSheets,
+  applyLinks, linkContext, linkTask, readLinkAnswer, ruleOf, rulesOfLine, STANDARD_RULEBOOK, steelFromSheets,
   type Box, type ReadView, type Rulebook, type RuleId, type SectionCheck, type SheetFacts, type SteelEdits, type SheetRebar, type SteelElement, type SteelTakeoff,
 } from "../steelTakeoff";
 import { rulebookVersion } from "../steelTakeoff/rulebookEdits";
@@ -120,7 +120,7 @@ export const steelOfDrafts = (
   });
   const book = opts.rulebook ?? STANDARD_RULEBOOK;
   const kgOf = new Map<RuleId, number>();
-  for (const l of t.lines) if (l.status !== "open") kgOf.set(l.rule, (kgOf.get(l.rule) ?? 0) + l.kg);
+  for (const l of t.lines) if (l.status !== "open") for (const id of rulesOfLine(l)) kgOf.set(id, (kgOf.get(id) ?? 0) + l.kg);
   return {
     ...t,
     rulesVersion: rulebookVersion(book),
@@ -149,7 +149,7 @@ export const steelPerFile = (steel: SteelForSet | null, rulebook: Rulebook = STA
         const lines = mine.filter((l) => l.element === e);
         if (!lines.length) return [];
         const open = steel.open.filter((o) => o.element === e);
-        const unconfirmed = [...new Set(lines.map((l) => ruleOf(l.rule, rulebook.rules)).filter((r) => !r.confirmed).map((r) => r.title.toLowerCase()))];
+        const unconfirmed = [...new Set(lines.flatMap(rulesOfLine).map((id) => ruleOf(id, rulebook.rules)).filter((r) => !r.confirmed).map((r) => r.title.toLowerCase()))];
         return [{
           description: `Reinforcement steel: ${BOQ_NAME[e]}${open.length ? " (partial)" : ""}`,
           kg: lines.reduce((a, l) => a + l.kg, 0),

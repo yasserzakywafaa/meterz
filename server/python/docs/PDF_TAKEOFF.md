@@ -170,6 +170,12 @@ PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar) 
   confirmed mark and a worked example that the calculator works out. It is generated from the rulebook
   (`rulebookView.ts`); there is no second copy of a formula in the web app. Translations are found by their English text
   (`rulebookText.ts`), so a changed rule shows English until it is translated; a test fails until then.
+- **What a confirmation covers**: the rule with its defaults as they were. Changing a default takes back the confirmation of every
+  rule that uses it (`uses` in `rulebook.ts`), until it is confirmed again; the old value coming back is another change, not a
+  confirmation. A title or note never does, nor saving a value that is the same. Every confirmation, undo and changed default is
+  added to `log` in the same document with who and when, and shown with the rule. A confirmation carries the defaults its reader
+  saw (`covers`) and is refused (409) when they changed meanwhile. The weight table and the laps and waste percentage belong to
+  the rule "Total", which every counted line rests on (`rulesOfLine`), so changing them puts the whole total on an unconfirmed rule.
 - **Edits**: admins can change a rule's title, note, confirmed mark and defaults, not its formula. Edits are kept with who and
   when in one document of the `steelRulebook` collection (`rulebookEdits.ts`), over the rulebook's own values. Every takeoff,
   recalculation, workbook and the demo read them (`currentRulebook()`), so the calculator, BOQ notes and Excel use the edited

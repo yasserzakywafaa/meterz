@@ -143,9 +143,14 @@ const groupOpen = (lines: SteelLine[]): SteelOpenItem[] => {
   return [...groups.values()];
 };
 
+/** Every rule a line rests on: its own, the sum (with the weight table and the percentage), the net area of a mesh, the copies. */
+export const rulesOfLine = (l: Pick<SteelLine, "rule" | "times">): RuleId[] => [l.rule, ...(l.rule === "MESH" ? ["AREA" as const] : []), ...(l.times !== 1 ? ["COPIES" as const] : []), "TOTAL"];
+
+export const isUnconfirmed = (l: Pick<SteelLine, "rule" | "times">, rules?: readonly SteelRule[]): boolean => rulesOfLine(l).some((id) => !ruleOf(id, rules).confirmed);
+
 /** The wording a result may use about itself. */
 export const claimOf = (lines: SteelLine[], partial: boolean, reference?: ReferenceTotal | null, rules: readonly SteelRule[] = RULES): SteelClaim => {
-  const used = [...new Set(lines.filter((l) => l.status !== "open").map((l) => l.rule))];
+  const used = [...new Set(lines.filter((l) => l.status !== "open").flatMap(rulesOfLine))];
   const unconfirmedRules = used.filter((id) => !ruleOf(id, rules).confirmed);
   const accurate = !partial && !unconfirmedRules.length && !!reference && reference.total_kg > 0;
   return {
@@ -189,7 +194,7 @@ export const computeSteel = (
     lines,
     total_kg,
     estimated_kg: sum(counted.filter((l) => l.status === "estimated")),
-    unconfirmed_kg: sum(counted.filter((l) => !ruleOf(l.rule, opts.rules).confirmed)),
+    unconfirmed_kg: sum(counted.filter((l) => isUnconfirmed(l, opts.rules))),
     by_dia: sumBy(lines, (l) => String(l.dia_mm)),
     by_element,
     by_floor: sumBy(lines, (l) => l.floor || "-"),
