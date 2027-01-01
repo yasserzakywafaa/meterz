@@ -263,6 +263,75 @@ class TwoLabelsOnOneBeam(unittest.TestCase):
             self.assertAlmostEqual(lengths[1], 5700, delta=40)
 
 
+class BarsWithoutAPrintedLength(unittest.TestCase):
+    """The drawing leaves the length out: the reader reports what is drawn, and the rules decide."""
+
+    def sets(self, draw):
+        d = Plan()
+        for a, b, c in ((0, 3000, -1400), (3000, 9000, -1400), (0, 9000, -2000)):
+            d.dimension(a, b, c)
+        draw(d)
+        path = tempfile.mktemp(suffix=".pdf")
+        d.doc.save(path)
+        return read(path)["sets"]
+
+    def test_the_bar_beside_the_note_and_the_width_on_the_arrow_it_meets(self):
+        def draw(d):
+            d.line(3000, 3000, 5400, 3000, 0.84)
+            d.text(4000, 2810, "T12-200", 6)
+            d.line(4900, 2000, 4900, 4000, 0.6)
+            for y in (2000, 4000):
+                d.line(4780, y, 5020, y, 0.6)
+            d.text(5080, 3500, "2000", 6, True)
+        s, = self.sets(draw)
+        self.assertIsNone(s["length_mm"])
+        self.assertAlmostEqual(s["drawn_length_mm"], 2400, delta=30)
+        self.assertEqual(s["drawn_width_mm"], 2000)
+
+    def test_no_arrow_no_width_and_no_line_no_length(self):
+        s, = self.sets(lambda d: (d.line(3000, 3000, 5400, 3000, 0.84), d.text(4000, 2810, "T12-200", 6)))
+        self.assertNotIn("drawn_length_mm", s)
+        s, = self.sets(lambda d: d.text(4000, 2810, "T12-200", 6))
+        self.assertNotIn("drawn_length_mm", s)
+
+    def test_stair_starters_are_counted_by_their_crosses(self):
+        s, = self.sets(lambda d: (d.text(4000, 2800, "T12-200", 6), d.text(4000, 3200, "STAIR STARTER", 6), d.text(4000, 3600, "+ + + + +", 6)))
+        self.assertEqual((s["starter"], s["drawn_count"]), (True, 5))
+
+
+class WhatElseIsOnAPlan(unittest.TestCase):
+    """Anything here sends the plan to the AI, so nothing it shows is lost."""
+
+    def other(self, draw=lambda d: None):
+        d = Plan()
+        for a, b, c in ((0, 3000, -1400), (3000, 9000, -1400), (0, 9000, -2000)):
+            d.dimension(a, b, c)
+        d.rect(-150, -150, 150, 150, 1.2, (0.75, 0.75, 0.75))
+        d.text(7000, 5000, "T12-200", 6)  # without bars it is no plan for this reader
+        draw(d)
+        path = tempfile.mktemp(suffix=".pdf")
+        d.doc.save(path)
+        return read(path)["other_elements"]
+
+    def test_a_plan_of_columns_has_nothing_else(self):
+        self.assertEqual(self.other(), [])
+
+    def test_words_marks_and_long_filled_shapes(self):
+        for word in ("RETAINING WALL", "RAFT 500 THK", "TYPICAL FLOOR PLAN", "SW1"):
+            self.assertEqual(self.other(lambda d: d.text(4000, 3000, word)), [word])
+        self.assertEqual(self.other(lambda d: d.rect(2000, 2000, 2250, 6000, 1.2, (0.75, 0.75, 0.75))), ["a filled shape as long as a wall"])
+
+
+class SlabThicknesses(unittest.TestCase):
+    def test_each_part_takes_the_figure_printed_in_it(self):
+        v = read(floor_plan())
+        zones = {(z["mm"], z["split"]): z["area_m2"] for z in v["slab"]["by_thickness"]}
+        self.assertEqual({mm for mm, _ in zones}, {150, 200})
+        self.assertGreater(zones[(200, False)], zones[(150, False)])
+        # the slab over the beams and columns is not in it: that concrete is the beam's
+        self.assertLessEqual(sum(zones.values()), v["slab"]["gross_m2"] - v["slab"]["openings_m2"] + 0.1)
+
+
 class SectionBars(unittest.TestCase):
     def test_bars_outside_plans_and_tables_are_reported(self):
         d = Plan()

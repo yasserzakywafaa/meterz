@@ -2,7 +2,8 @@
 
 export type SteelElement = "slab" | "beam" | "tie_beam" | "column" | "footing" | "stair" | "other";
 export type SteelRuleId =
-  | "MESH" | "AREA" | "ADD-SET" | "ADD-COUNT" | "BEAM-BOTTOM" | "BEAM-TOP" | "BEAM-HANGER" | "BEAM-LINK" | "BEAM-SIDE"
+  | "MESH" | "AREA" | "ADD-SET" | "ADD-COUNT" | "ADD-DRAWN" | "ADD-PART" | "SLAB-TOP" | "STAIR" | "STARTER" | "BEAM-BOTTOM" | "BEAM-TOP" | "BEAM-HANGER" | "BEAM-LINK" | "BEAM-SIDE"
+  | "BEAM-COMMON" | "STEP-LINK" | "STEP-SIDE" | "SIDE-SLAB" | "SHORT-PIECE" | "COLUMN-INNER"
   | "TIE-BEAM" | "COLUMN-BAR" | "COLUMN-LINK" | "FOOTING" | "COPIES" | "TOTAL";
 export type SteelRole = "bottom" | "top" | "additional" | "special_top" | "hanger" | "link" | "side" | "vertical";
 export type SteelKind = "area" | "spread" | "count" | "links";
@@ -25,7 +26,8 @@ export interface SteelLine {
   /** not bars but a check to make: steel drawn only in sections */
   check?: "sections";
   times: number;
-  status: "read" | "estimated" | "open";
+  /** assumed: by a rule that fills a gap and is not confirmed yet; it has a weight, but not in the total */
+  status: "read" | "estimated" | "assumed" | "open";
   reason: string;
   evidence: string;
   at?: SteelBox;
@@ -49,6 +51,16 @@ export interface SteelOpenItem {
   check?: "sections";
 }
 
+/** Steel one of Meterz's rules supplies where the drawing leaves something out, until the rule is confirmed. */
+export interface SteelAssumedItem {
+  rule: SteelRuleId;
+  title: Record<"en" | "ar" | "de" | "fr", string>;
+  element: SteelElement;
+  kg: number;
+  count: number;
+  ids: string[];
+}
+
 /** What a person has to decide, as the server orders it: the largest weight first. */
 export interface SteelDecision {
   kind: "rule" | "sections" | "open";
@@ -57,8 +69,8 @@ export interface SteelDecision {
   ids: string[];
   /** null: not known yet */
   kg: number | null;
-  /** counted: in the total. own and similar: not in it, and similar is only an indication. */
-  basis: "counted" | "own" | "similar" | null;
+  /** counted: in the total. assumed, own and similar: not in it, and similar is only an indication. */
+  basis: "counted" | "assumed" | "own" | "similar" | null;
 }
 
 /** "The sections of this sheet were compared with the plans and nothing is missing." */
@@ -82,9 +94,12 @@ export interface SteelTakeoff {
   by_dia: Record<string, number>;
   by_element: Partial<Record<SteelElement, number>>;
   by_floor: Record<string, number>;
-  /** true while anything is open: every total shown must say so */
+  /** true while anything is open or assumed: every total shown must say so */
   partial: boolean;
   open: SteelOpenItem[];
+  /** never part of total_kg. Missing in results calculated before it was added. */
+  assumed_kg?: number;
+  assumed?: SteelAssumedItem[];
   decisions: SteelDecision[];
   /**
    * What the open kinds may weigh, by similar bars of the same set; never part of total_kg. kg is null when

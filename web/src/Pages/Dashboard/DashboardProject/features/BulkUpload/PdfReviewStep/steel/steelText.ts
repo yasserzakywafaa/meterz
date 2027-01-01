@@ -6,6 +6,21 @@ import type { SteelRuleId, SteelTakeoff } from "src/shared/types/steel";
 const PATTERNS: [RegExp, string, string[]?][] = [
   [/length measured on the drawing/, "measured"],
   [/area measured on the drawing; taken both ways/, "areaBoth"],
+  [/area measured on the drawing; bars in one direction/, "areaOne"],
+  [/the schedule gives no length: over the (\S+) m of edges of the panel, (\S+) m to each side/, "slabTopEdges", ["m", "reach"]],
+  [/(\S+) m² of the (\S+) m² of stairs on the plan/, "stairShare", ["m2", "all"]],
+  [/taken as a stair bar because the stair has the same note/, "stairSame"],
+  [/(\d+) bars are drawn/, "drawnCount", ["n"]],
+  [/length measured on the drawn bar; width from the arrow that crosses it/, "drawnBarWidth"],
+  [/length left after the beam beside it/, "pieceLength"],
+  [/stepped section: a closed stirrup around each part, (\d+) and (\d+) mm wide and together (\d+) mm deep/, "steppedLinks", ["a", "b", "depth"]],
+  [/stepped section: side bars from the drawing's note for broken beams/, "steppedSideNote"],
+  [/stepped section: the side bars of a straight beam/, "steppedSideStraight"],
+  [/(\d+) slab thicknesses on this plan: the thinnest, (\d+) mm, is used/, "thinnest", ["n", "mm"]],
+  [/no length is given: (\S+) m of support and (\S+) m to each side/, "commonLength", ["m", "reach"]],
+  [/the schedule does not name common top bars \(C5\) for these two beams/, "commonPair"],
+  [/(\d+) bars on each long side: inner link (\d+) × (\d+) mm/, "innerLinkSize", ["n", "a", "b"]],
+  [/a tie across the (\d+) mm side/, "tie", ["mm"]],
   [/area measured on the drawing/, "area"],
   [/zones linked by the AI: ([^;]+)/, "zones", ["what"]],
   [/external span/, "external"],
@@ -113,6 +128,6 @@ export const claimKey = ({ claim }: SteelTakeoff) => (claim.accurate ? "checked"
 
 /** The name of a rule as the steel rules page has it. */
 export const ruleTitle = (steel: SteelTakeoff, id: SteelRuleId, language: string): string => {
-  const title = steel.rulesUsed.find((r) => r.id === id)?.title;
+  const title = [...steel.rulesUsed, ...(steel.assumed ?? []).map((a) => ({ id: a.rule, title: a.title }))].find((r) => r.id === id)?.title;
   return title?.[language.slice(0, 2) as keyof typeof title] ?? title?.en ?? id;
 };

@@ -491,8 +491,6 @@
       "about": "etwa {{t}} t",
       "plus": "+ {{about}} Zuschlag",
       "allowanceFor": "für Stäbe, die die Pläne nicht vollständig beschreiben. Nicht in der gezählten Menge.",
-      "seeAllowance": "Zeigen, was der Zuschlag umfasst",
-      "hideAllowance": "Ausblenden, was der Zuschlag umfasst",
       "changedByLinks": "Während des Lesens standen hier {{before}} t. Der Wert änderte sich, als die KI Stäbe mit ihren Listen verbunden hat.",
       "fillIn": "Fehlendes ergänzen",
       "seeMissing": "Zeigen, was fehlt",
@@ -505,7 +503,7 @@
       "nothing": "In diesen Dateien konnte nichts gemessen werden. Versuchen Sie es mit einem Tragwerksplan oder einem Modell.",
       "boq_one": "Leistungsverzeichnis, {{count}} Position",
       "boq_other": "Leistungsverzeichnis, {{count}} Positionen",
-      "boqHint": "Der Zuschlag steht als zusätzliche Position am Ende.",
+      "boqHint": "Nicht gezählter Stahl steht in zusätzlichen Positionen am Ende.",
       "check": "Eine Zahl prüfen oder ändern",
       "checkHint": "Freiwillig. Jeder Stab im Plan als Zeile, die Sie korrigieren können.",
       "checkConcreteHint": "Freiwillig. Höhen, Masse und Massstäbe, die Sie ergänzen oder korrigieren können.",
@@ -515,7 +513,12 @@
       "rulesTitle": "Regeln, die wir noch prüfen",
       "rulesText": "Ihr Gewicht ist mitgezählt. Betrachten Sie diesen Teil als vorläufig, bis die Regel geprüft ist.",
       "open": "Öffnen",
-      "close": "Schliessen"
+      "close": "Schliessen",
+      "plusAssumed": "+ {{t}} t angenommen",
+      "assumedFor": "nach Regeln, die Meterz noch prüft. Nicht in der gezählten Menge.",
+      "assumedRow": "Angenommen, nicht in der Zahl darüber",
+      "seeNotCounted": "Zeigen, was noch nicht gezählt ist",
+      "hideNotCounted": "Ausblenden, was noch nicht gezählt ist"
     },
     "allowance": {
       "title": "Was der Zuschlag umfasst",
@@ -528,7 +531,17 @@
       "sections": "Schnitte auf {{sheet}}",
       "total": "Zuschlag",
       "without_one": "{{count}} Stabart hat noch keinen Wert und ist nicht in dieser Summe.",
-      "without_other": "{{count}} Stabarten haben noch keinen Wert und sind nicht in dieser Summe."
+      "without_other": "{{count}} Stabarten haben noch keinen Wert und sind nicht in dieser Summe.",
+      "openTitle": "Was noch offen ist",
+      "openIntro": "Diese Stäbe stehen in Ihren Plänen, aber es fehlt etwas, das keine Regel ergänzen kann. Sie haben noch kein Gewicht. Ergänzen Sie, was Sie wissen, oder bestätigen Sie, was Sie verglichen haben."
+    },
+    "assumed": {
+      "title": "Was angenommen ist",
+      "intro": "Ihre Pläne zeigen diese Stäbe, lassen aber eine Angabe weg, zum Beispiel eine Länge. Meterz hat sie mit einer eigenen Regel ergänzt, die noch geprüft wird. Darum ist das Gewicht nicht in der gezählten Menge. Geben Sie den richtigen Wert ein, dann zählt es mit.",
+      "rule": "Regel",
+      "weight": "Gewicht",
+      "see": "Stäbe ansehen",
+      "total": "Angenommen"
     },
     "results": {
       "saving": "Wird gespeichert…",
@@ -626,7 +639,8 @@
         "read": "Gelesen",
         "estimated": "Geschätzt",
         "open": "Offen",
-        "edited": "Von Ihnen eingegeben"
+        "edited": "Von Ihnen eingegeben",
+        "assumed": "Angenommen"
       },
       "close": "Schliessen",
       "complete": "Ergänzen",
@@ -717,7 +731,22 @@
         "slabDepends": "hängt von der Deckenstärke neben dem Balken ab",
         "noDimension": "ein Mass fehlt",
         "noDia": "kein Stabdurchmesser gelesen",
-        "sections": "Stäbe in den Schnitten von {{sheet}} sind nicht erfasst; bitte mit den Grundrissen vergleichen"
+        "sections": "Stäbe in den Schnitten von {{sheet}} sind nicht erfasst; bitte mit den Grundrissen vergleichen",
+        "areaOne": "Fläche im Plan gemessen; Stäbe in einer Richtung",
+        "slabTopEdges": "die Liste nennt keine Länge: über {{m}} m Ränder des Deckenteils, {{reach}} m nach jeder Seite",
+        "stairShare": "{{m2}} m² von {{all}} m² Treppen im Plan",
+        "stairSame": "als Treppenstab gerechnet, weil die Treppe dieselbe Angabe hat",
+        "drawnCount": "{{n}} Stäbe sind gezeichnet",
+        "drawnBarWidth": "Länge am gezeichneten Stab gemessen; Breite vom Pfeil, der ihn kreuzt",
+        "pieceLength": "Länge, die der Balken daneben übrig lässt",
+        "steppedLinks": "abgesetzter Querschnitt: ein geschlossener Bügel um jeden Teil, {{a}} und {{b}} mm breit und zusammen {{depth}} mm hoch",
+        "steppedSideNote": "abgesetzter Querschnitt: seitliche Stäbe aus dem Planhinweis für abgesetzte Balken",
+        "steppedSideStraight": "abgesetzter Querschnitt: seitliche Stäbe wie bei einem geraden Balken",
+        "thinnest": "{{n}} Deckendicken in diesem Plan: die dünnste, {{mm}} mm, gilt",
+        "commonLength": "keine Länge angegeben: {{m}} m Auflager und {{reach}} m nach jeder Seite",
+        "commonPair": "die Liste nennt keine gemeinsamen oberen Stäbe (C5) für diese zwei Balken",
+        "innerLinkSize": "{{n}} Stäbe an jeder Längsseite: innerer Bügel {{a}} × {{b}} mm",
+        "tie": "ein Querhaken über die {{mm}}-mm-Seite"
       },
       "remark": {
         "scale": "{{where}}: Auf dem Blatt steht 1:{{stated}}, aber {{count}} eingetragene Masse zeigen einen Druck in 1:{{ratio}}. Der gemessene Massstab gilt.",
@@ -799,7 +828,9 @@
         "measured_unconfirmed": "In den Plänen gemessen oder Standardwert, Regel wartet auf Bestätigung",
         "rules": "Regeln, die auf Bestätigung warten: {{rules}}.",
         "overlap": "{{measured}} kg beruhen auf gemessenen Längen oder Flächen oder auf einem Standardwert, {{awaiting}} kg auf Regeln, die auf Bestätigung warten. Beide überschneiden sich, weil derselbe Stab in beiden stehen kann. Zählen Sie sie nicht zusammen."
-      }
+      },
+      "partialAssumed": "Teilsumme: ein Teil des Stahls ist nur angenommen",
+      "assumedKg": "+ {{kg}} kg angenommen"
     },
     "review": {
       "failed": "Verarbeitung fehlgeschlagen",
@@ -864,7 +895,9 @@
         "laps": "Zuschläge für Übergreifung und Verschnitt oder Stäbe auf nicht hochgeladenen Blättern",
         "open": "noch offene Stabarten, nicht in unserer Stahlsumme: {{count}}"
       },
-      "recalculateFailed": "Der Auszug konnte nicht neu berechnet werden. Es wurde nichts geändert; bitte erneut versuchen."
+      "recalculateFailed": "Der Auszug konnte nicht neu berechnet werden. Es wurde nichts geändert; bitte erneut versuchen.",
+      "byCodeAll": "Alle {{all}} Bauteile hat die Software aus Plänen und Listen gemessen, ohne KI.",
+      "byCodeSome": "{{count}} von {{all}} Bauteilen hat die Software aus Plänen und Listen gemessen, ohne KI."
     },
     "steelResults": {
       "fromSchedules": "Aus den Stahllisten, wo sie ein Bauteil abdecken",
@@ -1076,6 +1109,7 @@
     "resetByDefault": "Ein Standardwert wurde nach der Bestätigung geändert.",
     "defaultChange": "{{name}}: {{from}} → {{to}}.",
     "history": "Bestätigungen und geänderte Standardwerte",
-    "changedMeanwhile": "Die Standardwerte dieser Regel haben sich geändert, seit Sie die Seite geöffnet haben. Bitte prüfen und erneut bestätigen."
+    "changedMeanwhile": "Die Standardwerte dieser Regel haben sich geändert, seit Sie die Seite geöffnet haben. Bitte prüfen und erneut bestätigen.",
+    "fillsGap": "Diese Regel ergänzt etwas, das der Plan weglässt. Bis sie bestätigt ist, wird ihr Stahl als angenommen gezeigt und steht in keiner Summe."
   }
 }

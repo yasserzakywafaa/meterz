@@ -9,6 +9,7 @@ import fs from "fs";
 import path from "path";
 import type { PdfDraftPage, PdfElementType, PdfPageExtraction, PdfSetContext, PdfTakeoffDraft } from "../../models/types/pdfTakeoff";
 import {
+  isCounted, type ConcreteMember,
   applyLinks, linkContext, linkTask, readLinkAnswer, ruleOf, rulesOfLine, STANDARD_RULEBOOK, steelFromSheets,
   type Box, type ReadSchedule, type ReadView, type Rulebook, type RuleId, type SectionCheck, type SheetFacts, type SteelEdits, type SheetRebar, type SteelElement, type SteelTakeoff,
 } from "../steelTakeoff";
@@ -18,7 +19,9 @@ import { RULEBOOK_LANGUAGES, rulebookText, type RulebookLanguage } from "../stee
 /** A draft sent back by the browser that is not what this server made. */
 export class MalformedDraftError extends Error {}
 
-export interface SteelForSet extends SteelTakeoff {
+export interface SteelForSet extends Omit<SteelTakeoff, "assumed"> {
+  /** steel of rules that fill a gap and are not confirmed yet: beside the total, never in it */
+  assumed: (SteelTakeoff["assumed"][number] & { title: Record<RulebookLanguage, string> })[];
   /** which uploaded file a sheet name belongs to (edits are kept in that file's draft), and what it gives the others */
   sheets: { sheet: string; fileName: string; schedules: ReadSchedule["kind"][]; sections: number }[];
   /** what the AI linked, what was refused, and the weight before it did */
@@ -46,11 +49,18 @@ export interface PdfSteelForFile {
   /** element types whose older steel is replaced */
   replaces: PdfElementType[];
   items: { description: string; kg: number; metres: number; notes: string }[];
+  /** concrete of this file the software measured; it takes the place of what the AI labelled in the same plans */
+  concrete?: ConcreteMember[];
+  /** the columns of the whole set are measured from one plan and the levels */
+  columns?: boolean;
 }
 
-const REPLACES: Partial<Record<SteelElement, PdfElementType[]>> = {
+/** What the AI calls an element of the steel takeoff. */
+export const AI_TYPES: Partial<Record<SteelElement, PdfElementType[]>> = {
   slab: ["slab"], beam: ["beam"], tie_beam: ["beam"], column: ["column"], footing: ["footing", "foundation"],
 };
+
+const REPLACES = AI_TYPES;
 /** The bars without which an element is not really taken off: its rate then stays in the BOQ. */
 const MAIN_BARS: Partial<Record<SteelElement, RuleId>> = { slab: "MESH", beam: "BEAM-BOTTOM", column: "COLUMN-BAR", footing: "FOOTING" };
 const BOQ_NAME: Record<SteelElement, string> = {
@@ -122,21 +132,23 @@ export const steelOfDrafts = (
     throw new MalformedDraftError(`The steel of these drafts could not be worked out: ${e instanceof Error ? e.message : e}`);
   }
   if (!t.lines.length) return null;
-  const measured = (types: PdfElementType[]) => drafts.some((d) => d.pages.some((p) => p.elements.some((e) => e.include && types.includes(e.elementType))));
+  const measured = (types: PdfElementType[]) => t.concrete.some((m) => AI_TYPES[m.element]?.some((x) => types.includes(x))) || drafts.some((d) => d.pages.some((p) => p.elements.some((e) => e.include && types.includes(e.elementType))));
   const notInBoq = (Object.keys(t.by_element) as SteelElement[]).filter((e) => {
     const main = MAIN_BARS[e];
-    return main && !t.lines.some((l) => l.element === e && l.rule === main && l.status !== "open") && measured(REPLACES[e] ?? []);
+    return main && !t.lines.some((l) => l.element === e && l.rule === main && isCounted(l)) && measured(REPLACES[e] ?? []);
   });
   const book = opts.rulebook ?? STANDARD_RULEBOOK;
   const kgOf = new Map<RuleId, number>();
-  for (const l of t.lines) if (l.status !== "open") for (const id of rulesOfLine(l)) kgOf.set(id, (kgOf.get(id) ?? 0) + l.kg);
+  for (const l of t.lines) if (isCounted(l)) for (const id of rulesOfLine(l)) kgOf.set(id, (kgOf.get(id) ?? 0) + l.kg);
+  const titleOf = (id: RuleId) => Object.fromEntries(RULEBOOK_LANGUAGES.map((l) => [l, rulebookText(ruleOf(id, book.rules).title, l)])) as Record<RulebookLanguage, string>;
   return {
     ...t,
+    assumed: t.assumed.map((a) => ({ ...a, title: titleOf(a.rule) })),
     rulesVersion: rulebookVersion(book),
     rulesUsed: [...kgOf].sort((a, b) => b[1] - a[1]).map(([id, kg]) => {
-      const { title, confirmed } = ruleOf(id, book.rules);
+      const { confirmed } = ruleOf(id, book.rules);
       const at = book.confirmedAt?.[id];
-      return { id, title: Object.fromEntries(RULEBOOK_LANGUAGES.map((l) => [l, rulebookText(title, l)])) as Record<RulebookLanguage, string>, confirmed, ...(at ? { at } : {}), kg };
+      return { id, title: titleOf(id), confirmed, ...(at ? { at } : {}), kg };
     }),
     remarks: [...t.remarks, ...notInBoq.map((e) => `The main bars of the ${BOQ_NAME[e]} could not be read, so the BOQ keeps its provisional rate for them; their other bars are only in this table.`)],
     sheets: names.map((sheet, i) => {
@@ -159,22 +171,25 @@ export const steelPerFile = (steel: SteelForSet | null, rulebook: Rulebook = STA
   const counted = Object.entries(steel.by_element).filter(([, kg]) => (kg ?? 0) > 0).map(([e]) => e as SteelElement).filter((e) => !steel.notInBoq.includes(e));
   const replaces = [...new Set(counted.flatMap((e) => REPLACES[e] ?? []))];
   return steel.sheets.map(({ sheet }) => {
-    const mine = steel.lines.filter((l) => l.sheet === sheet && l.status !== "open");
+    const mine = steel.lines.filter((l) => l.sheet === sheet && isCounted(l));
     return {
       replaces,
+      concrete: steel.concrete.filter((m) => m.sheet === sheet),
+      columns: steel.concrete.some((m) => m.element === "column"),
       items: counted.flatMap((e) => {
         const lines = mine.filter((l) => l.element === e);
         if (!lines.length) return [];
         const open = steel.open.filter((o) => o.element === e);
-        const unconfirmed = [...new Set(lines.flatMap(rulesOfLine).map((id) => ruleOf(id, rulebook.rules)).filter((r) => !r.confirmed).map((r) => r.title.toLowerCase()))];
+        const assumed = steel.assumed.filter((o) => o.element === e);
+        const awaiting = lines.flatMap(rulesOfLine).some((id) => !ruleOf(id, rulebook.rules).confirmed);
         return [{
-          description: `Reinforcement steel: ${BOQ_NAME[e]}${open.length ? " (partial)" : ""}`,
+          description: `Reinforcement steel: ${BOQ_NAME[e]}${open.length || assumed.length ? " (partial)" : ""}`,
           kg: lines.reduce((a, l) => a + l.kg, 0),
           metres: lines.reduce((a, l) => a + l.metres, 0),
           notes: [
-            open.length ? `Partial, still open: ${open.slice(0, 3).map((o) => `${o.count} × ${o.what}`).join(", ")}${open.length > 3 ? " and more" : ""}` : "",
-            `${lines.length} bar lines from the drawings`,
-            unconfirmed.length ? `rules awaiting confirmation: ${unconfirmed.join(", ")}` : "",
+            `${lines.length} bar line${lines.length === 1 ? "" : "s"} from the drawings`,
+            open.length ? `${open.length} kind${open.length === 1 ? "" : "s"} of bars still open` : "",
+            awaiting ? "uses rules awaiting confirmation" : "",
           ].filter(Boolean).join("; "),
         }];
       }),

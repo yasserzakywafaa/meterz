@@ -26,6 +26,21 @@ const sheets: SheetFacts[] = [{
     } as unknown as ReadView],
   },
 }];
+// one stair note and one starter note, for the defaults only their rules use
+const stairs = structuredClone(sheets);
+{
+  const v = stairs[0].rebar.views[0];
+  const [set] = v.sets;
+  v.slab = { gross_m2: 50, openings_m2: 0, stairs_m2: 6, mesh_m2: 44, panels: [{ mark: "S1", area_m2: 10, bbox: [0, 0, 100, 100] }], openings: [], outline: [] };
+  v.scale = { ratio: 100, pt_per_mm: 0.02835 } as never;
+  v.sets.push({ ...set, stair: true, length_mm: null, width_mm: null }, { ...set, starter: true, drawn_count: 6, length_mm: null, width_mm: null });
+  stairs[0].rebar.schedules.push({ kind: "slab", title: "", table_id: "s", bbox: [], rows: [{ mark: "S1", unread: [], bottom: [], top: [{ text: "T10-200", grade: "T", dia: 10, spacing: 200, count: null }] }] });
+}
+/** counted and assumed: a default of a rule that fills a gap shows in the second sum */
+const allSteel = async () => {
+  const t = steelFromSheets(stairs, { rulebook: await currentRulebook() });
+  return t.total_kg + t.assumed_kg;
+};
 const inForce = async () => steelFromSheets(sheets, { rulebook: await currentRulebook() });
 const ruleUsing = (key: SettingKey) => RULES.find((r) => r.uses.includes(key))!.id;
 
@@ -88,19 +103,20 @@ describe("edits", () => {
     ["linkSize", "cover_and_hooks", { cover_mm: 40 }], ["cover_mm", 40, { linkSize: "cover_and_hooks" }], ["linkHooks_mm", 100, { linkSize: "cover_and_hooks" }],
     ["closeZonePercent", 25], ["fourBranchesFrom_mm", 250], ["hangerDefault", { count: 2, dia_mm: 12 }],
     ["sideBars", { count: 2, dia_mm: 12, spacing_mm: 300, over_depth_mm: 600 }], ["lapsAndWastePercent", 5],
+    ["supportReach_m", 1.5], ["stairSlopePercent", 30], ["starterDiameters", 60],
   ];
   it("tries every default there is", () => expect(changes.map(([k]) => k).sort()).toEqual(SETTING_SPECS.map((s) => s.key).sort()));
   it.each(changes)("an edited %s changes the calculated steel, and taking it back restores it", async (key, value, from) => {
     setRulebookStore(memoryRulebookStore());
     for (const [k, v] of Object.entries(from ?? {})) await saveRuleEdit(ruleUsing(k as SettingKey), { settings: { [k]: v } }, admin1);
-    const before = (await inForce()).total_kg;
+    const before = await allSteel();
     await saveRuleEdit(ruleUsing(key), { settings: { [key]: value } }, admin1);
     const book = await currentRulebook();
     expect(book.settings[key]).toEqual(value);
     for (const k of [key, ...Object.keys(from ?? {})]) expect(book.edited.some((x) => x.startsWith(`${SETTING_SPECS.find((s) => s.key === k)!.label}: `)), k).toBe(true);
-    expect(Math.abs((await inForce()).total_kg - before)).toBeGreaterThan(0.01);
+    expect(Math.abs((await allSteel()) - before)).toBeGreaterThan(0.01);
     await saveRuleEdit(ruleUsing(key), { settings: { [key]: null } }, admin1);
-    expect((await inForce()).total_kg).toBe(before);
+    expect(await allSteel()).toBe(before);
   });
 
   it("gives exactly the edited extension to the top bars", async () => {
@@ -124,6 +140,19 @@ describe("edits", () => {
     expect((await inForce()).claim).toMatchObject({ accurate: false, unconfirmedRules: [], text: "Follows the Meterz method with confirmed rules. Not checked against a reference total." });
   });
 
+  it("confirming a rule that fills a gap moves its steel from the assumed sum into the total", async () => {
+    setRulebookStore(memoryRulebookStore());
+    const run = async () => steelFromSheets(stairs, { rulebook: await currentRulebook() });
+    const before = await run();
+    const stair = before.assumed.find((a) => a.rule === "STAIR")!.kg;
+    expect(stair).toBeCloseTo(6 * 1.15 * 5 * 0.888, 10);
+    await saveRuleEdit("STAIR", { confirmed: true }, admin1);
+    const after = await run();
+    expect(after.total_kg - before.total_kg).toBeCloseTo(stair, 10);
+    expect(before.assumed_kg - after.assumed_kg).toBeCloseTo(stair, 10);
+    expect(after.assumed.map((a) => a.rule)).not.toContain("STAIR");
+  });
+
   it("the workbook uses the edits and lists them", async () => {
     setRulebookStore(memoryRulebookStore());
     await saveRuleEdit("TOTAL", { settings: { weights: "formula" } }, admin1);
@@ -145,7 +174,7 @@ describe("edits", () => {
     expect(admin.note).toBe("Ask about the top bars.");
     expect(admin.edited.note).toMatchObject({ by: "Test Admin", at: expect.stringMatching(/^\d{4}-/) });
     expect(admin.settings[0]).toMatchObject({ value: "round_up_plus_one", standard: "exact", edited: { by: "Test Admin" } });
-    expect(admin.settings[0].alsoUsedBy).toEqual(["أسياخ إضافية موزعة على عرض"]);
+    expect(admin.settings[0].alsoUsedBy).toEqual(["أسياخ إضافية موزعة على عرض", "أسياخ إضافية بلا طول مكتوب"]);
     expect(JSON.stringify(rulebookView(await readEdits(), "en", false))).not.toContain("Test Admin");
   });
 

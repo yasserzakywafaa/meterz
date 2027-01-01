@@ -7,8 +7,12 @@ import type { RuleId } from "./rulebook";
 
 export type SteelElement = "slab" | "beam" | "tie_beam" | "column" | "footing" | "stair" | "other";
 
-/** read: printed on the drawing. estimated: uses a default or a measured length. open: not counted. */
-export type RecordStatus = "read" | "estimated" | "open";
+/**
+ * read: printed on the drawing. estimated: uses a default or a measured length. open: not counted.
+ * assumed: worked out by a rule that fills a gap in the drawing and is awaiting confirmation: it has
+ * a weight, in a sum of its own beside the counted one. Only the calculator sets it.
+ */
+export type RecordStatus = "read" | "estimated" | "assumed" | "open";
 
 export type BarRole = "bottom" | "top" | "additional" | "special_top" | "hanger" | "link" | "side" | "vertical";
 
@@ -65,10 +69,39 @@ export interface ConcreteVolume {
   m3: number;
 }
 
+/**
+ * One kind of concrete member of a floor, from the same plans and schedules as the bars. All of it
+ * is arithmetic on printed sizes and measured lengths.
+ */
+export interface ConcreteMember {
+  element: SteelElement;
+  /** under the footings, when the schedule gives its size */
+  plain?: boolean;
+  floor: string;
+  mark: string;
+  count: number;
+  /** of one member: length × width × depth, or area × depth */
+  length_mm?: number;
+  width_mm?: number;
+  area_m2?: number;
+  depth_mm: number;
+  /** slab whose depth is already left out of a beam */
+  slab_mm?: number;
+  /** of all members */
+  m3: number;
+  /** empty when every figure is printed or measured; else what was taken for the one that is not */
+  assumed?: string;
+  /** floor edges that need a side form, in metres */
+  edge_m?: number;
+  sheet: string;
+  page: number;
+  view: string;
+}
+
 /** How a line is measured, also when its measure is still missing. */
 export const kindOf = (r: Pick<BarRecord, "rule" | "role" | "measure">): Measure["kind"] => {
   if (r.measure) return r.measure.kind;
   if (r.rule === "MESH") return r.role === "special_top" ? "spread" : "area";
-  if (r.rule === "ADD-SET" || r.rule === "FOOTING") return "spread";
+  if (r.rule === "ADD-SET" || r.rule === "ADD-DRAWN" || r.rule === "FOOTING") return "spread";
   return r.role === "link" ? "links" : "count";
 };

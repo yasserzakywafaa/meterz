@@ -12,7 +12,7 @@
  *   thickness/height, steel from bar schedules and mesh callouts.
  */
 
-import type { PdfSteelForFile } from "./steelForSet";
+import { AI_TYPES, type PdfSteelForFile } from "./steelForSet";
 import type {
   ConfidenceLevel,
   PdfDraftPage,
@@ -404,6 +404,76 @@ const viewsOf = (page: PdfDraftPage): PdfDraftView[] =>
         },
       ];
 
+/** What a row of concrete the software measured rests on, in one line. */
+const codeNote = (rows: PdfElementResult[]): string => {
+  const n = rows.reduce((s, r) => s + (r.count ?? 1), 0);
+  const assumed = [...new Set(rows.flatMap((r) => (r.note ? [r.note] : [])))];
+  const basis: Partial<Record<PdfElementType, string>> = {
+    slab: "Floor less openings and stairs, at the printed thicknesses",
+    beam: rows[0].polygonId.startsWith("code:tie_beam") ? `${n} tie beams, size from the schedule` : `${n} beams, depth below the slab`,
+    column: `${n} column lengths, size from the schedule, height from the levels`,
+    footing: `${n} footings, size from the schedule`,
+  };
+  return [basis[rows[0].elementType] ?? `${n} elements`, ...assumed.map((a) => `assumed: ${a}`)].join("; ");
+};
+
+/** Concrete the software measured, added to the results, the formwork and the foundation rows. Returns the plain concrete under footings. */
+const codeConcrete = (
+  draft: PdfTakeoffDraft,
+  members: NonNullable<PdfSteelForFile["concrete"]>,
+  out: {
+    elementResults: PdfElementResult[];
+    formwork: Record<string, { m2: number; n: number }>;
+    foundationRows: Array<{ areaM2: number; perimeterM: number; depthMm: number; volumeM3: number; plain?: { depthMm: number; volumeM3: number } }>;
+  },
+): { volumeM3: number; depths: number[] } => {
+  const indexOf = new Map(draft.pages.map((p) => [p.pageNumber, p.pageIndex]));
+  const plainOf = (m: (typeof members)[number]) => members.find((x) => x.plain && x.mark === m.mark && x.page === m.page && x.view === m.view);
+  const beamsOver = new Map<string, number>();
+  for (const m of members) if (m.element === "beam") beamsOver.set(`${m.page}|${m.view}`, (beamsOver.get(`${m.page}|${m.view}`) ?? 0) + ((m.length_mm ?? 0) * (m.width_mm ?? 0) * m.count) / 1e6);
+  const slabArea = new Map<string, number>();
+  for (const m of members) if (m.element === "slab") slabArea.set(`${m.page}|${m.view}`, (slabArea.get(`${m.page}|${m.view}`) ?? 0) + (m.area_m2 ?? 0) * m.count);
+
+  members.forEach((m, i) => {
+    const elementType = m.element === "tie_beam" ? "beam" : m.element;
+    if (m.plain || elementType === "stair" || elementType === "other") return;
+    const key = `${m.page}|${m.view}`;
+    const [l, w, d] = [(m.length_mm ?? 0) / 1000, (m.width_mm ?? 0) / 1000, m.depth_mm / 1000];
+    const areaM2 = (m.area_m2 ?? l * w) * m.count;
+    // the soffit of a beam is formed with the beam, not with the slab above it
+    const clearOfBeams = slabArea.get(key) ? Math.max(0, 1 - (beamsOver.get(key) ?? 0) / slabArea.get(key)!) : 1;
+    const fw = {
+      slab: areaM2 * clearOfBeams + (m.edge_m ?? 0) * d * m.count,
+      beam: l * (2 * d + (m.element === "tie_beam" ? 0 : w)) * m.count,
+      column: 2 * (l + w) * d * m.count,
+      footing: 2 * (l + w) * d * m.count,
+    }[elementType];
+    const kind = m.element === "footing" ? FAMILY.footing : m.element;
+    const b = (out.formwork[kind] ||= { m2: 0, n: 0 });
+    b.m2 += fw;
+    b.n += m.count;
+    if (m.element === "footing") {
+      const p = plainOf(m);
+      const [pl, pw] = p ? [p.length_mm! / 1000, p.width_mm! / 1000] : [l, w];
+      for (let k = 0; k < m.count; k++)
+        out.foundationRows.push({
+          areaM2: pl * pw, perimeterM: 2 * (pl + pw), depthMm: m.depth_mm, volumeM3: m.m3 / m.count,
+          ...(p ? { plain: { depthMm: p.depth_mm, volumeM3: p.m3 / p.count } } : {}),
+        });
+    }
+    out.elementResults.push({
+      pageIndex: indexOf.get(m.page) ?? 0, viewId: m.view, polygonId: `code:${m.element}:${i}`, elementType, tag: m.mark || null,
+      grossAreaM2: round(areaM2), deductedAreaM2: 0, netAreaM2: round(areaM2), dimensionMm: m.depth_mm,
+      dimensionSource: m.element === "slab" || m.element === "beam" ? "drawing" : "schedule",
+      volumeM3: m.m3, formworkM2: round(fw, 2), steelKg: 0, confidence: m.assumed ? "medium" : "high", included: true, byCode: true, count: m.count,
+      ...(elementType === "beam" ? { lengthM: round(l * m.count), widthMm: m.width_mm } : {}),
+      ...(m.assumed ? { note: m.assumed } : {}),
+    });
+  });
+  const plain = members.filter((m) => m.plain);
+  return { volumeM3: plain.reduce((a, m) => a + m.m3, 0), depths: [...new Set(plain.map((m) => m.depth_mm))] };
+};
+
 /**
  * Compute quantities for one draft (one PDF file).
  */
@@ -438,7 +508,23 @@ export const computePdfTakeoff = (
   const measuredByTag = new Map<string, number>();
   // full-BOQ accumulators
   const formwork: Record<string, { m2: number; n: number }> = {};
-  const foundationRows: Array<{ areaM2: number; perimeterM: number; depthMm: number; volumeM3: number; lengthM?: number; widthMm?: number | null }> = [];
+  const foundationRows: Array<{ areaM2: number; perimeterM: number; depthMm: number; volumeM3: number; lengthM?: number; widthMm?: number | null; plain?: { depthMm: number; volumeM3: number } }> = [];
+
+  // what the software measured itself goes before what the AI labelled in the same plans
+  const byCode = steelByRules?.concrete ?? [];
+  const inView = new Map<string, { types: Set<string>; marks: Set<string> }>();
+  for (const m of byCode) {
+    const key = `${m.page}|${m.view}`;
+    const x = inView.get(key) ?? { types: new Set(), marks: new Set() };
+    for (const t of AI_TYPES[m.element] ?? []) x.types.add(t);
+    if (m.mark) x.marks.add(normTag(m.mark));
+    inView.set(key, x);
+  }
+  const measuredByCode = (page: number, view: string, el: PdfReviewElement) => {
+    if (el.elementType === "column") return !!steelByRules?.columns;
+    const x = inView.get(`${page}|${view}`);
+    return !!x && el.elementType !== "opening" && (x.types.has(el.elementType) || (!!el.tag && x.marks.has(normTag(el.tag))));
+  };
 
   let thicknessFromDrawing = 0;
   let thicknessFromUser = 0;
@@ -499,7 +585,7 @@ export const computePdfTakeoff = (
 
     for (const view of views) {
       const viewElements = (page.elements || []).filter(
-        (e) => e.include && polyById.has(e.polygonId) && viewIdOf(e) === view.id,
+        (e) => e.include && polyById.has(e.polygonId) && viewIdOf(e) === view.id && !measuredByCode(page.pageNumber, view.id, e),
       );
       const hasElements = viewElements.some((e) => e.elementType !== "other");
       if (!hasElements) continue;
@@ -978,11 +1064,15 @@ export const computePdfTakeoff = (
     }
   }
 
+  const plain = codeConcrete(draft, byCode, { elementResults, formwork, foundationRows });
+  viewsMeasured += new Set(byCode.map((m) => `${m.page}|${m.view}`)).size;
+
   // ---- Summaries and BOQ ----
   const measured = elementResults.filter((r) => r.included);
   const byType = new Map<string, PdfElementResult[]>();
+  const tieBeams = new Set(elementResults.filter((r) => r.polygonId.startsWith("code:tie_beam")));
   for (const r of measured) {
-    const key = BOQ_DESCRIPTIONS[r.elementType] || r.elementType;
+    const key = tieBeams.has(r) ? "Reinforced concrete in tie beams" : BOQ_DESCRIPTIONS[r.elementType] || r.elementType;
     if (!byType.has(key)) byType.set(key, []);
     byType.get(key)!.push(r);
   }
@@ -1021,12 +1111,10 @@ export const computePdfTakeoff = (
       description,
       quantity: v.q,
       unit: v.u,
-      notes:
-        `${rows.length} element(s)${tags ? ` [${tags}]` : ""}, net plan area ${area(
-          rows.reduce((s, r) => s + r.netAreaM2, 0),
-        )}${runLength > 0 ? `, ${len(runLength)} run` : ""}, ${dims}` +
-        (low ? `; ${low} low-confidence — review` : "") +
-        " (AI PDF takeoff)",
+      notes: [
+        rows.every((r) => r.byCode) ? codeNote(rows) : `${rows.reduce((s, r) => s + (r.count ?? 1), 0)} elements${tags ? ` (${tags})` : ""}, ${runLength > 0 ? `${len(runLength)} long` : area(rows.reduce((s, r) => s + r.netAreaM2, 0))}, ${dims}`,
+        low ? `${low} to check` : "",
+      ].filter(Boolean).join("; "),
     });
   }
 
@@ -1087,31 +1175,38 @@ export const computePdfTakeoff = (
       const a = areaQ(b.m2);
       extraItems.push({
         item_no: `F-${n++}`,
-        description: `Formwork to ${type === "slab" ? "slabs (soffits and edges)" : type === "beam" ? "beams (sides and soffits)" : type === "column" ? "columns" : type === "wall" ? "walls (both faces)" : "foundations (sides)"}`,
+        description: `Formwork to ${type === "slab" ? "slabs (soffits and edges)" : type === "tie_beam" ? "tie beams (sides)" : type === "beam" ? "beams (sides and soffits)" : type === "column" ? "columns" : type === "wall" ? "walls (both faces)" : "foundations (sides)"}`,
         quantity: a.q,
         unit: a.u,
-        notes: `${b.n} element(s); contact area from PDF geometry (AI PDF takeoff)`,
+        notes: "Contact area of the concrete above",
       });
     }
     if (foundationRows.length) {
       const blindMm = notes.blindingMm ?? defaults.blindingMm;
       const blindFlag = notes.blindingMm ? "from general notes" : "assumed — not on drawings";
-      const fArea = foundationRows.reduce((s2, r) => s2 + r.areaM2, 0);
+      if (plain.volumeM3 > 0) {
+        const pv = vol(plain.volumeM3);
+        extraItems.push({ item_no: `E-${n++}`, description: "Plain concrete under foundations", quantity: pv.q, unit: pv.u, notes: `Sizes from the footing schedule, ${plain.depths.map(dim).join("/")} thick` });
+      }
+      const fArea = foundationRows.reduce((s2, r) => s2 + (r.plain ? 0 : r.areaM2), 0);
       const blindM3 = fArea * (blindMm / 1000);
-      const bv = vol(blindM3);
-      extraItems.push({
-        item_no: `E-${n++}`,
-        description: `Plain concrete blinding ${dim(blindMm)} under foundations`,
-        quantity: bv.q,
-        unit: bv.u,
-        notes: `${area(fArea)} at ${dim(blindMm)} (${blindFlag})`,
-      });
+      if (fArea > 0) {
+        const bv = vol(blindM3);
+        extraItems.push({
+          item_no: `E-${n++}`,
+          description: `Plain concrete blinding ${dim(blindMm)} under foundations`,
+          quantity: bv.q,
+          unit: bv.u,
+          notes: `${area(fArea)} at ${dim(blindMm)} (${blindFlag})`,
+        });
+      }
       const ws = defaults.workingSpaceMm / 1000;
       let excM3 = 0;
       let flaggedDepth = 0;
       for (const r of foundationRows) {
-        const footDepth = (r.depthMm + blindMm) / 1000;
-        const depth = notes.foundingDepthMm ? Math.max(footDepth, (notes.foundingDepthMm + blindMm) / 1000) : footDepth;
+        const under = r.plain?.depthMm ?? blindMm;
+        const footDepth = (r.depthMm + under) / 1000;
+        const depth = notes.foundingDepthMm ? Math.max(footDepth, (notes.foundingDepthMm + under) / 1000) : footDepth;
         if (!notes.foundingDepthMm) flaggedDepth++;
         const plan = r.lengthM != null && r.widthMm != null
           ? r.lengthM * (r.widthMm / 1000 + 2 * ws)
@@ -1127,16 +1222,16 @@ export const computePdfTakeoff = (
         unit: ev.u,
         notes: notes.foundingDepthMm
           ? `To founding depth ${dim(notes.foundingDepthMm)} from notes + blinding; ${dim(defaults.workingSpaceMm)} working space`
-          : `To underside of footings + blinding only (founding depth not on drawings — enter it); ${dim(defaults.workingSpaceMm)} working space`,
+          : `Only to the underside of the blinding: the founding depth is not on the drawings; ${dim(defaults.workingSpaceMm)} working space`,
       });
-      const backfill = Math.max(0, excM3 - concreteM3 - blindM3);
+      const backfill = Math.max(0, excM3 - concreteM3 - blindM3 - plain.volumeM3);
       const fv = vol(backfill);
       extraItems.push({
         item_no: `E-${n++}`,
         description: "Backfill around foundations with excavated material",
         quantity: fv.q,
         unit: fv.u,
-        notes: `Excavation less foundation concrete and blinding${flaggedDepth ? " (depth assumed, see excavation)" : ""}`,
+        notes: "Excavation less the concrete in it",
       });
     }
     if (!scheduleUntyped) {
@@ -1157,7 +1252,7 @@ export const computePdfTakeoff = (
           description: `Reinforcement in ${type}s — PROVISIONAL`,
           quantity: st.q,
           unit: st.u,
-          notes: `Provisional at ${rate} kg/m³ x ${vol(v).q} ${vol(v).u}; not from drawings — replace with bar schedule`,
+          notes: `${rate} kg/m³, not from the drawings`,
         });
       }
     }

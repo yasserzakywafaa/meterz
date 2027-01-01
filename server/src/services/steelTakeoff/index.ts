@@ -24,6 +24,10 @@ export interface SteelTakeoff extends SteelResult {
   allowance: SteelAllowance;
   /** sheets whose sections were compared with the plans, nothing missing */
   compared: ComparedSections[];
+  /** concrete of the same plans and schedules */
+  concrete: Assembled["concrete"];
+  concreteGaps: Assembled["concreteGaps"];
+  repeated: Assembled["repeated"];
   unread: Assembled["unread"];
   remarks: string[];
 }
@@ -44,6 +48,9 @@ export const steelFromSheets = (
     decisions,
     allowance: allowanceOf(decisions),
     compared,
+    concrete: a.concrete,
+    concreteGaps: a.concreteGaps,
+    repeated: a.repeated,
     unread: a.unread,
     remarks: a.remarks,
   };

@@ -7,7 +7,7 @@ import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { roundToTotal } from "src/shared/utils/roundToTotal";
 import { steelRows } from "../resultFacts";
 
-/** Where the counted steel goes: by element and bar size, with the allowance on a row of its own below the total. */
+/** Where the counted steel goes: by element and bar size, with assumed steel and the allowance on rows of their own below the total. */
 const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /** as shown, e.g. "about 1.2 t" */ allowanceT: string | null }) => {
   const { t, i18n } = useTranslation("dashboard");
   const fmt = useNumberFormat();
@@ -21,6 +21,7 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
   };
   const rows = steelRows(result);
   const maxT = Math.max(...rows.map((r) => r.t), 0.001);
+  const assumedKg = result.steel?.assumed_kg ?? 0;
   const sched = result.rebarSchedules;
   const kgByDia = sched?.by_dia ?? result.steel?.by_dia ?? {};
   const byDia = Object.entries(kgByDia).filter(([, kg]) => kg > 0).sort(([a], [b]) => Number(a) - Number(b));
@@ -62,6 +63,13 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
             </TableCell>
             <TableCell />
           </TableRow>
+          {assumedKg > 0 && (
+            <TableRow sx={{ bgcolor: "background.default" }} data-steel-assumed={assumedKg}>
+              <TableCell colSpan={2}>{t("bulkUpload.quantities.assumedRow")}</TableCell>
+              <TableCell align="right">{tonnes(assumedKg / 1000)}</TableCell>
+              <TableCell />
+            </TableRow>
+          )}
           {allowanceT && (
             <TableRow sx={{ bgcolor: "background.default" }} data-steel-allowance>
               <TableCell colSpan={2}>{t("bulkUpload.quantities.allowanceRow")}</TableCell>

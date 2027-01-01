@@ -14,14 +14,25 @@ export type RuleId =
   | "AREA"
   | "ADD-SET"
   | "ADD-COUNT"
+  | "ADD-DRAWN"
+  | "ADD-PART"
+  | "SLAB-TOP"
+  | "STAIR"
+  | "STARTER"
   | "BEAM-BOTTOM"
   | "BEAM-TOP"
   | "BEAM-HANGER"
   | "BEAM-LINK"
   | "BEAM-SIDE"
+  | "BEAM-COMMON"
+  | "STEP-LINK"
+  | "STEP-SIDE"
+  | "SIDE-SLAB"
   | "TIE-BEAM"
+  | "SHORT-PIECE"
   | "COLUMN-BAR"
   | "COLUMN-LINK"
+  | "COLUMN-INNER"
   | "FOOTING"
   | "COPIES"
   | "TOTAL";
@@ -70,6 +81,8 @@ export interface SteelRule {
   note: string;
   source: "Meterz method" | "standard practice";
   confirmed: boolean;
+  /** it supplies something the drawing leaves out: until it is confirmed, its weight is "Assumed", beside the counted total */
+  fillsGap?: true;
 }
 
 export const RULES: readonly SteelRule[] = [
@@ -131,6 +144,81 @@ export const RULES: readonly SteelRule[] = [
     note: "For notes like 3T12 T&B beside a drawn bar line (T&B = 2 faces). The length is measured, so the line is Estimated.",
     source: "standard practice",
     confirmed: false,
+  },
+  {
+    id: "ADD-DRAWN",
+    topic: "additional",
+    title: "Additional bars without a printed length",
+    formula: "(width / spacing) × drawn length × kg/m",
+    inputs: [
+      { key: "width", name: "Width", unit: "mm", from: "printed on the arrow that crosses the bar" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the bar note" },
+      { key: "length", name: "Drawn bar length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["barCount"],
+    note: "The bar drawn beside its note is measured with the scale of the drawing. Without a drawn bar or an arrow the set stays Open.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
+    id: "ADD-PART",
+    topic: "additional",
+    title: "Slab part with its own bars",
+    formula: "area × (1000 / spacing) × kg/m, for each layer",
+    inputs: [
+      { key: "area", name: "Area", unit: "m²", from: "measured on the drawing" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the bar note" },
+    ],
+    uses: [],
+    note: "The bars are taken in one direction, as they are drawn. The general mesh is not counted in this part.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
+    id: "SLAB-TOP",
+    topic: "mesh",
+    title: "Top bars of slab marks",
+    formula: "(edges of the panel / spacing) × 2 × reach × kg/m",
+    inputs: [
+      { key: "edges", name: "Edges of the panel", unit: "m", from: "measured on the drawing" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the slab schedule" },
+    ],
+    uses: ["supportReach_m"],
+    note: "The bars cross every edge of the panel and reach the same distance to both sides. An outer edge is taken like an inner one.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
+    id: "STAIR",
+    topic: "additional",
+    title: "Stair bars",
+    formula: "share of the stair area × slope × (1000 / spacing) × kg/m",
+    inputs: [
+      { key: "area", name: "Share of the stair area", unit: "m²", from: "measured on the drawing" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the bar note" },
+    ],
+    uses: ["stairSlopePercent"],
+    note: "The stair area on the plan is shared equally between its bar notes, and the slope of the flights is added.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
+    id: "STARTER",
+    topic: "additional",
+    title: "Stair starter bars",
+    formula: "count × length × kg/m",
+    inputs: [
+      { key: "count", name: "Count", unit: "", from: "the crosses drawn on the plan" },
+    ],
+    uses: ["starterDiameters"],
+    note: "The length is a number of bar diameters. Without drawn crosses the starters stay Open.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
   },
   {
     id: "BEAM-BOTTOM",
@@ -205,6 +293,71 @@ export const RULES: readonly SteelRule[] = [
     confirmed: true,
   },
   {
+    id: "BEAM-COMMON",
+    topic: "beams",
+    title: "Common top bars over a support (C5)",
+    formula: "count × (support + 2 × reach) × kg/m",
+    inputs: [
+      { key: "count", name: "Count", unit: "", from: "the beam schedule" },
+      { key: "support", name: "Support", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["supportReach_m"],
+    note: "Counted once for each support that two beams share, with the bars the schedule gives for that pair of beams.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
+    id: "STEP-LINK",
+    topic: "beams",
+    title: "Stirrups of stepped beams",
+    formula: "2 × (width + other width + depth) × (zone length / spacing) × kg/m",
+    inputs: [
+      { key: "width", name: "Width", unit: "mm", from: "the beam mark or the schedule" },
+      { key: "other", name: "Other width", unit: "mm", from: "the beam mark or the schedule" },
+      { key: "depth", name: "Depth", unit: "mm", from: "the beam mark or the schedule" },
+      { key: "length", name: "Beam length", unit: "m", from: "measured on the drawing" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the beam schedule" },
+    ],
+    uses: ["closeZonePercent", "linkCount", "linkSize", "cover_mm", "linkHooks_mm", "beamLength"],
+    note: "One closed stirrup around each part of the section. Where the step is does not change the weight.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
+    id: "STEP-SIDE",
+    topic: "beams",
+    title: "Side bars of stepped beams",
+    formula: "2 × rows × beam length × kg/m",
+    inputs: [
+      { key: "depth", name: "Depth", unit: "mm", from: "the beam mark or the schedule" },
+      { key: "slab", name: "Slab thickness", unit: "mm", from: "the circled figure on the plan" },
+      { key: "length", name: "Beam length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["sideBars", "beamLength"],
+    note: "From the drawing's note for broken beams; without one, the default side bars are used.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
+    id: "SIDE-SLAB",
+    topic: "beams",
+    title: "Side bars between two slab thicknesses",
+    formula: "2 × rows × beam length × kg/m",
+    inputs: [
+      { key: "depth", name: "Depth", unit: "mm", from: "the beam mark or the schedule" },
+      { key: "slab", name: "Slab thickness", unit: "mm", from: "the circled figure on the plan" },
+      { key: "length", name: "Beam length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["sideBars", "beamLength"],
+    note: "When the plan has several thicknesses and they would give different side bars, the thinnest slab is used.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
     id: "TIE-BEAM",
     topic: "tie_beams",
     title: "Tie beams",
@@ -217,6 +370,21 @@ export const RULES: readonly SteelRule[] = [
     note: "From the tie beam schedule.",
     source: "standard practice",
     confirmed: false,
+  },
+  {
+    id: "SHORT-PIECE",
+    topic: "tie_beams",
+    title: "Short piece of a beam",
+    formula: "bars and stirrups as for its beam, over the piece that is left",
+    inputs: [
+      { key: "count", name: "Count", unit: "", from: "the beam schedule" },
+      { key: "length", name: "Length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["linkCount", "linkSize", "cover_mm", "linkHooks_mm"],
+    note: "For a mark on a short piece beside another beam in the same line: the length is what the other beam leaves.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
   },
   {
     id: "COLUMN-BAR",
@@ -244,9 +412,27 @@ export const RULES: readonly SteelRule[] = [
       { key: "spacing", name: "Spacing", unit: "mm", from: "the links of the shape code" },
     ],
     uses: ["linkCount", "linkSize", "cover_mm", "linkHooks_mm"],
-    note: "The outer link. An inner link of a shape code is Open until its size is known.",
+    note: "The outer link. An inner link of a shape code has its own rule.",
     source: "standard practice",
     confirmed: false,
+  },
+  {
+    id: "COLUMN-INNER",
+    topic: "columns",
+    title: "Inner column links",
+    formula: "2 × (width + inner depth) × (storey height / spacing) × kg/m",
+    inputs: [
+      { key: "width", name: "Width", unit: "mm", from: "the column schedule" },
+      { key: "depth", name: "Depth", unit: "mm", from: "the column schedule" },
+      { key: "bars", name: "Bars in the column", unit: "", from: "the column schedule" },
+      { key: "height", name: "Storey height", unit: "m", from: "the printed levels" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the links of the shape code" },
+    ],
+    uses: ["linkCount", "linkSize", "cover_mm", "linkHooks_mm"],
+    note: "Half of the bars stand on each long side, evenly spread. The inner link goes around all but the corner bars; with one inner bar on a side it is a tie across the column.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
   },
   {
     id: "FOOTING",
@@ -339,6 +525,12 @@ export interface SteelSettings {
   hangerDefault: { count: number; dia_mm: number };
   /** side bars when the drawing has no note for them */
   sideBars: { count: number; dia_mm: number; spacing_mm: number; over_depth_mm: number };
+  /** how far top bars over a support reach to each side of it, when the drawing does not say (m) */
+  supportReach_m: number;
+  /** added to the plan area of a stair for the slope of its flights, in percent */
+  stairSlopePercent: number;
+  /** length of a stair starter bar, in bar diameters */
+  starterDiameters: number;
   /** extra steel for laps and waste, in percent of every line */
   lapsAndWastePercent: number;
   /** extra steel per element (0.1 = 10%), only where the project sets it */
@@ -362,6 +554,9 @@ export const DEFAULT_SETTINGS: Readonly<SteelSettings> = {
   fourBranchesFrom_mm: 400,
   hangerDefault: { count: 2, dia_mm: 10 },
   sideBars: { count: 2, dia_mm: 10, spacing_mm: 300, over_depth_mm: 600 },
+  supportReach_m: 1,
+  stairSlopePercent: 15,
+  starterDiameters: 100,
   lapsAndWastePercent: 0,
 };
 
@@ -412,6 +607,9 @@ export const SETTING_SPECS: readonly SettingSpec[] = [
     { key: "spacing_mm", label: "A row every", unit: "mm", min: 50, max: 1000 },
     { key: "over_depth_mm", label: "Deeper below the slab than", unit: "mm", min: 100, max: 3000 },
   ] },
+  { key: "supportReach_m", label: "Top bars past each side of a support", question: "How far do common top bars and the top bars of slab marks reach past the support?", kind: "number", field: { key: "supportReach_m", label: "", unit: "m", min: 0.1, max: 5 } },
+  { key: "stairSlopePercent", label: "Slope of a stair, added to its area on the plan", kind: "number", field: { key: "stairSlopePercent", label: "", unit: "%", min: 0, max: 60 } },
+  { key: "starterDiameters", label: "Length of a stair starter, in bar diameters", question: "How long is a stair starter bar?", kind: "number", field: { key: "starterDiameters", label: "", unit: "Ø", min: 20, max: 200, whole: true } },
   { key: "lapsAndWastePercent", label: "Laps and waste", question: "What percentage is added for laps and waste?", kind: "number", field: { key: "lapsAndWastePercent", label: "", unit: "%", min: 0, max: 50 } },
 ];
 
@@ -423,7 +621,7 @@ export const specOf = (key: SettingKey): SettingSpec => {
 
 /** Questions that no default can answer. */
 export const OPEN_QUESTIONS: ReadonlyArray<{ question: string; usedNow: string }> = [
-  { question: "How long are the C5 common bars and the top bars of slab marks (S1, S2)?", usedNow: "left Open" },
+  { question: "Are the rules that fill a gap right?", usedNow: "calculated, and shown as Assumed beside the total" },
   { question: "Are the rules marked as unconfirmed right?", usedNow: "used, and every result says so" },
 ];
 
@@ -432,7 +630,8 @@ export const PRINCIPLES: ReadonlyArray<{ topic: TopicId; title: string; text: st
   { topic: "open", title: "Read", text: "Every number is printed on the drawing." },
   { topic: "open", title: "Estimated", text: "The line uses a default, or a length or area measured on the drawing." },
   { topic: "open", title: "Open", text: "Something is missing. The line is listed with its reason and is never in the total." },
-  { topic: "open", title: "Partial", text: "While anything is open, every total says partial. No screen and no setting can hide it." },
+  { topic: "open", title: "Assumed", text: "The drawing leaves one thing out and a written rule supplies it. Until that rule is confirmed, the weight stands in a sum of its own, never in the total." },
+  { topic: "open", title: "Partial", text: "While anything is open or assumed, every total says partial. No screen and no setting can hide it." },
   { topic: "open", title: "Unconfirmed", text: "A rule that is awaiting confirmation is used, and the result says which rules and how many kilograms." },
   { topic: "open", title: "Accurate", text: "A result may be called accurate only when nothing is open, every rule it used is confirmed, and it was checked against a reference total." },
   { topic: "open", title: "Steel in sections", text: "Steel drawn only in sections is one open line for each sheet. A person can confirm that the sections were compared and nothing is missing. That closes this line only, is kept with who and when, and can be undone." },

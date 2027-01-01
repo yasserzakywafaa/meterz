@@ -149,3 +149,10 @@ export const basisRows = ({ basis_kg: b }: Pick<SteelTakeoff, "basis_kg">) =>
   b
     ? (["printed", "measured", "printed_unconfirmed", "measured_unconfirmed"] as const).filter((k) => b[k] > 0).map((key) => ({ key, kg: b[key] }))
     : null;
+
+/** How many of the counted elements the software measured from the plans and schedules, without AI. */
+export const byCode = (block: PdfTakeoffBlock): { code: number; all: number } => {
+  const counted = block.files.flatMap((f) => f.elements.filter((e) => e.included && e.volumeM3 > 0));
+  const n = (rows: typeof counted) => rows.reduce((a, e) => a + (e.count ?? 1), 0);
+  return { code: n(counted.filter((e) => e.byCode)), all: n(counted) };
+};

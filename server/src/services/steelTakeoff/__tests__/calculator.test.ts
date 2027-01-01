@@ -112,10 +112,28 @@ describe("open lines and the partial label", () => {
     expect(r.partial).toBe(true);
     expect(r.label).toMatch(/partial/);
     expect(r.claim.accurate).toBe(false);
-    const t = { ...r, decisions: [], allowance: { kg: 500, items: [] }, compared: [], unread: [], remarks: [] };
+    const t = { ...r, decisions: [], allowance: { kg: 500, items: [] }, compared: [], unread: [], remarks: [], concrete: [], concreteGaps: [], repeated: [] };
     expect(renderText(t).split("\n")[0]).toMatch(/partial/);
     expect(renderText(t)).toMatch(/Allowance.*not in the total: 500 kg/);
     expect(String(buildWorkbook(t).getWorksheet("Summary")?.getCell("A1").value)).toMatch(/partial/);
+  });
+  it("keeps the weight of a rule that fills a gap out of the total, and says partial, until the rule is confirmed", () => {
+    const filled = rec("ADD-DRAWN", 12, spread(200, 1500, 3000), { status: "estimated" });
+    const r = computeSteel([good(), filled]);
+    const kg = 15 * 1.5 * 0.888;
+    expect(r.total_kg).toBeCloseTo(15 * 2.4 * 0.888, 10);
+    expect(r.assumed_kg).toBeCloseTo(kg, 10);
+    expect(r).toMatchObject({ partial: true, open: [], assumed: [{ rule: "ADD-DRAWN", count: 1 }] });
+    expect(r.label).toMatch(/partial: .*assumed/);
+    expect(r.claim.accurate).toBe(false);
+    for (const split of [r.by_element, r.by_floor]) expect(Object.values(split).reduce((a, b) => a + b, 0)).toBeCloseTo(r.total_kg, 10);
+    const t = { ...r, decisions: [], allowance: { kg: null, items: [] }, compared: [], unread: [], remarks: [], concrete: [], concreteGaps: [], repeated: [] };
+    expect(renderText(t)).toMatch(/ASSUMED, by rules awaiting confirmation and not in the total: 19\.98 kg/);
+    const wb = buildWorkbook(t);
+    expect([wb.getWorksheet("Lines")!.rowCount, wb.getWorksheet("Assumed")!.rowCount]).toEqual([2, 2]);
+    const done = computeSteel([good(), filled], { rules: RULES.map((x) => ({ ...x, confirmed: true })) });
+    expect(done).toMatchObject({ partial: false, assumed_kg: 0 });
+    expect(done.total_kg).toBeCloseTo(r.total_kg + kg, 10);
   });
   it("opens a line with a missing or zero number instead of counting it as 0 or NaN", () => {
     for (const m of [null, spread(0, 2400, 3000), spread(200, 2400, NaN), { kind: "count", count: 3, length_m: 0 } as Measure]) {

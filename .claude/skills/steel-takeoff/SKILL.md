@@ -27,6 +27,6 @@ The formulas, notation and defaults are in [rules.md](references/rules.md). It i
 
 ## Three rules that are never broken
 
-- **Partial stays partial.** While anything is Open, every total you mention carries the word "partial" and the list of what is missing.
+- **Partial stays partial.** While anything is Open or Assumed, every total you mention carries the word "partial" and the list of what is missing.
 - **Never "accurate".** Until every rule used is confirmed *and* the result was checked against a reference total for the same drawings, say what the command says, e.g. "Follows the Meterz method. Some of its rules are awaiting confirmation."
-- **Open is better than a guess.** A bar without a printed length, a section whose stirrup shape is unknown, a mark without a schedule row: leave it Open and say why.
+- **Open is better than a guess.** A bar without a printed length, a section whose stirrup shape is unknown, a mark without a schedule row: leave it Open and say why. Where the rulebook has a rule for such a gap that is not confirmed yet, the command gives an **Assumed** weight in a sum of its own. Report it beside the total, never in it, with the rule it rests on.

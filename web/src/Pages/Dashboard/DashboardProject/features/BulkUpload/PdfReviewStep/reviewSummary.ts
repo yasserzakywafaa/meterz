@@ -54,7 +54,7 @@ export const concreteBreakdown = (block: PdfTakeoffBlock): BreakdownRow[] => {
     const rows = counted.filter((e) => g.types.includes(e.elementType));
     return {
       label: g.label,
-      count: rows.reduce((n, e) => n + (e.repeat || 1), 0),
+      count: rows.reduce((n, e) => n + (e.count ?? 1) * (e.repeat || 1), 0),
       volumeM3: rows.reduce((v, e) => v + e.volumeM3, 0),
     };
   }).filter((r) => r.count > 0);
@@ -167,7 +167,7 @@ export const takeoffFacts = (block: PdfTakeoffBlock): TakeoffFacts => {
           pageNumber: page?.pageNumber ?? r.pageIndex + 1,
         });
       } else if (r.included) {
-        f.counted++;
+        f.counted += r.count ?? 1;
         if (r.dimensionSource === "default") f.defaults++;
         if (r.confidence === "low") f.lowConfidence++;
       }

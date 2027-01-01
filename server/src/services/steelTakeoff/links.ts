@@ -105,8 +105,8 @@ export const linkTask = (v: ReadView, sheets: SheetFacts[], noteLines: string[] 
         seen.add(r.mark);
         rows.push({ id: `R${rows.length + 1}`, kind: sch.kind, mark: r.mark, text: `${sch.kind.replace("_", " ")} ${r.mark}` });
       }
-  const add = (at: Box, text: string, item: Item, ask = "") => {
-    if (ask) needed = true;
+  const add = (at: Box, text: string, item: Item, ask = "", worthACall = true) => {
+    if (ask && worthACall) needed = true;
     items.push({ id: `#${items.length + 1}`, at, text: ask ? `${text}; MISSING: ${ask}` : text, item });
   };
   const noRow = (kind: string, mark: string) => (rowsBy.get(kind)?.size && !rowsBy.get(kind)?.has(mark) ? "schedule_row" : "");
@@ -117,14 +117,16 @@ export const linkTask = (v: ReadView, sheets: SheetFacts[], noteLines: string[] 
       { kind: "mesh", index }, meshes.size > 1 && v.slab?.rooms?.length ? "mesh_zone" : ""));
   v.sets.forEach((b, index) =>
     add(b.bbox, `bars ${b.text}, L ${b.length_mm ?? "?"}, width ${b.width_mm ?? "?"}${b.stair ? ", on a stair" : ""}`, { kind: "set", index },
-      b.stair || b.own_area_m2 ? "" : [b.length_mm ? "" : "length", b.width_mm ? "" : "width"].filter(Boolean).join(", ")));
+      b.stair || b.own_area_m2 || b.drawn_count || (b.drawn_length_mm && b.drawn_width_mm) ? "" : [b.length_mm ? "" : "length", b.width_mm ? "" : "width"].filter(Boolean).join(", ")));
   v.counted.forEach((b, index) => add(b.bbox, `counted bars ${b.text}, drawn length ${b.length_mm ?? "?"}`, { kind: "counted", index }, b.length_mm ? "" : "length"));
   const slabs = [...new Set(v.thickness.map((t) => t.mm))];
   v.beams.forEach((b, index) => {
     if (b.same_as) return;
     // the side bars depend on the slab only when the thicknesses give different answers
     const unsure = !b.tie && !b.stepped && !!b.h_mm && !b.slab_mm && sideRows(b.h_mm, slabs, sideRule).length > 1;
-    add(b.bbox, `${b.tie ? "tie beam" : "beam"} ${b.text}`, { kind: "beam", index }, [noRow(b.tie ? "tie_beam" : "beam", b.mark), unsure ? "slab_thickness" : ""].filter(Boolean).join(", "));
+    add(b.bbox, `${b.tie ? "tie beam" : "beam"} ${b.text}`, { kind: "beam", index }, [noRow(b.tie ? "tie_beam" : "beam", b.mark), unsure ? "slab_thickness" : ""].filter(Boolean).join(", "),
+      // a rule answers the slab beside a beam; the AI is only asked when it looks at this plan anyway
+      !!noRow(b.tie ? "tie_beam" : "beam", b.mark));
   });
   for (const p of v.slab?.panels ?? []) add(p.bbox, `slab mark ${p.mark}`, { kind: "panel", mark: p.mark }, noRow("slab", p.mark));
   for (const kind of ["footing", "column"] as const)

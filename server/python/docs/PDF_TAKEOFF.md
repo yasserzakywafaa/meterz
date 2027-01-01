@@ -123,6 +123,22 @@ AI review pass (PDF_TAKEOFF_REVIEW_PASS; default: only sheets that reviewChoice.
 Quantities (client)  ─► optional corrections, recompute (no AI) ─► Excel / Save to project
 ```
 
+## Code first: what the AI still reads
+
+Before any AI call the software reads the whole set: scale, beams, slab areas by printed thickness, columns, footings and the schedules
+of all sheets (`rebar_reader.py` → `steelTakeoff/assemble.ts`, which returns `concrete` beside the steel records).
+
+- A plan the software covers completely is not sent to the AI (`pdfTakeoff/codeReading.ts`, `notCovered`). It is covered when it has a
+  scale from written dimensions and a title, every kind of element drawn on it was measured, every drawn column has a mark, and nothing
+  else is on it: walls, rafts, piles, ramps, ribbed or post-tensioned slabs, a plan for several floors. One missing thing sends the whole plan to
+  the AI as before. A sheet is skipped when all its plans are covered and no other part of it could be a plan.
+  `PDF_TAKEOFF_CODE_FIRST=false` turns this off.
+- **Concrete from code** (`PdfQuantityCalculator.ts`, `codeConcrete`): footings and the plain concrete under them from the footing schedule, tie
+  beams, columns (section × storey height from the printed levels), beams below the slab, slabs by thickness, and their formwork. In a plan where the code measured an
+  element, its figure replaces the shapes the AI labelled for that element. An element with one member of unknown size is left to the
+  AI as a whole (`concreteGaps`), so a partial figure never looks complete. Result rows have `byCode: true` and `count`.
+- Stairs are not measured in concrete when their thickness is not printed; the concrete total then has its label.
+
 ## Steel by the Meterz method
 
 Steel is taken off bar by bar with fixed formulas. Code reads and calculates; the AI may only link:
@@ -147,6 +163,11 @@ PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar) 
   awaiting confirmation (the weight that uses it, in the total), bars that are open (an indication from similar counted bars,
   shown as "about", never added to the total; null when there is nothing similar), and sections to compare. The command and
   the workbook lead with this list.
+- **Assumed steel**: eleven rules fill a gap the drawing leaves (`fillsGap` in `rulebook.ts`): the length of a bar without an L, top bars
+  of marked slabs, common top bars, stirrups and side bars of stepped beams, inner column links, stairs, starters, short beam pieces. Until such a rule is confirmed its lines
+  have the status **assumed**: they have a weight, but in a sum of their own (`assumed_kg`, `assumed` by rule), never in `total_kg`. A
+  total with assumed steel is labelled "partial". Confirming the rule on the steel rules page moves its steel into the total of every new or
+  recalculated takeoff; a value typed by a person counts at once, for that takeoff. In the BOQ it is a line before the allowance, treated like it.
 - **Allowance** (`steelTakeoff/allowance.ts`, `boq/allowanceLine.ts`): the indications of all open kinds together, rounded to two
   figures, on a line of its own beside the counted steel and as the last line of the BOQ (`allowance: true`). It is never added to a
   steel total, never compared with a client's BOQ and has a price only when someone types one. Kinds without a weight stay in its list.
@@ -190,12 +211,12 @@ PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar) 
 - **Opening the page to users later** (to read only): `STEEL_RULES_ACCESS=users` on the server and
   `STEEL_RULES_FOR_USERS: true` in `web/src/application/shared/app_constants.ts`. Changing rules stays with admins.
 - Every line is **read** (all numbers printed), **estimated** (a measured length or area, or a default) or **open**
-  (something is missing; never in the total).
-- A total with open lines is labelled "partial" by the calculator, and no option removes the label.
+  (something is missing; never in the total), or **assumed** (see above; beside the total).
+- A total with open or assumed lines is labelled "partial" by the calculator, and no option removes the label.
 - The result is never called accurate until every rule it uses is confirmed **and** it was checked against a reference total for the
   same drawings. Until then: "Follows the Meterz method. Some of its rules are awaiting confirmation." or, with all rules
   confirmed, "... with confirmed rules. Not checked against a reference total."
-  The rules for columns, footings, tie beams and counted additional bars are awaiting confirmation.
+  The rules for columns, footings, tie beams, counted additional bars and the eleven that fill a gap are awaiting confirmation.
 
 ```bash
 cd server && yarn steel:takeoff plans.pdf schedules.pdf [--out steel.xlsx] [--json steel.json]
@@ -221,10 +242,10 @@ The AI links were tested with recorded answers. A test with the real model is st
 2. **Reading** (`TakeoffProgressPanel.tsx`): one bar, one sentence. The steel needs no AI, so it is shown first while the
    concrete is still being measured. The page can be closed; the takeoff is found again on coming back (`store/jobMemory.ts`).
 3. **Quantities** (`components/Quantities.tsx`) open by themselves:
-   - counted steel with its "Partial" label and the number of kinds still open, the **allowance** beside it, concrete with its
+   - counted steel with its "Partial" label and the number of kinds still open, **assumed** steel and the **allowance** beside it, concrete with its
      label, steel by element and bar size. kg/m³ is shown only when neither figure is partial;
    - **Download Excel** and **Save to project** (on the demo: create an account to save);
-   - *See what the allowance covers*: every open kind, its reason, its rough weight or "not known yet", and **Fill in**, which
+   - *See what is not counted yet*: each rule that assumes something with its weight, then every open kind, its reason, its rough weight or "not known yet", and **Fill in**, which
      opens the right table. Sections can be marked as compared here, and that can be undone;
    - folded: the BOQ; *Check or change a number* (`PdfReviewStep/CheckNumbers.tsx`): scales, heights and sizes the concrete needs
      (`ReviewNeeds.tsx`), then **1 Mesh → 2 Additional bars → 3 Beams → 4 Columns and footings → 5 Total** with the numbered plan beside
@@ -302,8 +323,10 @@ The result also carries `steel` (every line with formula, status, reason and pla
 | `PDF_TAKEOFF_MAX_TEXT_CHARS` | `24000` | Drawing text sent per sheet |
 | `PDF_TAKEOFF_REVIEW_PASS` | `flagged` | AI checks the computed takeoff drawn over the sheet: `flagged` sheets only, `all`, or `false` |
 | `PDF_TAKEOFF_MAX_SHEETS` | `60` | Sheets of one takeoff the AI reads, plans first (demo: `DEMO_MAX_SHEETS`, `12`). The steel reader reads every sheet |
-| `AI_DEMO_LIMIT_USD` | `1.5` | What the AI of one demo takeoff may cost |
-| `AI_LIMIT_USD_PER_SHEET` | `0.35` | The same for a signed-in user, for each sheet (DWG: each view) |
+| `AI_DEMO_LIMIT_USD` | `1.5` | What the AI of one demo takeoff may cost at most |
+| `AI_DEMO_LIMIT_USD_PER_SHEET` | `0.5` | The same for each PDF sheet of a demo, up to the limit above |
+| `PDF_TAKEOFF_CODE_FIRST` | `true` | A plan the software reads completely is not sent to the AI |
+| `AI_LIMIT_USD_PER_SHEET` | `0.35` | The same for a signed-in user, for each sheet the AI has to read (DWG: each view) |
 | `AI_MODEL_<PASS>` / `AI_EFFORT_<PASS>` | – | Another model or thinking level for one pass; names in `services/ai/router.ts` |
 | `AI_STORE_ANSWERS` / `AI_KEEP_ANSWERS_DAYS` | `true` / `30` | Same sheet and same question: the stored answer is used |
 | `AI_KEEP_COSTS_DAYS` | `180` | How long the cost of a run is kept (`aiRuns`) |
@@ -313,7 +336,7 @@ The result also carries `steel` (every line with formula, status, reason and pla
 | `PDF_TAKEOFF_CACHE` | `true` | Reuse the extraction of an identical file for 6 h |
 | `PDF_TAKEOFF_WORKERS` | min(4, CPUs) | Sheets extracted in parallel processes |
 
-Cost: one vision call per non-blank sheet, one per measurable plan view (tiles ≤ ~2000 px each), one link call per plan with open
+Cost: nothing for sheets and plans the software covers (see "Code first"). Otherwise one vision call per sheet, one per measurable plan view (tiles ≤ ~2000 px each), one link call per plan with open
 steel and one review call per flagged sheet. Every call is recorded with its pass, model, tokens and cost, and the run with its sum
 (`services/ai/run.ts`, MongoDB `aiRuns`, log line `[AI] …`). Before a call the run checks what is left of its limit. At the limit
 it stops asking: what was not read is in `limited` and named on the page, and the steel is not affected because code reads it. The

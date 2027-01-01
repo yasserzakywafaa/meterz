@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { roundToTotal } from "src/shared/utils/roundToTotal";
 import { useBulkUploadContext } from "../store/Provider";
+import { byCode } from "../resultFacts";
 import { concreteBreakdown, takeoffConfidence, takeoffFacts } from "./reviewSummary";
 
 const LEVEL_COLOR = { high: "success", medium: "warning", low: "error" } as const;
@@ -15,6 +16,7 @@ const ConcreteBasis = () => {
   const { pdfTakeoff, aggregatedResult } = useBulkUploadContext().store.state;
   const facts = useMemo(() => pdfTakeoff && takeoffFacts(pdfTakeoff), [pdfTakeoff]);
   const breakdown = useMemo(() => (pdfTakeoff ? concreteBreakdown(pdfTakeoff) : []), [pdfTakeoff]);
+  const software = useMemo(() => pdfTakeoff && byCode(pdfTakeoff), [pdfTakeoff]);
   if (!facts) return null;
   const { steel } = aggregatedResult ?? {};
   const confidence = takeoffConfidence(facts, steel?.partial ? steel.open.length : 0);
@@ -41,6 +43,11 @@ const ConcreteBasis = () => {
           </Box>
         ))}
       </Box>
+      {!!software?.code && (
+        <Typography variant="body2" sx={{ mt: 1, maxWidth: "75ch" }} data-by-code={software.code}>
+          {t(software.code === software.all ? "bulkUpload.review.byCodeAll" : "bulkUpload.review.byCodeSome", { count: software.code, all: software.all })}
+        </Typography>
+      )}
       <Typography variant="body2" color="textSecondary" sx={{ mt: 1, maxWidth: "75ch" }}>
         {t(`bulkUpload.review.levelText.${confidence.level}`)}{" "}
         {confidence.level !== "high" && t("bulkUpload.review.why", { reasons: confidence.reasons.map((r) => t(`bulkUpload.review.reason.${r.key}`, { count: r.count, floors: r.floors })).join("; ") })}

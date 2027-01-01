@@ -15,6 +15,7 @@ import { claimKey } from "../PdfReviewStep/steel/steelText";
 import { concreteState, notRead, roughDigits, roughly } from "../resultFacts";
 import { useBulkUploadContext } from "../store/Provider";
 import AllowanceList from "./AllowanceList";
+import AssumedList from "./AssumedList";
 import ClientBoqCompare from "./ClientBoqCompare";
 import ConcreteLabel from "./ConcreteLabel";
 import DwgReviewPanel from "./DwgReviewPanel";
@@ -100,6 +101,8 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const allowanceKg = allowance?.kg ?? null;
   const rough = useNumberFormat(roughDigits((allowanceKg ?? 0) / 1000));
   const allowanceT = allowanceKg ? t("bulkUpload.quantities.about", { t: rough(roughly(allowanceKg / 1000)) }) : null;
+  const assumedKg = steel?.assumed_kg ?? 0;
+  const notCounted = assumedKg > 0 || !!allowance?.items.length;
   const verifying = steel?.claim.unconfirmedRules.length ?? 0;
   const before = steel?.ai?.codeKg;
   const changedByLinks = before !== undefined && !result.corrections?.length && fmt(before / 1000) !== fmt(steel!.total_kg / 1000);
@@ -197,6 +200,14 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
                   {t("bulkUpload.steelResults.fromSchedules")}
                 </Typography>
               )}
+              {assumedKg > 0 && (
+                <Typography data-assumed={assumedKg}>
+                  <b>{t("bulkUpload.quantities.plusAssumed", { t: fmt(assumedKg / 1000) })}</b>{" "}
+                  <Typography component="span" color="textSecondary">
+                    {t("bulkUpload.quantities.assumedFor")}
+                  </Typography>
+                </Typography>
+              )}
               {allowanceT && (
                 <Typography data-allowance={allowanceKg}>
                   <b>{t("bulkUpload.quantities.plus", { about: allowanceT })}</b>{" "}
@@ -205,9 +216,9 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
                   </Typography>
                 </Typography>
               )}
-              {!!allowance?.items.length && (
+              {notCounted && (
                 <Link component="button" type="button" onClick={() => (shown.allowance ? toggle("allowance") : goTo("allowance"))} aria-expanded={!!shown.allowance} sx={{ fontSize: 14, fontWeight: 600, textAlign: "start" }}>
-                  {t(shown.allowance ? "bulkUpload.quantities.hideAllowance" : "bulkUpload.quantities.seeAllowance")}
+                  {t(shown.allowance ? "bulkUpload.quantities.hideNotCounted" : "bulkUpload.quantities.seeNotCounted")}
                 </Link>
               )}
               {changedByLinks && (
@@ -243,9 +254,10 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
             </Tile>
           </Box>
 
-          {shown.allowance && !!allowance?.items.length && (
+          {shown.allowance && notCounted && (
             <div ref={place("allowance")} style={{ scrollMarginTop: 88 }}>
-              <AllowanceList steel={steel!} onFillIn={(step, ids) => goTo("check", { step, ids })} />
+              {assumedKg > 0 && <AssumedList steel={steel!} onOpen={(step, ids) => goTo("check", { step, ids })} />}
+              {!!allowance?.items.length && <AllowanceList steel={steel!} onFillIn={(step, ids) => goTo("check", { step, ids })} />}
             </div>
           )}
 
