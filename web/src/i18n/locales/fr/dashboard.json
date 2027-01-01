@@ -703,7 +703,8 @@
         "byDia": "Par diamètre",
         "estimated": "Dont {{kg}} kg d'après des longueurs ou surfaces mesurées sur le plan, ou une valeur par défaut.",
         "unconfirmed": "{{kg}} kg suivent des règles que l'ingénieur n'a pas encore confirmées.",
-        "notIncluded": "Non compris : recouvrements, crochets et façonnage, barres en attente, distanciers et chutes.",
+        "notIncluded": "Non compris : recouvrements, crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines, distanciers et chutes.",
+        "notIncludedExtra": "Les recouvrements et les chutes sont dans le pourcentage du projet. Non compris : crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines et distanciers.",
         "openTitle": "Pas encore dans le total :",
         "ai": "L'IA relie seulement ce qui va ensemble ; chaque nombre est lu ou calculé par le code. Liens utilisés : {{applied}}. Liens refusés au contrôle : {{refused}}."
       },

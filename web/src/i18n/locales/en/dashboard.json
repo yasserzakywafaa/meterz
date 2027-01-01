@@ -702,7 +702,8 @@
         "byDia": "By bar size",
         "estimated": "{{kg}} kg of it uses lengths or areas measured on the drawing, or a default.",
         "unconfirmed": "{{kg}} kg uses rules the engineer has not confirmed yet.",
-        "notIncluded": "Not included: laps, hooks and bends, starter bars, chairs and waste.",
+        "notIncluded": "Not included: laps, hooks and bends, starter bars, column bars below the top of the tie beams, chairs and waste.",
+        "notIncludedExtra": "Laps and waste are in the project's extra percentage. Not included: hooks and bends, starter bars, column bars below the top of the tie beams, and chairs.",
         "openTitle": "Not in the total yet:",
         "ai": "The AI only joins what belongs together; every number is read or calculated by code. Links used: {{applied}}. Links refused by the check: {{refused}}."
       },

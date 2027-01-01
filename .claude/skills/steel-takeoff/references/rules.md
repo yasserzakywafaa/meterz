@@ -66,4 +66,4 @@ Weight per metre = d² / 162.2 (d in mm), to three figures as in the engineer's 
 
 Hangers when none are given: 2T10. Top bar extension: 1 m at each end.
 
-Never included until there is a rule: laps, hooks and bends, starter bars, chairs and spacers, waste.
+Never included until there is a rule: laps, hooks and bends, starter bars, column bars below the top of the tie beams, chairs and spacers, waste.

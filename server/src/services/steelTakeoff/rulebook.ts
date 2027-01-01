@@ -234,7 +234,7 @@ export const OPEN_QUESTIONS: ReadonlyArray<{ question: string; usedNow: string }
 ];
 
 /** Never part of a total until the engineer gives a rule for them. */
-export const NOT_INCLUDED = ["laps", "hooks and bends", "starter bars", "chairs and spacers", "waste"] as const;
+export const NOT_INCLUDED = ["laps", "hooks and bends", "starter bars", "column bars below the top of the tie beams", "chairs and spacers", "waste"] as const;
 
 /**
  * The engineer's own total for a project, when we have one. A result may be called accurate only

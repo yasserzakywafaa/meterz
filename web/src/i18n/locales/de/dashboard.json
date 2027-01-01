@@ -702,7 +702,8 @@
         "byDia": "Nach Durchmesser",
         "estimated": "Davon beruhen {{kg}} kg auf im Plan gemessenen Längen oder Flächen oder auf einem Standardwert.",
         "unconfirmed": "{{kg}} kg folgen Regeln, die der Ingenieur noch nicht bestätigt hat.",
-        "notIncluded": "Nicht enthalten: Übergreifungen, Haken und Biegungen, Anschlussstäbe, Abstandhalter und Verschnitt.",
+        "notIncluded": "Nicht enthalten: Übergreifungen, Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken, Abstandhalter und Verschnitt.",
+        "notIncludedExtra": "Übergreifungen und Verschnitt sind im Zuschlag des Projekts enthalten. Nicht enthalten: Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken und Abstandhalter.",
         "openTitle": "Noch nicht in der Summe:",
         "ai": "Die KI verbindet nur, was zusammengehört; jede Zahl wird vom Code gelesen oder berechnet. Verwendete Zuordnungen: {{applied}}. Von der Prüfung abgelehnt: {{refused}}."
       },

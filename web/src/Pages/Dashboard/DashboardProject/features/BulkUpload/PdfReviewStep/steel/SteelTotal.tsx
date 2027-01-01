@@ -65,7 +65,7 @@ const SteelTotal = ({ steel }: { steel: SteelTakeoff }) => {
       <Typography variant="body2" color="textSecondary">
         {t("bulkUpload.steel.total.estimated", { kg: fmt(steel.estimated_kg) })}{" "}
         {steel.unconfirmed_kg > 0 && t("bulkUpload.steel.total.unconfirmed", { kg: fmt(steel.unconfirmed_kg) })}{" "}
-        {steel.notIncluded.length > 0 && t("bulkUpload.steel.total.notIncluded")}
+        {steel.notIncluded.length > 0 && t(steel.notIncluded.includes("laps") ? "bulkUpload.steel.total.notIncluded" : "bulkUpload.steel.total.notIncludedExtra")}
       </Typography>
 
       {steel.open.length > 0 && (
