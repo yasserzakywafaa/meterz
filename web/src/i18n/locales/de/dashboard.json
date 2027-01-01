@@ -467,21 +467,18 @@
       "totalSize": "Gesamtgröße: {{size}}",
       "zipArchive": " (ZIP-Archiv)",
       "clearAll": "Alle löschen",
-      "processing": "Wird verarbeitet...",
       "processZip": "ZIP-Archiv verarbeiten",
       "processFiles_one": "{{count}} Datei verarbeiten",
       "processFiles_other": "{{count}} Dateien verarbeiten",
-      "aiReading": "KI liest die Zeichnungen…",
       "runAiTakeoff_one": "KI-Mengenermittlung für {{count}} PDF starten",
       "runAiTakeoff_other": "KI-Mengenermittlung für {{count}} PDFs starten"
     },
     "fileStatus": {
-      "pending": "Ausstehend",
+      "pending": "Bereit",
       "uploading": "Wird hochgeladen",
-      "parsing": "Wird analysiert",
-      "parsed": "Analysiert",
+      "parsing": "Wird gelesen",
+      "parsed": "Gelesen",
       "error": "Fehler",
-      "unknown": "Unbekannt",
       "cannotRemoveWhileProcessing": "Während der Verarbeitung nicht entfernbar",
       "removeFile": "Datei entfernen"
     },
@@ -511,16 +508,15 @@
       "steelT": "Stahl (t)",
       "steelM": "Stahl (m)",
       "status": "Status",
-      "success": "Erfolg",
       "failed": "Fehlgeschlagen",
-      "total": "GESAMT"
+      "total": "GESAMT",
+      "filesRead": "{{done}} von {{count}} gelesen"
     },
     "steps": {
       "upload": "Dateien hochladen",
       "review": "Prüfen",
       "results": "Ergebnisse ansehen"
     },
-    "wait": "Das kann einige Minuten dauern. Lassen Sie diese Seite geöffnet.",
     "cadReview": {
       "title": "Prüfen, was gelesen wurde",
       "subtitle": "Meterz hat Ihre Dateien gelesen und gemessen. Sehen Sie sich an, was gefunden wurde, bevor Sie die Ergebnisse öffnen.",
@@ -558,7 +554,8 @@
       "drawings": "Zeichnungen",
       "variance": "Abweichung",
       "modelOnly": "nur Modell",
-      "excluded": "{{count}} Element(e) nicht ermittelt:",
+      "excluded_one": "{{count}} Element nicht ermittelt:",
+      "excluded_other": "{{count}} Elemente nicht ermittelt:",
       "failed": "Das BIM-Modell konnte nicht gelesen werden: {{error}}"
     },
     "steel": {
@@ -604,7 +601,7 @@
         "columns": "Auf diesen Plänen wurden keine Stützen oder Fundamente gelesen."
       },
       "stepTotal": "Dieser Plan: {{kg}} kg",
-      "onlyOpen": "Nur offene ({{count}})",
+      "onlyOpen": "Nur Offenes zeigen ({{count}})",
       "openCount": "{{count}} offen",
       "status": {
         "read": "Gelesen",
@@ -717,8 +714,6 @@
         "byElement": "Nach Bauteil",
         "byFloor": "Nach Geschoss",
         "byDia": "Nach Durchmesser",
-        "estimated": "Davon beruhen {{kg}} kg auf im Plan gemessenen Längen oder Flächen oder auf einem Standardwert.",
-        "unconfirmed": "{{kg}} kg folgen Regeln, die auf Bestätigung warten: {{rules}}.",
         "notIncluded": "Nicht enthalten: Übergreifungen, Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken, Abstandhalter und Verschnitt.",
         "notIncludedExtra": "Übergreifungen und Verschnitt sind als Zuschlag in Prozent enthalten. Nicht enthalten: Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken und Abstandhalter.",
         "openTitle": "Noch nicht in der Summe:",
@@ -746,15 +741,12 @@
         "checked": "Mit einer Referenzsumme verglichen."
       },
       "decide": {
-        "count_one": "{{count}} offen",
-        "count_other": "{{count}} offen",
-        "stillOpen": "Noch offen",
         "openIn_one": "{{step}}: {{count}} Zeile",
         "openIn_other": "{{step}}: {{count}} Zeilen",
-        "openSections_one": "Schnitte zu vergleichen: {{count}} Blatt",
-        "openSections_other": "Schnitte zu vergleichen: {{count}} Blätter",
-        "openRules_one": "{{count}} Regel wartet auf Bestätigung",
-        "openRules_other": "{{count}} Regeln warten auf Bestätigung",
+        "openSections_one": "Blatt mit Schnitten, mit den Grundrissen zu vergleichen",
+        "openSections_other": "Blätter mit Schnitten, mit den Grundrissen zu vergleichen",
+        "openRules_one": "Regel wartet auf Bestätigung",
+        "openRules_other": "Regeln warten auf Bestätigung",
         "nothingOpen": "Nichts ist offen.",
         "title": "Nötige Entscheidungen",
         "order": "Nach Gewicht geordnet, das grösste zuerst. «Etwa» ist ein Anhaltspunkt aus ähnlichen Stäben und nicht in der Summe.",
@@ -774,7 +766,13 @@
         "notIn": "nicht in der Summe",
         "all": "Alle {{count}} Entscheidungen zeigen",
         "allUnknown": "(bei {{count}} ist das Gewicht unbekannt)",
-        "fewer": "Weniger zeigen"
+        "fewer": "Weniger zeigen",
+        "count": "{{open}} offen, {{rules}} zu bestätigen",
+        "stillOpen_one": "Noch offen: {{count}} Entscheidung",
+        "stillOpen_other": "Noch offen: {{count}} Entscheidungen",
+        "bars_one": "Stabart zu ergänzen",
+        "bars_other": "Stabarten zu ergänzen",
+        "reconcile": "Die Kennzeichnung «Teilsumme» zählt die ersten beiden zusammen: {{bars}} + {{sections}} = {{count}} Stabarten, die nicht in der Summe sind. Eine Art kann mehrere Zeilen haben."
       },
       "record": {
         "title": "Korrekturen",
@@ -800,6 +798,16 @@
           "placed": "Von der KI gesetztes Bauteil geprüft"
         },
         "wasOpen": "War offen: {{reason}}"
+      },
+      "basis": {
+        "title": "Worauf die Summe beruht",
+        "once": "Jedes Kilogramm steht nur in einer Zeile; die Zeilen ergeben die Summe.",
+        "printed": "In den Plänen angeschrieben, bestätigte Regeln",
+        "measured": "In den Plänen gemessen oder Standardwert, bestätigte Regeln",
+        "printed_unconfirmed": "In den Plänen angeschrieben, Regel wartet auf Bestätigung",
+        "measured_unconfirmed": "In den Plänen gemessen oder Standardwert, Regel wartet auf Bestätigung",
+        "rules": "Regeln, die auf Bestätigung warten: {{rules}}.",
+        "overlap": "{{measured}} kg beruhen auf gemessenen Längen oder Flächen oder auf einem Standardwert, {{awaiting}} kg auf Regeln, die auf Bestätigung warten. Beide überschneiden sich, weil derselbe Stab in beiden stehen kann. Zählen Sie sie nicht zusammen."
       }
     },
     "review": {
@@ -809,7 +817,6 @@
       "failed": "Verarbeitung fehlgeschlagen",
       "back": "Zurück",
       "next": "Weiter: {{step}}",
-      "confirm": "Bestätigen und Leistungsverzeichnis ansehen",
       "level": {
         "high": "Hohe Sicherheit",
         "medium": "Mittlere Sicherheit",
@@ -829,7 +836,8 @@
         "Beams": "Balken",
         "Columns": "Stützen",
         "Walls": "Wände",
-        "Foundations": "Fundamente"
+        "Foundations": "Fundamente",
+        "Stairs": "Treppen"
       },
       "needs": "Ihre Eingabe",
       "nothing": "Es ist keine Eingabe nötig.",
@@ -844,12 +852,15 @@
       "heightField": "Höhe ({{unit}})",
       "widthField": "Breite ({{unit}})",
       "lengthField": "Länge ({{unit}})",
-      "placed": "{{count}} Element(e) hat die KI ergänzt, wo der Plan keinen Umriss hatte. Sie sind gezählt: annehmen oder herausnehmen.",
+      "placed_one": "{{count}} Element hat die KI ergänzt, wo der Plan keinen Umriss hatte. Es ist gezählt: annehmen oder herausnehmen.",
+      "placed_other": "{{count}} Elemente hat die KI ergänzt, wo der Plan keinen Umriss hatte. Sie sind gezählt: annehmen oder herausnehmen.",
       "acceptAll": "Alle annehmen",
       "rejectAll": "Alle ablehnen",
-      "size": "{{count}} Element(e) brauchen Breite und Länge, bevor sie gezählt werden.",
+      "size_one": "{{count}} Element braucht Breite und Länge, bevor es gezählt wird.",
+      "size_other": "{{count}} Elemente brauchen Breite und Länge, bevor sie gezählt werden.",
       "sizeMore": "{{count}} weitere, wenn diese ausgefüllt sind.",
-      "aiPoints": "Die KI-Prüfung des fertigen Auszugs hat {{count}} Punkt(e) ergeben.",
+      "aiPoints_one": "Die KI-Prüfung des fertigen Auszugs hat {{count}} Punkt ergeben.",
+      "aiPoints_other": "Die KI-Prüfung des fertigen Auszugs hat {{count}} Punkte ergeben.",
       "sheetNotes": "{{count}} Blatt/Blätter haben Hinweise, die die Mengen beeinflussen können.",
       "compare": "Mit einer anderen Summe vergleichen",
       "compareHint": "Optional. Tippen Sie die erhaltenen Summen ein, um zu sehen, wie nah dieser Auszug liegt.",
@@ -875,7 +886,8 @@
         "open": "noch offene Stabarten, nicht in unserer Stahlsumme: {{count}}"
       },
       "recalculateFailed": "Der Auszug konnte nicht neu berechnet werden. Es wurde nichts geändert; bitte erneut versuchen.",
-      "alsoCheck": "Ausserdem zu prüfen"
+      "alsoCheck": "Ausserdem zu prüfen",
+      "seePartial": "Teilergebnisse ansehen"
     },
     "steelResults": {
       "fromSchedules": "Aus den Stahllisten, wo sie ein Bauteil abdecken",
@@ -920,7 +932,104 @@
         "Other": "Andere"
       },
       "backToReview": "Zurück zur Prüfung",
-      "howMeasured": "So wurde gemessen"
+      "howMeasured": "So wurde gemessen",
+      "ratioPartial": "Stahl oder Beton ist noch unvollständig, daher noch keine Plausibilitätsprüfung"
+    },
+    "progress": {
+      "title": {
+        "pdf": "Ihre Pläne werden gelesen",
+        "cad": "Ihre Dateien werden gelesen"
+      },
+      "elapsed": "Bisher {{minutes}} min {{seconds}} s",
+      "percent": "{{percent}} %",
+      "sheets": "{{done}} von {{total}} Blättern fertig",
+      "stage": {
+        "upload": "Dateien senden",
+        "extract": "Linien und Texte lesen",
+        "sheets": "Jedes Blatt verstehen",
+        "views": "Grundrisse lesen",
+        "links": "Stäbe mit ihren Listen verbinden",
+        "review": "Mengen prüfen",
+        "compute": "Berechnen",
+        "measure": "Lesen und messen"
+      },
+      "expect": {
+        "pdf": "Drei Blätter brauchen meist fünf bis sechs Minuten, ein grösserer Satz länger. Der Balken kann stillstehen, während die KI ein Blatt liest. Lassen Sie diesen Tab offen; nach einem Neuladen geht es hier weiter.",
+        "cad": "Die meisten Dateien brauchen einige Minuten, grosse Sätze länger. Bei diesen Dateien kann der Server nicht sagen, wie weit er ist. Lassen Sie diese Seite offen, bis er fertig ist."
+      }
+    },
+    "concrete": {
+      "partial": "Teilsumme: {{what}} fehlen oder sind unvollständig",
+      "partialLow": "Teilsumme, geringe Sicherheit: {{what}} fehlen oder sind unvollständig",
+      "none": "Nicht gemessen: {{what}}",
+      "parts_one": "{{count}} Teil der Pläne",
+      "parts_other": "{{count}} Teile der Pläne"
+    },
+    "fileRole": {
+      "tables": "Für die anderen Blätter gelesen: {{what}}. Keine eigenen Mengen.",
+      "schedules": "Listen ({{elements}})",
+      "sections": "Schnitte",
+      "nothing": "Gelesen, aber nichts Messbares gefunden."
+    },
+    "confidence": {
+      "title": "Wie sicher die Messung ist",
+      "toCheck_one": "{{count}} Punkt zu prüfen",
+      "toCheck_other": "{{count}} Punkte zu prüfen",
+      "nothingToCheck": "Nichts zu prüfen",
+      "label": {
+        "scale": "Massstab",
+        "units": "Einheiten",
+        "elements": "Bauteile",
+        "layers": "Layer",
+        "thickness": "Betonstärke",
+        "diameter": "Stabdurchmesser",
+        "moved": "Als Stahl gewertete Linien",
+        "overlaps": "Übereinanderliegende Bauteile",
+        "openings": "Öffnungen",
+        "callouts": "Bewehrungsangaben im Plan"
+      },
+      "scaleText": {
+        "high": "Stimmt mit den angeschriebenen Massen überein oder wurde von Ihnen bestätigt.",
+        "medium": "Vom Blatt gelesen, aber nicht überall mit einem Mass verglichen.",
+        "low": "Auf mindestens einem Blatt nicht bestätigt. Flächen dort können falsch sein."
+      },
+      "unitsText": {
+        "high": "In der Datei angegeben.",
+        "medium": "Aus der Grösse der Zeichnung abgeleitet. Bitte ein Mass prüfen.",
+        "low": "Aus der Datei nicht eindeutig. Bitte ein Mass prüfen."
+      },
+      "elementsAi_one": "{{count}} Bauteil von der KI erkannt und vom Code gemessen.",
+      "elementsAi_other": "{{count}} Bauteile von der KI erkannt und vom Code gemessen.",
+      "elementsHand_one": "{{count}} wurde von Hand erfasst oder geändert.",
+      "elementsHand_other": "{{count}} wurden von Hand erfasst oder geändert.",
+      "elementsUntouched": "Keines wurde von Hand geändert.",
+      "elementsNone": "Kein Betonbauteil gemessen.",
+      "layersText": "Automatisch erkannt: {{auto}}. Von Ihnen zugeordnet: {{user}}.",
+      "thicknessPdf": "Aus den Plänen: {{printed}}. Von Ihnen eingegeben: {{entered}}. Standardwert: {{assumed}}.",
+      "thicknessCad": "Aus den Layernamen: {{printed}}. Von Ihnen eingegeben: {{entered}}. Standardwert: {{assumed}}.",
+      "thicknessNone": "Keine Stärke nötig.",
+      "diameterText": "Aus den Layernamen: {{named}}. Von Ihnen eingegeben: {{entered}}. 16 mm angenommen: {{assumed}}.",
+      "movedText": "Linien auf anderen Layern mit der Länge eines Stabs: {{count}}.",
+      "overlapsText_one": "An {{count}} Stelle liegen zwei Bauteile übereinander; dort kann Beton doppelt gezählt sein:",
+      "overlapsText_other": "An {{count}} Stellen liegen zwei Bauteile übereinander; dort kann Beton doppelt gezählt sein:",
+      "overlapsNone": "Keine gefunden.",
+      "pair": "{{a}} und {{b}}: {{count}}",
+      "unmarked": "ohne Bezeichnung im Plan: {{count}}",
+      "openingsText": "Vom Beton abgezogen: {{count}}.",
+      "openingsNone": "Keine abgezogen.",
+      "calloutsText": "{{t}} t aus {{count}} Angaben gemessen, in der Summe.",
+      "calloutsUnsure": "Angaben ohne Länge, nicht in der Summe: {{count}}.",
+      "calloutsNone": "Keine gelesen.",
+      "element": {
+        "slab": "Decke",
+        "beam": "Balken",
+        "column": "Stütze",
+        "wall": "Wand",
+        "foundation": "Fundament",
+        "footing": "Einzelfundament",
+        "raft": "Bodenplatte",
+        "pile": "Pfahl"
+      }
     }
   },
   "steelRules": {

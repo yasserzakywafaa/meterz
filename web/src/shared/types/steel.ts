@@ -7,6 +7,7 @@ export type SteelRuleId =
 export type SteelRole = "bottom" | "top" | "additional" | "special_top" | "hanger" | "link" | "side" | "vertical";
 export type SteelKind = "area" | "spread" | "count" | "links";
 export type SteelField = "area_m2" | "spacing_mm" | "width_mm" | "length_mm" | "count" | "length_m" | "perimeter_m" | "run_m";
+export type SteelTable = "beam" | "tie_beam" | "slab" | "column" | "footing";
 export type SteelBox = [number, number, number, number];
 
 export interface SteelLine {
@@ -76,6 +77,8 @@ export interface SteelTakeoff {
   total_kg: number;
   estimated_kg: number;
   unconfirmed_kg: number;
+  /** the total in four parts that do not overlap; missing in results calculated before it was added */
+  basis_kg?: { printed: number; measured: number; printed_unconfirmed: number; measured_unconfirmed: number };
   by_dia: Record<string, number>;
   by_element: Partial<Record<SteelElement, number>>;
   by_floor: Record<string, number>;
@@ -92,7 +95,8 @@ export interface SteelTakeoff {
   claim: { accurate: boolean; text: string; unconfirmedRules: SteelRuleId[] };
   remarks: string[];
   unread: { where: string; what: string; reason: string }[];
-  sheets: { sheet: string; fileName: string }[];
+  /** the files, and what each gives the others */
+  sheets: { sheet: string; fileName: string; schedules?: SteelTable[]; sections?: number }[];
   ai: { applied: number; refused: string[] } | null;
   notInBoq: SteelElement[];
 }

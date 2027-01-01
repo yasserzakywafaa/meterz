@@ -23,11 +23,15 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBulkUploadContext } from "../store/Provider";
 import { AggregatedBoqResult, BoqComparison } from "src/shared/types/bulkUpload";
+import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
+import { roundToTotal } from "src/shared/utils/roundToTotal";
+import { concreteState } from "../resultFacts";
+import ConcreteLabel from "./ConcreteLabel";
 import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
 
-const fmt = (v: number, d = 2) => v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
-
-const Stat = ({ label, value, digits = 2, unit, hint, strong }: { label: string; value: number | null; digits?: number; unit: string; hint?: React.ReactNode; strong?: boolean }) => (
+const Stat = ({ label, value, digits = 2, unit, hint, strong }: { label: string; value: number | null; digits?: number; unit: string; hint?: React.ReactNode; strong?: boolean }) => {
+  const fmt = useNumberFormat(digits);
+  return (
   <Paper
     variant="outlined"
     sx={{ p: 2.5, flex: "1 1 200px", minWidth: 0, borderColor: strong ? "primary.main" : "divider" }}
@@ -36,7 +40,7 @@ const Stat = ({ label, value, digits = 2, unit, hint, strong }: { label: string;
       {label}
     </Typography>
     <Typography sx={{ fontSize: strong ? 34 : 28, fontWeight: 700, lineHeight: 1.2, fontVariantNumeric: "tabular-nums" }}>
-      {value != null ? <AnimatedNumber value={value} format={(v) => fmt(v, digits)} animateOnMount /> : "–"}{" "}
+      {value != null ? <AnimatedNumber value={value} format={fmt} animateOnMount /> : "–"}{" "}
       <Typography component="span" sx={{ fontSize: 16, fontWeight: 500, color: "text.secondary" }}>{unit}</Typography>
     </Typography>
     {hint && (
@@ -45,7 +49,8 @@ const Stat = ({ label, value, digits = 2, unit, hint, strong }: { label: string;
       </Typography>
     )}
   </Paper>
-);
+  );
+};
 
 const variance = (pct: number | null) => {
   if (pct == null) return { label: null, color: "default" as const };
@@ -58,13 +63,26 @@ const variance = (pct: number | null) => {
  * BOQ. Everything else (how each number was measured) stays in the details below.
  */
 const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
-  const { t } = useTranslation("dashboard");
-  const { connection } = useBulkUploadContext();
+  const { t, i18n } = useTranslation("dashboard");
+  const fmt = useNumberFormat();
+  const { connection, store } = useBulkUploadContext();
+  const { pdfTakeoff } = store.state;
   const groupName = (g: string) => String(t(`bulkUpload.steelResults.group.${g}` as never, { defaultValue: g.toLowerCase() } as never));
   const steelItems = (result.mergedBoq?.items || []).filter((i) => /^t(onnes)?$/i.test(i.unit || "") && i.quantity > 0);
+  /** "Reinforcement steel: tie beams (partial)" → the element in the reader's language */
+  const elementName = (description: string) => {
+    const [, name, partial] = /^reinforcement steel:\s*(.*?)\s*(\(partial\))?$/i.exec(description) ?? [];
+    const key = name?.toLowerCase().replace(/s$/, "").replace(" ", "_");
+    if (!key || !i18n.exists(`bulkUpload.steel.element.${key}`, { ns: "dashboard" })) return <bdi>{name ?? description}</bdi>;
+    return `${t(`bulkUpload.steel.element.${key}` as never)}${partial ? ` (${t("bulkUpload.steel.partialShort")})` : ""}`;
+  };
   const steelT = result.totalSteel.weight_tonnes;
   const concreteM3 = result.totalConcrete.volume_m3;
   const ratio = concreteM3 > 0 ? (steelT * 1000) / concreteM3 : 0;
+  // a provisional rate stands in the BOQ, but not in the steel total
+  const counted = steelItems.filter((i) => !/provisional/i.test(i.description));
+  const share = roundToTotal(counted.map((i) => (steelT ? (i.quantity / steelT) * 100 : 0)), 100, 0);
+  const ratioPartial = !!result.steel?.partial || !!concreteState(result, pdfTakeoff)?.partial;
   const maxT = Math.max(...steelItems.map((i) => i.quantity), 0.001);
   const sched = result.rebarSchedules;
   const byDia = Object.entries(sched?.by_dia || {}).filter(([, kg]) => kg > 0);
@@ -98,8 +116,8 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
     <Box sx={{ mb: 3 }}>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, mb: 3 }}>
         <Stat strong label={t("bulkUpload.review.steel")} value={steelT} unit="t" hint={result.steel?.partial ? <PartialLabel steel={result.steel} /> : sched?.total_kg ? t("bulkUpload.steelResults.fromSchedules") : undefined} />
-        <Stat label={t("bulkUpload.review.concrete")} value={concreteM3} digits={1} unit="m³" hint={t("bulkUpload.steelResults.concreteHint")} />
-        <Stat label={t("bulkUpload.steelResults.ratio")} value={ratio || null} digits={0} unit="kg/m³" hint={t("bulkUpload.steelResults.ratioHint")} />
+        <Stat label={t("bulkUpload.review.concrete")} value={concreteM3} unit="m³" hint={<><ConcreteLabel /><div>{t("bulkUpload.steelResults.concreteHint")}</div></>} />
+        <Stat label={t("bulkUpload.steelResults.ratio")} value={ratio || null} digits={0} unit="kg/m³" hint={t(ratioPartial ? "bulkUpload.steelResults.ratioPartial" : "bulkUpload.steelResults.ratioHint")} />
       </Box>
 
       {result.scheduleError && (
@@ -117,7 +135,7 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
             <TableBody>
               {steelItems.map((i) => (
                 <TableRow key={i.item_no}>
-                  <TableCell sx={{ width: "32%", textTransform: "capitalize" }}>{i.description.replace(/^reinforcement steel:\s*/i, "")}</TableCell>
+                  <TableCell sx={{ width: "32%", textTransform: "capitalize" }}>{elementName(i.description)}</TableCell>
                   <TableCell sx={{ width: "40%" }}>
                     <LinearProgress variant="determinate" value={(i.quantity / maxT) * 100} sx={{
                         height: 8,
@@ -130,7 +148,7 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
                     {fmt(i.quantity)} t
                   </TableCell>
                   <TableCell align="right" sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
-                    {steelT ? `${Math.round((i.quantity / steelT) * 100)}%` : ""}
+                    {!steelT ? "" : counted.includes(i) ? `${share[counted.indexOf(i)]}%` : t("bulkUpload.steel.decide.notIn")}
                   </TableCell>
                 </TableRow>
               ))}

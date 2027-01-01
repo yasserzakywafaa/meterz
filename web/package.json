@@ -19,7 +19,7 @@
     "prebuild": "node scripts/update-sw-version.mjs",
     "build": "rimraf build && react-router build",
     "preview": "node scripts/serve.mjs",
-    "test": "echo \"No tests configured\" && exit 0",
+    "test": "node --test --no-warnings --import ./tests/src-alias.mjs \"tests/**/*.test.mjs\"",
     "typecheck": "react-router typegen && tsc --noEmit"
   },
   "dependencies": {

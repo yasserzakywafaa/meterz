@@ -74,6 +74,28 @@ describe("beam", () => {
   });
 });
 
+describe("what the total rests on", () => {
+  const rs = () => [
+    rec("ADD-SET", 12, spread(200, 2400, 3000)),
+    rec("ADD-SET", 12, spread(200, 1000, 3000), { status: "estimated" }),
+    rec("FOOTING", 16, spread(150, 1800, 2000), { element: "footing" }),
+    rec("TIE-BEAM", 16, { kind: "count", count: 4, length_m: 5.37 }, { element: "tie_beam", status: "estimated" }),
+    rec("BEAM-LINK", 8, null, { status: "open", reason: "shape not known", element: "beam", role: "link" }),
+  ];
+  it("is four parts that add up to it, while the two older figures overlap", () => {
+    const r = computeSteel(rs());
+    const b = r.basis_kg;
+    expect(Object.values(b).every((v) => v > 0)).toBe(true);
+    expect(b.printed + b.measured + b.printed_unconfirmed + b.measured_unconfirmed).toBeCloseTo(r.total_kg, 10);
+    expect(b.measured + b.measured_unconfirmed).toBeCloseTo(r.estimated_kg, 10);
+    expect(b.printed_unconfirmed + b.measured_unconfirmed).toBeCloseTo(r.unconfirmed_kg, 10);
+  });
+  it("has nothing in the unconfirmed parts once every rule is confirmed", () => {
+    const b = computeSteel(rs(), { rules: RULES.map((x) => ({ ...x, confirmed: true })) }).basis_kg;
+    expect([b.printed_unconfirmed, b.measured_unconfirmed]).toEqual([0, 0]);
+  });
+});
+
 describe("open lines and the partial label", () => {
   const good = () => rec("ADD-SET", 12, spread(200, 2400, 3000));
   const open = (x: Partial<BarRecord> = {}) => rec("BEAM-LINK", 8, null, { status: "open", reason: "shape not known", element: "beam", role: "link", ...x });

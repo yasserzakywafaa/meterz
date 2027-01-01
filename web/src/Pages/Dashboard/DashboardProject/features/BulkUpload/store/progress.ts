@@ -1,0 +1,57 @@
+/** How far a takeoff is, as one thing for the whole upload. Pure functions, no React. */
+
+import type { QtoJobView } from "src/shared/types/pdfTakeoff";
+
+/** PDF drawings are read in these stages; drawings and models only know "sent" and "being measured". */
+export const STAGES = {
+  pdf: ["upload", "extract", "sheets", "views", "links", "review", "compute"],
+  cad: ["upload", "measure"],
+} as const;
+export type TakeoffKind = keyof typeof STAGES;
+export type TakeoffStage = (typeof STAGES)[TakeoffKind][number];
+
+export interface TakeoffProgress {
+  kind: TakeoffKind;
+  stage: TakeoffStage;
+  /** 0-99; null when the server cannot say how far it is */
+  percent: number | null;
+  /** sheets done in this stage, and how many there are */
+  step?: { done: number; total: number };
+  /** when it started, on this computer's clock */
+  startedAt: number;
+}
+
+/** Part of the bar used by sending the files. */
+const UPLOAD_SHARE = 5;
+
+export const startProgress = (kind: TakeoffKind, now: number): TakeoffProgress => ({ kind, stage: "upload", percent: 0, startedAt: now });
+
+/** `sent` from 0 to 1. Once everything is sent, the server is at work. */
+export const uploadProgress = (p: TakeoffProgress, sent: number): TakeoffProgress => {
+  if (p.stage !== "upload") return p;
+  if (p.kind === "cad") return sent >= 1 ? { ...p, stage: "measure", percent: null } : { ...p, percent: Math.round(100 * sent) };
+  return { ...p, percent: Math.round(UPLOAD_SHARE * sent) };
+};
+
+/** What the server reports about a PDF takeoff. The bar and the stages only move forward. */
+export const jobProgress = (p: TakeoffProgress, job: Pick<QtoJobView, "progress">): TakeoffProgress => {
+  const order: readonly string[] = STAGES.pdf;
+  const { stage: reported, percent, step } = job.progress;
+  const stage = reported === "queued" ? "extract" : reported === "done" ? "compute" : order.includes(reported) ? (reported as TakeoffStage) : p.stage;
+  const next = order.indexOf(stage) >= order.indexOf(p.stage) ? stage : p.stage;
+  return {
+    ...p,
+    stage: next,
+    percent: Math.max(p.percent ?? 0, Math.min(99, Math.round(UPLOAD_SHARE + ((100 - UPLOAD_SHARE) * percent) / 100))),
+    step: next === reported && step && step.total > 0 ? step : undefined,
+  };
+};
+
+/** Followed again after a reload: it started when the job did, never in the future (clocks differ). */
+export const resumeProgress = (job: Pick<QtoJobView, "createdAt" | "progress">, now: number): TakeoffProgress =>
+  jobProgress({ ...startProgress("pdf", Math.min(now, Date.parse(job.createdAt) || now)), stage: "extract" }, job);
+
+export const elapsed = (startedAt: number, now: number): { minutes: number; seconds: number } => {
+  const s = Math.max(0, Math.floor((now - startedAt) / 1000));
+  return { minutes: Math.floor(s / 60), seconds: s % 60 };
+};

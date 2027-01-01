@@ -1,19 +1,23 @@
 import { Box, Button, ButtonBase, Chip, Paper, Typography } from "@mui/material";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { prefersReducedMotion } from "@yasserzakywafaa/client-core/web/motion";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { SteelLine, SteelTakeoff } from "src/shared/types/steel";
 import { elementColors, fontMono } from "src/application/shared/themes";
 import { useBulkUploadContext } from "../../store/Provider";
 import SteelDrawing from "./SteelDrawing";
 import SteelLineEdit from "./SteelLineEdit";
-import { barsOf, foundIn, plansOf, type SteelGroup, type SteelPlan, type SteelStep } from "./steelSteps";
+import { barsOf, foundIn, plansOf, shownKg, type SteelGroup, type SteelPlan, type SteelStep } from "./steelSteps";
 import { floorText, reasonText } from "./steelText";
+
+/** The weight of some lines as it is shown: rounded so that every table adds up to the total. */
+type ShownKg = ReturnType<typeof shownKg>["of"];
 
 const STATUS_COLOR = { read: "success", estimated: "default", open: "warning" } as const;
 const ELEMENT_COLOR = { slab: elementColors.slab, stair: elementColors.slab, other: elementColors.slab, beam: elementColors.beam, tie_beam: elementColors.beam, column: elementColors.column, footing: elementColors.footing };
 
-const LineRow = ({ line, steel, single }: { line: SteelLine; steel: SteelTakeoff; single: boolean }) => {
+const LineRow = ({ line, steel, single, kg }: { line: SteelLine; steel: SteelTakeoff; single: boolean; kg: ShownKg }) => {
   const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat();
   const [editing, setEditing] = useState(false);
@@ -34,7 +38,7 @@ const LineRow = ({ line, steel, single }: { line: SteelLine; steel: SteelTakeoff
           </Typography>
         )}
         <Typography variant="body2" sx={{ marginInlineStart: "auto", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-          {line.status === "open" ? "–" : t("bulkUpload.steel.kg", { v: fmt(line.kg) })}
+          {line.status === "open" ? "–" : t("bulkUpload.steel.kg", { v: fmt(kg([line])) })}
         </Typography>
       </Box>
       {line.working && (
@@ -56,7 +60,7 @@ const LineRow = ({ line, steel, single }: { line: SteelLine; steel: SteelTakeoff
   );
 };
 
-const GroupRow = ({ group, steel, open, onToggle }: { group: SteelGroup; steel: SteelTakeoff; open: boolean; onToggle: () => void }) => {
+const GroupRow = ({ group, steel, open, kg, onToggle }: { group: SteelGroup; steel: SteelTakeoff; open: boolean; kg: ShownKg; onToggle: () => void }) => {
   const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat();
   const row = useRef<HTMLDivElement>(null);
@@ -64,14 +68,11 @@ const GroupRow = ({ group, steel, open, onToggle }: { group: SteelGroup; steel: 
   const count = Math.max(...group.lines.map((l) => l.times));
   const members = group.places.length > 1 && (group.lines[0].element === "column" || group.lines[0].element === "footing");
   useEffect(() => {
-    if (!open || !row.current) return;
-    // inside the list only: the page itself must not jump when a number on the drawing is clicked
-    const list = row.current.parentElement!;
-    const top = row.current.offsetTop - list.offsetTop;
-    if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - 80) list.scrollTo({ top: top - 8 });
+    // only as far as needed: the drawing stays beside the list, so the page is the one thing that scrolls
+    if (open) row.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [open]);
   return (
-    <Box ref={row} sx={{ borderBottom: "1px solid", borderColor: "divider", bgcolor: open ? "action.hover" : undefined }} data-steel-row={group.no}>
+    <Box ref={row} sx={{ scrollMarginTop: { xs: "calc(44vh + 150px)", md: 88 }, scrollMarginBottom: 16, borderBottom: "1px solid", borderColor: "divider", bgcolor: open ? "action.hover" : undefined }} data-steel-row={group.no}>
       <ButtonBase
         onClick={onToggle}
         aria-expanded={open}
@@ -91,7 +92,7 @@ const GroupRow = ({ group, steel, open, onToggle }: { group: SteelGroup; steel: 
         </Typography>
         {group.open > 0 && <Chip size="small" color="warning" variant="outlined" label={t("bulkUpload.steel.openCount", { count: group.open })} />}
         <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", fontWeight: 600, minWidth: 84, textAlign: "end" }}>
-          {group.open === group.lines.length ? "–" : t("bulkUpload.steel.kg", { v: fmt(group.kg) })}
+          {group.open === group.lines.length ? "–" : t("bulkUpload.steel.kg", { v: fmt(kg(group.lines)) })}
           {group.open > 0 && group.open < group.lines.length && (
             <Typography component="span" variant="caption" color="textSecondary" sx={{ display: "block" }}>
               {t("bulkUpload.steel.partialShort")}
@@ -102,7 +103,7 @@ const GroupRow = ({ group, steel, open, onToggle }: { group: SteelGroup; steel: 
       {open && (
         <Box sx={{ paddingInlineStart: 5.5, paddingInlineEnd: 1 }}>
           {group.lines.map((l) => (
-            <LineRow key={l.id} line={l} steel={steel} single={group.lines.length === 1} />
+            <LineRow key={l.id} line={l} steel={steel} kg={kg} single={group.lines.length === 1} />
           ))}
         </Box>
       )}
@@ -116,6 +117,8 @@ const SteelStepView = ({ steel, step, focus = [] }: { steel: SteelTakeoff; step:
   const fmt = useNumberFormat();
   const { store } = useBulkUploadContext();
   const plans = useMemo(() => plansOf(steel, step), [steel, step]);
+  const kg = useMemo(() => shownKg(steel).of, [steel]);
+  const planKg = (p: SteelPlan) => fmt(kg(p.groups.flatMap((g) => g.lines)));
   // opened from a decision: at the first of its lines
   const [start] = useState(() => {
     const has = (g: SteelGroup) => g.lines.some((l) => focus.includes(l.id));
@@ -157,7 +160,7 @@ const SteelStepView = ({ steel, step, focus = [] }: { steel: SteelTakeoff; step:
           {plans.map((p) => (
             <Chip
               key={p.key}
-              label={`${nameOf(p)}: ${foundIn([p], step)} · ${t("bulkUpload.steel.kg", { v: fmt(p.kg) })}${p.open ? ` · ${t("bulkUpload.steel.partialShort")}` : ""}`}
+              label={`${nameOf(p)}: ${foundIn([p], step)} · ${t("bulkUpload.steel.kg", { v: planKg(p) })}${p.open ? ` · ${t("bulkUpload.steel.partialShort")}` : ""}`}
               variant={p === plan ? "filled" : "outlined"}
               color={p === plan ? "primary" : "default"}
               aria-pressed={p === plan}
@@ -170,12 +173,12 @@ const SteelStepView = ({ steel, step, focus = [] }: { steel: SteelTakeoff; step:
           ))}
         </Box>
       )}
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 7fr) minmax(0, 6fr)" }, gap: 2.5 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 6fr) minmax(0, 5fr)", lg: "minmax(0, 8fr) minmax(0, 5fr)" }, gap: 2.5, alignItems: "start" }}>
         <SteelDrawing key={plan.key} image={image} groups={plan.groups} selected={selected} onSelect={setSelected} />
         <Box>
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 31, mb: 1 }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 1, minHeight: 31, mb: 1 }}>
             <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-              {t("bulkUpload.steel.stepTotal", { kg: fmt(plan.kg) })}
+              {t("bulkUpload.steel.stepTotal", { kg: planKg(plan) })}
               {plan.open > 0 && ` · ${t("bulkUpload.steel.partialShort")}`}
             </Typography>
             {plan.open > 0 && (
@@ -189,9 +192,9 @@ const SteelStepView = ({ steel, step, focus = [] }: { steel: SteelTakeoff; step:
               />
             )}
           </Box>
-          <Box sx={{ maxHeight: { xs: 480, md: 620 }, overflow: "auto", borderTop: "1px solid", borderColor: "divider" }}>
+          <Box sx={{ borderTop: "1px solid", borderColor: "divider" }}>
             {groups.map((g) => (
-              <GroupRow key={g.key} group={g} steel={steel} open={g.key === selected} onToggle={() => setSelected((k) => (k === g.key ? null : g.key))} />
+              <GroupRow key={g.key} group={g} steel={steel} kg={kg} open={g.key === selected} onToggle={() => setSelected((k) => (k === g.key ? null : g.key))} />
             ))}
           </Box>
         </Box>

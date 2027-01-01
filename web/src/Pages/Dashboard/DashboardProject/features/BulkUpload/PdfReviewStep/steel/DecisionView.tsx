@@ -6,12 +6,32 @@ import { useDateTimeFormat } from "src/shared/hooks/useDateTimeFormat";
 import { isolate } from "src/shared/utils/isolate";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { SteelDecision, SteelTakeoff } from "src/shared/types/steel";
+import ConcreteLabel from "../../components/ConcreteLabel";
+import { decisionCounts } from "../../resultFacts";
 import { useBulkUploadContext } from "../../store/Provider";
 import PartialLabel from "./PartialLabel";
 import { STEEL_STEPS, stepOf, type SteelStep } from "./steelSteps";
 import { claimKey, reasonText, ruleTitle } from "./steelText";
 
 const SHOWN = 5;
+
+/** One kind of decision: how many, whether their weight is in the total, and where to make them. */
+const Group = ({ count, text, hint, children }: { count: number; text: string; hint: string; children?: ReactNode }) => (
+  <Box component="li" sx={{ display: "grid", gridTemplateColumns: "40px minmax(0, 1fr)", columnGap: 1.5, borderTop: "1px solid", borderColor: "divider", py: 1.25 }} data-decision-group={count}>
+    <Typography sx={{ fontSize: 24, fontWeight: 700, lineHeight: 1.1, textAlign: "end", fontVariantNumeric: "tabular-nums" }}>{count}</Typography>
+    <Box sx={{ minWidth: 0 }}>
+      <Typography>
+        <Box component="span" sx={{ fontWeight: 600 }}>
+          {text}
+        </Box>{" "}
+        <Typography component="span" variant="body2" color="textSecondary">
+          {hint}
+        </Typography>
+      </Typography>
+      {children}
+    </Box>
+  </Box>
+);
 
 const Figure = ({ label, value, children }: { label: string; value: string; children?: ReactNode }) => (
   <Box sx={{ minWidth: 0 }}>
@@ -43,8 +63,7 @@ const DecisionView = ({ steel, concreteM3, onOpen, children }: DecisionViewProps
   const busy = store.state.isProcessing;
 
   const openIn = STEEL_STEPS.map((step) => ({ step, ids: steel.lines.filter((l) => l.status === "open" && stepOf(l) === step).map((l) => l.id) })).filter((x) => x.ids.length);
-  const sections = steel.decisions.filter((d) => d.kind === "sections").length;
-  const unconfirmed = steel.rulesUsed.filter((r) => !r.confirmed);
+  const counts = decisionCounts(steel);
   const shown = all ? steel.decisions : steel.decisions.slice(0, SHOWN);
   const unknown = steel.decisions.slice(SHOWN).filter((d) => d.kg === null).length;
 
@@ -135,33 +154,40 @@ const DecisionView = ({ steel, concreteM3, onOpen, children }: DecisionViewProps
         <Figure label={t("bulkUpload.steel.total.title")} value={t("bulkUpload.steel.kg", { v: fmt(steel.total_kg) })}>
           <PartialLabel steel={steel} />
         </Figure>
-        <Figure label={t("bulkUpload.review.concrete")} value={`${fmt(concreteM3)} m³`} />
+        <Figure label={t("bulkUpload.review.concrete")} value={`${fmt(concreteM3)} m³`}>
+          <ConcreteLabel />
+        </Figure>
       </Box>
       <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
         {t(`bulkUpload.steel.claim.${claimKey(steel)}`)}
       </Typography>
 
       <Typography variant="h6" component="h3" sx={{ fontWeight: 600, mt: 3, mb: 1 }}>
-        {t("bulkUpload.steel.decide.stillOpen")}
+        {t("bulkUpload.steel.decide.stillOpen", { count: counts.all })}
       </Typography>
-      {openIn.length || sections || unconfirmed.length ? (
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-          {openIn.map(({ step, ids }) => (
-            <ButtonBase key={step} onClick={() => onOpen(step, ids)} sx={{ border: 1, borderColor: "divider", px: 1.5, py: 0.75, "&:hover": { bgcolor: "action.hover" } }}>
-              <Typography variant="body2">{t("bulkUpload.steel.decide.openIn", { step: t(`bulkUpload.steel.step.${step}`), count: ids.length })}</Typography>
-            </ButtonBase>
-          ))}
-          {sections > 0 && (
-            <Typography variant="body2" sx={{ px: 1.5, py: 0.75, border: 1, borderColor: "divider" }}>
-              {t("bulkUpload.steel.decide.openSections", { count: sections })}
+      {counts.all ? (
+        <>
+          <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
+            {counts.bars > 0 && (
+              <Group count={counts.bars} text={t("bulkUpload.steel.decide.bars", { count: counts.bars })} hint={`(${t("bulkUpload.steel.decide.notIn")})`}>
+                <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mt: 1 }}>
+                  {openIn.map(({ step, ids }) => (
+                    <ButtonBase key={step} onClick={() => onOpen(step, ids)} sx={{ border: 1, borderColor: "divider", px: 1.5, py: 0.75, "&:hover": { bgcolor: "action.hover" } }}>
+                      <Typography variant="body2">{t("bulkUpload.steel.decide.openIn", { step: t(`bulkUpload.steel.step.${step}`), count: ids.length })}</Typography>
+                    </ButtonBase>
+                  ))}
+                </Box>
+              </Group>
+            )}
+            {counts.sections > 0 && <Group count={counts.sections} text={t("bulkUpload.steel.decide.openSections", { count: counts.sections })} hint={`(${t("bulkUpload.steel.decide.notIn")})`} />}
+            {counts.rules > 0 && <Group count={counts.rules} text={t("bulkUpload.steel.decide.openRules", { count: counts.rules })} hint={`(${t("bulkUpload.steel.decide.inTotal")})`} />}
+          </Box>
+          {counts.bars > 0 && counts.sections > 0 && (
+            <Typography variant="body2" color="textSecondary" sx={{ maxWidth: "75ch" }}>
+              {t("bulkUpload.steel.decide.reconcile", { bars: counts.bars, sections: counts.sections, count: counts.bars + counts.sections })}
             </Typography>
           )}
-          {unconfirmed.length > 0 && (
-            <Typography variant="body2" sx={{ px: 1.5, py: 0.75, border: 1, borderColor: "divider" }}>
-              {t("bulkUpload.steel.decide.openRules", { count: unconfirmed.length })}
-            </Typography>
-          )}
-        </Box>
+        </>
       ) : (
         <Typography variant="body2" color="textSecondary">
           {t("bulkUpload.steel.decide.nothingOpen")}

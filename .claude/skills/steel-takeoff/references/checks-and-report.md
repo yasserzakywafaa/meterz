@@ -18,7 +18,7 @@ Report, in this order:
 3. The table by floor and element, with the number of read, estimated and open lines.
 4. What is open and why. The number in front counts members: 37 column links can be 11 lines.
    **Then, under its own heading, what you found on the drawings that the command does not list.** Do not change the command's label; say "The total is also partial because of these".
-5. What rests on rules awaiting confirmation, in kg.
+5. What the total rests on, as the command prints it: each kg is in one row only, so the rows add up to the total. Name the rules awaiting confirmation.
 6. What is not included: laps, hooks, starter bars, column bars below the top of the tie beams, chairs, waste.
 7. When comparing with another takeoff: each difference in kg with its reason. Do not assume either side is right.
 

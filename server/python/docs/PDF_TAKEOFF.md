@@ -229,9 +229,20 @@ The AI links were tested with recorded answers. A test with the real model is st
    - Then, as for any PDF: concrete by element type, a High / Medium / Low confidence badge with the reasons (never
      "ready" while steel is partial) and *Compare with another total* (green within ±5 %, amber within ±15 %, red beyond, with the usual reasons for a gap). Logic in
      `PdfReviewStep/reviewSummary.ts`. Without bars on the sheets only this page is shown.
-   - Every answer recalculates at once (no AI call). Then **Confirm & view BOQ**.
-3. **Results**: the usual Confidence Report (scale, labelling, thickness sources,
-   overlaps, deductions), merged BOQ, **Save to project**.
+   - Every answer recalculates at once (no AI call). Then **See the partial results** (or *Next* when nothing
+     is open): the button never says "confirm", because open decisions stay open.
+3. **Results**: steel, concrete and BOQ, **Save to project**. Under *How it was measured*: what was checked and what is
+   worth a look (overlaps grouped by kind of element, single places behind *Show details*), and the files. A sheet that
+   gave only schedules or sections says so instead of showing 0.00.
+
+What the numbers on screen promise (`BulkUpload/resultFacts.ts`, `steelSteps.ts`, tests in `web/tests/`):
+
+- Rows add up to the total shown: `roundToTotal` gives the last cent to the rows with the largest remainder. The server
+  does the same for the steel lines of the BOQ. Calculated values are never rounded.
+- Concrete that is missing, partly measured or of low confidence has a label wherever its total stands (`ConcreteLabel`).
+- `steel.basis_kg` splits the total by where a weight comes from (printed or measured/default) and whether its rules are
+  confirmed. Each kilogram is in one part. `estimated_kg` and `unconfirmed_kg` overlap and must not be shown side by side
+  without saying so.
 
 ## API
 
@@ -240,8 +251,9 @@ set, several minutes), longer than the hosting proxy keeps a request open. So it
 (`server/src/services/qtoJobs.ts`): the job and its progress are stored in MongoDB (`qtoJobs`, 24 h
 TTL), the result gzipped in GridFS (`qtoJobResults`, it can exceed 16 MB with sheet previews). A
 heartbeat every 30 s keeps a running job alive; a job without one for 2 minutes, or one running when
-the server restarts, is reported as failed. Progress is weighted by stage (read 10 %, sheets 35 %,
-plan views 35 %, review 15 %, BOQ 5 %).
+the server restarts, is reported as failed. Progress is weighted by stage (read 10 %, sheets 30 %,
+plan views 30 %, steel links 10 %, review 15 %, BOQ 5 %) and never goes back. `step` counts the sheets of the
+current stage. The web app shows one panel for the whole takeoff with the time so far (`TakeoffProgressPanel.tsx`).
 
 Strict JSON schemas: the provider allows at most 16 union-type ("x or null") fields per schema, so
 sheet-pass fields that may be absent are plain numbers/strings where 0 / "" mean "not written"
@@ -252,7 +264,7 @@ sheet-pass fields that may be absent are plain numbers/strings where 0 / "" mean
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | POST | `/api/v1/qto/pdf-takeoff` | multipart: `pdfFiles[]`, optional `tenderReferenceId`, `submissionDeadline`, `discipline`, `options` (JSON), `projectId` | Auth required. Starts a background job and responds **202** `{ job }` at once (409 `{ job }` if one is already running for the user) |
-| GET | `/api/v1/qto/jobs/:jobId` | — | Owner only. `{ job: { jobId, status: queued\|running\|done\|failed, progress: { stage, percent, message, files: [{ fileName, percent }] }, error } }`. Polled every 3 s; exempt from the rate limit |
+| GET | `/api/v1/qto/jobs/:jobId` | — | Owner only. `{ job: { jobId, status: queued\|running\|done\|failed, progress: { stage, percent, message, step: { done, total }, files: [{ fileName, percent }] }, error } }`. Polled every 3 s; exempt from the rate limit |
 | GET | `/api/v1/qto/jobs/:jobId/result` | — | Owner only, when done. Gzipped JSON: `AggregatedBoqResult` + `pdfTakeoff: { model, files: [{ fileName, draft, elements, pageScales, warnings }] }` |
 | GET | `/api/v1/qto/jobs/active?projectId=` | — | The user's running takeoff (the QTO tab resumes it after a reload) |
 | POST | `/api/v1/qto/pdf-takeoff/recompute` | multipart text fields: `drafts` (JSON array of drafts), optional `options` + tender fields | Auth required. No AI call. Send drafts without `previewImage`. 400 when the steel facts in a draft are malformed |

@@ -39,6 +39,15 @@ export const groupLines = (t: SteelTakeoff) => {
   return [...g.values()];
 };
 
+/** The total in parts that add up to it, the empty ones left out. */
+const basisRows = ({ basis_kg: b }: SteelTakeoff): [string, number][] =>
+  ([
+    ["Printed on the drawings, by confirmed rules", b.printed],
+    ["Uses a measured length or area, or a default; by confirmed rules", b.measured],
+    ["Printed on the drawings, by rules awaiting confirmation", b.printed_unconfirmed],
+    ["Uses a measured length or area, or a default; rules awaiting confirmation", b.measured_unconfirmed],
+  ] as [string, number][]).filter(([, kg]) => kg > 0);
+
 export const renderText = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RULEBOOK): string => {
   const part = t.partial ? " (partial)" : "";
   const out: string[] = [];
@@ -52,8 +61,9 @@ export const renderText = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RULEBO
   out.push(`By diameter${part}:`, ...Object.entries(t.by_dia).map(([k, v]) => `  ${pad(`Ø${k}`, 32)}${num(v)} kg`));
   const m3 = Object.entries(t.kg_per_m3);
   if (m3.length) out.push("kg per m³ of concrete (without the open bars):", ...m3.map(([k, v]) => `  ${pad(ELEMENT[k] ?? k, 32)}${num(v as number)}`));
-  out.push("", `Uses a measured length, a measured area or a default: ${formatKg(t.estimated_kg)}`);
-  if (t.claim.unconfirmedRules.length) out.push(`Uses rules that are awaiting confirmation: ${formatKg(t.unconfirmed_kg)} (${t.claim.unconfirmedRules.map((r) => ruleOf(r).title.toLowerCase()).join(", ")})`);
+  const basis = basisRows(t);
+  if (basis.length) out.push("", "What the total rests on (each kg is in one row only):", ...basis.map(([k, v]) => `  ${pad(k, 74)}${num(v)} kg`));
+  if (t.claim.unconfirmedRules.length) out.push(`Awaiting confirmation: ${t.claim.unconfirmedRules.map((r) => ruleOf(r).title.toLowerCase()).join(", ")}.`);
   if (t.open.length) out.push("", "OPEN, not in the total:", ...t.open.map((o) => `  ${String(o.count).padStart(4)} × ${ELEMENT[o.element] ?? o.element}, ${o.what}: ${o.reason}`));
   if (t.compared.length) out.push("", ...t.compared.map(comparedText));
   out.push("", `Not included: ${t.notIncluded.join(", ")}.`);

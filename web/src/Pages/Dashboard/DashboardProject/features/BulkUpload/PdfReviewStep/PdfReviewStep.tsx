@@ -92,7 +92,7 @@ const PdfReviewStep = () => {
         </Button>
         {last ? (
           <Button variant="contained" onClick={manager.confirmPdfReview} disabled={isProcessing}>
-            {t("bulkUpload.review.confirm")}
+            {t(steel?.partial ? "bulkUpload.review.seePartial" : "bulkUpload.cadReview.next")}
           </Button>
         ) : (
           <Button variant="contained" onClick={() => go(REVIEW_VIEWS[at + 1])}>

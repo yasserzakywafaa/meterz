@@ -8,6 +8,7 @@ import {
 import { SteelUpliftFactors } from "src/shared/types/project";
 import { PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
 import { SteelImage } from "src/shared/types/steel";
+import type { TakeoffProgress } from "./progress";
 
 export type BulkUploadStep = "stage" | "review-pdf" | "review-cad" | "results";
 
@@ -15,6 +16,8 @@ export interface BulkUploadState {
   stagedFiles: StagedFile[];
   formData: TenderFormData;
   isProcessing: boolean;
+  /** How far the running takeoff is; null while none runs. */
+  progress: TakeoffProgress | null;
   currentFileIndex: number | null;
   aggregatedResult: AggregatedBoqResult | null;
   currentStep: BulkUploadStep;
@@ -38,6 +41,7 @@ export const getBulkUploadInitialState = (): BulkUploadState => ({
     discipline: DisciplineTrade.ALL,
   },
   isProcessing: false,
+  progress: null,
   currentFileIndex: null,
   aggregatedResult: null,
   currentStep: "stage",

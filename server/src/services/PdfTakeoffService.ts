@@ -299,12 +299,14 @@ const emptyReading = (pageIndex: number, warning: string): SheetReading => {
 // Progress (for the background job): weighted by how long each stage takes
 // ---------------------------------------------------------------------------
 
-export type PdfTakeoffStage = "extract" | "sheets" | "views" | "review" | "compute" | "done";
+export type PdfTakeoffStage = "extract" | "sheets" | "views" | "links" | "review" | "compute" | "done";
 
 export interface PdfTakeoffProgress {
   stage: PdfTakeoffStage;
   percent: number;
   message: string;
+  /** sheets of this stage that are done, and how many it has */
+  step: { done: number; total: number };
   files: Array<{ fileName: string; percent: number }>;
 }
 
@@ -312,8 +314,9 @@ export type PdfProgressFn = (p: PdfTakeoffProgress) => void;
 
 const STAGE_WEIGHT: Record<Exclude<PdfTakeoffStage, "done">, number> = {
   extract: 10,
-  sheets: 35,
-  views: 35,
+  sheets: 30,
+  views: 30,
+  links: 10,
   review: 15,
   compute: 5,
 };
@@ -377,11 +380,18 @@ export class ProgressTracker {
     return Math.min(100, Math.round(p));
   }
 
+  private step() {
+    const of = (counts: Map<string, Record<string, number>>) => [...counts.values()].reduce((a, c) => a + (c[this.stage] || 0), 0);
+    const total = of(this.total);
+    return { done: Math.min(of(this.done), total), total };
+  }
+
   snapshot(): PdfTakeoffProgress {
     return {
       stage: this.stage,
       percent: this.pct(this.fileNames),
       message: this.message,
+      step: this.step(),
       files: this.fileNames.map((f) => ({ fileName: f, percent: this.pct([f]) })),
     };
   }
@@ -389,6 +399,8 @@ export class ProgressTracker {
   private publish(force: boolean) {
     if (!this.emit) return;
     const snap = this.snapshot();
+    // a stage that turns out to have fewer sheets than expected must not move the bar back
+    snap.percent = Math.max(snap.percent, this.last);
     if (!force && snap.percent === this.last) return;
     this.last = snap.percent;
     try {
@@ -465,6 +477,7 @@ export const processPdfFiles = async (
       progress.setTotal("sheets", job.name, mine);
       // until the sheets are read, assume every sheet has views to label and gets reviewed
       progress.setTotal("views", job.name, mine);
+      progress.setTotal("links", job.name, pages.filter(({ j, p }) => j === job && p.rebar?.views.length).length);
       progress.setTotal("review", job.name, mine);
     }
 
@@ -514,6 +527,8 @@ export const processPdfFiles = async (
       }
     });
 
+    progress.finish("views");
+
     // 4b. Steel: pictures of the plans, and the AI's links where the code could not join everything
     const read = jobs.filter((j) => j.extraction);
     const names = new Map(sheetNames(read.map((j) => j.name)).map((n, i) => [read[i], n]));
@@ -522,7 +537,8 @@ export const processPdfFiles = async (
     const steelImages: SteelImage[] = [];
     const ai = { applied: 0, refused: [] as string[] };
     let asked = 0;
-    if (withSteel.length) progress.start("views", `Joining the reinforcement on ${withSteel.length} sheet(s)`);
+    let joined = 0;
+    if (withSteel.length) progress.start("links", `Joining the reinforcement on ${withSteel.length} sheet(s)`);
     await mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }, i) => {
       if (!p.rebar?.views.length) return;
       const link = steps.linkSteel;
@@ -533,8 +549,9 @@ export const processPdfFiles = async (
       ai.applied += r.applied;
       ai.refused.push(...r.refused);
       asked += r.asked;
+      progress.tick("links", j.name, `Joined the reinforcement on sheet ${++joined} of ${withSteel.length}`);
     });
-    progress.finish("views");
+    progress.finish("links");
 
     // 5. Drafts, then quantities with the context of all files
     const drafts: Array<PdfTakeoffDraft | null> = [];
@@ -566,7 +583,6 @@ export const processPdfFiles = async (
         if (!draft) continue;
         const job = jobs[k];
         for (const page of draft.pages) {
-          progress.tick("review", job.name, `Checking sheet ${++checked} of ${toCheck}`);
           try {
             const issues = await reviewPage(job.pdfPath, job.outDir, draft, page, computations.get(draft)!, steps.review);
             if (issues) {
@@ -577,6 +593,8 @@ export const processPdfFiles = async (
             page.warnings.push(
               err instanceof PendingAnswerError ? err.message : `AI review of this sheet failed: ${errText(err)}`,
             );
+          } finally {
+            progress.tick("review", job.name, `Checked sheet ${++checked} of ${toCheck}`);
           }
         }
       }

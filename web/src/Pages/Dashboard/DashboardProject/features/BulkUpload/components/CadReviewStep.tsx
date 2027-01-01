@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { useBulkUploadContext } from "../store/Provider";
 import BimTakeoffPanel from "./BimTakeoffPanel";
 import DwgReviewPanel from "./DwgReviewPanel";
+import FileRoleText from "./FileRoleText";
 import HybridTakeoffPanel from "./HybridTakeoffPanel";
+import { fileRole } from "../resultFacts";
 
 /**
  * Review of drawings (DWG/DXF) and models (RVT/IFC) before the results: which files
@@ -23,8 +25,8 @@ const CadReviewStep = () => {
     ...(result.rebarSchedules?.schedules.filter((s) => s.kind !== "error").map((s) => s.file) ?? []),
   ];
   const files = [
-    ...result.fileResults.map((f) => ({ name: f.fileName, ok: f.qtoResult.success, error: f.qtoResult.error })),
-    ...otherFiles.filter((n) => !result.fileResults.some((f) => f.fileName === n)).map((name) => ({ name, ok: true, error: undefined })),
+    ...result.fileResults.map((f) => ({ name: f.fileName, ok: f.qtoResult.success, error: f.qtoResult.error, role: fileRole(f) })),
+    ...otherFiles.filter((n) => !result.fileResults.some((f) => f.fileName === n)).map((name) => ({ name, ok: true, error: undefined, role: null })),
   ];
 
   return (
@@ -49,11 +51,8 @@ const CadReviewStep = () => {
                 <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
                   {f.name}
                 </Typography>
-                {f.error && (
-                  <Typography variant="caption" color="error">
-                    {f.error}
-                  </Typography>
-                )}
+                {/* with the AI reading, a file can give quantities that only the totals show */}
+                {f.role && !(f.role.role === "nothing" && result.hybrid) && <FileRoleText role={f.role} error={f.error} />}
               </Box>
               <Chip
                 size="small"

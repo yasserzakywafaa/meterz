@@ -90,6 +90,15 @@ const BOQ_DESCRIPTIONS: Record<string, string> = {
   pile: "Reinforced concrete in piles",
 };
 
+/** Two measured shapes of different elements on top of each other: one of them may be counted twice. */
+export interface PdfOverlap {
+  page: number;
+  view: string | null;
+  types: [PdfElementType, PdfElementType];
+  /** the marks on the drawing; null when a shape has none */
+  marks: [string | null, string | null];
+}
+
 export interface PdfBoqItem {
   item_no: string;
   description: string;
@@ -411,7 +420,7 @@ export const computePdfTakeoff = (
   const warnings: string[] = [...(draft.warnings || [])];
   const elementResults: PdfElementResult[] = [];
   const pageScales: PdfPageScaleResult[] = [];
-  const overlapWarnings: string[] = [];
+  const overlaps: PdfOverlap[] = [];
 
   // Schedules, levels and notes on any sheet of any file of the job apply to
   // elements on every sheet (the caller passes the context of all files).
@@ -554,7 +563,7 @@ export const computePdfTakeoff = (
           .filter(({ poly }) => poly.area_pt2 > op.area_pt2 && pointInPolygon(op.centroid, poly.points))
           .sort((a, b) => a.poly.area_pt2 - b.poly.area_pt2); // smallest enclosing host
         if (candidates.length === 0) {
-          warnings.push(`${where}: opening ${opening.polygonId} is not inside a labelled element; ignored.`);
+          warnings.push(`${where}: an opening is not inside a labelled element; ignored.`);
           continue;
         }
         const host = candidates[0].h;
@@ -944,7 +953,7 @@ export const computePdfTakeoff = (
         bucket.kg += kg;
         bucket.lengthM += lengthM;
         bucket.notes.push(
-          `${res.tag || res.polygonId}: ${mesh.diameterMm}mm@${mesh.spacingMm} x${layers} layer x${directions} way (${pageLabel})`,
+          `${res.tag || res.elementType}: ${mesh.diameterMm}mm@${mesh.spacingMm} x${layers} layer x${directions} way (${pageLabel})`,
         );
       }
 
@@ -958,9 +967,9 @@ export const computePdfTakeoff = (
           const pb = polyById.get(b.polygonId)!;
           const ov = bboxOverlapArea(pa.bbox, pb.bbox);
           if (ov > 0.5 * Math.min(pa.area_pt2, pb.area_pt2)) {
-            overlapWarnings.push(
-              `${pageLabel}: ${a.elementType} ${a.tag || a.polygonId} overlaps ${b.elementType} ${b.tag || b.polygonId} — check for double counting`,
-            );
+            // always the same way round, so that the app can group them
+            const [x, y] = [a, b].sort((p, q) => p.elementType.localeCompare(q.elementType));
+            overlaps.push({ page: page.pageNumber, view: view.title || null, types: [x.elementType, y.elementType], marks: [x.tag || null, y.tag || null] });
           }
         }
       }
@@ -1196,7 +1205,8 @@ export const computePdfTakeoff = (
         reclassified_count: 0,
         reclassified_elements: [],
         deductions_applied: deductionsApplied,
-        overlap_warnings: overlapWarnings,
+        overlap_warnings: overlaps.map((o) => `p.${o.page}: ${o.types.map((t, i) => `${t} ${o.marks[i] || "without a mark"}`).join(" overlaps ")} — check for double counting`),
+        overlaps,
         text_annotations_found: [],
         text_steel_pending_review: null,
         user_mapped_layers: measured.length - aiElements,
