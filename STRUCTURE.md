@@ -29,11 +29,10 @@
     │   │   │   │   │   │   ├── ProjectResourcesForm.tsx   # resource library (material/labor/plant)
     │   │   │   │   │   │   ├── ProjectBoqView.tsx          # BOQ table, generate descriptions, pricing, financial summary, export
     │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload (file drop, staging, results)
-    │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx   # Stepper: Stage → (PDF: Check AI takeoff) → Results
-    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileStagingArea, AggregatedResults, SteelResults (steel first + client BOQ compare)
+    │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx   # Files → reading → quantities
+    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileList, TakeoffProgressPanel, Quantities, AllowanceList, ClientBoqCompare
     │   │   │   │   │   │   │   ├── PdfReviewStep/          # PDF + AI takeoff review
-    │   │   │   │   │   │   │   │   ├── PdfReviewStep.tsx       # Totals, warnings, recalculate/confirm
-    │   │   │   │   │   │   │   │   └── PdfSheetReview.tsx      # Sheet preview with outlines + editable element table
+    │   │   │   │   │   │   │   │   └── CheckNumbers.tsx        # Optional checks and corrections
     │   │   │   │   │   │   │   └── store/
     │   │   │   │   │   │   └── shared/                     # BoqTableEditable, BoqTable
     │   │   │   │   │   └── store/                          # Project page context

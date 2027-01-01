@@ -1,10 +1,10 @@
 /** How far a takeoff is, as one thing for the whole upload. Pure functions, no React. */
 
-import type { QtoJobView } from "src/shared/types/pdfTakeoff";
+import type { QtoJobView, SteelPreview } from "src/shared/types/pdfTakeoff";
 
 /** PDF drawings are read in these stages; drawings and models only know "sent" and "being measured". */
 export const STAGES = {
-  pdf: ["upload", "extract", "sheets", "views", "links", "review", "compute"],
+  pdf: ["upload", "extract", "sheets", "links", "views", "review", "compute"],
   cad: ["upload", "measure"],
 } as const;
 export type TakeoffKind = keyof typeof STAGES;
@@ -17,6 +17,8 @@ export interface TakeoffProgress {
   percent: number | null;
   /** sheets done in this stage, and how many there are */
   step?: { done: number; total: number };
+  /** the steel, once it is known: it is ready before the concrete */
+  steel?: SteelPreview;
   /** when it started, on this computer's clock */
   startedAt: number;
 }
@@ -36,7 +38,7 @@ export const uploadProgress = (p: TakeoffProgress, sent: number): TakeoffProgres
 /** What the server reports about a PDF takeoff. The bar and the stages only move forward. */
 export const jobProgress = (p: TakeoffProgress, job: Pick<QtoJobView, "progress">): TakeoffProgress => {
   const order: readonly string[] = STAGES.pdf;
-  const { stage: reported, percent, step } = job.progress;
+  const { stage: reported, percent, step, steel = p.steel } = job.progress;
   const stage = reported === "queued" ? "extract" : reported === "done" ? "compute" : order.includes(reported) ? (reported as TakeoffStage) : p.stage;
   const next = order.indexOf(stage) >= order.indexOf(p.stage) ? stage : p.stage;
   return {
@@ -44,6 +46,7 @@ export const jobProgress = (p: TakeoffProgress, job: Pick<QtoJobView, "progress"
     stage: next,
     percent: Math.max(p.percent ?? 0, Math.min(99, Math.round(UPLOAD_SHARE + ((100 - UPLOAD_SHARE) * percent) / 100))),
     step: next === reported && step && step.total > 0 ? step : undefined,
+    steel,
   };
 };
 

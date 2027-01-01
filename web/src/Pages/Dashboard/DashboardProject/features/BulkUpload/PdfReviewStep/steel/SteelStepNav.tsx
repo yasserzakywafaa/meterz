@@ -3,18 +3,15 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { SteelTakeoff } from "src/shared/types/steel";
-import { decisionCounts } from "../../resultFacts";
 import { shownKg, STEEL_STEPS, stepOf, type ReviewView } from "./steelSteps";
 
-/** The decisions, and the five steps with their steel so far; any of them can be opened at any time. */
+/** The five steps with their steel so far; any of them can be opened at any time. */
 const SteelStepNav = ({ steel, active, onChange }: { steel: SteelTakeoff; active: ReviewView; onChange: (view: ReviewView) => void }) => {
   const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat();
-  const counts = decisionCounts(steel);
   const shown = useMemo(() => shownKg(steel), [steel]);
   const amount = (kg: number, open: boolean) => `${t("bulkUpload.steel.kg", { v: fmt(kg) })}${open ? ` · ${t("bulkUpload.steel.partialShort")}` : ""}`;
   const views: { id: ReviewView; text: string }[] = [
-    { id: "decisions", text: counts.all ? t("bulkUpload.steel.decide.count", { open: counts.bars + counts.sections, rules: counts.rules }) : t("bulkUpload.steel.decide.nothingOpen") },
     ...STEEL_STEPS.map((id) => {
       return { id, text: amount(shown.step(id), steel.lines.some((l) => stepOf(l) === id && l.status === "open")) };
     }),
@@ -40,7 +37,7 @@ const SteelStepNav = ({ steel, active, onChange }: { steel: SteelTakeoff; active
           }}
         >
           <Typography variant="body2" sx={{ fontWeight: s.id === active ? 700 : 500 }}>
-            {i > 0 && `${i}. `}
+            {`${i + 1}. `}
             {t(`bulkUpload.steel.step.${s.id}`)}
           </Typography>
           <Typography variant="caption" color="textSecondary" sx={{ fontVariantNumeric: "tabular-nums" }}>

@@ -453,25 +453,20 @@
     }
   },
   "bulkUpload": {
-    "title": "Quantity Takeoff",
-    "subtitle": "Upload your project: DWG/DXF drawings, PDF drawings, a Revit or IFC model, and the rebar schedules if you have them. Meterz works out the steel and concrete and builds the BOQ.",
+    "title": "Get the quantities from your drawings",
+    "subtitle": "Steel, concrete and a bill of quantities. Nothing to set up.",
     "dropZone": {
+      "title": "Drop your drawings here",
+      "types": "or click to choose: PDF, DWG, DXF, Revit, IFC, rebar schedules (XLSX, CSV) or a ZIP",
       "processing": "Processing…",
-      "dropFiles": "Drop files here",
       "waitForProcessing": "Please wait until processing is complete",
-      "dragHint": "Drawings (DWG, DXF, PDF), models (RVT, IFC), rebar schedules (XLSX, CSV) or a ZIP · Click or drag and drop",
       "fileLimits": "Up to 100 MB per drawing, 500 MB per model · Max 10 PDFs per AI takeoff"
     },
     "staging": {
-      "stagedFiles": "Staged Files ({{count}})",
-      "totalSize": "Total size: {{size}}",
-      "zipArchive": " (ZIP archive)",
-      "clearAll": "Clear All",
-      "processZip": "Process ZIP Archive",
-      "processFiles_one": "Process {{count}} File",
-      "processFiles_other": "Process {{count}} Files",
-      "runAiTakeoff_one": "Run AI Takeoff on {{count}} PDF",
-      "runAiTakeoff_other": "Run AI Takeoff on {{count}} PDFs"
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "clearAll": "Remove all",
+      "start": "Get quantities"
     },
     "fileStatus": {
       "pending": "Ready",
@@ -482,25 +477,63 @@
       "cannotRemoveWhileProcessing": "Cannot remove while processing",
       "removeFile": "Remove file"
     },
+    "quantities": {
+      "title": "Your quantities",
+      "read_one": "{{count}} file read.",
+      "read_other": "{{count}} files read.",
+      "preliminary_one": "Preliminary: Meterz is still verifying {{count}} of its own rules, which covers {{percent}}% of this steel.",
+      "preliminary_other": "Preliminary: Meterz is still verifying {{count}} of its own rules, which cover {{percent}}% of this steel.",
+      "excel": "Download Excel",
+      "excelFailed": "The Excel file could not be made. Please try again.",
+      "startOver": "New drawings",
+      "tonnesCounted": "t counted",
+      "noSteel": "No steel was found in these files.",
+      "about": "about {{t}} t",
+      "plus": "+ {{about}} allowance",
+      "allowanceFor": "for bars the drawings do not fully describe. Not in the counted figure.",
+      "seeAllowance": "See what the allowance covers",
+      "hideAllowance": "Hide what the allowance covers",
+      "changedByLinks": "While your drawings were read this showed {{before}} t. It changed when the AI joined bars with their schedules.",
+      "fillIn": "Fill in what is missing",
+      "seeMissing": "See what is missing",
+      "ratio": "{{kg}} kg of steel per m³ of concrete. Usual is 80 to 150.",
+      "counted": "Counted",
+      "allowanceRow": "Allowance, not in the figure above",
+      "notRead_one": "{{count}} part of your drawings was not read, because one takeoff has a limit. Its quantities are missing here. Send fewer files at a time to have all of them read.",
+      "notRead_other": "{{count}} parts of your drawings were not read, because one takeoff has a limit. Their quantities are missing here. Send fewer files at a time to have all of them read.",
+      "floors": "A plan may stand for several floors. The steel is for one floor until you say so under “Check or change a number”.",
+      "nothing": "Nothing could be measured in these files. Try a structural drawing or model.",
+      "boq_one": "Bill of quantities, {{count}} line",
+      "boq_other": "Bill of quantities, {{count}} lines",
+      "boqHint": "The allowance stands as an extra line at the end.",
+      "check": "Check or change a number",
+      "checkHint": "Optional. Every bar on the drawing, as a row you can correct.",
+      "checkConcreteHint": "Optional. Heights, sizes and scales you can fill in or correct.",
+      "checkCadHint": "Optional. Points worth a look before you use the numbers.",
+      "how": "How it was measured",
+      "howHint": "What was printed, what was measured, and which of our rules we are still verifying.",
+      "rulesTitle": "Rules we are still verifying",
+      "rulesText": "Their weight is counted. Until a rule is verified, treat its part as preliminary.",
+      "open": "Open",
+      "close": "Close"
+    },
+    "allowance": {
+      "title": "What the allowance covers",
+      "intro": "These bars are on your drawings, but a size or a length is missing. We estimated them from similar bars, and kept them out of the counted total.",
+      "bars": "Bars",
+      "missing": "What is missing on the drawings",
+      "weight": "Allowance",
+      "about": "about {{kg}} kg",
+      "unknown": "not known yet",
+      "sections": "Sections on {{sheet}}",
+      "total": "Allowance",
+      "without_one": "{{count}} kind of bars has no figure yet and is not in this sum.",
+      "without_other": "{{count}} kinds of bars have no figure yet and are not in this sum."
+    },
     "results": {
-      "title": "Quantity takeoff results",
-      "filesProcessed_one": "{{count}} file processed",
-      "filesProcessed": "{{count}} files processed",
-      "tenderRef": " | Tender: {{ref}}",
-      "failedCount": " | {{count}} failed",
       "saving": "Saving…",
       "saved": "Saved",
       "saveToProject": "Save to project",
-      "newUpload": "New upload",
-      "nextSteps": "Next steps",
-      "nextStep1": "Save to project to populate your BOQ",
-      "nextStep2": "Switch to the BOQ tab to generate descriptions and fill rates",
-      "nextStep3": "Export your tender-ready BOQ",
-      "totalConcreteVolume": "Total Concrete Volume",
-      "totalConcreteWeight": "Total Concrete Weight",
-      "totalSteelWeight": "Total Steel Weight",
-      "totalSteelLength": "Total Steel Length",
-      "mergedBoq": "Merged Bill of Quantities (BOQ)",
       "perFileBreakdown": "Per-File Breakdown",
       "fileName": "File Name",
       "concreteM3": "Concrete (m³)",
@@ -508,24 +541,10 @@
       "steelT": "Steel (t)",
       "steelM": "Steel (m)",
       "status": "Status",
-      "failed": "Failed",
-      "total": "TOTAL",
-      "filesRead": "{{done}} of {{count}} read"
-    },
-    "steps": {
-      "upload": "Upload your files",
-      "review": "Review",
-      "results": "See the results"
-    },
-    "cadReview": {
-      "title": "Check what was read",
-      "subtitle": "Meterz read your files and measured them. Look through what it found before you open the results.",
-      "files": "Your files",
-      "read": "Read",
       "failed": "Could not be read",
-      "nothing": "Nothing could be measured in these files. Try a structural drawing or model.",
-      "back": "Upload other files",
-      "next": "See the results"
+      "total": "TOTAL",
+      "filesRead": "{{done}} of {{count}} read",
+      "read": "Read"
     },
     "hybrid": {
       "title": "Read by AI, measured by code",
@@ -709,17 +728,15 @@
       },
       "total": {
         "title": "Reinforcement steel",
-        "download": "Excel with formulas",
-        "downloadFailed": "The Excel file could not be made. Please try again.",
         "byElement": "By element",
         "byFloor": "By floor",
         "byDia": "By bar size",
         "notIncluded": "Not included: laps, hooks and bends, starter bars, column bars below the top of the tie beams, chairs and waste.",
         "notIncludedExtra": "Laps and waste are added as an extra percentage. Not included: hooks and bends, starter bars, column bars below the top of the tie beams, and chairs.",
-        "openTitle": "Not in the total yet:",
         "ai": "The AI only joins what belongs together; every number is read or calculated by code. Links used: {{applied}}. Links refused by the check: {{refused}}."
       },
       "kg": "{{v}} kg",
+      "tonnes": "{{v}} t",
       "floor": {
         "foundation": "Foundation",
         "basement": "Basement",
@@ -741,38 +758,12 @@
         "checked": "Checked against a reference total."
       },
       "decide": {
-        "openIn_one": "{{step}}: {{count}} line",
-        "openIn_other": "{{step}}: {{count}} lines",
-        "openSections_one": "sheet of sections to compare with the plans",
-        "openSections_other": "sheets of sections to compare with the plans",
-        "openRules_one": "rule awaiting confirmation",
-        "openRules_other": "rules awaiting confirmation",
-        "nothingOpen": "Nothing is open.",
-        "title": "Decisions needed",
-        "order": "Ordered by weight, the largest first. “About” is an indication from similar bars and is not in the total.",
-        "rule": "Confirm the rule: {{rule}}",
-        "ruleText": "The weight is in the total. The rule behind it is awaiting confirmation.",
-        "openRule": "Open the checklist",
-        "awaiting": "Awaiting confirmation",
-        "sections": "Compare the sections on {{sheet}} with the plans",
         "sectionsText": "Drawn in the sections: {{what}}. Confirm when all of it is also on the plans.",
         "compared": "Compared, nothing missing",
         "comparedDone": "{{sheet}}: sections compared, nothing missing.",
         "undo": "Undo",
-        "open": "Fill in at “{{step}}”",
-        "about": "about {{kg}} kg",
-        "unknown": "weight not known yet",
-        "inTotal": "in the total",
         "notIn": "not in the total",
-        "all": "Show all {{count}} decisions",
-        "allUnknown": "(weight not known for {{count}})",
-        "fewer": "Show fewer",
-        "count": "{{open}} open, {{rules}} to confirm",
-        "stillOpen_one": "Still open: {{count}} decision",
-        "stillOpen_other": "Still open: {{count}} decisions",
-        "bars_one": "kind of bars to fill in",
-        "bars_other": "kinds of bars to fill in",
-        "reconcile": "The “partial” label counts the first two together: {{bars}} + {{sections}} = {{count}} kinds of bars not in the total. One kind can have several lines."
+        "fewer": "Show fewer"
       },
       "record": {
         "title": "Corrections",
@@ -811,12 +802,7 @@
       }
     },
     "review": {
-      "title": "Check the takeoff",
-      "intro": "The AI read your drawings and the software measured them. Check the totals, answer anything listed under “Needs your input”, and compare with another total if you have one.",
-      "introSteel": "The software read the bars on your drawings and calculated them. Start with the decisions: the largest weight is first. The five steps behind them show every number on the drawing as a row you can correct.",
       "failed": "Processing failed",
-      "back": "Back",
-      "next": "Next: {{step}}",
       "level": {
         "high": "High confidence",
         "medium": "Medium confidence",
@@ -828,7 +814,6 @@
         "low": "Fix the points below before relying on these numbers."
       },
       "why": "Why: {{reasons}}.",
-      "quantities": "Quantities from your drawings",
       "concrete": "Concrete",
       "steel": "Reinforcement steel",
       "group": {
@@ -863,13 +848,7 @@
       "aiPoints_other": "The AI check of the finished takeoff raised {{count}} points.",
       "sheetNotes_one": "{{count}} sheet has notes that may affect the quantities.",
       "sheetNotes_other": "{{count}} sheets have notes that may affect the quantities.",
-      "compare": "Compare with another total",
-      "compareHint": "Optional. Type in the totals you were given to see how close this takeoff is.",
-      "steelField": "Steel (t)",
-      "concreteField": "Concrete (m³)",
-      "versus": "ours {{ours}} vs {{theirs}} {{unit}}",
       "gapTitle": "Usual reasons for a gap:",
-      "nextPrices": "Next: prices are added in the BOQ step from your project's country and resources.",
       "reason": {
         "scale": "sheets with a scale that could not be confirmed: {{count}}",
         "missing": "elements not counted yet (no height or size): {{count}}",
@@ -886,15 +865,11 @@
         "laps": "lap and waste allowances, or bars detailed on sheets that were not uploaded",
         "open": "kinds of bars still open, not in our steel total: {{count}}"
       },
-      "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again.",
-      "alsoCheck": "Also to check",
-      "seePartial": "See the partial results"
+      "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again."
     },
     "steelResults": {
       "fromSchedules": "From the rebar schedules where they cover an element",
       "concreteHint": "Reinforced concrete; blinding listed in the BOQ",
-      "ratio": "Steel per m³ of concrete",
-      "ratioHint": "A quick sense check: 80–150 kg/m³ is common",
       "byElement": "Steel by element",
       "byDia": "By bar size:",
       "byFloor": "From the rebar schedules, by floor:",
@@ -931,10 +906,7 @@
         "Suspended slabs": "suspended slabs",
         "Plain concrete": "plain concrete",
         "Other": "other"
-      },
-      "backToReview": "Back to review",
-      "howMeasured": "How it was measured",
-      "ratioPartial": "Steel and concrete are not both complete, so this is not a check yet"
+      }
     },
     "progress": {
       "title": {
@@ -955,9 +927,14 @@
         "measure": "Reading and measuring"
       },
       "expect": {
-        "pdf": "Three sheets usually take five to six minutes, a larger set takes longer. The bar can stand still while the AI reads a sheet. Keep this tab open; after a reload it carries on here.",
-        "cad": "Most files take a few minutes, large sets longer. For these files the server cannot say how far it is. Keep this page open until it is done."
-      }
+        "upload": "Keep this page open while your files are sent.",
+        "pdf": "This takes a few minutes, longer for a large set. You can close this page and come back.",
+        "cad": "Most files take a few minutes, large sets longer. Keep this page open until it is done."
+      },
+      "steelReady": "Steel is ready. Concrete is still being measured.",
+      "counted": "Counted from your drawings",
+      "countedPartial": "Counted from your drawings. Partial: some bars are not in it yet.",
+      "measuring": "Being measured"
     },
     "concrete": {
       "partial": "Partial: {{what}} missing or incomplete",

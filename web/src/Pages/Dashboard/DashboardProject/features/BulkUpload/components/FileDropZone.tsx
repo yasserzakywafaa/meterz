@@ -123,12 +123,12 @@ const FileDropZone = ({ onFilesSelected, disabled, limits }: FileDropZoneProps) 
       <Typography variant="h6" gutterBottom sx={{
         fontWeight: 600
       }}>
-        {disabled ? t("bulkUpload.dropZone.processing") : t("bulkUpload.dropZone.dropFiles")}
+        {disabled ? t("bulkUpload.dropZone.processing") : t("bulkUpload.dropZone.title")}
       </Typography>
       <Typography variant="body2" gutterBottom sx={{ color: "text.secondary" }}>
         {disabled
           ? t("bulkUpload.dropZone.waitForProcessing")
-          : t("bulkUpload.dropZone.dragHint")}
+          : t("bulkUpload.dropZone.types")}
       </Typography>
       <Typography
         variant="caption"

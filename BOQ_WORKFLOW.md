@@ -92,7 +92,7 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
   - **Filtering:** annotation, ignore, and grid layers are excluded.
 - **Aggregation:** Items from all processed files are merged by **description + unit**: same line has quantities summed; item numbers are renumbered into a single BOQ.
 
-**Technical:** Client: **Quantity Takeoff** tab → `BulkUploadFeature` (Stepper: Stage → Results); full QTO via `POST .../qto/bulk-upload` (with `overrides` JSON field) or `POST .../qto/process-zip`. Server: `QtoService.prescanMultipleFiles()` for layer inventory; `QtoService.processMultipleFiles(overrides)` passes `--layer-map`, `--thickness-map`, `--diameter-map`, `--uplift-map`, `--text-mining` args to Python subprocess. Python: `ezdxf` + LibreDWG; see `server/python/docs/README.md` for parser CLI flags, layer conventions, and confidence metadata.
+**Technical:** Client: **Quantity Takeoff** tab → `BulkUploadFeature` (files → reading → quantities); full QTO via `POST .../qto/bulk-upload` (with `overrides` JSON field) or `POST .../qto/process-zip`. Server: `QtoService.prescanMultipleFiles()` for layer inventory; `QtoService.processMultipleFiles(overrides)` passes `--layer-map`, `--thickness-map`, `--diameter-map`, `--uplift-map`, `--text-mining` args to Python subprocess. Python: `ezdxf` + LibreDWG; see `server/python/docs/README.md` for parser CLI flags, layer conventions, and confidence metadata.
 
 **Void/Opening Deductions:**
 Layers named as openings/voids are deductions. Closed polylines on deduction layers are subtracted from enclosing concrete element areas via centroid point-in-polygon test. The number of deductions applied is reported in the Confidence Report.
@@ -102,15 +102,15 @@ Configure per-element steel uplift percentages in **Project Settings → Steel u
 
 ### Alternative: PDF drawings with AI takeoff
 
-Upload **vector PDF** drawings instead of DWG/DXF (they cannot be mixed in one run). The flow becomes **Stage Files → Review AI Takeoff → Results**:
+Upload **vector PDF** drawings instead of DWG/DXF (they cannot be mixed in one run). The flow is the same: **files → reading → quantities**, with no decision before the numbers:
 
-1. **Run AI Takeoff:** the server extracts closed shapes, text and scale text from each sheet (Python + PyMuPDF, pages in parallel, cached). All uploaded files are read as **one drawing set**: the AI first reads every sheet (views, scales, schedules, levels, section heights, general notes), then labels each plan view with that whole-set context — the numbered shapes (slab, wall, column, opening, …), dashed lines (beams, strip footings), written thicknesses/heights/widths, the storey height of the plan, mesh callouts — and points at elements it can see that have no outline (software draws them at the scheduled size). Finally the AI checks the computed takeoff drawn over each sheet. The model never measures; areas and volumes are computed from the PDF geometry.
-2. **Review AI Takeoff:** when bars were read on the sheets, it opens on the **decisions**: the partial total, what is still open, and what a person has to decide, the largest weight first. Then five steps: **Mesh → Additional bars → Beams → Columns and footings → Total**. Each shows the plan with numbers on it and the same numbers as a table with formula, kg and status; values are corrected in the table, open lines can be filled in, then the steel is recalculated without AI. The total says "Partial" while any kind of bar is open. Step 5 also has the concrete totals, a confidence badge, up to five one-click fixes (scale, storey height, sizes, accept/reject AI-placed elements), a box to compare with another total, the steel as Excel with formulas, and the record of every correction (what, from what to what, who, when). Corrections count for this takeoff only. Then **Confirm & view BOQ**.
-3. **Results:** same Confidence Report (scale, labelling, thickness sources, overlaps, deductions), merged BOQ and **Save to project**.
+1. **Get quantities:** the server extracts closed shapes, text and scale text from each sheet (Python + PyMuPDF, pages in parallel, cached). All uploaded files are read as **one drawing set**: the AI first reads every sheet (views, scales, schedules, levels, section heights, general notes), then labels each plan view with that whole-set context — the numbered shapes (slab, wall, column, opening, …), dashed lines (beams, strip footings), written thicknesses/heights/widths, the storey height of the plan, mesh callouts — and points at elements it can see that have no outline (software draws them at the scheduled size). Finally the AI checks the computed takeoff drawn over the sheets where something looks wrong. The steel is read by code and shown while the concrete is still being measured. The model never measures; areas and volumes are computed from the PDF geometry.
+2. **Quantities** open by themselves: counted steel with its "Partial" label while any kind of bar is open, the **allowance** beside it (a rough weight for bars the drawings do not fully describe; never added to the counted figure, each kind listed), concrete, steel by element. **Download Excel** and **Save to project** are at the top.
+3. **Optional, folded below:** the BOQ (the allowance is its last line and is not priced automatically); *Check or change a number*: the scales, heights and sizes the concrete needs, then **Mesh → Additional bars → Beams → Columns and footings → Total**, each with the plan and the same numbers as a table that can be corrected, recalculated without AI, with a record of every correction (they count for this takeoff only); *How it was measured*. Last, a comparison with the client's BOQ.
 
 Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam depth 500 mm, foundation 500 mm) are flagged low-confidence; a default storey height is never counted. The same plan on two sheets is counted once and typical floors are multiplied. Steel comes from bar schedules (no uplift) and mesh callouts (with the project's uplift factors); types with neither get a clearly labelled provisional kg/m³ line. The BOQ also lists formwork, blinding, excavation and backfill.
 
-**Technical:** `POST .../qto/pdf-takeoff` (multipart `pdfFiles`, optional `options` JSON) starts a background job (`qtoJobs.ts`); the page polls `GET .../qto/jobs/:jobId` every 3 s, the progress bar moves per sheet with a message ("Read sheet 5 of 12"), and the result comes from `.../result`; reloading the page resumes the running takeoff → `PdfTakeoffService.processPdfFiles()` → `pdfTakeoff/pdfExtractor.ts` (spawns `python/pdf_takeoff/pdf_extractor.py`) → `pdfTakeoff/sheetLabeller.ts` (OpenRouter, `OPENROUTER_VISION_MODEL_NAME`) → `pdfTakeoff/PdfQuantityCalculator.ts`. Review edits go to `POST .../qto/pdf-takeoff/recompute`. Details: `server/python/docs/PDF_TAKEOFF.md`.
+**Technical:** `POST .../qto/pdf-takeoff` (multipart `pdfFiles`, optional `options` JSON) starts a background job (`qtoJobs.ts`); the page polls `GET .../qto/jobs/:jobId` every 3 s, the progress bar moves per sheet with a message ("Read sheet 5 of 12"), and the result comes from `.../result`; reloading the page, or closing it and coming back, resumes the running takeoff → `PdfTakeoffService.processPdfFiles()` → `pdfTakeoff/pdfExtractor.ts` (spawns `python/pdf_takeoff/pdf_extractor.py`) → `pdfTakeoff/sheetLabeller.ts` (OpenRouter, `OPENROUTER_VISION_MODEL_NAME`) → `pdfTakeoff/PdfQuantityCalculator.ts`. Review edits go to `POST .../qto/pdf-takeoff/recompute`. Details: `server/python/docs/PDF_TAKEOFF.md`.
 
 ---
 
@@ -178,10 +178,9 @@ Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam d
 2. **Settings:** location, type, budget, risk, contingency %, SMM, optional steel uplift factors → Save.
 3. **Resources:** add materials/labor/plant with units and optional price URLs/default rates → Save.
 4. **Quantity Takeoff:**
-   a. Upload DWG/DXF (or ZIP) → optional tender form → **Start processing**; or upload vector PDFs → **Run AI Takeoff**.
-   b. *(DWG/DXF only)* **Map Layers**: confirm each layer's material, thickness/diameter, and element type → **Run QTO**.
-      *(PDF only)* **Review AI Takeoff**: check scale, element types, thicknesses/heights → **Recalculate** → **Confirm & view BOQ**.
-   c. Review **Confidence Report** + aggregated BOQ and summary → **Save to project**.
+   a. Drop DWG, DXF, RVT, IFC, rebar schedules or a ZIP, or vector PDFs → **Get quantities**.
+   b. The quantities open by themselves. Optional: **Check or change a number**, **How it was measured**, compare with the client's BOQ.
+   c. **Download Excel** or **Save to project**.
 5. **BOQ:** **Generate descriptions** → review → **Apply all**.
 6. **BOQ:** **Fill rates from prices** → rates/amounts updated.
 7. **BOQ:** Review **Financial summary** and **Pareto**; optionally **Get suggestions** (value engineering).
@@ -210,7 +209,7 @@ Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam d
 | GET | `/api/v1/qto/jobs/:jobId` | Job status and progress (stage, percent, message, per file); polled every 3 s |
 | GET | `/api/v1/qto/jobs/:jobId/result` | Finished job's result: aggregated result + reviewable drafts |
 | GET | `/api/v1/qto/jobs/active` | The user's running takeoff (`?projectId=`), to resume after a reload |
-| POST | `/api/v1/qto/steel-workbook` | Steel lines of the reviewed drafts as Excel with live formulas (multipart text field `drafts`; no AI call) |
+| POST | `/api/v1/qto/workbook` | The takeoff as one Excel file: BOQ, steel with live formulas, corrections (no AI call) |
 | POST | `/api/v1/qto/pdf-takeoff/recompute` | Recompute quantities from reviewed drafts (multipart text field `drafts`; no AI call) |
 | POST | `/api/v1/dashboard/projects/create` | Create project |
 | GET | `/api/v1/dashboard/projects/get-user-projects` | List user projects |

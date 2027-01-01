@@ -48,9 +48,8 @@ export interface BulkUploadManager {
   correct: (changes: CorrectionInput[]) => Promise<boolean>;
   /** Calculate again when the steel rules are not the ones of this result any more (e.g. one was confirmed). */
   followSteelRules: () => Promise<void>;
-  confirmPdfReview: () => void;
-  /** The steel lines as an Excel file with live formulas. */
-  downloadSteelWorkbook: () => Promise<void>;
+  /** All quantities as one Excel file, the steel with live formulas. Throws when it failed (a toast says so). */
+  downloadWorkbook: () => Promise<void>;
   // Utilities
   formatFileSize: (bytes: number) => string;
 }
@@ -156,7 +155,7 @@ export const useBulkUploadManager = (
     if (all.some(isPdf) && all.some(isCad)) {
       Notify({
         content:
-          "PDF drawings and DWG/DXF/BIM files are processed separately. Clear the staged files to switch type.",
+          "PDF drawings and DWG/DXF/BIM files are processed separately. Remove the files in the list to switch.",
         type: ToastTypes.Error,
       });
       return;
@@ -167,7 +166,7 @@ export const useBulkUploadManager = (
     const { maxFiles } = limits;
     if (currentCount + dwgFiles.length > maxFiles) {
       Notify({
-        content: `Maximum ${maxFiles} files allowed. You have ${currentCount} files staged.`,
+        content: `Maximum ${maxFiles} files allowed. You already added ${currentCount}.`,
         type: ToastTypes.Error,
       });
       return;
@@ -293,7 +292,7 @@ export const useBulkUploadManager = (
       );
 
       processResult(response.data);
-      store.setCurrentStep("review-cad");
+      store.setCurrentStep("results");
     } catch (error) {
       console.error("Bulk upload error:", error);
       store.setAllFileStatus(FileUploadStatus.PENDING);
@@ -339,8 +338,8 @@ export const useBulkUploadManager = (
         ? error.message
         : fallback;
 
-  /** Show a PDF takeoff. `first` is the first result of the takeoff: only it has the pictures and what the AI linked. */
-  const applyPdfTakeoffResponse = (data: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "steelImages">) => {
+  /** Show a PDF takeoff. `first` is the first result of the takeoff: only it has the pictures, what the AI linked and what it did not read. */
+  const applyPdfTakeoffResponse = (data: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "steelImages" | "limited">) => {
     // the preview images are not sent back with every calculation
     const files = (data.pdfTakeoff?.files || []).map((f) => ({
       ...f,
@@ -352,6 +351,7 @@ export const useBulkUploadManager = (
     const { pdfTakeoff, steelImages, ...aggregated } = data;
     store.setSteelImages(first?.steelImages ?? steelImages ?? []);
     if (aggregated.steel && first) aggregated.steel = { ...aggregated.steel, ai: first.steel?.ai ?? null };
+    if (first?.limited) aggregated.limited = first.limited;
     store.setPdfTakeoff(pdfTakeoff ? { ...pdfTakeoff, files } : null);
     processResult(aggregated);
   };
@@ -433,7 +433,7 @@ export const useBulkUploadManager = (
         }
         const anySuccess = res.data.fileResults.some((f) => f.qtoResult.success);
         if (anySuccess) {
-          store.setCurrentStep("review-pdf");
+          store.setCurrentStep("results");
         } else {
           Notify({
             content: res.data.fileResults[0]?.qtoResult.error || "AI takeoff failed for all files",
@@ -451,7 +451,7 @@ export const useBulkUploadManager = (
     }
   };
 
-  // Run AI takeoff on staged PDF drawings -> review step
+  // Run AI takeoff on staged PDF drawings
   const startPdfTakeoff = async (): Promise<void> => {
     const { stagedFiles, projectId } = store.state;
     store.setIsProcessing(true);
@@ -535,22 +535,25 @@ export const useBulkUploadManager = (
     return body;
   };
 
-  const downloadSteelWorkbook = async (): Promise<void> => {
-    const block = store.state.pdfTakeoff;
-    if (!block) return;
+  const downloadWorkbook = async (): Promise<void> => {
+    const { pdfTakeoff, aggregatedResult } = store.state;
+    if (!aggregatedResult) return;
+    // PDF drawings are calculated again from the drafts, so that the steel keeps its formulas
+    const body = pdfTakeoff ? draftsBody(pdfTakeoff, aggregatedResult.corrections) : new FormData();
+    if (!pdfTakeoff) body.append("items", JSON.stringify(aggregatedResult.mergedBoq.items));
     try {
-      const { data } = await axios.post<Blob>(api.STEEL_WORKBOOK, draftsBody(block, store.state.aggregatedResult?.corrections), {
+      const { data } = await axios.post<Blob>(api.WORKBOOK, body, {
         headers: { "Content-Type": "multipart/form-data" },
         responseType: "blob",
       });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(data);
-      link.download = "steel-takeoff.xlsx";
+      link.download = "meterz-quantities.xlsx";
       link.click();
       URL.revokeObjectURL(link.href);
     } catch (error) {
-      console.error("Steel workbook error:", error);
-      Notify({ content: i18n.t("dashboard:bulkUpload.steel.total.downloadFailed"), type: ToastTypes.Error });
+      console.error("Workbook error:", error);
+      Notify({ content: i18n.t("dashboard:bulkUpload.quantities.excelFailed"), type: ToastTypes.Error });
       throw error;
     }
   };
@@ -569,7 +572,7 @@ export const useBulkUploadManager = (
     if (!pdfTakeoff) return false;
     store.setIsProcessing(true);
     try {
-      applyPdfTakeoffResponse(await recalculate(pdfTakeoff, aggregatedResult?.corrections, changes), { steel: aggregatedResult?.steel ?? null, steelImages });
+      applyPdfTakeoffResponse(await recalculate(pdfTakeoff, aggregatedResult?.corrections, changes), { steel: aggregatedResult?.steel ?? null, steelImages, limited: aggregatedResult?.limited });
       return true;
     } catch (error) {
       console.error("PDF takeoff recompute error:", error);
@@ -594,10 +597,7 @@ export const useBulkUploadManager = (
     if (await recalculateShown()) Notify({ content: i18n.t("dashboard:bulkUpload.steel.rulesChanged"), type: ToastTypes.Info });
   };
 
-  // Accept the reviewed takeoff and show the BOQ results
-  const confirmPdfReview = () => store.setCurrentStep("results");
-
-  // Start processing: PDF → AI takeoff and review; ZIP; everything else in one upload
+  // Start processing: PDF → AI takeoff; ZIP; everything else in one upload
   const startBulkProcessing = async (): Promise<void> => {
     const { stagedFiles } = store.state;
 
@@ -606,13 +606,13 @@ export const useBulkUploadManager = (
       return;
     }
 
-    // PDF drawings: AI takeoff -> review step (no layer mapping)
+    // PDF drawings: AI takeoff
     if (stagedFiles.every((f) => isPdf(f.name))) {
       await startPdfTakeoff();
       return;
     }
 
-    // ZIP: skip layer mapping, process directly
+    // ZIP: unpacked on the server
     if (
       stagedFiles.length === 1 &&
       stagedFiles[0].name.toLowerCase().endsWith(".zip")
@@ -658,7 +658,7 @@ export const useBulkUploadManager = (
       );
 
       processResult(response.data);
-      store.setCurrentStep("review-cad");
+      store.setCurrentStep("results");
     } catch (error) {
       console.error("ZIP upload error:", error);
       store.setAllFileStatus(FileUploadStatus.PENDING);
@@ -689,8 +689,7 @@ export const useBulkUploadManager = (
     startOver,
     correct,
     followSteelRules,
-    confirmPdfReview,
-    downloadSteelWorkbook,
+    downloadWorkbook,
     formatFileSize,
   };
 };

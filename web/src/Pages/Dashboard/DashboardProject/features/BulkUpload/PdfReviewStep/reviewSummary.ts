@@ -214,19 +214,8 @@ export const takeoffFacts = (block: PdfTakeoffBlock): TakeoffFacts => {
   return f;
 };
 
-/** Sheets that need the user before the numbers can be trusted. */
-export const sheetNeedsAction = (file: PdfTakeoffFileDetail, page: PdfDraftPage): boolean => {
-  const ticked = new Set(page.elements.filter((e) => e.include).map((e) => e.polygonId));
-  const results = file.elements.filter((e) => e.pageIndex === page.pageIndex);
-  const scales = file.pageScales.filter((s) => s.pageIndex === page.pageIndex);
-  return (
-    results.some((e) => !!e.needs && ticked.has(e.polygonId)) ||
-    page.elements.some((e) => e.source === "ai-placed") ||
-    (page.elements.some((e) => e.include) && scales.some((s) => s.status === "mismatch" || s.status === "missing")) ||
-    (page.reviewIssues ?? []).some((i) => !i.dismissed) ||
-    page.warnings.some((w) => !isInfoNote(w))
-  );
-};
+/** Something is missing that a person can type in: a scale, a height, a size, or a yes to what the AI placed. */
+export const needsInput = (f: TakeoffFacts): boolean => f.scaleProblems.length + f.needsHeight.length + f.needsSize.length + f.aiPlaced.length > 0;
 
 // ---------------------------------------------------------------------------
 // Confidence
@@ -266,17 +255,8 @@ export const takeoffConfidence = (f: TakeoffFacts, openSteel = 0): { level: Conf
 };
 
 // ---------------------------------------------------------------------------
-// Comparison with another total
+// Comparison with the client's BOQ
 // ---------------------------------------------------------------------------
-
-export type DiffTone = "success" | "warning" | "error";
-
-export const compareFigure = (ours: number, theirs: number | null): { pct: number; tone: DiffTone } | null => {
-  if (theirs == null || !(theirs > 0)) return null;
-  const pct = ((ours - theirs) / theirs) * 100;
-  const a = Math.abs(pct);
-  return { pct: Math.round(pct * 10) / 10, tone: a <= 5 ? "success" : a <= 15 ? "warning" : "error" };
-};
 
 /** Usual reasons our figure differs from another one, from what the takeoff already knows. */
 export const gapReasons = (f: TakeoffFacts, openSteel = 0): ReviewReason[] => {

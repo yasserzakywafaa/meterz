@@ -27,12 +27,12 @@ const NeedRow = ({ text, children }: { text: string; children?: React.ReactNode 
 
 interface ReviewNeedsProps {
   unitSystem: UnitSystem;
-  /** Under the decisions about the steel: its own title, and nothing when there is nothing to check. */
-  belowSteel?: boolean;
+  /** Shows nothing when there is nothing to enter or check. */
+  hideWhenEmpty?: boolean;
 }
 
 /** What the takeoff of the concrete needs from a person: scales, heights, sizes, and elements the AI placed. */
-const ReviewNeeds = ({ unitSystem, belowSteel }: ReviewNeedsProps) => {
+const ReviewNeeds = ({ unitSystem, hideWhenEmpty }: ReviewNeedsProps) => {
   const { t } = useTranslation("dashboard");
   const { store, manager } = useBulkUploadContext();
   const { pdfTakeoff, isProcessing } = store.state;
@@ -216,11 +216,11 @@ const ReviewNeeds = ({ unitSystem, belowSteel }: ReviewNeedsProps) => {
     );
   }
 
-  if (belowSteel && !needs.length) return null;
+  if (hideWhenEmpty && !needs.length) return null;
   return (
-    <Box sx={belowSteel ? { mt: 3 } : undefined} data-review-needs>
+    <Box data-review-needs>
       <Typography variant="h6" component="h3" sx={{ fontWeight: 600, mb: 1 }}>
-        {t(belowSteel ? "bulkUpload.review.alsoCheck" : "bulkUpload.review.needs")}
+        {t("bulkUpload.review.needs")}
       </Typography>
       {needs.length ? (
         needs.slice(0, 5)

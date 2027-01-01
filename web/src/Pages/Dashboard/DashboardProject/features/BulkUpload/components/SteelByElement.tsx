@@ -1,0 +1,142 @@
+import { isolate } from "src/shared/utils/isolate";
+import { elementColorOf } from "src/shared/utils/elementOf";
+import { Alert, Box, Chip, LinearProgress, Paper, Table, TableBody, TableCell, TableRow, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
+import { AggregatedBoqResult } from "src/shared/types/bulkUpload";
+import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
+import { roundToTotal } from "src/shared/utils/roundToTotal";
+import { steelRows } from "../resultFacts";
+
+/** Where the counted steel goes: by element and bar size, with the allowance on a row of its own below the total. */
+const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /** as shown, e.g. "about 1.2 t" */ allowanceT: string | null }) => {
+  const { t, i18n } = useTranslation("dashboard");
+  const fmt = useNumberFormat();
+  const tonnes = (v: number) => t("bulkUpload.steel.tonnes", { v: fmt(v) });
+  /** "Reinforcement steel: tie beams (partial)" → the element in the reader's language */
+  const elementName = (description: string) => {
+    const [, name, partial] = /^reinforcement steel:\s*(.*?)\s*(\(partial\))?$/i.exec(description) ?? [];
+    const key = name?.toLowerCase().replace(/s$/, "").replace(" ", "_");
+    if (!key || !i18n.exists(`bulkUpload.steel.element.${key}`, { ns: "dashboard" })) return <bdi>{name ?? description}</bdi>;
+    return `${t(`bulkUpload.steel.element.${key}` as never)}${partial ? ` (${t("bulkUpload.steel.partialShort")})` : ""}`;
+  };
+  const rows = steelRows(result);
+  const maxT = Math.max(...rows.map((r) => r.t), 0.001);
+  const sched = result.rebarSchedules;
+  const kgByDia = sched?.by_dia ?? result.steel?.by_dia ?? {};
+  const byDia = Object.entries(kgByDia).filter(([, kg]) => kg > 0).sort(([a], [b]) => Number(a) - Number(b));
+  const diaT = roundToTotal(byDia.map(([, kg]) => kg / 1000), byDia.reduce((a, [, kg]) => a + kg / 1000, 0));
+  if (!rows.length) return null;
+
+  return (
+    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
+      <Typography variant="h6" component="h3" sx={{ fontWeight: 600, mb: 1.5 }}>
+        {t("bulkUpload.steelResults.byElement")}
+      </Typography>
+      <Table size="small" sx={{ "& td": { px: { xs: 0.75, sm: 2 }, textAlign: "start" }, "& td.MuiTableCell-alignRight": { textAlign: "end", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" } }}>
+        <TableBody>
+          {rows.map((r) => (
+            <TableRow key={r.item.item_no}>
+              <TableCell sx={{ width: "32%", "&::first-letter": { textTransform: "uppercase" } }}>{elementName(r.item.description)}</TableCell>
+              <TableCell sx={{ width: "40%" }}>
+                <LinearProgress
+                  variant="determinate"
+                  value={(r.t / maxT) * 100}
+                  sx={{ height: 8, borderRadius: 0, bgcolor: "action.hover", "& .MuiLinearProgress-bar": { borderRadius: 0, bgcolor: elementColorOf(r.item.description) } }}
+                />
+              </TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600 }}>
+                {tonnes(r.t)}
+              </TableCell>
+              <TableCell align="right" sx={{ color: "text.secondary" }}>
+                {r.share === null ? t("bulkUpload.steel.decide.notIn") : `${r.share}%`}
+              </TableCell>
+            </TableRow>
+          ))}
+          <TableRow sx={{ "& td": { fontWeight: 700 } }}>
+            <TableCell colSpan={2}>
+              {t("bulkUpload.quantities.counted")}
+              {result.steel?.partial && ` (${t("bulkUpload.steel.partialShort")})`}
+            </TableCell>
+            <TableCell align="right" data-steel-counted>
+              {tonnes(result.totalSteel.weight_tonnes)}
+            </TableCell>
+            <TableCell />
+          </TableRow>
+          {allowanceT && (
+            <TableRow sx={{ bgcolor: "background.default" }} data-steel-allowance>
+              <TableCell colSpan={2}>{t("bulkUpload.quantities.allowanceRow")}</TableCell>
+              <TableCell align="right">{allowanceT}</TableCell>
+              <TableCell />
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+      {byDia.length > 0 && (
+        <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
+          <Typography variant="body2" color="textSecondary" sx={{ marginInlineEnd: 1 }}>
+            {t("bulkUpload.steelResults.byDia")}
+          </Typography>
+          {byDia.map(([d], i) => (
+            <Chip key={d} size="small" variant="outlined" label={`${isolate(`Ø${d}`)}  ${isolate(tonnes(diaT[i]))}`} />
+          ))}
+        </Box>
+      )}
+      {sched && sched.lines.length > 0 && (
+        <Box sx={{ mt: 2 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>
+            {t("bulkUpload.steelResults.byFloor")}
+          </Typography>
+          <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 }, textAlign: "start" }, "& .MuiTableCell-alignRight": { textAlign: "end" }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap" } }}>
+            <TableBody>
+              {sched.lines.map((l) => (
+                <TableRow key={`${l.group}|${l.floor}`}>
+                  <TableCell>{l.group}</TableCell>
+                  <TableCell>{l.floor || "–"}</TableCell>
+                  <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    {tonnes(l.kg / 1000)}
+                  </TableCell>
+                  <TableCell sx={{ color: "text.secondary", fontSize: 12 }}>{l.files.join(", ")}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {sched.schedules
+            .filter((s) => s.kind === "copy" || s.kind === "summary" || s.kind === "not_a_schedule" || s.kind === "error" || s.notes.length)
+            .map((s) => (
+              <Typography key={s.file} variant="caption" color="textSecondary" sx={{ mt: 0.5, display: "block" }}>
+                {s.file}:{" "}
+                {s.kind === "copy"
+                  ? t("bulkUpload.steelResults.copy", { file: s.copy_of })
+                  : s.kind === "summary"
+                    ? t("bulkUpload.steelResults.summary", { t: fmt(s.kg / 1000) })
+                    : s.kind === "not_a_schedule"
+                      ? t("bulkUpload.steelResults.notSchedule")
+                      : s.notes.join("; ")}
+              </Typography>
+            ))}
+          {(sched.kept ?? []).map((k) => (
+            <Alert key={k} severity="info" sx={{ mt: 1.5 }}>
+              {k}
+            </Alert>
+          ))}
+          {sched.checks.map((c) => {
+            const gap = c.summary_kg - c.detail_kg;
+            return Math.abs(gap) > Math.max(50, 0.01 * c.summary_kg) ? (
+              <Alert key={c.summary} severity="warning" sx={{ mt: 1.5 }}>
+                {t(gap > 0 ? "bulkUpload.steelResults.gapMissing" : "bulkUpload.steelResults.gapExtra", {
+                  group: c.group,
+                  summary: c.summary,
+                  a: fmt(c.summary_kg / 1000),
+                  b: fmt(c.detail_kg / 1000),
+                  gap: fmt(Math.abs(gap) / 1000),
+                })}
+              </Alert>
+            ) : null;
+          })}
+        </Box>
+      )}
+    </Paper>
+  );
+};
+
+export default SteelByElement;
