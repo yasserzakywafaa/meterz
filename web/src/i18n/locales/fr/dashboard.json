@@ -491,8 +491,6 @@
       "about": "environ {{t}} t",
       "plus": "+ {{about}} de provision",
       "allowanceFor": "pour les barres que les plans ne décrivent pas complètement. Hors du chiffre compté.",
-      "seeAllowance": "Voir ce que couvre la provision",
-      "hideAllowance": "Masquer ce que couvre la provision",
       "changedByLinks": "Pendant la lecture, {{before}} t étaient affichées ici. Le chiffre a changé quand l'IA a relié des barres à leurs tableaux.",
       "fillIn": "Compléter ce qui manque",
       "seeMissing": "Voir ce qui manque",
@@ -505,7 +503,7 @@
       "nothing": "Rien n'a pu être mesuré dans ces fichiers. Essayez un plan de structure ou une maquette.",
       "boq_one": "Bordereau de quantités, {{count}} ligne",
       "boq_other": "Bordereau de quantités, {{count}} lignes",
-      "boqHint": "La provision figure en ligne supplémentaire à la fin.",
+      "boqHint": "L'acier non compté figure en lignes supplémentaires à la fin.",
       "check": "Vérifier ou modifier un chiffre",
       "checkHint": "Facultatif. Chaque barre du plan, sur une ligne que vous pouvez corriger.",
       "checkConcreteHint": "Facultatif. Hauteurs, dimensions et échelles à compléter ou à corriger.",
@@ -515,7 +513,12 @@
       "rulesTitle": "Règles que nous vérifions encore",
       "rulesText": "Leur poids est compté. Tant qu'une règle n'est pas vérifiée, considérez cette part comme provisoire.",
       "open": "Ouvrir",
-      "close": "Fermer"
+      "close": "Fermer",
+      "plusAssumed": "+ {{t}} t supposées",
+      "assumedFor": "selon des règles que Meterz vérifie encore. Hors du chiffre compté.",
+      "assumedRow": "Supposé, hors du chiffre ci-dessus",
+      "seeNotCounted": "Voir ce qui n'est pas encore compté",
+      "hideNotCounted": "Masquer ce qui n'est pas encore compté"
     },
     "allowance": {
       "title": "Ce que couvre la provision",
@@ -528,7 +531,17 @@
       "sections": "Coupes de {{sheet}}",
       "total": "Provision",
       "without_one": "{{count}} type de barres n'a pas encore de chiffre et n'est pas dans cette somme.",
-      "without_other": "{{count}} types de barres n'ont pas encore de chiffre et ne sont pas dans cette somme."
+      "without_other": "{{count}} types de barres n'ont pas encore de chiffre et ne sont pas dans cette somme.",
+      "openTitle": "Ce qui reste ouvert",
+      "openIntro": "Ces barres sont sur vos plans, mais il manque une donnée qu'aucune règle ne peut compléter. Elles n'ont pas encore de poids. Complétez ce que vous savez ou confirmez ce que vous avez comparé."
+    },
+    "assumed": {
+      "title": "Ce qui est supposé",
+      "intro": "Vos plans montrent ces barres mais omettent une donnée, par exemple une longueur. Meterz l'a complétée avec une règle à lui, encore en vérification ; le poids n'est donc pas dans le chiffre compté. Saisissez la vraie valeur et il sera compté.",
+      "rule": "Règle",
+      "weight": "Poids",
+      "see": "Voir les barres",
+      "total": "Supposé"
     },
     "results": {
       "saving": "Enregistrement…",
@@ -627,7 +640,8 @@
         "read": "Lu",
         "estimated": "Estimé",
         "open": "Ouvert",
-        "edited": "Saisi par vous"
+        "edited": "Saisi par vous",
+        "assumed": "Supposé"
       },
       "close": "Fermer",
       "complete": "Compléter",
@@ -718,7 +732,22 @@
         "slabDepends": "dépend de l'épaisseur de la dalle à côté de la poutre",
         "noDimension": "une dimension manque",
         "noDia": "aucun diamètre de barre lu",
-        "sections": "les barres dessinées dans les coupes de {{sheet}} ne sont pas comptées ; à comparer avec les plans"
+        "sections": "les barres dessinées dans les coupes de {{sheet}} ne sont pas comptées ; à comparer avec les plans",
+        "areaOne": "surface mesurée sur le plan ; barres dans un seul sens",
+        "slabTopEdges": "la nomenclature ne donne pas de longueur : sur les {{m}} m de bords de la partie de dalle, {{reach}} m de chaque côté",
+        "stairShare": "{{m2}} m² sur les {{all}} m² d'escaliers du plan",
+        "stairSame": "pris comme barre d'escalier, car l'escalier porte la même note",
+        "drawnCount": "{{n}} barres sont dessinées",
+        "drawnBarWidth": "longueur mesurée sur la barre dessinée ; largeur d'après la flèche qui la croise",
+        "pieceLength": "longueur laissée par la poutre voisine",
+        "steppedLinks": "section à redan : un cadre fermé autour de chaque partie, {{a}} et {{b}} mm de large et {{depth}} mm de haut ensemble",
+        "steppedSideNote": "section à redan : barres de peau d'après la note du plan pour les poutres à redan",
+        "steppedSideStraight": "section à redan : barres de peau d'une poutre droite",
+        "thinnest": "{{n}} épaisseurs de dalle sur ce plan : la plus mince, {{mm}} mm, est retenue",
+        "commonLength": "aucune longueur donnée : {{m}} m d'appui et {{reach}} m de chaque côté",
+        "commonPair": "la nomenclature ne cite pas de barres supérieures communes (C5) pour ces deux poutres",
+        "innerLinkSize": "{{n}} barres sur chaque grand côté : cadre intérieur {{a}} × {{b}} mm",
+        "tie": "une épingle à travers le côté de {{mm}} mm"
       },
       "remark": {
         "scale": "{{where}} : la feuille indique 1:{{stated}}, mais {{count}} cotes écrites montrent une impression au 1:{{ratio}}. L'échelle mesurée est utilisée.",
@@ -800,7 +829,9 @@
         "measured_unconfirmed": "Mesuré sur les plans ou valeur par défaut, règle en attente de confirmation",
         "rules": "Règles en attente de confirmation : {{rules}}.",
         "overlap": "{{measured}} kg viennent de longueurs ou surfaces mesurées, ou d'une valeur par défaut, et {{awaiting}} kg de règles en attente de confirmation. Les deux se recoupent, car une même barre peut être dans les deux : ne les additionnez pas."
-      }
+      },
+      "partialAssumed": "Partiel : une partie de l'acier est seulement supposée",
+      "assumedKg": "+ {{kg}} kg supposés"
     },
     "review": {
       "failed": "Échec du traitement",
@@ -866,7 +897,9 @@
         "laps": "majorations de recouvrement et de chute, ou barres détaillées sur des feuilles non envoyées",
         "open": "types de barres encore ouverts, hors de notre total d'acier : {{count}}"
       },
-      "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez."
+      "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez.",
+      "byCodeAll": "Les {{all}} éléments ont été mesurés par le logiciel d'après les plans et les nomenclatures, sans IA.",
+      "byCodeSome": "{{count}} éléments sur {{all}} ont été mesurés par le logiciel d'après les plans et les nomenclatures, sans IA."
     },
     "steelResults": {
       "fromSchedules": "D'après les nomenclatures là où elles couvrent un élément",
@@ -1078,6 +1111,7 @@
     "resetByDefault": "Une valeur par défaut a changé après la confirmation.",
     "defaultChange": "{{name}} : {{from}} → {{to}}.",
     "history": "Confirmations et valeurs par défaut modifiées",
-    "changedMeanwhile": "Les valeurs par défaut de cette règle ont changé depuis l'ouverture de la page. Vérifiez-les et confirmez à nouveau."
+    "changedMeanwhile": "Les valeurs par défaut de cette règle ont changé depuis l'ouverture de la page. Vérifiez-les et confirmez à nouveau.",
+    "fillsGap": "Cette règle complète une donnée que le plan omet. Tant qu'elle n'est pas confirmée, son acier est affiché comme supposé et n'entre dans aucun total."
   }
 }

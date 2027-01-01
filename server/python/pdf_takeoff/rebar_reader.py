@@ -21,6 +21,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 try:
     from shapely.geometry import LineString, Point, Polygon, box
     from shapely.ops import polygonize, unary_union
+    from shapely.prepared import prep
     HAS_SHAPELY = True
 except ImportError:  # pragma: no cover - shapely is in requirements.txt
     HAS_SHAPELY = False
@@ -360,7 +361,45 @@ def find_sets(texts: List[Text], segs: List[Seg], k: float, skip: set) -> List[d
             s.pop("width_index")
         if "width_index" in s:
             s["indexes"].append(s.pop("width_index"))
+    taken = {n for s in out for n in s["indexes"]}
+    dashed = {h: join_dashes(s for s in segs if s.horizontal == h) for h in (True, False)}
+    for s in out:
+        if not s["length_mm"]:
+            s.update(drawn_bar(s, dashed[s["horizontal"]], [(n, arrows[n.index]) for n in numbers if n.index not in taken], k))
     return out
+
+
+def drawn_bar(s: dict, lines: List[Seg], arrows: List[tuple], k: float) -> dict:
+    """A bar without a printed length: the line drawn beside its note, and the width printed on the arrow it meets."""
+    h = s["horizontal"]
+    x0, y0, x1, y1 = s["bbox"]
+    lo, hi, c0, c1 = (x0, x1, y0, y1) if h else (y0, y1, x0, x1)
+    size = c1 - c0
+    beside = [q for q in lines if 300 * k <= q.length <= 6000 * k and min(abs(q.c - c0), abs(q.c - c1)) <= 0.6 * size
+              and min(q.hi, hi) - max(q.lo, lo) >= 0.5 * (hi - lo)]
+    if not beside:
+        return {}
+    bar = min(beside, key=lambda q: min(abs(q.c - c0), abs(q.c - c1)))
+    met = [(n, a) for n, a in arrows if a and n.horizontal != h and a[1] - 2 <= bar.c <= a[2] + 2 and bar.lo - 3 <= a[0] <= bar.hi + 3]
+    if len({int(n.text) for n, _ in met}) != 1:
+        return {}
+    return {"drawn_length_mm": round(bar.length / k), "drawn_width_mm": int(met[0][0].text)}
+
+
+def find_starters(sets: List[dict], texts: List[Text], k: float) -> None:
+    """Stair starters: a row of crosses beside their note, one for each bar."""
+    near = lambda s, t: math.dist((t.x, t.y), center(s["bbox"])) < 2000 * k
+    for s in sets:
+        if s["length_mm"] or not any(re.search(r"STARTER", t.text, re.IGNORECASE) and near(s, t) for t in texts):
+            continue
+        s["starter"] = True
+        rows = [len(t.text.replace(" ", "")) for t in texts if re.fullmatch(r"(?:\+\s*){3,}", t.text) and near(s, t)]
+        if len(rows) == 1:
+            s["drawn_count"] = rows[0]
+
+
+def center(bb: Sequence[float]) -> Tuple[float, float]:
+    return (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2
 
 
 def find_counted(texts: List[Text], segs: List[Seg], k: float, skip: set) -> List[dict]:
@@ -427,8 +466,8 @@ def find_mesh_notes(texts: List[Text]) -> Tuple[List[dict], set]:
              "bbox": [round(v, 1) for v in (n["top"] or n["bottom"])["t"].bbox]} for n in notes], used
 
 
-def find_columns(fills: List[dict], segs: List[Seg], k: float) -> List[Tuple[float, float, float, float]]:
-    """Grey filled rectangles the size of a column, with their outline drawn (section arrows have none)."""
+def outline_test(segs: List[Seg]):
+    """Is the outline of a filled rectangle drawn as well? A section arrow has none."""
     lines = {h: Lines(s for s in segs if s.horizontal == h) for h in (True, False)}
 
     def outlined(bb: Sequence[float]) -> bool:
@@ -440,6 +479,12 @@ def find_columns(fills: List[dict], segs: List[Seg], k: float) -> List[Tuple[flo
             sides += sum(b - a for a, b in drawn) >= 0.8 * (hi - lo)
         return sides >= 3
 
+    return outlined
+
+
+def find_columns(fills: List[dict], segs: List[Seg], k: float) -> List[Tuple[float, float, float, float]]:
+    """Grey filled rectangles the size of a column, with their outline drawn (section arrows have none)."""
+    outlined = outline_test(segs)
     out: List[Tuple[float, float, float, float]] = []
     for f in fills:
         if not f["square"] or not 0.3 <= sum(f["fill"]) / max(1, len(f["fill"])) <= 0.92:
@@ -453,6 +498,23 @@ def find_columns(fills: List[dict], segs: List[Seg], k: float) -> List[Tuple[flo
         if not any(bb[0] >= m[0] - 1 and bb[1] >= m[1] - 1 and bb[2] <= m[2] + 1 and bb[3] <= m[3] + 1 for m in merged):
             merged.append(bb)
     return merged
+
+
+OTHER_ELEMENT_RE = re.compile(
+    r"\b(?:WALLS?|RAFT|PILES?|CORE|DOME|VAULT|RAMP|POST[- ]?TENSION\w*|HOLLOW|WAFFLE|RIBBED|HORDI|FLAT SLAB|DROP PANELS?|"
+    r"TYPICAL\s+(?:FLOORS?|PLANS?|SLABS?)|TYP\.?\s+(?:FLOORS?|PLANS?|SLABS?)|REPEATED|FLOORS)\b|^(?:SW|RW|W)\s*-?\d{1,2}$|حائط|حوائط|جدار|لبشة|خوازيق|متكرر", re.IGNORECASE)
+
+
+def find_other_elements(texts: List[Text], fills: List[dict], outlined, k: float) -> List[str]:
+    """What is on a plan that this reader does not take off: words and marks for it, and filled shapes as long as a wall."""
+    out = {t.strip()[:60] for t in (t.text for t in texts) if OTHER_ELEMENT_RE.search(t.strip())}
+    for f in fills:
+        if not f["square"] or not sum(f["fill"]) / max(1, len(f["fill"])) <= 0.92:
+            continue
+        a, b = sorted(((f["bbox"][2] - f["bbox"][0]) / k, (f["bbox"][3] - f["bbox"][1]) / k))
+        if 120 <= a <= 600 and 1500 < b and b > 4 * a and outlined(f["bbox"]):
+            out.add("a filled shape as long as a wall")
+    return sorted(out)[:12]
 
 
 def first_number(s: str, last: bool = False) -> int:
@@ -610,6 +672,7 @@ def _find_beams(texts: List[Text], segs: List[Seg], columns: List[tuple], k: flo
                 if (hi - lo) - shared > 250 * k:
                     # it runs on past the other one: a short piece of its own that could not be told apart
                     b["length_clear_mm"] = b["length_centre_mm"] = None
+                    b["piece_mm"] = round((hi - lo - shared) / k)
                 else:
                     b["same_as"] = o["bbox"]
                 break
@@ -1036,7 +1099,11 @@ def read_notes(lines: List[str]) -> dict:
         if m:
             out["four_branches"] = {"from_width_mm": int(m[1]), "text": line}
         if re.search(r"BROKEN BEAMS?", line, re.IGNORECASE):
-            out["broken_beams"] = {"text": line}
+            note = {"text": line}
+            m = re.search(r"SIDE BARS\s*(\d)\s*[TYØ](\d{1,2})[\s\-@.]+(\d{2,3})\b", line, re.IGNORECASE)
+            if m:
+                note["side"] = {"count": int(m[1]), "dia": int(m[2]), "spacing": int(m[3])}
+            out["broken_beams"] = note
     return out
 
 
@@ -1097,6 +1164,38 @@ def read_page(page, drawings: List[dict], views: List[dict], tables: List[dict],
     return result
 
 
+def thickness_areas(rest, rooms: List, thickness: List[dict], k: float) -> List[dict]:
+    """
+    The slab area of each printed thickness. A part between beams with one printed figure is certain;
+    where a part has several figures, or none, every spot takes the nearest one (`split`).
+    """
+    if not thickness:
+        return []
+    if len({t["mm"] for t in thickness}) == 1:
+        return [{"mm": thickness[0]["mm"], "area_m2": round(rest.area / (k * 1000) ** 2, 3), "split": False}]
+    step = 200 * k
+    figures = {id(g): {t["mm"] for t in thickness if g.contains(Point(*t["at"]))} for g in rooms}
+    parts = [(prep(g), figures[id(g)]) for g in rooms]
+    x0, y0, x1, y1 = rest.bounds
+    spots: Dict[Tuple[int, bool], int] = defaultdict(int)
+    inside = prep(rest)
+    y = y0 + step / 2
+    while y < y1:
+        x = x0 + step / 2
+        while x < x1:
+            p = Point(x, y)
+            if inside.contains(p):
+                own = next((f for g, f in parts if g.contains(p)), None)
+                mm = next(iter(own)) if own and len(own) == 1 else min(thickness, key=lambda t: math.dist(t["at"], (x, y)))["mm"]
+                # over a beam there is no room: the figure of the nearest part is meant either way
+                spots[(mm, own is not None and len(own) != 1)] += 1
+            x += step
+        y += step
+    total = sum(spots.values()) or 1
+    whole = rest.area / (k * 1000) ** 2
+    return [{"mm": mm, "area_m2": round(whole * n / total, 3), "split": split} for (mm, split), n in sorted(spots.items())]
+
+
 def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: List[dict], stated: Optional[float],
               strokes: Sequence[Tuple[float, float]] = ()) -> dict:
     unread: List[dict] = []
@@ -1126,6 +1225,7 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
     mesh, used = find_mesh_notes(texts)
     columns = find_columns(fills, body, k)
     beams = find_beams(texts, body, columns, k)
+    out["other_elements"] = find_other_elements(texts, fills, outline_test(body), k)
     openings = find_openings(body, slanted, k)
     stairs = find_stairs(body, openings, k)
     in_box = lambda bb, x, y, pad=0.0: bb[0] - pad <= x <= bb[2] + pad and bb[1] - pad <= y <= bb[3] + pad
@@ -1134,6 +1234,12 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
         cx, cy = (s["bbox"][0] + s["bbox"][2]) / 2, (s["bbox"][1] + s["bbox"][3]) / 2
         s["stair"] = any(in_box(st, cx, cy, 600 * k) for st in stairs) and not s["length_mm"]
         s.pop("index", None)
+    # the other flight of a stair has the same note
+    for s in sets:
+        if not s["length_mm"] and "drawn_length_mm" not in s and not s["stair"] and any(
+                o["stair"] and o["text"] == s["text"] and math.dist(center(o["bbox"]), center(s["bbox"])) <= 4000 * k for o in sets):
+            s["stair"] = s["stair_by_note"] = True
+    find_starters(sets, texts, k)
     counted = find_counted(texts, body, k, used)
     used = used | {i for s in sets for i in s.pop("indexes")} | {c.pop("index") for c in counted}
     out.update(mesh=mesh, sets=sets, counted=counted, beams=beams,
@@ -1185,6 +1291,7 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
                       for i, g in enumerate(sorted((g for g in rooms if g.intersection(taken).area < 0.5 * g.area),
                                                    key=lambda g: -g.area)[:60])],
             "mesh_m2": round(m2(rest.difference(taken)), 3),
+            "by_thickness": thickness_areas(rest, rooms, thickness, k),
             "openings": [[round(v, 1) for v in o] for o in openings],
             "outline": [[round(x, 1), round(y, 1)] for x, y in floor.exterior.coords],
         }

@@ -54,6 +54,12 @@ const RuleCard = ({ rule, onEdit, onConfirm }: RuleCardProps) => {
         </Typography>
       )}
 
+      {rule.fillsGap && !rule.confirmed && (
+        <Typography variant="body2" sx={{ mt: 1, maxWidth: "75ch" }} data-fills-gap>
+          {t("steelRules.fillsGap")}
+        </Typography>
+      )}
+
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 7fr) minmax(0, 5fr)" }, gap: { xs: 2.5, lg: 5 }, mt: 2.5 }}>
         <TableContainer>
           <Table size="small" sx={{ "& td, & th": { px: 0, paddingInlineEnd: 2 }, "& td:last-of-type, & th:last-of-type": { paddingInlineEnd: 0 } }}>

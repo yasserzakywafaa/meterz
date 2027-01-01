@@ -46,7 +46,7 @@ export interface ReadNotes {
   side_bars?: { count: number; dia: number; spacing: number; over_depth_mm: number; text: string };
   c1_external_only?: { text: string };
   four_branches?: { from_width_mm: number; text: string };
-  broken_beams?: { text: string };
+  broken_beams?: { text: string; side?: { count: number; dia: number; spacing: number } };
 }
 
 /** What the AI linked, after the code checked it (links.ts). */
@@ -78,6 +78,14 @@ export interface ReadSet extends Linked {
   stair: boolean;
   /** this note is the whole reinforcement of a part of the slab of this area, so the general mesh is not counted there */
   own_area_m2?: number;
+  /** without a printed length: the bar as it is drawn, and the width on the arrow it meets */
+  drawn_length_mm?: number;
+  drawn_width_mm?: number;
+  /** stair starters, and how many are drawn */
+  starter?: boolean;
+  drawn_count?: number;
+  /** it lies beside the measured stair: the same note as one in it */
+  stair_by_note?: boolean;
   bbox: Box;
 }
 
@@ -101,7 +109,9 @@ export interface ReadBeam extends LinkedRow {
   tie: boolean;
   bbox: Box;
   length_clear_mm?: number | null;
-  length_centre_mm?: number;
+  length_centre_mm?: number | null;
+  /** what is left of a run after the beam beside it, when its own length could not be told apart */
+  piece_mm?: number;
   ends?: ("column" | "beam")[];
   /** does another beam carry on past this end? */
   continues?: boolean[];
@@ -128,6 +138,8 @@ export interface ReadView {
     openings_m2: number;
     stairs_m2: number;
     mesh_m2: number;
+    /** floor less voids and stairs, by printed thickness; split: shared out to the nearest figure */
+    by_thickness?: { mm: number; area_m2: number; split: boolean }[];
     panels: ({ mark: string; area_m2: number; bbox: Box } & LinkedRow)[];
     /** the rest of the floor between the beams, in parts */
     rooms?: { id: string; area_m2: number; bbox: Box }[];
@@ -137,6 +149,8 @@ export interface ReadView {
     outline: [number, number][];
   } | null;
   unread: { what: string; reason: string }[];
+  /** words and marks of elements this reader does not take off (walls, rafts, piles, typical floors) */
+  other_elements?: string[];
   /** printed bar notes and numbers that nothing has used: what the AI may point at */
   texts?: { id: string; kind: "bar" | "length"; text: string; bbox: Box }[];
   /** written notes the AI says change a rule: shown to the person, never applied */

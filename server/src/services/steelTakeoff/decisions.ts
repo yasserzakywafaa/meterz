@@ -4,7 +4,7 @@
  * order: it is marked as one and is never added to a total.
  */
 
-import { computeLine, rulesOfLine, type SteelLine, type SteelOpenItem } from "./calculator";
+import { computeLine, isCounted, rulesOfLine, type SteelLine, type SteelOpenItem } from "./calculator";
 import { ruleOf, type RuleId, type SteelRule, type SteelSettings } from "./rulebook";
 
 export interface SteelDecision {
@@ -16,8 +16,8 @@ export interface SteelDecision {
   ids: string[];
   /** null: not known yet */
   kg: number | null;
-  /** counted: in the total now. own: from the line's own values. similar: as heavy as the counted bars of the same kind, for its diameter. */
-  basis: "counted" | "own" | "similar" | null;
+  /** counted: in the total now. assumed: beside it until the rule is confirmed. own: from the line's own values. similar: as heavy as the counted bars of the same kind, for its diameter. */
+  basis: "counted" | "assumed" | "own" | "similar" | null;
 }
 
 /** An indication must not look exact. */
@@ -48,12 +48,17 @@ const openKg = (ids: string[], byId: Map<string, SteelLine>, counted: SteelLine[
 
 export const decisionsOf = (lines: SteelLine[], open: SteelOpenItem[], rules: readonly SteelRule[], settings: SteelSettings): SteelDecision[] => {
   const byId = new Map(lines.map((l) => [l.id, l]));
-  const counted = lines.filter((l) => l.status !== "open");
+  const counted = lines.filter(isCounted);
+  const assumed = lines.filter((l) => l.status === "assumed");
   const unconfirmed = [...new Set(counted.flatMap(rulesOfLine))].filter((id) => !ruleOf(id, rules).confirmed);
   const out: SteelDecision[] = [
     ...unconfirmed.map((rule): SteelDecision => {
       const mine = counted.filter((l) => rulesOfLine(l).includes(rule));
       return { kind: "rule", rule, item: null, ids: mine.map((l) => l.id), kg: mine.reduce((a, l) => a + l.kg, 0), basis: "counted" };
+    }),
+    ...[...new Set(assumed.map((l) => l.rule))].map((rule): SteelDecision => {
+      const mine = assumed.filter((l) => l.rule === rule);
+      return { kind: "rule", rule, item: null, ids: mine.map((l) => l.id), kg: mine.reduce((a, l) => a + l.kg, 0), basis: "assumed" };
     }),
     ...open.map((item): SteelDecision =>
       item.check === "sections"

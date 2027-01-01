@@ -204,6 +204,10 @@ export interface PdfElementResult {
   included: boolean;
   needs?: "height" | "size";
   repeat?: number;
+  /** measured by the software from the plan and the schedules, without AI */
+  byCode?: boolean;
+  /** members this row stands for, when it is more than one */
+  count?: number;
   note?: string;
 }
 

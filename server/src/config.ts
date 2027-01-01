@@ -83,6 +83,8 @@ const CONFIG = {
   AI: {
     /** One takeoff on /demo. */
     DEMO_LIMIT_USD: Number(process.env.AI_DEMO_LIMIT_USD) || 1.5,
+    /** Of that, for each PDF sheet the AI has to read; sheets the software reads add nothing. */
+    DEMO_LIMIT_USD_PER_SHEET: Number(process.env.AI_DEMO_LIMIT_USD_PER_SHEET) || 0.5,
     /** Each sheet of a signed-in user's takeoff (for a DWG: each view that is read). */
     LIMIT_USD_PER_SHEET: Number(process.env.AI_LIMIT_USD_PER_SHEET) || 0.35,
     /** Same sheet, same question: answer from the store. */
@@ -103,6 +105,8 @@ const CONFIG = {
     MAX_FILES: Number(process.env.PDF_TAKEOFF_MAX_FILES) || 10,
     MAX_FILE_SIZE_MB: Number(process.env.PDF_TAKEOFF_MAX_FILE_SIZE_MB) || 50,
     MAX_PAGES_PER_FILE: Number(process.env.PDF_TAKEOFF_MAX_PAGES) || 30,
+    /** A plan the software reads completely is not sent to the AI. */
+    CODE_FIRST: process.env.PDF_TAKEOFF_CODE_FIRST !== "false",
     /** Sheets of one takeoff the AI reads, the plans first. The steel reader reads every sheet: it uses no AI. */
     MAX_SHEETS: Number(process.env.PDF_TAKEOFF_MAX_SHEETS) || 60,
     MAX_POLYGONS_PER_PAGE: Number(process.env.PDF_TAKEOFF_MAX_POLYGONS) || 600,

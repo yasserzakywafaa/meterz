@@ -5,9 +5,9 @@ import { roundToTotal } from "../src/shared/utils/roundToTotal.ts";
 
 const feature = "../src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 const { elapsed, jobProgress, resumeProgress, startProgress, uploadProgress } = await import(`${feature}/store/progress.ts`);
-const { basisRows, concreteState, fileRole, groupOverlaps, notRead, roughDigits, roughly, steelRows } = await import(`${feature}/resultFacts.ts`);
+const { basisRows, byCode, concreteState, fileRole, groupOverlaps, notRead, roughDigits, roughly, steelRows } = await import(`${feature}/resultFacts.ts`);
 
-const { plansOf, shownKg, STEEL_STEPS } = await import(`${feature}/PdfReviewStep/steel/steelSteps.ts`);
+const { plansOf, shownKg, STEEL_STEPS, stepOf } = await import(`${feature}/PdfReviewStep/steel/steelSteps.ts`);
 
 const sum = (v) => Number(v.reduce((a, x) => a + x, 0).toFixed(6));
 
@@ -157,4 +157,27 @@ describe("the steel on the quantities page", () => {
 it("the parts of the total leave out the empty ones, and older results have none", () => {
   assert.deepEqual(basisRows({ basis_kg: { printed: 2, measured: 0, printed_unconfirmed: 1, measured_unconfirmed: 3 } }), [{ key: "printed", kg: 2 }, { key: "printed_unconfirmed", kg: 1 }, { key: "measured_unconfirmed", kg: 3 }]);
   assert.equal(basisRows({}), null);
+});
+
+describe("steel that is only assumed", () => {
+  const line = (id, rule, status, kg) => ({ id, rule, element: "beam", sheet: "s", page: 1, view: "A", mark: "B1", evidence: "B1: 2T16", floor: "first", status, at: [0, 0, 1, 1], times: 1, kg });
+  const steel = { lines: [line("a", "BEAM-BOTTOM", "read", 100.004), line("b", "STEP-SIDE", "assumed", 30.126), line("c", "STEP-LINK", "assumed", 9.877), line("d", "BEAM-COMMON", "open", 0)], total_kg: 100.004, assumed_kg: 40.003 };
+  it("is in no sum of counted steel, and its rows add up to its own sum", () => {
+    const shown = shownKg(steel);
+    assert.deepEqual([shown.total, shown.step("beams"), shown.element("beam"), shown.of(steel.lines)], [100, 100, 100, 100]);
+    assert.equal(shown.assumed(steel.lines), 40);
+    assert.equal(sum(steel.lines.filter((l) => l.status === "assumed").map((l) => shown.assumed([l]))), 40);
+    const [plan] = plansOf(steel, "beams");
+    assert.deepEqual([plan.kg, plan.assumed, plan.open], [100.004, 2, 1]);
+  });
+  it("is found on the step of its kind", () => {
+    const steps = { mesh: ["MESH", "SLAB-TOP"], additional: ["ADD-DRAWN", "ADD-PART", "STAIR", "STARTER"], beams: ["BEAM-COMMON", "STEP-LINK", "STEP-SIDE", "SIDE-SLAB", "SHORT-PIECE"], columns: ["COLUMN-INNER"] };
+    for (const [step, rules] of Object.entries(steps)) for (const rule of rules) assert.equal(stepOf({ rule, element: rule === "COLUMN-INNER" ? "column" : "slab" }), step, rule);
+  });
+});
+
+it("one row the software measured can stand for several members", () => {
+  const e = (x) => ({ included: true, volumeM3: 1, elementType: "column", viewId: "v", pageIndex: 0, netAreaM2: 1, ...x });
+  const block = { files: [{ fileName: "a.pdf", elements: [e({ byCode: true, count: 12 }), e({ elementType: "raft" })] }] };
+  assert.deepEqual(byCode(block), { code: 12, all: 13 });
 });

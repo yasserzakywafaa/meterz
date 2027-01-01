@@ -24,22 +24,24 @@ const AllowanceList = ({ steel, onFillIn }: AllowanceListProps) => {
   const { store, manager } = useBulkUploadContext();
   const allowance = steel.allowance!;
   const about = (kg: number) => t("bulkUpload.allowance.about", { kg: whole(roughly(kg)) });
+  /** no kind has a figure: there is no allowance, only what is open */
+  const none = allowance.kg === null;
   const unknown = allowance.items.filter((i) => i.kg === null).length;
 
   return (
     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mb: 2 }} data-allowance-list>
       <Typography variant="h6" component="h3" sx={{ fontWeight: 600 }}>
-        {t("bulkUpload.allowance.title")}
+        {t(none ? "bulkUpload.allowance.openTitle" : "bulkUpload.allowance.title")}
       </Typography>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5, maxWidth: "75ch" }}>
-        {t("bulkUpload.allowance.intro")}
+        {t(none ? "bulkUpload.allowance.openIntro" : "bulkUpload.allowance.intro")}
       </Typography>
       <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 1 }, textAlign: "start", verticalAlign: "top" }, "& .MuiTableCell-alignRight": { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } }}>
         <TableHead>
           <TableRow>
             <TableCell sx={{ width: { sm: "28%" } }}>{t("bulkUpload.allowance.bars")}</TableCell>
             <TableCell sx={fromSm}>{t("bulkUpload.allowance.missing")}</TableCell>
-            <TableCell align="right">{t("bulkUpload.allowance.weight")}</TableCell>
+            <TableCell align="right">{t(none ? "bulkUpload.assumed.weight" : "bulkUpload.allowance.weight")}</TableCell>
             <TableCell sx={fromSm} />
           </TableRow>
         </TableHead>
@@ -88,15 +90,17 @@ const AllowanceList = ({ steel, onFillIn }: AllowanceListProps) => {
               </TableRow>
             );
           })}
-          <TableRow sx={{ "& td": { fontWeight: 700, borderBottom: 0 } }}>
-            <TableCell>{t("bulkUpload.allowance.total")}</TableCell>
-            <TableCell sx={{ ...fromSm, fontWeight: "400 !important", color: "text.secondary" }}>{unknown > 0 && t("bulkUpload.allowance.without", { count: unknown })}</TableCell>
-            <TableCell align="right">{allowance.kg === null ? t("bulkUpload.allowance.unknown") : about(allowance.kg)}</TableCell>
-            <TableCell sx={fromSm} />
-          </TableRow>
+          {!none && (
+            <TableRow sx={{ "& td": { fontWeight: 700, borderBottom: 0 } }}>
+              <TableCell>{t("bulkUpload.allowance.total")}</TableCell>
+              <TableCell sx={{ ...fromSm, fontWeight: "400 !important", color: "text.secondary" }}>{unknown > 0 && t("bulkUpload.allowance.without", { count: unknown })}</TableCell>
+              <TableCell align="right">{about(allowance.kg!)}</TableCell>
+              <TableCell sx={fromSm} />
+            </TableRow>
+          )}
         </TableBody>
       </Table>
-      {unknown > 0 && (
+      {!none && unknown > 0 && (
         <Typography variant="body2" color="textSecondary" sx={{ display: { sm: "none" }, mt: 0.5 }}>
           {t("bulkUpload.allowance.without", { count: unknown })}
         </Typography>

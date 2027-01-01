@@ -1,6 +1,6 @@
 /** One worked example per rule. The figures go through the calculator, so an example always shows what it does now. */
 
-import { sideRows } from "./assemble";
+import { innerDepth, sideRows } from "./assemble";
 import { computeLine, linkPerimeter } from "./calculator";
 import type { BarRecord, Measure } from "./records";
 import type { RuleId, SteelSettings } from "./rulebook";
@@ -39,6 +39,29 @@ export const EXAMPLES: Partial<Record<RuleId, RuleExample>> = {
   "COLUMN-BAR": { bar: fixed("8T16"), dia_mm: fixed(16), values: { count: 8, height: 3.2 }, measure: (v) => ({ kind: "count", count: v.count, length_m: v.height }) },
   "COLUMN-LINK": { bar: fixed("R8-150"), dia_mm: fixed(8), values: { width: 300, depth: 500, height: 3.2, spacing: 150 }, measure: (v, s) => ({ kind: "links", perimeter_m: linkPerimeter(v.width, v.depth, s), run_m: v.height, spacing_mm: v.spacing }) },
   FOOTING: { bar: fixed("T12-200"), dia_mm: fixed(12), values: { side: 1500, spacing: 200, other: 2000 }, measure: (v) => ({ kind: "spread", width_mm: v.side, spacing_mm: v.spacing, length_mm: v.other }) },
+  "ADD-DRAWN": { bar: fixed("T10-200"), dia_mm: fixed(10), values: { width: 3900, spacing: 200, length: 2 }, measure: (v) => ({ kind: "spread", width_mm: v.width, spacing_mm: v.spacing, length_mm: v.length * 1000 }) },
+  "ADD-PART": { bar: fixed("T10-200 T&B"), dia_mm: fixed(10), values: { area: 2.5, spacing: 200 }, measure: (v) => ({ kind: "area", area_m2: v.area, spacing_mm: v.spacing, directions: 1 }), times: fixed(2) },
+  "SLAB-TOP": { bar: fixed("S1: T10-200"), dia_mm: fixed(10), values: { edges: 15, spacing: 200 }, measure: (v, s) => ({ kind: "spread", width_mm: v.edges * 1000, spacing_mm: v.spacing, length_mm: 2000 * s.supportReach_m }) },
+  STAIR: { bar: fixed("T12-200"), dia_mm: fixed(12), values: { area: 3, spacing: 200 }, measure: (v, s) => ({ kind: "area", area_m2: v.area * (1 + s.stairSlopePercent / 100), spacing_mm: v.spacing, directions: 1 }) },
+  STARTER: { bar: fixed("T16-200"), dia_mm: fixed(16), values: { count: 6 }, measure: (v, s) => ({ kind: "count", count: v.count, length_m: (s.starterDiameters * 16) / 1000 }) },
+  "BEAM-COMMON": { bar: fixed("B2-B3: 2T16"), dia_mm: fixed(16), values: { count: 2, support: 0.4 }, measure: (v, s) => ({ kind: "count", count: v.count, length_m: v.support + 2 * s.supportReach_m }) },
+  "STEP-LINK": {
+    bar: fixed("120/250X1000, F1 R8-150"), dia_mm: fixed(8), values: { width: 120, other: 250, depth: 1000, length: 4, spacing: 150 },
+    measure: (v, s) => ({ kind: "links", perimeter_m: linkPerimeter(v.width, v.depth / 2, s) + linkPerimeter(v.other, v.depth / 2, s), run_m: (v.length * (s.closeZonePercent || 100)) / 100, spacing_mm: v.spacing }),
+  },
+  "STEP-SIDE": {
+    bar: ({ sideBars: b }) => `${b.count}T${b.dia_mm}`, dia_mm: (s) => s.sideBars.dia_mm, values: { depth: 1000, slab: 200, length: 4 },
+    measure: (v, s) => ({ kind: "count", count: s.sideBars.count * sideRows(v.depth, [v.slab], { spacing: s.sideBars.spacing_mm, over_depth_mm: s.sideBars.over_depth_mm })[0], length_m: v.length }),
+  },
+  "SIDE-SLAB": {
+    bar: ({ sideBars: b }) => `${b.count}T${b.dia_mm}`, dia_mm: (s) => s.sideBars.dia_mm, values: { depth: 800, slab: 140, length: 4.6 },
+    measure: (v, s) => ({ kind: "count", count: s.sideBars.count * sideRows(v.depth, [v.slab], { spacing: s.sideBars.spacing_mm, over_depth_mm: s.sideBars.over_depth_mm })[0], length_m: v.length }),
+  },
+  "SHORT-PIECE": { bar: fixed("5T18"), dia_mm: fixed(18), values: { count: 5, length: 0.75 }, measure: (v) => ({ kind: "count", count: v.count, length_m: v.length }) },
+  "COLUMN-INNER": {
+    bar: fixed("2R8-200"), dia_mm: fixed(8), values: { width: 250, depth: 600, bars: 12, height: 3.5, spacing: 200 },
+    measure: (v, s) => ({ kind: "links", perimeter_m: linkPerimeter(v.width, innerDepth(v.depth, v.bars), s), run_m: v.height, spacing_mm: v.spacing }),
+  },
   COPIES: { bar: fixed("4T16"), dia_mm: fixed(16), values: { count: 4, length: 5, copies: 3 }, measure: (v) => ({ kind: "count", count: v.count, length_m: v.length }), times: (v) => v.copies },
 };
 

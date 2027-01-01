@@ -8,9 +8,12 @@ export const STEEL_STEPS: SteelStep[] = ["mesh", "additional", "beams", "columns
 /** The five steps, the last of them the total. */
 export type ReviewView = SteelStep | "total";
 
+/** An open line has no weight, an assumed one has it beside the total. */
+export const inTotal = ({ status }: Pick<SteelLine, "status">) => status !== "open" && status !== "assumed";
+
 /** Steel drawn only in sections has no place on a plan, so it is in no step but in the list of the total. */
 export const stepOf = ({ rule, element }: Pick<SteelLine, "rule" | "element">): SteelStep | null =>
-  element === "other" ? null : rule === "MESH" ? "mesh" : rule.startsWith("ADD-") ? "additional" : rule.startsWith("COLUMN-") || rule === "FOOTING" ? "columns" : "beams";
+  element === "other" ? null : rule === "MESH" || rule === "SLAB-TOP" ? "mesh" : rule.startsWith("ADD-") || rule === "STAIR" || rule === "STARTER" ? "additional" : rule.startsWith("COLUMN-") || rule === "FOOTING" ? "columns" : "beams";
 
 /** The values of each kind of line, in the order of its formula. */
 export const FIELDS: Record<SteelKind, SteelField[]> = {
@@ -26,9 +29,12 @@ export interface SteelGroup {
   no: number;
   title: string;
   lines: SteelLine[];
+  /** in the total */
   kg: number;
   /** open lines in it */
   open: number;
+  /** assumed lines in it */
+  assumed: number;
   places: SteelBox[];
 }
 
@@ -41,14 +47,16 @@ export interface SteelPlan {
   groups: SteelGroup[];
   kg: number;
   open: number;
+  assumed: number;
 }
 
 /**
  * The weights as they are shown, to the cent of a kilogram: the total is shared out to the steps and
  * elements, then to the plans, the numbers on the drawing and the lines, so that the rows of every table
- * add up to the figure above them. Only what is shown is rounded; the calculation is not.
+ * add up to the figure above them. Assumed steel is shared out the same way, from its own sum. Only what
+ * is shown is rounded; the calculation is not.
  */
-export const shownKg = (steel: Pick<SteelTakeoff, "lines" | "total_kg">) => {
+export const shownKg = (steel: Pick<SteelTakeoff, "lines" | "total_kg" | "assumed_kg">) => {
   const shown = new Map<string, number>();
   const levels: ((l: SteelLine) => string)[] = [(l) => `${stepOf(l)}|${l.element}`, planKey, groupKey, (l) => l.id];
   const share = (lines: SteelLine[], total: number, level: number) => {
@@ -61,12 +69,16 @@ export const shownKg = (steel: Pick<SteelTakeoff, "lines" | "total_kg">) => {
     const kg = roundToTotal(lists.map((list) => list.reduce((a, l) => a + l.kg, 0)), total);
     lists.forEach((list, i) => (level === levels.length - 1 ? shown.set(list[0].id, kg[i]) : share(list, kg[i], level + 1)));
   };
-  share(steel.lines, steel.total_kg, 0);
-  /** of any set of lines */
-  const of = (lines: Pick<SteelLine, "id">[]) => Math.round(100 * lines.reduce((a, l) => a + (shown.get(l.id) ?? 0), 0)) / 100;
+  share(steel.lines.filter((l) => l.status !== "assumed"), steel.total_kg, 0);
+  share(steel.lines.filter((l) => l.status === "assumed"), steel.assumed_kg ?? 0, 0);
+  const sum = (lines: SteelLine[]) => Math.round(100 * lines.reduce((a, l) => a + (shown.get(l.id) ?? 0), 0)) / 100;
+  /** of any set of lines: what of them is in the total */
+  const of = (lines: SteelLine[]) => sum(lines.filter((l) => l.status !== "assumed"));
   return {
     total: Math.round(100 * steel.total_kg) / 100,
     of,
+    /** of any set of lines: what of them is assumed */
+    assumed: (lines: SteelLine[]) => sum(lines.filter((l) => l.status === "assumed")),
     step: (step: SteelStep) => of(steel.lines.filter((l) => stepOf(l) === step)),
     element: (element: string) => of(steel.lines.filter((l) => l.element === element)),
   };
@@ -86,19 +98,25 @@ export const plansOf = (steel: SteelTakeoff, step: SteelStep): SteelPlan[] => {
     if (stepOf(l) !== step) continue;
     let plan = plans.get(planKey(l));
     if (!plan) {
-      plan = { key: planKey(l), sheet: l.sheet, page: l.page, view: l.view, floor: l.floor, groups: [], kg: 0, open: 0 };
+      plan = { key: planKey(l), sheet: l.sheet, page: l.page, view: l.view, floor: l.floor, groups: [], kg: 0, open: 0, assumed: 0 };
       plans.set(plan.key, plan);
     }
     const key = groupKey(l);
     let g = groups.get(key);
     if (!g) {
-      g = { key, no: plan.groups.length + 1, title: "", lines: [], kg: 0, open: 0, places: l.at ? [l.at, ...(l.also ?? [])] : [] };
+      g = { key, no: plan.groups.length + 1, title: "", lines: [], kg: 0, open: 0, assumed: 0, places: l.at ? [l.at, ...(l.also ?? [])] : [] };
       groups.set(key, g);
       plan.groups.push(g);
     }
     g.lines.push(l);
-    g.kg += l.kg;
-    plan.kg += l.kg;
+    if (inTotal(l)) {
+      g.kg += l.kg;
+      plan.kg += l.kg;
+    }
+    if (l.status === "assumed") {
+      g.assumed++;
+      plan.assumed++;
+    }
     if (l.status === "open") {
       g.open++;
       plan.open++;

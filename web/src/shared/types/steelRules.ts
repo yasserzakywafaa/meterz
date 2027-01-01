@@ -44,6 +44,8 @@ export interface SteelRule {
   note: string;
   source: string;
   confirmed: boolean;
+  /** until it is confirmed, its steel stands beside the total as assumed */
+  fillsGap?: boolean;
   standard: { title: string; note: string; confirmed: boolean };
   edited: Partial<Record<"title" | "note" | "confirmed", SteelRuleChange>>;
   /** The changed defaults that took its confirmation back. */

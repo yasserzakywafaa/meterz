@@ -491,8 +491,6 @@
       "about": "about {{t}} t",
       "plus": "+ {{about}} allowance",
       "allowanceFor": "for bars the drawings do not fully describe. Not in the counted figure.",
-      "seeAllowance": "See what the allowance covers",
-      "hideAllowance": "Hide what the allowance covers",
       "changedByLinks": "While your drawings were read this showed {{before}} t. It changed when the AI joined bars with their schedules.",
       "fillIn": "Fill in what is missing",
       "seeMissing": "See what is missing",
@@ -505,7 +503,7 @@
       "nothing": "Nothing could be measured in these files. Try a structural drawing or model.",
       "boq_one": "Bill of quantities, {{count}} line",
       "boq_other": "Bill of quantities, {{count}} lines",
-      "boqHint": "The allowance stands as an extra line at the end.",
+      "boqHint": "Steel that is not counted stands as extra lines at the end.",
       "check": "Check or change a number",
       "checkHint": "Optional. Every bar on the drawing, as a row you can correct.",
       "checkConcreteHint": "Optional. Heights, sizes and scales you can fill in or correct.",
@@ -515,7 +513,12 @@
       "rulesTitle": "Rules we are still verifying",
       "rulesText": "Their weight is counted. Until a rule is verified, treat its part as preliminary.",
       "open": "Open",
-      "close": "Close"
+      "close": "Close",
+      "plusAssumed": "+ {{t}} t assumed",
+      "assumedFor": "by rules Meterz is still verifying. Not in the counted figure.",
+      "assumedRow": "Assumed, not in the figure above",
+      "seeNotCounted": "See what is not counted yet",
+      "hideNotCounted": "Hide what is not counted yet"
     },
     "allowance": {
       "title": "What the allowance covers",
@@ -528,7 +531,17 @@
       "sections": "Sections on {{sheet}}",
       "total": "Allowance",
       "without_one": "{{count}} kind of bars has no figure yet and is not in this sum.",
-      "without_other": "{{count}} kinds of bars have no figure yet and are not in this sum."
+      "without_other": "{{count}} kinds of bars have no figure yet and are not in this sum.",
+      "openTitle": "What is still open",
+      "openIntro": "These bars are on your drawings, but something is missing that no rule can fill in. They have no weight yet. Fill in what you know, or confirm what you compared."
+    },
+    "assumed": {
+      "title": "What is assumed",
+      "intro": "Your drawings show these bars but leave one thing out, such as a length. Meterz filled it in with a rule of its own that is still being verified, so the weight is not in the counted figure. Enter the real value and it is counted.",
+      "rule": "Rule",
+      "weight": "Weight",
+      "see": "See the bars",
+      "total": "Assumed"
     },
     "results": {
       "saving": "Saving…",
@@ -626,7 +639,8 @@
         "read": "Read",
         "estimated": "Estimated",
         "open": "Open",
-        "edited": "Entered by you"
+        "edited": "Entered by you",
+        "assumed": "Assumed"
       },
       "close": "Close",
       "complete": "Fill in",
@@ -717,7 +731,22 @@
         "slabDepends": "depends on which slab thickness is beside the beam",
         "noDimension": "a dimension is missing",
         "noDia": "no bar diameter was read",
-        "sections": "bars drawn in the sections of {{sheet}} are not taken off; compare them with the plans"
+        "sections": "bars drawn in the sections of {{sheet}} are not taken off; compare them with the plans",
+        "areaOne": "area measured on the drawing; bars in one direction",
+        "slabTopEdges": "the schedule gives no length: taken over the {{m}} m of edges of the slab part, {{reach}} m to each side",
+        "stairShare": "{{m2}} m² of the {{all}} m² of stairs on the plan",
+        "stairSame": "taken as a stair bar because the stair has the same note",
+        "drawnCount": "{{n}} bars are drawn",
+        "drawnBarWidth": "length measured on the drawn bar; width from the arrow that crosses it",
+        "pieceLength": "length left after the beam beside it",
+        "steppedLinks": "stepped section: a closed stirrup around each part, {{a}} and {{b}} mm wide and together {{depth}} mm deep",
+        "steppedSideNote": "stepped section: side bars from the drawing's note for broken beams",
+        "steppedSideStraight": "stepped section: the side bars of a straight beam",
+        "thinnest": "{{n}} slab thicknesses on this plan: the thinnest, {{mm}} mm, is used",
+        "commonLength": "no length is given: {{m}} m of support and {{reach}} m to each side",
+        "commonPair": "the schedule does not name common top bars (C5) for these two beams",
+        "innerLinkSize": "{{n}} bars on each long side: inner link {{a}} × {{b}} mm",
+        "tie": "a tie across the {{mm}} mm side"
       },
       "remark": {
         "scale": "{{where}}: the sheet says 1:{{stated}}, but {{count}} written dimensions show it is printed at 1:{{ratio}}. The measured scale is used.",
@@ -799,7 +828,9 @@
         "measured_unconfirmed": "Measured on the drawings or a default, rule awaiting confirmation",
         "rules": "Rules awaiting confirmation: {{rules}}.",
         "overlap": "{{measured}} kg uses measured lengths or areas, or a default. {{awaiting}} kg uses rules awaiting confirmation. These two overlap, because the same bar can be in both, so do not add them."
-      }
+      },
+      "partialAssumed": "Partial: some steel is only assumed",
+      "assumedKg": "+ {{kg}} kg assumed"
     },
     "review": {
       "failed": "Processing failed",
@@ -865,7 +896,9 @@
         "laps": "lap and waste allowances, or bars detailed on sheets that were not uploaded",
         "open": "kinds of bars still open, not in our steel total: {{count}}"
       },
-      "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again."
+      "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again.",
+      "byCodeAll": "All {{all}} elements were measured by the software from the plans and schedules, without AI.",
+      "byCodeSome": "{{count}} of {{all}} elements were measured by the software from the plans and schedules, without AI."
     },
     "steelResults": {
       "fromSchedules": "From the rebar schedules where they cover an element",
@@ -1077,6 +1110,7 @@
     "resetByDefault": "A default changed after it was confirmed.",
     "defaultChange": "{{name}}: {{from}} → {{to}}.",
     "history": "Confirmations and changed defaults",
-    "changedMeanwhile": "The defaults of this rule changed since you opened the page. Check them and confirm again."
+    "changedMeanwhile": "The defaults of this rule changed since you opened the page. Check them and confirm again.",
+    "fillsGap": "This rule fills in something the drawing leaves out. Until it is confirmed, its steel is shown as assumed and is not in any total."
   }
 }

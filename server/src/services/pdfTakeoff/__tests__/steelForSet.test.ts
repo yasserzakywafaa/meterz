@@ -60,7 +60,7 @@ describe("steel in the BOQ", () => {
   it("says partial in the BOQ while bars of that element are open", () => {
     const [, slab] = steelItems(recomputeFromDrafts([draft("a.pdf", rebar([view({ sets: [openSet] })]))], {}));
     expect(slab.description).toBe("Reinforcement steel: slabs (partial)");
-    expect(slab.notes).toMatch(/^Partial, still open: 1 ×/);
+    expect(slab.notes).toMatch(/1 kind of bars still open/);
   });
   it("keeps the rate when the main bars were not read, and says so", () => {
     const r = recomputeFromDrafts([draft("a.pdf", rebar([view({ mesh: [], sets: [{ ...openSet, length_mm: 2400, width_mm: 3000 }] })]))], {});

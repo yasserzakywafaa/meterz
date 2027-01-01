@@ -1,7 +1,7 @@
 /** The result as text and as a workbook. Both start with the label and the claim. */
 
 import ExcelJS from "exceljs";
-import { formatKg, kgPerMetre } from "./calculator";
+import { formatKg, isCounted, kgPerMetre } from "./calculator";
 import { STANDARD_RULEBOOK, ruleOf, type Rulebook } from "./rulebook";
 import type { Correction } from "../pdfTakeoff/corrections";
 import type { SteelDecision, SteelTakeoff } from "./index";
@@ -16,7 +16,7 @@ const num = (v: number, n = 11) => v.toLocaleString("en-US", { minimumFractionDi
 
 /** A decision in one line. The weight of something open is only an indication, and says so. */
 const decisionText = (d: SteelDecision, rulebook: Rulebook): { text: string; weight: string } => {
-  const weight = d.kg === null ? "weight not known yet" : d.basis === "counted" ? `${formatKg(d.kg)} in the total` : d.basis === "own" ? `${formatKg(d.kg)}, not in the total` : `about ${formatKg(d.kg)}, not in the total (indication from similar bars)`;
+  const weight = d.kg === null ? "weight not known yet" : d.basis === "counted" ? `${formatKg(d.kg)} in the total` : d.basis === "assumed" ? `${formatKg(d.kg)} assumed, not in the total` : d.basis === "own" ? `${formatKg(d.kg)}, not in the total` : `about ${formatKg(d.kg)}, not in the total (indication from similar bars)`;
   if (d.kind === "rule") return { text: `Confirm the rule: ${ruleOf(d.rule, rulebook.rules).title}`, weight };
   const { count, element, what, reason } = d.item!;
   return { text: d.kind === "sections" ? `Compare the sections: ${reason}` : `${count} × ${ELEMENT[element] ?? element}, ${what}: ${reason}`, weight };
@@ -26,14 +26,14 @@ const comparedText = (c: SteelTakeoff["compared"][number]) => `Sections of ${c.s
 
 /** Lines of one rule, floor and element, added up. */
 export const groupLines = (t: SteelTakeoff) => {
-  const g = new Map<string, { floor: string; element: string; title: string; lines: number; read: number; estimated: number; open: number; kg: number }>();
+  const g = new Map<string, { floor: string; element: string; title: string; lines: number; read: number; estimated: number; assumed: number; open: number; kg: number }>();
   for (const l of t.lines) {
     const title = l.rule === "TIE-BEAM" ? `${ruleOf(l.rule).title}, ${l.role}` : l.rule === "FOOTING" ? `${ruleOf(l.rule).title}, ${l.role}` : ruleOf(l.rule).title;
     const key = [l.floor, l.element, title].join("|");
-    const x = g.get(key) ?? { floor: l.floor, element: l.element, title, lines: 0, read: 0, estimated: 0, open: 0, kg: 0 };
+    const x = g.get(key) ?? { floor: l.floor, element: l.element, title, lines: 0, read: 0, estimated: 0, assumed: 0, open: 0, kg: 0 };
     x.lines += 1;
     x[l.status] += 1;
-    x.kg += l.kg;
+    if (isCounted(l)) x.kg += l.kg;
     g.set(key, x);
   }
   return [...g.values()];
@@ -53,9 +53,10 @@ export const renderText = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RULEBO
   const out: string[] = [];
   out.push(`STEEL TOTAL: ${t.label}`, t.claim.text, "");
   if (t.decisions.length) out.push("DECISIONS NEEDED, the largest first:", ...t.decisions.map((d, i) => { const x = decisionText(d, rulebook); return `  ${String(i + 1).padStart(2)}. ${x.text} [${x.weight}]`; }), "");
-  out.push(`${pad("Floor", 28)}${pad("Element", 11)}${pad("Item", 38)}${"Read".padStart(5)}${"Est.".padStart(6)}${"Open".padStart(6)}${"kg".padStart(12)}`);
+  // an assumed line is not in the total, so its weight is not in this table of the total either
+  out.push(`${pad("Floor", 28)}${pad("Element", 11)}${pad("Item", 38)}${"Read".padStart(5)}${"Est.".padStart(6)}${"Ass.".padStart(6)}${"Open".padStart(6)}${"kg".padStart(12)}`);
   for (const g of groupLines(t))
-    out.push(`${pad(g.floor, 28)}${pad(ELEMENT[g.element] ?? g.element, 11)}${pad(g.title, 38)}${String(g.read).padStart(5)}${String(g.estimated).padStart(6)}${String(g.open).padStart(6)}${num(g.kg, 12)}`);
+    out.push(`${pad(g.floor, 28)}${pad(ELEMENT[g.element] ?? g.element, 11)}${pad(g.title, 38)}${String(g.read).padStart(5)}${String(g.estimated).padStart(6)}${String(g.assumed).padStart(6)}${String(g.open).padStart(6)}${num(g.kg, 12)}`);
   out.push("", `By floor${part}:`, ...Object.entries(t.by_floor).map(([k, v]) => `  ${pad(k, 32)}${num(v)} kg`));
   out.push(`By element${part}:`, ...Object.entries(t.by_element).map(([k, v]) => `  ${pad(ELEMENT[k] ?? k, 32)}${num(v as number)} kg`));
   out.push(`By diameter${part}:`, ...Object.entries(t.by_dia).map(([k, v]) => `  ${pad(`Ø${k}`, 32)}${num(v)} kg`));
@@ -64,6 +65,7 @@ export const renderText = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RULEBO
   const basis = basisRows(t);
   if (basis.length) out.push("", "What the total rests on (each kg is in one row only):", ...basis.map(([k, v]) => `  ${pad(k, 74)}${num(v)} kg`));
   if (t.claim.unconfirmedRules.length) out.push(`Awaiting confirmation: ${t.claim.unconfirmedRules.map((r) => ruleOf(r).title.toLowerCase()).join(", ")}.`);
+  if (t.assumed.length) out.push("", `ASSUMED, by rules awaiting confirmation and not in the total: ${num(t.assumed_kg).trim()} kg`, ...t.assumed.map((a) => `  ${String(a.count).padStart(4)} × ${ELEMENT[a.element] ?? a.element}, ${ruleOf(a.rule, rulebook.rules).title}: ${num(a.kg).trim()} kg`));
   if (t.allowance.kg) out.push("", `Allowance for the open bars, rough and not in the total: ${Math.round(t.allowance.kg).toLocaleString("en-US")} kg.`);
   if (t.open.length) out.push("", "OPEN, not in the total:", ...t.open.map((o) => `  ${String(o.count).padStart(4)} × ${ELEMENT[o.element] ?? o.element}, ${o.what}: ${o.reason}`));
   if (t.compared.length) out.push("", ...t.compared.map(comparedText));
@@ -78,21 +80,25 @@ export const buildWorkbook = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RUL
   const wb = new ExcelJS.Workbook();
   const sum = wb.addWorksheet("Summary");
   const lines = wb.addWorksheet("Lines", { views: [{ state: "frozen", ySplit: 1 }] });
+  const assumed = wb.addWorksheet("Assumed", { views: [{ state: "frozen", ySplit: 1 }] });
   const open = wb.addWorksheet("Open");
 
-  lines.columns = [
+  const columns = () => [
     { header: "ID", key: "id", width: 22 }, { header: "Floor", key: "floor", width: 26 }, { header: "Element", key: "element", width: 11 },
     { header: "Mark", key: "mark", width: 8 }, { header: "Rule", key: "rule", width: 14 }, { header: "On the drawing", key: "evidence", width: 48 },
     { header: "Ø mm", key: "dia", width: 7 }, { header: "Total bar length m", key: "metres", width: 18 }, { header: "kg/m", key: "kgm", width: 8 },
     { header: "kg", key: "kg", width: 11 }, { header: "Status", key: "status", width: 11 }, { header: "How", key: "working", width: 52 }, { header: "Why", key: "reason", width: 60 },
   ];
+  lines.columns = columns();
+  assumed.columns = columns();
   for (const l of t.lines) {
     if (l.status === "open") continue;
-    const row = lines.addRow({ id: l.id, floor: l.floor, element: ELEMENT[l.element], mark: l.mark, rule: l.rule, evidence: l.evidence, dia: l.dia_mm, metres: l.metres, kgm: kgPerMetre(l.dia_mm, rulebook.settings.weights), status: l.status, working: l.working, reason: l.reason });
+    const row = (isCounted(l) ? lines : assumed).addRow({ id: l.id, floor: l.floor, element: ELEMENT[l.element], mark: l.mark, rule: l.rule, evidence: l.evidence, dia: l.dia_mm, metres: l.metres, kgm: kgPerMetre(l.dia_mm, rulebook.settings.weights), status: l.status, working: l.working, reason: l.reason });
     row.getCell("kg").value = { formula: `H${row.number}*I${row.number}`, result: l.kg };
   }
   const last = Math.max(2, lines.rowCount);
-  for (const [k, fmt] of [["metres", "#,##0.00"], ["kg", "#,##0.00"]] as const) lines.getColumn(k).numFmt = fmt;
+  for (const ws of [lines, assumed]) for (const [k, fmt] of [["metres", "#,##0.00"], ["kg", "#,##0.00"]] as const) ws.getColumn(k).numFmt = fmt;
+  const lastAssumed = assumed.rowCount;
 
   open.columns = [{ header: "Number", key: "count", width: 9 }, { header: "Element", key: "element", width: 11 }, { header: "Bars", key: "what", width: 16 }, { header: "Why it is not in the total", key: "reason", width: 80 }, { header: "Rough kg, not in the total", key: "kg", width: 26 }, { header: "IDs", key: "ids", width: 80 }];
   const rough = new Map(t.allowance.items.map((i) => [i.ids.join(), i.kg]));
@@ -100,7 +106,9 @@ export const buildWorkbook = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RUL
   open.getColumn("kg").numFmt = "#,##0";
 
   sum.columns = [{ width: 46 }, { width: 18 }, { width: 70 }];
-  sum.addRow([t.partial ? "Steel total (partial)" : "Steel total", { formula: `SUM(Lines!J2:J${last})`, result: t.total_kg }, t.partial ? `Partial: ${t.open.length} kinds of bars are still open, see the sheet "Open".` : ""]);
+  sum.addRow([t.partial ? "Steel total (partial)" : "Steel total", { formula: `SUM(Lines!J2:J${last})`, result: t.total_kg }, t.partial ? `Partial: ${[t.open.length ? `${t.open.length} kind${t.open.length === 1 ? "" : "s"} of bars still open, see the sheet "Open"` : "", t.assumed.length ? "more is assumed, see below" : ""].filter(Boolean).join("; ")}.` : ""]);
+  if (t.assumed.length) sum.addRow(["Assumed, not in the total above", { formula: `SUM(Assumed!J2:J${lastAssumed})`, result: t.assumed_kg }, 'By rules awaiting confirmation, see the sheet "Assumed".']);
+  else wb.removeWorksheet(assumed.id);
   if (t.allowance.kg) sum.addRow(["Allowance, not in the total above", Math.round(t.allowance.kg), 'Rough weight of the bars in the sheet "Open". Not counted from the drawings.']);
   sum.addRow([t.claim.text]);
   sum.addRow([]);
@@ -136,7 +144,7 @@ export const buildWorkbook = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RUL
   sum.getRow(1).font = { bold: true, size: 13 };
 
   // the record of the review: it explains the numbers above and changes no rule
-  const sheets = [lines, open];
+  const sheets = [lines, ...(t.assumed.length ? [assumed] : []), open];
   if (corrections.length) {
     const ws = wb.addWorksheet("Corrections", { views: [{ state: "frozen", ySplit: 1 }] });
     ws.columns = [

@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import type { BoqItem } from "../../../models/types/boq";
-import type { SteelAllowance } from "../../steelTakeoff";
+import type { SteelAllowance, SteelAssumedItem } from "../../steelTakeoff";
 import { compareBoq } from "../../BoqCompareService";
 import { isAllowance, withAllowance } from "../allowanceLine";
 import { buildTakeoffWorkbook } from "../takeoffWorkbook";
@@ -11,14 +11,23 @@ const open = (count: number, what: string, kg: number | null) => ({ rule: "C1", 
 const allowance: SteelAllowance = { kg: 1233, items: [open(37, "links", 500), open(29, "stepped links", 733), open(11, "sections", null)] };
 
 describe("the allowance in a BOQ", () => {
-  it("is the last line, rounded, with what it covers and what has no weight", () => {
+  it("is the last line, rounded, with how many kinds it covers", () => {
     const [first, line, ...rest] = withAllowance([steel], allowance);
     expect(first).toEqual(steel);
     expect(rest).toEqual([]);
     expect(line).toMatchObject({ item_no: "2", quantity: 1.2, unit: "tonnes", allowance: true });
-    expect(line.notes).toMatch(/37 × column, links; 29 × column, stepped links\. 1 more kind has no weight yet/);
+    expect(line.notes).toMatch(/^Rough weight of 2 kinds of bars; 1 more without a weight$/);
     expect(line.rate).toBeUndefined();
     expect(withAllowance([first, line], allowance)).toHaveLength(2);
+  });
+  it("comes after the assumed steel, which is a line of its own and never part of the counted steel", () => {
+    const assumed = [{ rule: "STEP-LINK", element: "beam", kg: 408, count: 12, ids: [] }, { rule: "STEP-SIDE", element: "beam", kg: 563, count: 9, ids: [] }] as unknown as SteelAssumedItem[];
+    const items = withAllowance([steel], allowance, assumed);
+    expect(items.map((i) => [i.item_no, i.quantity, !!i.allowance])).toEqual([["1", 2.7, false], ["2", 0.97, true], ["3", 1.2, true]]);
+    expect(items[1].description).toMatch(/^Assumed: .*not in the steel total/);
+    expect(items[1].notes).toBe("2 rules fill what the drawings leave out");
+    expect(items.slice(1).every(isAllowance)).toBe(true);
+    expect(withAllowance(items, allowance, assumed)).toHaveLength(3);
   });
   it("follows the units of the BOQ and is left out without a weight", () => {
     expect(withAllowance([{ ...steel, unit: "tons" }], allowance)[1]).toMatchObject({ unit: "tons", quantity: 1.4 });

@@ -498,6 +498,10 @@ export interface PdfElementResult {
   needs?: "height" | "size";
   /** Plan repeated on several floors. */
   repeat?: number;
+  /** measured by the software from the plan and the schedules, not from an outline the AI labelled */
+  byCode?: boolean;
+  /** members this row stands for, when it is more than one */
+  count?: number;
   note?: string;
 }
 

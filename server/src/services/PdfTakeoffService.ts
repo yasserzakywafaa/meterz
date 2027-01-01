@@ -28,6 +28,7 @@ import { extractPdf } from "./pdfTakeoff/pdfExtractor";
 import { execFile } from "child_process";
 import { askSteelLinks, labelViews, PendingAnswerError, readSheet, reviewSheet, SheetReading } from "./pdfTakeoff/sheetLabeller";
 import { computePdfTakeoff, PdfComputation, sheetPrintFactor } from "./pdfTakeoff/PdfQuantityCalculator";
+import { codeLabels, whatToRead } from "./pdfTakeoff/codeReading";
 import { reviewReasons } from "./pdfTakeoff/reviewChoice";
 import { buildSetContext, setContextFromDrafts } from "./pdfTakeoff/setContext";
 import { countViewTags, placeElements } from "./pdfTakeoff/placement";
@@ -76,7 +77,7 @@ export interface PdfTakeoffResponse extends AggregatedBoqResult {
 /** The BOQ with the allowance as its last line. The totals above it stay what was counted. */
 const withSteelAllowance = (result: AggregatedBoqResult, steel: SteelForSet | null): AggregatedBoqResult => ({
   ...result,
-  mergedBoq: { ...result.mergedBoq, items: withAllowance(result.mergedBoq.items, steel?.allowance) },
+  mergedBoq: { ...result.mergedBoq, items: withAllowance(result.mergedBoq.items, steel?.allowance, steel?.assumed) },
 });
 
 /** The AI steps, injectable for tests. */
@@ -518,25 +519,27 @@ export const processPdfFiles = async (
     const codeSteel = steelOfDrafts(codeDrafts, setContextFromDrafts(codeDrafts), { uplift: options.upliftMap, rulebook: options.steelRulebook });
     progress.foundSteel(steelPreview(codeSteel));
 
-    // The AI reads a limited number of sheets: the most useful ones first
+    // Plans the software read completely need no AI; of the rest it reads a limited number of sheets, the most useful first
+    const nameOf = new Map(sheetNames(extracted.map((j) => j.name)).map((n, i) => [extracted[i], n]));
+    const toRead = new Map(pages.map(({ j, p }) => [p, CONFIG.PDF_TAKEOFF.CODE_FIRST ? whatToRead(p, nameOf.get(j)!, codeSteel) : { sheet: true, covered: new Set<string>() }]));
+    const byCode = pages.filter(({ p }) => !isBlank(p) && !toRead.get(p)!.sheet).length;
     const aiRun = currentAiRun();
-    const forAi = pages.filter(({ p }) => !isBlank(p)).sort((x, y) => usefulness(y.p) - usefulness(x.p)).slice(0, aiRun?.maxSheets ?? Infinity);
+    const forAi = pages.filter(({ p }) => !isBlank(p) && toRead.get(p)!.sheet).sort((x, y) => usefulness(y.p) - usefulness(x.p)).slice(0, aiRun?.maxSheets ?? Infinity);
     const chosen = new Set(forAi.map(({ p }) => p));
     aiRun?.atLeastSheets(chosen.size);
-    const limited = { sheets: sheetCount - chosen.size, plans: 0 };
+    const limited = { sheets: sheetCount - byCode - chosen.size, plans: 0 };
 
     // 2a. Steel: pictures of the plans, and the AI's links where the code could not join everything.
     //     It needs nothing of the other passes, so it runs beside them.
-    const names = new Map(sheetNames(extracted.map((j) => j.name)).map((n, i) => [extracted[i], n]));
-    const facts = pages.flatMap(({ j, p }) => (p.rebar ? [{ sheet: names.get(j)!, page: p.page_number, rebar: p.rebar }] : []));
+    const facts = pages.flatMap(({ j, p }) => (p.rebar ? [{ sheet: nameOf.get(j)!, page: p.page_number, rebar: p.rebar }] : []));
     const steelImages: SteelImage[] = [];
     const linkWarnings = new Map<number, string[]>();
     const ai = { applied: 0, refused: [] as string[], codeKg: codeSteel?.total_kg ?? 0 };
     let asked = 0;
     const linking = mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }, i) => {
       if (!p.rebar?.views.length) return;
-      const link = chosen.has(p) ? steps.linkSteel : undefined;
-      const r = await linkPage(p, facts, { pdfPath: j.pdfPath, outDir: j.outDir, sheet: names.get(j)! }, link && ((img, context, label) => link(img, context, label, j.name)), options.steelRulebook);
+      const link = chosen.has(p) || !toRead.get(p)!.sheet ? steps.linkSteel : undefined;
+      const r = await linkPage(p, facts, { pdfPath: j.pdfPath, outDir: j.outDir, sheet: nameOf.get(j)! }, link && ((img, context, label) => link(img, context, label, j.name)), options.steelRulebook);
       j.extraction!.pages = j.extraction!.pages.map((x) => (x === p ? r.page : x));
       linkWarnings.set(i, r.warnings);
       steelImages.push(...r.images);
@@ -554,8 +557,12 @@ export const processPdfFiles = async (
     const readings = await mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }) => {
       if (isBlank(p)) return null;
       try {
+        if (!toRead.get(p)!.sheet) return codeLabels(p, toRead.get(p)!.covered) as SheetReading;
         if (!chosen.has(p)) return emptyReading(p.index, `Not read by the AI: it reads the ${chosen.size} most useful sheets of a takeoff.`);
-        return await steps.readSheet(p, j.name);
+        const reading = await steps.readSheet(p, j.name);
+        // a plan the software covers is not labelled, and keeps the scale the software measured
+        const own = new Map(codeLabels(p, toRead.get(p)!.covered).views.map((v) => [v.viewId, v]));
+        return own.size ? { ...reading, views: [...reading.views.filter((v) => !own.has(v.viewId)), ...own.values()] } : reading;
       } catch (err) {
         if (err instanceof AiLimitError) limited.sheets++;
         return emptyReading(p.index, `AI could not read this sheet: ${errText(err)}`);

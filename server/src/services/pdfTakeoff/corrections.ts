@@ -9,7 +9,7 @@
  */
 
 import type { PdfDraftPage, PdfReviewElement, PdfTakeoffDraft } from "../../models/types/pdfTakeoff";
-import { cleanEdit, FIELDS, type SectionCheck, type SteelEdit, type SteelEdits, type SteelLine } from "../steelTakeoff";
+import { cleanEdit, FIELDS, isCounted, type SectionCheck, type SteelEdit, type SteelEdits, type SteelLine } from "../steelTakeoff";
 import type { SteelForSet } from "./steelForSet";
 
 const KINDS = ["steel", "left_out", "undone", "sections", "sections_undone", "height", "size", "scale", "placed"] as const;
@@ -231,7 +231,7 @@ export const applyCorrections = (
     const l = lineBefore.get(id) ?? fail("The corrected steel line is not on these drawings");
     // sections are closed by comparing them, and by nothing else; and comparing closes nothing else
     if ((x.kind === "sections") !== (l.check === "sections")) return fail("This cannot be done for this line");
-    const own = { line: id, kind: x.kind, about: aboutLine(l), ...(l.status === "open" ? { reason: l.reason } : {}) };
+    const own = { line: id, kind: x.kind, about: aboutLine(l), ...(isCounted(l) ? {} : { reason: l.reason }) };
     if (x.kind === "steel") {
       const fields = ["dia_mm", "times", ...FIELDS[l.kind]];
       const changes = Object.entries(x.set!).filter(([f, v]) => fields.includes(f) && v !== valueOf(l, f)).map(([field, to]) => ({ field, from: valueOf(l, field), to }));
@@ -248,7 +248,9 @@ export const applyCorrections = (
   for (const c of fresh) {
     if (!c.line || c.kind === "sections" || c.kind === "sections_undone") continue;
     const after = lineAfter.get(c.line);
-    c.kg = { from: lineBefore.get(c.line)?.kg ?? 0, to: after?.kg ?? 0 };
+    // in the total: an assumed line is not in it, before or after
+    const inTotal = (l?: SteelLine) => (l && isCounted(l) ? l.kg : 0);
+    c.kg = { from: inTotal(lineBefore.get(c.line)), to: inTotal(after) };
     // back to what was read, which is only known now
     if (c.kind === "undone" && after) for (const x of c.changes) x.to = valueOf(after, x.field);
   }

@@ -27,6 +27,15 @@ export interface SteelOpenItem {
   check?: BarRecord["check"];
 }
 
+/** Bars of one element whose weight rests on one rule that fills a gap. */
+export interface SteelAssumedItem {
+  rule: RuleId;
+  element: SteelElement;
+  kg: number;
+  count: number;
+  ids: string[];
+}
+
 export interface SteelClaim {
   /** may this result be called accurate? */
   accurate: boolean;
@@ -45,6 +54,9 @@ export interface SteelBasis {
 export interface SteelResult {
   lines: SteelLine[];
   total_kg: number;
+  /** worked out by rules that fill a gap and are awaiting confirmation: beside the total, never in it */
+  assumed_kg: number;
+  assumed: SteelAssumedItem[];
   /** part of the total that uses a default or a measured length */
   estimated_kg: number;
   /** part of the total that uses a rule that is awaiting confirmation */
@@ -55,7 +67,7 @@ export interface SteelResult {
   by_element: Partial<Record<SteelElement, number>>;
   by_floor: Record<string, number>;
   kg_per_m3: Partial<Record<SteelElement, number>>;
-  /** true while anything is Open */
+  /** true while anything is open or assumed */
   partial: boolean;
   open: SteelOpenItem[];
   notIncluded: string[];
@@ -132,9 +144,12 @@ export const computeLine = (r: BarRecord, settings: SteelSettings = DEFAULT_SETT
   };
 };
 
+/** Is this line in the total? */
+export const isCounted = (l: Pick<SteelLine, "status">): boolean => l.status !== "open" && l.status !== "assumed";
+
 const sumBy = (lines: SteelLine[], key: (l: SteelLine) => string): Record<string, number> => {
   const out: Record<string, number> = {};
-  for (const l of lines) if (l.status !== "open") out[key(l)] = (out[key(l)] ?? 0) + l.kg;
+  for (const l of lines) if (isCounted(l)) out[key(l)] = (out[key(l)] ?? 0) + l.kg;
   return out;
 };
 
@@ -153,6 +168,20 @@ const groupOpen = (lines: SteelLine[]): SteelOpenItem[] => {
   return [...groups.values()];
 };
 
+const groupAssumed = (lines: SteelLine[]): SteelAssumedItem[] => {
+  const groups = new Map<string, SteelAssumedItem>();
+  for (const l of lines) {
+    if (l.status !== "assumed") continue;
+    const key = `${l.rule}|${l.element}`;
+    const g = groups.get(key) ?? { rule: l.rule, element: l.element, kg: 0, count: 0, ids: [] };
+    g.kg += l.kg;
+    g.count += l.times > 0 ? l.times : 1;
+    g.ids.push(l.id);
+    groups.set(key, g);
+  }
+  return [...groups.values()].sort((a, b) => b.kg - a.kg);
+};
+
 /** Every rule a line rests on: its own, the sum (with the weight table and the percentage), the net area of a mesh, the copies. */
 export const rulesOfLine = (l: Pick<SteelLine, "rule" | "times">): RuleId[] => [l.rule, ...(l.rule === "MESH" ? ["AREA" as const] : []), ...(l.times !== 1 ? ["COPIES" as const] : []), "TOTAL"];
 
@@ -160,7 +189,7 @@ export const isUnconfirmed = (l: Pick<SteelLine, "rule" | "times">, rules?: read
 
 /** The wording a result may use about itself. */
 export const claimOf = (lines: SteelLine[], partial: boolean, reference?: ReferenceTotal | null, rules: readonly SteelRule[] = RULES): SteelClaim => {
-  const used = [...new Set(lines.filter((l) => l.status !== "open").flatMap(rulesOfLine))];
+  const used = [...new Set(lines.filter(isCounted).flatMap(rulesOfLine))];
   const unconfirmedRules = used.filter((id) => !ruleOf(id, rules).confirmed);
   const accurate = !partial && !unconfirmedRules.length && !!reference && reference.total_kg > 0;
   return {
@@ -186,12 +215,22 @@ export const computeSteel = (
     seen.add(r.id);
   }
   const settings: SteelSettings = { ...DEFAULT_SETTINGS, ...(opts.settings ?? {}) };
-  const lines = records.map((r) => computeLine(r, settings));
-  const counted = lines.filter((l) => l.status !== "open");
+  // a gap filled by a rule nobody confirmed yet is not counted, unless a person entered the values
+  const assumed = (r: BarRecord) => !r.edited && ruleOf(r.rule, opts.rules).fillsGap && !ruleOf(r.rule, opts.rules).confirmed;
+  const lines = records.map((r) => {
+    const l = computeLine(r, settings);
+    return l.status !== "open" && assumed(r) ? { ...l, status: "assumed" as const } : l;
+  });
+  const counted = lines.filter(isCounted);
   const sum = (ls: SteelLine[]) => ls.reduce((a, l) => a + l.kg, 0);
   const total_kg = sum(counted);
   const open = groupOpen(lines);
-  const partial = open.length > 0;
+  const gaps = groupAssumed(lines);
+  const partial = open.length > 0 || gaps.length > 0;
+  const missing = [
+    open.length ? `${open.length} kind${open.length === 1 ? "" : "s"} of bars still open` : "",
+    gaps.length ? `${formatKg(sum(lines.filter((l) => l.status === "assumed")))} more assumed` : "",
+  ].filter(Boolean).join(", ");
   const basis = (estimated: boolean, unconfirmed: boolean) => sum(counted.filter((l) => (l.status === "estimated") === estimated && isUnconfirmed(l, opts.rules) === unconfirmed));
   const by_element = sumBy(lines, (l) => l.element) as SteelResult["by_element"];
 
@@ -204,6 +243,8 @@ export const computeSteel = (
   return {
     lines,
     total_kg,
+    assumed_kg: gaps.reduce((a, g) => a + g.kg, 0),
+    assumed: gaps,
     estimated_kg: sum(counted.filter((l) => l.status === "estimated")),
     unconfirmed_kg: sum(counted.filter((l) => isUnconfirmed(l, opts.rules))),
     basis_kg: {
@@ -219,7 +260,7 @@ export const computeSteel = (
     partial,
     open,
     notIncluded: settings.lapsAndWastePercent > 0 || (counted.length > 0 && counted.every((l) => settings.uplift?.[l.element])) ? NOT_INCLUDED.filter((x) => x !== "laps" && x !== "waste") : [...NOT_INCLUDED],
-    label: `${formatKg(total_kg)}${partial ? ` (partial: ${open.length} kind${open.length === 1 ? "" : "s"} of bars still open)` : ""}`,
+    label: `${formatKg(total_kg)}${partial ? ` (partial: ${missing})` : ""}`,
     claim: claimOf(lines, partial, opts.reference, opts.rules),
   };
 };

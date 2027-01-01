@@ -38,6 +38,8 @@ export interface RuleView {
   note: string;
   source: string;
   confirmed: boolean;
+  /** until it is confirmed, its steel stands beside the total as assumed */
+  fillsGap: boolean;
   standard: { title: string; note: string; confirmed: boolean };
   edited: Partial<Record<"title" | "note" | "confirmed", EditView>>;
   /** the changed defaults that took its confirmation back; empty for every other reason */
@@ -107,6 +109,7 @@ export const rulebookView = (edits: RulebookEdits, lang: RulebookLanguage = "en"
       note: own(r.id, "note", r.note),
       source: t(r.source),
       confirmed: r.confirmed,
+      fillsGap: !!r.fillsGap,
       standard: { title: t(standard.title), note: t(standard.note), confirmed: standard.confirmed },
       edited: Object.fromEntries(Object.entries(mine).map(([k, e]) => [k, seen(e)])),
       reset: !r.confirmed && mine.confirmed?.reset ? history.slice(0, decided < 0 ? undefined : decided) : [],

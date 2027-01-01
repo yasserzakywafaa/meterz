@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { SteelTakeoff } from "src/shared/types/steel";
-import { shownKg, STEEL_STEPS, stepOf, type ReviewView } from "./steelSteps";
+import { inTotal, shownKg, STEEL_STEPS, stepOf, type ReviewView } from "./steelSteps";
 
 /** The five steps with their steel so far; any of them can be opened at any time. */
 const SteelStepNav = ({ steel, active, onChange }: { steel: SteelTakeoff; active: ReviewView; onChange: (view: ReviewView) => void }) => {
@@ -13,7 +13,7 @@ const SteelStepNav = ({ steel, active, onChange }: { steel: SteelTakeoff; active
   const amount = (kg: number, open: boolean) => `${t("bulkUpload.steel.kg", { v: fmt(kg) })}${open ? ` · ${t("bulkUpload.steel.partialShort")}` : ""}`;
   const views: { id: ReviewView; text: string }[] = [
     ...STEEL_STEPS.map((id) => {
-      return { id, text: amount(shown.step(id), steel.lines.some((l) => stepOf(l) === id && l.status === "open")) };
+      return { id, text: amount(shown.step(id), steel.lines.some((l) => stepOf(l) === id && !inTotal(l))) };
     }),
     { id: "total", text: amount(steel.total_kg, steel.partial) },
   ];

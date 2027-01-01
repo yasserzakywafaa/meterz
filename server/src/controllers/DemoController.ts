@@ -29,6 +29,7 @@ const demoRun = (kind: AiRunOptions["kind"], files: number): AiRunOptions => ({
   kind,
   files,
   limitUsd: CONFIG.AI.DEMO_LIMIT_USD,
+  ...(kind === "pdf" ? { limitUsdPerSheet: CONFIG.AI.DEMO_LIMIT_USD_PER_SHEET } : {}),
   maxSheets: CONFIG.DEMO.MAX_SHEETS,
 });
 

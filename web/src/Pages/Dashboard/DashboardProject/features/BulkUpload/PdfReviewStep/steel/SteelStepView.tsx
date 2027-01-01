@@ -11,10 +11,10 @@ import SteelLineEdit from "./SteelLineEdit";
 import { barsOf, foundIn, plansOf, shownKg, type SteelGroup, type SteelPlan, type SteelStep } from "./steelSteps";
 import { floorText, reasonText } from "./steelText";
 
-/** The weight of some lines as it is shown: rounded so that every table adds up to the total. */
-type ShownKg = ReturnType<typeof shownKg>["of"];
+/** The weights as they are shown: rounded so that every table adds up to the total. */
+type ShownKg = ReturnType<typeof shownKg>;
 
-const STATUS_COLOR = { read: "success", estimated: "default", open: "warning" } as const;
+const STATUS_COLOR = { read: "success", estimated: "default", assumed: "info", open: "warning" } as const;
 const ELEMENT_COLOR = { slab: elementColors.slab, stair: elementColors.slab, other: elementColors.slab, beam: elementColors.beam, tie_beam: elementColors.beam, column: elementColors.column, footing: elementColors.footing };
 
 const LineRow = ({ line, steel, single, kg }: { line: SteelLine; steel: SteelTakeoff; single: boolean; kg: ShownKg }) => {
@@ -38,7 +38,7 @@ const LineRow = ({ line, steel, single, kg }: { line: SteelLine; steel: SteelTak
           </Typography>
         )}
         <Typography variant="body2" sx={{ marginInlineStart: "auto", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-          {line.status === "open" ? "–" : t("bulkUpload.steel.kg", { v: fmt(kg([line])) })}
+          {line.status === "open" ? "–" : t("bulkUpload.steel.kg", { v: fmt(line.status === "assumed" ? kg.assumed([line]) : kg.of([line])) })}
         </Typography>
       </Box>
       {line.working && (
@@ -67,6 +67,7 @@ const GroupRow = ({ group, steel, open, kg, onToggle }: { group: SteelGroup; ste
   const color = ELEMENT_COLOR[group.lines[0].element];
   const count = Math.max(...group.lines.map((l) => l.times));
   const members = group.places.length > 1 && (group.lines[0].element === "column" || group.lines[0].element === "footing");
+  const counted = group.lines.length - group.open - group.assumed;
   useEffect(() => {
     // only as far as needed: the drawing stays beside the list, so the page is the one thing that scrolls
     if (open) row.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
@@ -92,10 +93,15 @@ const GroupRow = ({ group, steel, open, kg, onToggle }: { group: SteelGroup; ste
         </Typography>
         {group.open > 0 && <Chip size="small" color="warning" variant="outlined" label={t("bulkUpload.steel.openCount", { count: group.open })} />}
         <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", fontWeight: 600, minWidth: 84, textAlign: "end" }}>
-          {group.open === group.lines.length ? "–" : t("bulkUpload.steel.kg", { v: fmt(kg(group.lines)) })}
-          {group.open > 0 && group.open < group.lines.length && (
+          {counted ? t("bulkUpload.steel.kg", { v: fmt(kg.of(group.lines)) }) : !group.assumed && "–"}
+          {counted > 0 && group.open > 0 && (
             <Typography component="span" variant="caption" color="textSecondary" sx={{ display: "block" }}>
               {t("bulkUpload.steel.partialShort")}
+            </Typography>
+          )}
+          {group.assumed > 0 && (
+            <Typography component="span" variant="caption" color="textSecondary" sx={{ display: "block" }}>
+              {t("bulkUpload.steel.assumedKg", { kg: fmt(kg.assumed(group.lines)) })}
             </Typography>
           )}
         </Typography>
@@ -117,8 +123,9 @@ const SteelStepView = ({ steel, step, focus = [] }: { steel: SteelTakeoff; step:
   const fmt = useNumberFormat();
   const { store } = useBulkUploadContext();
   const plans = useMemo(() => plansOf(steel, step), [steel, step]);
-  const kg = useMemo(() => shownKg(steel).of, [steel]);
-  const planKg = (p: SteelPlan) => fmt(kg(p.groups.flatMap((g) => g.lines)));
+  const kg = useMemo(() => shownKg(steel), [steel]);
+  const planKg = (p: SteelPlan) => fmt(kg.of(p.groups.flatMap((g) => g.lines)));
+  const assumedKg = (p: SteelPlan) => fmt(kg.assumed(p.groups.flatMap((g) => g.lines)));
   // opened from a decision: at the first of its lines
   const [start] = useState(() => {
     const has = (g: SteelGroup) => g.lines.some((l) => focus.includes(l.id));
@@ -127,7 +134,7 @@ const SteelStepView = ({ steel, step, focus = [] }: { steel: SteelTakeoff; step:
   });
   const [planKey, setPlanKey] = useState(start.plan);
   const [selected, setSelected] = useState<string | null>(start.group);
-  const [onlyOpen, setOnlyOpen] = useState(start.group !== null);
+  const [onlyOpen, setOnlyOpen] = useState(() => steel.lines.some((l) => l.status === "open" && focus.includes(l.id)));
   const plan = plans.find((p) => p.key === planKey) ?? plans[0];
 
   if (!plan)
@@ -160,7 +167,7 @@ const SteelStepView = ({ steel, step, focus = [] }: { steel: SteelTakeoff; step:
           {plans.map((p) => (
             <Chip
               key={p.key}
-              label={`${nameOf(p)}: ${foundIn([p], step)} · ${t("bulkUpload.steel.kg", { v: planKg(p) })}${p.open ? ` · ${t("bulkUpload.steel.partialShort")}` : ""}`}
+              label={`${nameOf(p)}: ${foundIn([p], step)} · ${t("bulkUpload.steel.kg", { v: planKg(p) })}${p.open || p.assumed ? ` · ${t("bulkUpload.steel.partialShort")}` : ""}`}
               variant={p === plan ? "filled" : "outlined"}
               color={p === plan ? "primary" : "default"}
               aria-pressed={p === plan}
@@ -179,7 +186,12 @@ const SteelStepView = ({ steel, step, focus = [] }: { steel: SteelTakeoff; step:
           <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 1, minHeight: 31, mb: 1 }}>
             <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
               {t("bulkUpload.steel.stepTotal", { kg: planKg(plan) })}
-              {plan.open > 0 && ` · ${t("bulkUpload.steel.partialShort")}`}
+              {plan.open + plan.assumed > 0 && ` · ${t("bulkUpload.steel.partialShort")}`}
+              {plan.assumed > 0 && (
+                <Typography component="span" variant="body2" color="textSecondary" sx={{ display: "block" }}>
+                  {t("bulkUpload.steel.assumedKg", { kg: assumedKg(plan) })}
+                </Typography>
+              )}
             </Typography>
             {plan.open > 0 && (
               <Chip
