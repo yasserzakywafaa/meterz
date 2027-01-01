@@ -17,7 +17,7 @@ interface RuleChecklistProps {
 
 /** Every rule of Meterz with its state: those awaiting confirmation first. */
 const RuleChecklist = ({ rules, highlighted, onShow, onConfirm }: RuleChecklistProps) => {
-  const { t, confirmation } = useRuleText();
+  const { t, confirmation, event } = useRuleText();
   const target = useRef<HTMLLIElement>(null);
   useEffect(() => target.current?.scrollIntoView({ block: "center" }), [highlighted]);
 
@@ -56,6 +56,11 @@ const RuleChecklist = ({ rules, highlighted, onShow, onConfirm }: RuleChecklistP
               <Typography variant="body2" color={rule.confirmed ? "textSecondary" : "warning"}>
                 {confirmation(rule)}
               </Typography>
+              {rule.reset.map((e, i) => (
+                <Typography key={i} variant="body2" color="textSecondary" data-reset>
+                  {event(rule, e)}
+                </Typography>
+              ))}
             </Box>
             {onConfirm && (
               <ActionButton size="small" variant={rule.confirmed ? "text" : "contained"} onClick={() => onConfirm(rule, !rule.confirmed)}>

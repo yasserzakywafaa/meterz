@@ -39,6 +39,11 @@ export const useDashboardSteelRulesManager = (store: DashboardSteelRulesStore): 
       return true;
     } catch (error) {
       console.error("❌ Failed to save the steel rule:", error);
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        Notify({ content: t("steelRules.changedMeanwhile"), type: ToastTypes.Error });
+        await handleGetRulebook();
+        return false;
+      }
       Notify({ content: (axios.isAxiosError(error) && error.response?.data?.message) || t("steelRules.saveFailed"), type: ToastTypes.Error });
       return false;
     }

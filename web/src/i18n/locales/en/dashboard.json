@@ -957,7 +957,7 @@
     "questions": "Open questions",
     "usedNow": "Now: {{value}}",
     "notIncluded": "Never in the total until there is a rule",
-    "editHint": "A changed default is used for every new calculation, for all users.",
+    "editHint": "A changed default is used for every new calculation, for all users, and the rules that use it await confirmation again. A changed title or note does not affect the confirmation.",
     "ownWords": "Your own words are shown as you write them in every language.",
     "alsoUsedBy": "Also used by: {{rules}}",
     "range": "{{min}} to {{max}}",
@@ -980,12 +980,16 @@
     "notConfirmedCount_one": "{{count}} awaiting confirmation",
     "notConfirmedCount_other": "{{count}} awaiting confirmation",
     "checklist": "Meterz rule checklist",
-    "checklistHint": "Confirm a rule when its formula and defaults have been checked. New takeoffs use it at once, and an open takeoff is calculated again. A result is still not called accurate until it has been checked against a reference total.",
+    "checklistHint": "Confirm a rule when its formula and defaults have been checked. New takeoffs use it at once, and an open takeoff is calculated again. When a default changes later, the rules that use it await confirmation again. A result is still not called accurate until it has been checked against a reference total.",
     "confirm": "Confirm rule",
     "takeBack": "Undo confirmation",
     "confirmedBy": "Confirmed by {{name}}, {{date}}",
     "confirmedOn": "Confirmed {{date}}",
     "takenBackBy": "Confirmation undone by {{name}}, {{date}}",
-    "takenBackOn": "Confirmation undone {{date}}"
+    "takenBackOn": "Confirmation undone {{date}}",
+    "resetByDefault": "A default changed after it was confirmed.",
+    "defaultChange": "{{name}}: {{from}} → {{to}}.",
+    "history": "Confirmations and changed defaults",
+    "changedMeanwhile": "The defaults of this rule changed since you opened the page. Check them and confirm again."
   }
 }

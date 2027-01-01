@@ -34,6 +34,9 @@ export interface SteelDefault {
   edited: SteelRuleChange | null;
 }
 
+/** What happened to a rule's confirmation, or to one of its defaults. */
+export type SteelRuleEvent = SteelRuleChange & ({ kind: "confirmed" | "undone" } | { kind: "default"; key: string; from: SteelDefaultValue; to: SteelDefaultValue });
+
 export interface SteelRule {
   id: string;
   title: string;
@@ -43,6 +46,10 @@ export interface SteelRule {
   confirmed: boolean;
   standard: { title: string; note: string; confirmed: boolean };
   edited: Partial<Record<"title" | "note" | "confirmed", SteelRuleChange>>;
+  /** The changed defaults that took its confirmation back. */
+  reset: SteelRuleEvent[];
+  /** The newest first. */
+  history: SteelRuleEvent[];
   inputs: { key: string; name: string; unit: string; from: string }[];
   settings: SteelDefault[];
   example: { bar: string; values: Record<string, number>; working: string; kg: number | null } | null;
@@ -69,6 +76,8 @@ export interface SteelRulebook {
 export interface SteelRuleUpdate {
   title?: string | null;
   note?: string | null;
-  confirmed?: boolean | null;
+  confirmed?: boolean;
+  /** With a confirmation: the defaults its reader saw. The server refuses it when they changed meanwhile. */
+  covers?: Record<string, SteelDefaultValue>;
   settings?: Record<string, SteelDefaultValue | null>;
 }

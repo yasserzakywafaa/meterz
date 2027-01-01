@@ -957,7 +957,7 @@
     "questions": "Offene Fragen",
     "usedNow": "Derzeit: {{value}}",
     "notIncluded": "Nie in der Summe, solange es keine Regel gibt",
-    "editHint": "Ein geänderter Standardwert gilt für jede neue Berechnung, für alle Benutzer.",
+    "editHint": "Ein geänderter Standardwert gilt für jede neue Berechnung, für alle Benutzer, und die Regeln, die ihn verwenden, warten wieder auf Bestätigung. Ein geänderter Titel oder eine geänderte Notiz ändert nichts an der Bestätigung.",
     "ownWords": "Ihr Text erscheint in allen Sprachen so, wie Sie ihn schreiben.",
     "alsoUsedBy": "Auch verwendet von: {{rules}}",
     "range": "{{min}} bis {{max}}",
@@ -980,12 +980,16 @@
     "notConfirmedCount_one": "{{count}} wartet auf Bestätigung",
     "notConfirmedCount_other": "{{count}} warten auf Bestätigung",
     "checklist": "Meterz-Checkliste der Regeln",
-    "checklistHint": "Bestätigen Sie eine Regel, wenn Formel und Standardwerte geprüft sind. Neue Auszüge verwenden sie sofort, ein geöffneter Auszug wird neu berechnet. Ein Ergebnis heisst erst genau, wenn es mit einer Referenzsumme verglichen wurde.",
+    "checklistHint": "Bestätigen Sie eine Regel, wenn Formel und Standardwerte geprüft sind. Neue Auszüge verwenden sie sofort, ein geöffneter Auszug wird neu berechnet. Ändert sich später ein Standardwert, warten die Regeln, die ihn verwenden, wieder auf Bestätigung. Ein Ergebnis heisst erst genau, wenn es mit einer Referenzsumme verglichen wurde.",
     "confirm": "Regel bestätigen",
     "takeBack": "Bestätigung zurücknehmen",
     "confirmedBy": "Bestätigt von {{name}}, {{date}}",
     "confirmedOn": "Bestätigt am {{date}}",
     "takenBackBy": "Bestätigung zurückgenommen von {{name}}, {{date}}",
-    "takenBackOn": "Bestätigung zurückgenommen am {{date}}"
+    "takenBackOn": "Bestätigung zurückgenommen am {{date}}",
+    "resetByDefault": "Ein Standardwert wurde nach der Bestätigung geändert.",
+    "defaultChange": "{{name}}: {{from}} → {{to}}.",
+    "history": "Bestätigungen und geänderte Standardwerte",
+    "changedMeanwhile": "Die Standardwerte dieser Regel haben sich geändert, seit Sie die Seite geöffnet haben. Bitte prüfen und erneut bestätigen."
   }
 }

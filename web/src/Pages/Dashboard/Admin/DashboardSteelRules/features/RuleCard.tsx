@@ -22,7 +22,7 @@ const Changed = ({ text, standard }: { text: string; standard?: string }) => (
 );
 
 const RuleCard = ({ rule, onEdit, onConfirm }: RuleCardProps) => {
-  const { t, confirmation, quantity, working, defaultLines, change, kg, unit } = useRuleText();
+  const { t, confirmation, event, quantity, working, defaultLines, change, kg, unit } = useRuleText();
   const { example } = rule;
   const fieldChange = (field: "title" | "note"): SteelRuleChange | undefined => rule.edited[field];
 
@@ -128,6 +128,18 @@ const RuleCard = ({ rule, onEdit, onConfirm }: RuleCardProps) => {
               })}
             </dd>
           </div>
+          {rule.history.length > 0 && (
+            <div data-rule-history>
+              <dt>{t("steelRules.history")}</dt>
+              <dd>
+                {rule.history.map((e, i) => (
+                  <Typography key={i} variant="body2">
+                    {event(rule, e)}
+                  </Typography>
+                ))}
+              </dd>
+            </div>
+          )}
         </Box>
       </Box>
     </Box>

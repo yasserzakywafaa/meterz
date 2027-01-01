@@ -35,7 +35,7 @@ const SteelRules = () => {
   const wanted = params.get("rule");
   const topicOf = (ruleId: string | null) => topics.find((x) => x.rules.some((rule) => rule.id === ruleId));
   const topic = topics.find((x) => x.id === params.get("topic")) ?? topicOf(wanted) ?? topics.find((x) => x.stage === "element");
-  const confirm = rulebook?.canEdit ? (rule: SteelRule, confirmed: boolean) => manager.handleUpdateRule(rule.id, { confirmed }) : undefined;
+  const confirm = rulebook?.canEdit ? (rule: SteelRule, confirmed: boolean) => manager.handleUpdateRule(rule.id, confirmed ? { confirmed, covers: Object.fromEntries(rule.settings.map((s) => [s.key, s.value])) } : { confirmed }) : undefined;
 
   const select = (id: SteelTopicId, always = false) => {
     setParams({ topic: id }, { replace: true, preventScrollReset: true });

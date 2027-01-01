@@ -958,7 +958,7 @@
     "questions": "Questions ouvertes",
     "usedNow": "Actuellement : {{value}}",
     "notIncluded": "Jamais dans le total tant qu'il n'y a pas de règle",
-    "editHint": "Une valeur par défaut modifiée vaut pour chaque nouveau calcul, pour tous les utilisateurs.",
+    "editHint": "Une valeur par défaut modifiée vaut pour chaque nouveau calcul, pour tous les utilisateurs, et les règles qui l'utilisent sont de nouveau en attente de confirmation. Modifier le titre ou la note ne change rien à la confirmation.",
     "ownWords": "Votre texte s'affiche tel quel dans toutes les langues.",
     "alsoUsedBy": "Aussi utilisé par : {{rules}}",
     "range": "De {{min}} à {{max}}",
@@ -981,12 +981,16 @@
     "notConfirmedCount_one": "{{count}} en attente de confirmation",
     "notConfirmedCount_other": "{{count}} en attente de confirmation",
     "checklist": "Liste de contrôle des règles Meterz",
-    "checklistHint": "Confirmez une règle quand sa formule et ses valeurs par défaut ont été vérifiées. Les nouveaux métrés l'utilisent aussitôt et un métré ouvert est recalculé. Un résultat n'est dit exact qu'après comparaison avec un total de référence.",
+    "checklistHint": "Confirmez une règle quand sa formule et ses valeurs par défaut ont été vérifiées. Les nouveaux métrés l'utilisent aussitôt et un métré ouvert est recalculé. Si une valeur par défaut change ensuite, les règles qui l'utilisent sont de nouveau en attente de confirmation. Un résultat n'est dit exact qu'après comparaison avec un total de référence.",
     "confirm": "Confirmer la règle",
     "takeBack": "Annuler la confirmation",
     "confirmedBy": "Confirmée par {{name}}, {{date}}",
     "confirmedOn": "Confirmée le {{date}}",
     "takenBackBy": "Confirmation annulée par {{name}}, {{date}}",
-    "takenBackOn": "Confirmation annulée le {{date}}"
+    "takenBackOn": "Confirmation annulée le {{date}}",
+    "resetByDefault": "Une valeur par défaut a changé après la confirmation.",
+    "defaultChange": "{{name}} : {{from}} → {{to}}.",
+    "history": "Confirmations et valeurs par défaut modifiées",
+    "changedMeanwhile": "Les valeurs par défaut de cette règle ont changé depuis l'ouverture de la page. Vérifiez-les et confirmez à nouveau."
   }
 }
