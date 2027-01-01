@@ -201,6 +201,8 @@ export interface SteelSettings {
   hangerDefault: { count: number; dia_mm: number };
   /** extra steel for laps and waste, in percent of every line */
   lapsAndWastePercent: number;
+  /** extra steel per element (0.1 = 10%), only where the project sets it */
+  uplift?: Partial<Record<"slab" | "beam" | "tie_beam" | "column" | "footing" | "stair" | "other", number>>;
 }
 
 /** What is built until the engineer answers; each answer changes a value here, not the formulas. */

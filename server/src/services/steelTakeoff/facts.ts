@@ -49,12 +49,23 @@ export interface ReadNotes {
   broken_beams?: { text: string };
 }
 
-export interface ReadMark {
+/** What the AI linked, after the code checked it (links.ts). */
+export interface Linked {
+  /** in words, e.g. 'length "2400" (beside the bar)' */
+  linked?: string[];
+}
+
+export interface LinkedRow extends Linked {
+  /** schedule row used instead of the mark's own */
+  row_mark?: string;
+}
+
+export interface ReadMark extends LinkedRow {
   mark: string;
   bbox: Box;
 }
 
-export interface ReadSet {
+export interface ReadSet extends Linked {
   dia: number;
   grade: "T" | "R";
   spacing: number;
@@ -70,7 +81,7 @@ export interface ReadSet {
   bbox: Box;
 }
 
-export interface ReadCounted {
+export interface ReadCounted extends Linked {
   dia: number;
   grade: "T" | "R";
   count: number;
@@ -80,7 +91,7 @@ export interface ReadCounted {
   bbox: Box;
 }
 
-export interface ReadBeam {
+export interface ReadBeam extends LinkedRow {
   mark: string;
   text: string;
   b_mm: number | null;
@@ -95,6 +106,8 @@ export interface ReadBeam {
   /** does another beam carry on past this end? */
   continues?: boolean[];
   same_as?: Box;
+  /** thickness of the slab beside it, when the plan has several */
+  slab_mm?: number;
   strip?: Box;
 }
 
@@ -105,7 +118,7 @@ export interface ReadView {
   thickness: { mm: number; at: [number, number] }[];
   marks: { footing: ReadMark[]; column: ReadMark[]; slab: ReadMark[] };
   levels: number[];
-  mesh: { top: MeshLayer | null; bottom: MeshLayer | null; bbox: Box }[];
+  mesh: { top: MeshLayer | null; bottom: MeshLayer | null; bbox: Box; zones?: string[] }[];
   sets: ReadSet[];
   counted: ReadCounted[];
   beams: ReadBeam[];
@@ -115,13 +128,21 @@ export interface ReadView {
     openings_m2: number;
     stairs_m2: number;
     mesh_m2: number;
-    panels: { mark: string; area_m2: number; bbox: Box }[];
+    panels: ({ mark: string; area_m2: number; bbox: Box } & LinkedRow)[];
+    /** the rest of the floor between the beams, in parts */
+    rooms?: { id: string; area_m2: number; bbox: Box }[];
     /** parts with their own top and bottom bars, already taken out of mesh_m2 */
     own_bars?: { text: string; area_m2: number; bbox: Box }[];
     openings: Box[];
     outline: [number, number][];
   } | null;
   unread: { what: string; reason: string }[];
+  /** printed bar notes and numbers that nothing has used: what the AI may point at */
+  texts?: { id: string; kind: "bar" | "length"; text: string; bbox: Box }[];
+  /** written notes the AI says change a rule: shown to the person, never applied */
+  note_flags?: { text: string; rule: string }[];
+  /** identical floors this plan stands for */
+  repeat?: number;
 }
 
 export interface MeshLayer {
@@ -134,6 +155,8 @@ export interface SheetRebar {
   schedules: ReadSchedule[];
   shape_codes: { shape: string; links: ReadBar[]; bars: number | null }[];
   notes: ReadNotes;
+  /** written lines about reinforcement */
+  note_lines?: string[];
   views: ReadView[];
 }
 

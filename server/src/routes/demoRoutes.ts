@@ -66,6 +66,14 @@ demoRoutes.post(
 );
 
 demoRoutes.post(
+  END_POINTS.DEMO.STEEL_WORKBOOK,
+  actionLimit,
+  actionGuard,
+  multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
+  holdingDemoSlot(DashboardController.steelWorkbook),
+);
+
+demoRoutes.post(
   END_POINTS.DEMO.COMPARE_BOQ,
   actionLimit,
   actionGuard,

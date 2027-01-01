@@ -4,13 +4,14 @@
  * can turn that off.
  */
 
-import type { BarRecord, ConcreteVolume, Measure, SteelElement } from "./records";
+import { kindOf, type BarRecord, type ConcreteVolume, type Measure, type SteelElement } from "./records";
 import { DEFAULT_SETTINGS, NOT_INCLUDED, ruleOf, type EngineerReference, type RuleId, type SteelSettings } from "./rulebook";
 
 export interface SteelLine extends BarRecord {
   /** total bar length (m); 0 when open */
   metres: number;
   kg: number;
+  kind: Measure["kind"];
   /** the formula with this line's numbers */
   working: string;
 }
@@ -99,17 +100,18 @@ export const metresOf = (m: Measure, s: SteelSettings): { metres: number; workin
 };
 
 export const computeLine = (r: BarRecord, settings: SteelSettings = DEFAULT_SETTINGS): SteelLine => {
-  const open = (reason: string): SteelLine => ({ ...r, status: "open", reason, metres: 0, kg: 0, working: "" });
+  const open = (reason: string): SteelLine => ({ ...r, kind: kindOf(r), status: "open", reason, metres: 0, kg: 0, working: "" });
   if (r.status === "open") return open(r.reason || "not resolved");
   if (!r.measure) return open("no dimensions were read");
   if (!(r.dia_mm > 0)) return open("no bar diameter was read");
   if (!positive(r.measure) || !(r.times > 0)) return open("a dimension is missing or zero");
   const { metres, working } = metresOf(r.measure, settings);
   const perMetre = kgPerMetre(r.dia_mm, settings.weights);
-  const extra = 1 + settings.lapsAndWastePercent / 100;
+  const extra = 1 + settings.lapsAndWastePercent / 100 + (settings.uplift?.[r.element] ?? 0);
   const total = metres * r.times * extra;
   return {
     ...r,
+    kind: r.measure.kind,
     metres: total,
     kg: total * perMetre,
     working:
@@ -190,7 +192,7 @@ export const computeSteel = (
     kg_per_m3,
     partial,
     open,
-    notIncluded: settings.lapsAndWastePercent > 0 ? NOT_INCLUDED.filter((x) => x !== "laps" && x !== "waste") : [...NOT_INCLUDED],
+    notIncluded: settings.lapsAndWastePercent > 0 || (counted.length > 0 && counted.every((l) => settings.uplift?.[l.element])) ? NOT_INCLUDED.filter((x) => x !== "laps" && x !== "waste") : [...NOT_INCLUDED],
     label: `${formatKg(total_kg)}${partial ? ` (partial: ${open.length} kind${open.length === 1 ? "" : "s"} of bars still open)` : ""}`,
     claim: claimOf(lines, partial, opts.reference),
   };

@@ -18,6 +18,7 @@ import ProjectServices, { pickProjectUpdate } from "../services/projectService";
 import QtoService from "../services/QtoService";
 import type { QtoOverrides } from "../models/types/qto";
 import type { PdfTakeoffDraft, PdfTakeoffOptions } from "../models/types/pdfTakeoff";
+import { MalformedDraftError } from "../services/pdfTakeoff/steelForSet";
 import PdfTakeoffService from "../services/PdfTakeoffService";
 import { compareBoq, readClientBoq } from "../services/BoqCompareService";
 import type { BoqItem } from "../models/types/boq";
@@ -763,6 +764,30 @@ const getQtoJobResult = async (request: Request, response: Response, next: NextF
   }
 };
 
+/** The reviewed drafts of a request, or null with a 400 already sent. */
+const draftsFrom = (request: Request, response: Response): PdfTakeoffDraft[] | null => {
+  const raw = request.body?.drafts;
+  let drafts: PdfTakeoffDraft[];
+  try {
+    drafts = typeof raw === "string" ? JSON.parse(raw) : raw;
+  } catch {
+    response.status(400).json({ message: "❌ Invalid drafts payload" });
+    return null;
+  }
+  if (!Array.isArray(drafts) || drafts.length === 0) {
+    response.status(400).json({ message: "❌ No drafts to recompute" });
+    return null;
+  }
+  const isValidDraft = (d: any) =>
+    d && typeof d.fileName === "string" && Array.isArray(d.pages) &&
+    d.pages.every((p: any) => Array.isArray(p?.polygons) && Array.isArray(p?.elements));
+  if (!drafts.every(isValidDraft)) {
+    response.status(400).json({ message: "❌ Malformed draft" });
+    return null;
+  }
+  return drafts;
+};
+
 /**
  * Recompute PDF takeoff quantities from reviewed drafts (no AI call).
  */
@@ -772,25 +797,8 @@ const pdfTakeoffRecompute = async (
   next: NextFunction,
 ) => {
   try {
-    const raw = request.body?.drafts;
-    let drafts: PdfTakeoffDraft[];
-    try {
-      drafts = typeof raw === "string" ? JSON.parse(raw) : raw;
-    } catch {
-      response.status(400).json({ message: "❌ Invalid drafts payload" });
-      return;
-    }
-    if (!Array.isArray(drafts) || drafts.length === 0) {
-      response.status(400).json({ message: "❌ No drafts to recompute" });
-      return;
-    }
-    const isValidDraft = (d: any) =>
-      d && typeof d.fileName === "string" && Array.isArray(d.pages) &&
-      d.pages.every((p: any) => Array.isArray(p?.polygons) && Array.isArray(p?.elements));
-    if (!drafts.every(isValidDraft)) {
-      response.status(400).json({ message: "❌ Malformed draft" });
-      return;
-    }
+    const drafts = draftsFrom(request, response);
+    if (!drafts) return;
     const result = PdfTakeoffService.recomputeFromDrafts(
       drafts,
       tenderMetadataFrom(request.body || {}),
@@ -798,7 +806,33 @@ const pdfTakeoffRecompute = async (
     );
     response.status(200).json(result);
   } catch (error) {
+    if (error instanceof MalformedDraftError) {
+      response.status(400).json({ message: "❌ Malformed draft" });
+      return;
+    }
     console.error("❌ Failed PDF takeoff recompute:", error);
+    next(error);
+  }
+};
+
+/** The steel lines of reviewed drafts as an Excel file with live formulas (no AI call). */
+const steelWorkbook = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const drafts = draftsFrom(request, response);
+    if (!drafts) return;
+    const file = await PdfTakeoffService.steelWorkbook(drafts, parsePdfTakeoffOptions(request.body || {}));
+    if (!file) {
+      response.status(404).json({ message: "No steel was read on these drawings" });
+      return;
+    }
+    response.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    response.setHeader("Content-Disposition", 'attachment; filename="steel-takeoff.xlsx"');
+    response.status(200).send(file);
+  } catch (error) {
+    if (error instanceof MalformedDraftError) {
+      response.status(400).json({ message: "❌ Malformed draft" });
+      return;
+    }
     next(error);
   }
 };
@@ -869,6 +903,7 @@ const DashboardController = {
   processZipQto,
   pdfTakeoffQto,
   pdfTakeoffRecompute,
+  steelWorkbook,
   compareClientBoq,
   getQtoJob,
   getActiveQtoJob,

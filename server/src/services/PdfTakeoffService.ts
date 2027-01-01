@@ -6,6 +6,8 @@
  *     ──(set context: the whole drawing set)──> schedules/heights/notes shared by all sheets
  *     ──(AI pass 2, each plan view)──> element labels + positions of unoutlined elements
  *     ──(placement + PdfQuantityCalculator)──> quantities, BOQ items, confidence
+ *     ──(AI steel links, only plans with something left to join)──> steelTakeoff: bars, beams,
+ *        columns and footings by the engineer's method, replacing rate-based steel
  *     ──(AI pass 3, takeoff drawn over each sheet)──> review issues ──> recompute
  *
  * The result has the same AggregatedBoqResult shape as the DWG pipeline, plus a
@@ -20,10 +22,12 @@ import CONFIG from "../config";
 import { aggregateResults, AggregatedBoqResult, FileResult, TenderMetadata } from "./QtoService";
 import { extractPdf } from "./pdfTakeoff/pdfExtractor";
 import { execFile } from "child_process";
-import { labelViews, PendingAnswerError, readSheet, reviewSheet, SheetReading } from "./pdfTakeoff/sheetLabeller";
+import { askSteelLinks, labelViews, PendingAnswerError, readSheet, reviewSheet, SheetReading } from "./pdfTakeoff/sheetLabeller";
 import { computePdfTakeoff, PdfComputation, sheetPrintFactor } from "./pdfTakeoff/PdfQuantityCalculator";
 import { buildSetContext, setContextFromDrafts } from "./pdfTakeoff/setContext";
 import { countViewTags, placeElements } from "./pdfTakeoff/placement";
+import { draftRebar, linkPage, sheetNames, steelOfDrafts, steelPerFile, type SteelForSet, type SteelImage } from "./pdfTakeoff/steelForSet";
+import { buildWorkbook } from "./steelTakeoff/report";
 import type {
   PdfDraftPage,
   PdfDraftView,
@@ -51,6 +55,10 @@ export interface PdfTakeoffResponse extends AggregatedBoqResult {
     model: string;
     files: PdfTakeoffFileDetail[];
   };
+  /** Steel by the engineer's method, line by line; null when the drawings have none to read. */
+  steel: SteelForSet | null;
+  /** Pictures of the plans for the steel steps (first result only, not on a recompute). */
+  steelImages?: SteelImage[];
 }
 
 /** The AI steps, injectable for tests. */
@@ -58,6 +66,8 @@ export interface PdfAiSteps {
   readSheet: (page: PdfPageExtraction, fileName: string) => Promise<SheetReading>;
   labelViews: (page: PdfPageExtraction, sheet: SheetReading, set: PdfSetContext, fileName: string) => Promise<PdfSheetLabels>;
   review?: (imagePath: string, table: string, pageNumber: number, validIds: Set<string>, fileName: string) => Promise<PdfReviewIssue[]>;
+  /** Steel: point at the ids that belong together (see steelTakeoff/links.ts). */
+  linkSteel?: (imagePath: string, context: string, label: string, fileName: string) => Promise<unknown>;
 }
 
 /** Run async tasks with a concurrency limit, preserving order. */
@@ -191,6 +201,7 @@ export const buildDraft = async (
       tagDimensions: l.tagDimensions,
       ...(l.projectData ? { projectData: l.projectData } : {}),
       viewTagCounts: countViewTags(page),
+      rebar: draftRebar(page),
       warnings: [
         ...(page.is_vector ? [] : ["Scanned/raster sheet: shapes cannot be measured, only text was read."]),
         ...l.warnings,
@@ -403,6 +414,9 @@ export const processPdfFiles = async (
   const steps: PdfAiSteps = ai || {
     readSheet: (page, fileName) => readSheet(page, model, `${fileName}__`),
     labelViews: (page, sheet, set, fileName) => labelViews(page, sheet, set, model, `${fileName}__`),
+    ...(CONFIG.PDF_TAKEOFF.STEEL_LINK_PASS
+      ? { linkSteel: (img: string, context: string, label: string, fileName: string) => askSteelLinks(img, context, label, model, `${fileName}__`) }
+      : {}),
     review: (img, table, n, ids, fileName) => reviewSheet(img, table, n, ids, model, `${fileName}__`),
   };
   const replayDir = process.env.PDF_TAKEOFF_REPLAY_DIR;
@@ -496,6 +510,27 @@ export const processPdfFiles = async (
         if (count) progress.tick("views", j.name, `Labelled plan views on sheet ${++labelled} of ${planSheets}`);
       }
     });
+
+    // 4b. Steel: pictures of the plans, and the AI's links where the code could not join everything
+    const read = jobs.filter((j) => j.extraction);
+    const names = new Map(sheetNames(read.map((j) => j.name)).map((n, i) => [read[i], n]));
+    const facts = pages.flatMap(({ j, p }) => (p.rebar ? [{ sheet: names.get(j)!, page: p.page_number, rebar: p.rebar }] : []));
+    const withSteel = pages.filter(({ p }) => p.rebar?.views.length);
+    const steelImages: SteelImage[] = [];
+    const ai = { applied: 0, refused: [] as string[] };
+    let asked = 0;
+    if (withSteel.length) progress.start("views", `Joining the reinforcement on ${withSteel.length} sheet(s)`);
+    await mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }, i) => {
+      if (!p.rebar?.views.length) return;
+      const link = steps.linkSteel;
+      const r = await linkPage(p, facts, { pdfPath: j.pdfPath, outDir: j.outDir, sheet: names.get(j)! }, link && ((img, context, label) => link(img, context, label, j.name)));
+      j.extraction!.pages = j.extraction!.pages.map((x) => (x === p ? r.page : x));
+      labels[i] = { ...labels[i], warnings: [...labels[i].warnings, ...r.warnings] };
+      steelImages.push(...r.images);
+      ai.applied += r.applied;
+      ai.refused.push(...r.refused);
+      asked += r.asked;
+    });
     progress.finish("views");
 
     // 5. Drafts, then quantities with the context of all files
@@ -510,7 +545,12 @@ export const processPdfFiles = async (
     }
     const ok = drafts.filter((d): d is PdfTakeoffDraft => !!d);
     let ctx = setContextFromDrafts(ok);
-    let computations = new Map(ok.map((d) => [d, computePdfTakeoff(d, options, ctx)]));
+    let steel = steelOfDrafts(ok, ctx, { uplift: options.upliftMap, ai: asked ? ai : null });
+    const compute = () => {
+      const perFile = steelPerFile(steel);
+      return new Map(ok.map((d, i) => [d, computePdfTakeoff(d, options, ctx, perFile[i])]));
+    };
+    let computations = compute();
 
     // 6. AI pass 3: review each measured sheet, then recompute with the issues
     if (CONFIG.PDF_TAKEOFF.REVIEW_PASS && steps.review) {
@@ -539,7 +579,8 @@ export const processPdfFiles = async (
       }
       if (reviewed) {
         ctx = setContextFromDrafts(ok);
-        computations = new Map(ok.map((d) => [d, computePdfTakeoff(d, options, ctx)]));
+        steel = steelOfDrafts(ok, ctx, { uplift: options.upliftMap, ai: asked ? ai : null });
+        computations = compute();
       }
     }
     progress.finish("review");
@@ -564,7 +605,7 @@ export const processPdfFiles = async (
       });
     }
     progress.complete();
-    return { ...aggregateResults(fileResults, metadata), pdfTakeoff: { model, files: details } };
+    return { ...aggregateResults(fileResults, metadata), pdfTakeoff: { model, files: details }, steel, steelImages };
   } finally {
     for (const job of jobs) {
       fs.promises.unlink(job.pdfPath).catch(() => undefined);
@@ -587,9 +628,11 @@ export const recomputeFromDrafts = (
   const details: PdfTakeoffFileDetail[] = [];
   // Schedules, levels and notes from every file apply to all of them.
   const ctx = setContextFromDrafts(drafts);
-  for (const draft of drafts) {
+  const steel = steelOfDrafts(drafts, ctx, { uplift: options.upliftMap });
+  const perFile = steelPerFile(steel);
+  for (const [i, draft] of drafts.entries()) {
     try {
-      const computation = computePdfTakeoff(draft, options, ctx);
+      const computation = computePdfTakeoff(draft, options, ctx, perFile[i]);
       fileResults.push({ fileName: draft.fileName, qtoResult: computation.qtoResult });
       details.push({
         fileName: draft.fileName,
@@ -605,8 +648,15 @@ export const recomputeFromDrafts = (
   return {
     ...aggregateResults(fileResults, metadata),
     pdfTakeoff: { model: drafts[0]?.model || CONFIG.OPENROUTER_VISION_MODEL_NAME, files: details },
+    steel,
   };
 };
 
-const PdfTakeoffService = { processPdfFiles, recomputeFromDrafts, buildDraft };
+/** The steel as a workbook with live formulas, from the reviewed drafts; null when there is none. */
+export const steelWorkbook = async (drafts: PdfTakeoffDraft[], options: PdfTakeoffOptions = {}): Promise<Buffer | null> => {
+  const steel = steelOfDrafts(drafts, setContextFromDrafts(drafts), { uplift: options.upliftMap });
+  return steel ? Buffer.from(await buildWorkbook(steel).xlsx.writeBuffer()) : null;
+};
+
+const PdfTakeoffService = { processPdfFiles, recomputeFromDrafts, steelWorkbook, buildDraft };
 export default PdfTakeoffService;

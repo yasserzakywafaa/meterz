@@ -1,0 +1,104 @@
+import ExcelJS from "exceljs";
+import { describe, expect, it } from "vitest";
+import type { PdfTakeoffDraft } from "../../../models/types/pdfTakeoff";
+import type { Box, ReadView, SheetRebar } from "../../steelTakeoff";
+import { recomputeFromDrafts, steelWorkbook } from "../../PdfTakeoffService";
+import { MalformedDraftError, sheetNames } from "../steelForSet";
+
+const box: Box = [0, 0, 1, 1];
+const layer = (dia: number) => ({ dia, grade: "T" as const, spacing: 200 });
+const view = (x: Partial<ReadView> = {}): ReadView => ({
+  view_id: "v1", title: "FIRST FLOOR PLAN", scale: null, thickness: [], marks: { footing: [], column: [], slab: [] }, levels: [],
+  mesh: [{ top: layer(10), bottom: layer(12), bbox: box }], sets: [], counted: [], beams: [],
+  slab: { outline: [], gross_m2: 100, openings: [], panels: [], mesh_m2: 100 } as unknown as ReadView["slab"], unread: [], ...x,
+});
+const rebar = (views: ReadView[]): SheetRebar => ({ schedules: [], shape_codes: [], notes: {}, views });
+const openSet = { dia: 12, grade: "T" as const, spacing: 200, text: "T12-200", both_faces: false, length_mm: null, width_mm: null, width_from: null, stair: false, bbox: box };
+
+/** One 10 × 10 m slab and one raft of the same size at 1:100, both drawn on the same plan. */
+const side = (10000 / 100) * (72 / 25.4);
+const draft = (fileName: string, r?: SheetRebar, bars: object[] = []): PdfTakeoffDraft => {
+  const points = (dx: number) => [[dx, 0], [dx + side, 0], [dx + side, side], [dx, side]];
+  const scale = { ratio: 100, sourceText: "1:100", confidence: "high", source: "user" };
+  return {
+    fileName, model: null, warnings: [],
+    pages: [{
+      pageIndex: 0, pageNumber: 1, width_pt: 1000, height_pt: 1000, sheetType: "plan", title: "", scale, scaleCheck: null, warnings: [],
+      views: [{ id: "v1", bbox: [0, 0, 1000, 1000], kind: "plan", title: "FIRST FLOOR PLAN", measure: true, repeat: 1, scale, scaleCheck: null }],
+      polygons: [0, 1].map((i) => ({ id: `P${i}`, viewId: "v1", points: points(i * 400), area_pt2: side * side, bbox: [i * 400, 0, i * 400 + side, side] })),
+      elements: [
+        { polygonId: "P0", elementType: "slab", tag: null, thicknessMm: 200, heightMm: null, include: true, source: "user" },
+        { polygonId: "P1", elementType: "raft", tag: null, thicknessMm: 500, heightMm: null, include: true, source: "user" },
+      ],
+      rebarSchedule: bars, meshReinforcement: [], tagDimensions: [], dimensions: [], projectData: null, rebar: r,
+    }],
+  } as unknown as PdfTakeoffDraft;
+};
+const steelItems = (r: ReturnType<typeof recomputeFromDrafts>) =>
+  (r.mergedBoq as { items: { description: string; quantity: number; notes: string }[] }).items.filter((i) => /reinforcement/i.test(i.description));
+const MESH_T = (100 * 10 * (0.617 + 0.888)) / 1000;
+
+describe("steel in the BOQ", () => {
+  it("is the rate without the engineer's method, and the bars with it, never both", () => {
+    const before = steelItems(recomputeFromDrafts([draft("a.pdf")], {}));
+    expect(before.map((i) => i.description)).toEqual(["Reinforcement in slabs — PROVISIONAL", "Reinforcement in foundations — PROVISIONAL"]);
+    const r = recomputeFromDrafts([draft("a.pdf", rebar([view()]))], {});
+    const after = steelItems(r);
+    expect(after.map((i) => i.description)).toEqual(["Reinforcement steel: slabs", "Reinforcement in foundations — PROVISIONAL"]);
+    expect(after[0].quantity).toBeCloseTo(MESH_T, 1);
+    // the raft has no bars read, so it keeps its rate
+    expect(after[1].quantity).toBe(before[1].quantity);
+    expect(r.totalSteel.weight_tonnes).toBeCloseTo(MESH_T, 1);
+  });
+  it("does not add a bar list for the same elements", () => {
+    const list = [{ barMark: "01", diameterMm: 16, numberOfBars: 1000, lengthMm: 6000, elementType: "slab" }];
+    const r = recomputeFromDrafts([draft("a.pdf", rebar([view()]), list)], {});
+    expect(r.totalSteel.weight_tonnes).toBeCloseTo(MESH_T, 1);
+    expect(JSON.stringify(r.fileResults)).toContain("is not counted, because");
+    expect(recomputeFromDrafts([draft("a.pdf", undefined, list)], {}).totalSteel.weight_tonnes).toBeGreaterThan(9);
+  });
+  it("says partial in the BOQ while bars of that element are open", () => {
+    const [slab] = steelItems(recomputeFromDrafts([draft("a.pdf", rebar([view({ sets: [openSet] })]))], {}));
+    expect(slab.description).toBe("Reinforcement steel: slabs (partial)");
+    expect(slab.notes).toMatch(/^Partial, still open: 1 ×/);
+  });
+  it("keeps the rate when the main bars were not read, and says so", () => {
+    const r = recomputeFromDrafts([draft("a.pdf", rebar([view({ mesh: [], sets: [{ ...openSet, length_mm: 2400, width_mm: 3000 }] })]))], {});
+    expect(steelItems(r)[0].description).toContain("PROVISIONAL");
+    expect(r.steel).toMatchObject({ partial: true, notInBoq: ["slab"] });
+    expect(r.steel!.remarks.join()).toContain("keeps its provisional rate");
+  });
+  it("adds the project's extra percentage only when it is set", () => {
+    const d = [draft("a.pdf", rebar([view()]))];
+    expect(recomputeFromDrafts(d, {}, { upliftMap: { slab: 0.1 } }).steel!.total_kg).toBeCloseTo(MESH_T * 1100, 6);
+    expect(recomputeFromDrafts(d, {}).steel!.notIncluded.join()).toMatch(/laps/);
+  });
+});
+
+describe("a drawing set", () => {
+  it("adds up files of the same name, and edits reach the right one", () => {
+    expect(sheetNames(["a.pdf", "a.pdf", "b.PDF"])).toEqual(["a", "a (2)", "b"]);
+    const other = view({ title: "SECOND FLOOR PLAN" });
+    const drafts = [draft("a.pdf", rebar([view()])), draft("a.pdf", rebar([other]))];
+    const r = recomputeFromDrafts(drafts, {});
+    expect(r.steel!.total_kg).toBeCloseTo(2 * MESH_T * 1000, 6);
+    expect(r.totalSteel.weight_tonnes).toBeCloseTo(2 * MESH_T, 2);
+    const line = r.steel!.lines.find((l) => l.sheet === "a (2)" && l.dia_mm === 12)!;
+    drafts[1].steelEdits = { [line.id]: { area_m2: 50 } };
+    expect(recomputeFromDrafts(drafts, {}).steel!.total_kg).toBeCloseTo(2 * MESH_T * 1000 - 50 * 10 * 0.888, 6);
+  });
+  it("without steel is as before", () => expect(recomputeFromDrafts([draft("a.pdf")], {}).steel).toBeNull());
+  it("refuses drafts it did not make", () => {
+    const broken = draft("a.pdf", { schedules: [], shape_codes: [], notes: {}, views: [{ title: "x" }] } as unknown as SheetRebar);
+    expect(() => recomputeFromDrafts([broken], {})).toThrow(MalformedDraftError);
+  });
+  it("can be downloaded with live formulas", async () => {
+    const file = await steelWorkbook([draft("a.pdf", rebar([view()]))]);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(file as unknown as ArrayBuffer);
+    let formulas = 0;
+    book.eachSheet((s) => s.eachRow((row) => row.eachCell((c) => void (c.formula && formulas++))));
+    expect(formulas).toBeGreaterThan(3);
+    expect(await steelWorkbook([draft("a.pdf")])).toBeNull();
+  });
+});

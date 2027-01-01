@@ -208,6 +208,16 @@ class FloorPlan(unittest.TestCase):
         self.assertEqual(sorted(t["mm"] for t in self.v["thickness"]), [150, 200])
         self.assertEqual(self.v["levels"], [103.85])
 
+    def test_what_the_ai_may_point_at(self):
+        """Every printed note or number that is not used already; nothing that is."""
+        got = [t["text"] for t in self.v["texts"]]
+        self.assertEqual(sorted(got), sorted(["3000", "6000", "9000", "6000"]))
+        self.assertEqual({t["kind"] for t in self.v["texts"]}, {"length"})
+        rooms = self.v["slab"]["rooms"]
+        self.assertEqual([z["id"] for z in rooms], [f"Z{i + 1}" for i in range(len(rooms))])
+        # between the beams, without the marked panel: the two other panels, less the opening
+        self.assertAlmostEqual(sum(z["area_m2"] for z in rooms), 2.75 * 1.25 + 5.75 * 5.75 - 0.8, delta=0.15)
+
     def test_nothing_was_left_unread(self):
         self.assertEqual(self.v["unread"], [])
 
@@ -310,7 +320,7 @@ class Notes(unittest.TestCase):
 
     def test_side_bar_rule(self):
         parts = [("2- SIDE BARS 2T10", (10, 10, 90, 18)), ("-٠٠٣FOR BEAMS WITH DEPTH GRATER THAN 600 mm BELOW SLAB.", (91, 10, 300, 18))]
-        n = R.read_notes([R.Text(t, b, True, i) for i, (t, b) in enumerate(parts)])
+        n = R.read_notes(R.note_lines([R.Text(t, b, True, i) for i, (t, b) in enumerate(parts)]))
         self.assertEqual({k: n["side_bars"][k] for k in ("count", "dia", "spacing", "over_depth_mm")},
                          {"count": 2, "dia": 10, "spacing": 300, "over_depth_mm": 600})
 

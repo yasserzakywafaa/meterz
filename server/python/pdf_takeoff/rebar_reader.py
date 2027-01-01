@@ -321,12 +321,13 @@ def find_sets(texts: List[Text], segs: List[Seg], k: float, skip: set) -> List[d
         item = {**bar, "spacing": int(m.group("spacing")), "text": t.text, "horizontal": h,
                 "both_faces": bool(BOTH_RE.search(m.group("rest"))),
                 "length_mm": None, "width_mm": None, "width_from": None,
-                "bbox": [round(v, 1) for v in t.bbox], "index": t.index}
+                "bbox": [round(v, 1) for v in t.bbox], "index": t.index, "indexes": [t.index]}
         if not length:
             out.append(item)
             continue
         used_lengths.add(length.index)
         item["length_mm"] = int(LENGTH_RE.match(length.text).group(1))
+        item["indexes"].append(length.index)
         item["bbox"] = [round(v, 1) for v in (min(t.bbox[0], length.bbox[0]), min(t.bbox[1], length.bbox[1]),
                                               max(t.bbox[2], length.bbox[2]), max(t.bbox[3], length.bbox[3]))]
         axis = (t.across(h) + length.across(h)) / 2  # the bar is drawn between its two texts
@@ -356,7 +357,9 @@ def find_sets(texts: List[Text], segs: List[Seg], k: float, skip: set) -> List[d
     for s in out:
         if s["width_from"] == "arrow" and owners[s["width_index"]]:
             s.update(width_mm=None, width_from=None)
-        s.pop("width_index", None)
+            s.pop("width_index")
+        if "width_index" in s:
+            s["indexes"].append(s.pop("width_index"))
     return out
 
 
@@ -988,8 +991,18 @@ def read_shape_codes(tables: List[dict]) -> List[dict]:
     return out
 
 
-def read_notes(texts: List[Text]) -> dict:
-    """Rules written on the sheet that change how bars are counted."""
+def text_kind(text: str) -> Optional[str]:
+    for kind, rx in (("bar", SPACED_RE), ("bar", COUNTED_RE)):
+        m = rx.match(text)
+        if m and bar_of(m):
+            return kind
+    if LENGTH_RE.match(text) or (NUMBER_RE.match(text) and 300 <= int(text) <= 20000):
+        return "length"
+    return None
+
+
+def note_lines(texts: List[Text]) -> List[str]:
+    """Written lines, joined where the file keeps them in pieces."""
     rows: List[List[Text]] = []
     for t in sorted((t for t in texts if t.horizontal), key=lambda t: (t.y, t.x)):
         if rows and abs(rows[-1][-1].y - t.y) < 3 and t.bbox[0] - rows[-1][-1].bbox[2] < 40 and t.x > rows[-1][-1].x:
@@ -1000,6 +1013,14 @@ def read_notes(texts: List[Text]) -> dict:
     for r in rows:
         line = western_digits("".join(t.text for t in r))
         lines.append(re.sub(r"\s+", " ", line))
+    return lines
+
+
+STEEL_WORD_RE = re.compile(r"\bBARS?\b|STIRRUP|\bLINKS?\b|BRANCH|REINF|REBAR|\bMESH\b|\bLAPS?\b|SPLICE|\bTYP", re.IGNORECASE)
+
+
+def read_notes(lines: List[str]) -> dict:
+    """Rules written on the sheet that change how bars are counted."""
     out: dict = {}
     for line in lines:
         m = re.search(r"SIDE BARS\s*(\d)\s*[TYØ](\d{1,2})\s*[-@]\s*(\d{2,3})\s*.*DEPTH.*?THAN\s*(\d{3,4})", line, re.IGNORECASE)
@@ -1023,7 +1044,9 @@ def read_page(page, drawings: List[dict], views: List[dict], tables: List[dict],
     """Everything this sheet says about steel, per plan view, plus its schedules and notes."""
     texts = read_texts(page)
     schedules = [s for s in (read_schedule(t, texts) for t in tables) if s]
-    result = {"schedules": schedules, "shape_codes": read_shape_codes(tables), "notes": read_notes(texts), "views": []}
+    lines = note_lines(texts)
+    result = {"schedules": schedules, "shape_codes": read_shape_codes(tables), "notes": read_notes(lines),
+              "note_lines": [x[:300] for x in lines if len(x.split()) >= 4 and STEEL_WORD_RE.search(x)][:80], "views": []}
     segs = slanted = fills = None
     strokes: List[Tuple[float, float]] = []
     stated = next((s.get("ratio") for s in scales or [] if s.get("ratio")), None)
@@ -1085,10 +1108,13 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
         s["stair"] = any(in_box(st, cx, cy, 600 * k) for st in stairs) and not s["length_mm"]
         s.pop("index", None)
     counted = find_counted(texts, body, k, used)
-    for c in counted:
-        c.pop("index", None)
+    used = used | {i for s in sets for i in s.pop("indexes")} | {c.pop("index") for c in counted}
     out.update(mesh=mesh, sets=sets, counted=counted, beams=beams,
                columns=[[round(v, 1) for v in c] for c in columns])
+
+    # printed notes and numbers nothing above has used: what the AI may point at
+    out["texts"] = [{"id": f"T{t.index}", "kind": kind, "text": t.text, "bbox": [round(v, 1) for v in t.bbox]}
+                    for t in texts for kind in [text_kind(t.text)] if kind and t.index not in used]
 
     outline = find_outline(texts, body, beams, columns, k) if mesh or marks["slab"] else None
     if outline:
@@ -1127,6 +1153,10 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
         out["slab"] = {
             "gross_m2": round(m2(floor), 3), "openings_m2": round(m2(void.intersection(floor)), 3),
             "stairs_m2": round(m2(stair_u), 3), "panels": list(panels.values()), "own_bars": own,
+            # parts of the floor between beams that the general mesh covers, to link zones with their own mesh note
+            "rooms": [{"id": f"Z{i + 1}", "area_m2": round(m2(g), 3), "bbox": [round(v, 1) for v in g.bounds]}
+                      for i, g in enumerate(sorted((g for g in rooms if g.intersection(taken).area < 0.5 * g.area),
+                                                   key=lambda g: -g.area)[:60])],
             "mesh_m2": round(m2(rest.difference(taken)), 3),
             "openings": [[round(v, 1) for v in o] for o in openings],
             "outline": [[round(x, 1), round(y, 1)] for x, y in floor.exterior.coords],

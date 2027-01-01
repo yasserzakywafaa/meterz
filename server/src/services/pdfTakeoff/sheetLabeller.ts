@@ -43,6 +43,7 @@ import {
   PdfViewKind,
   PdfViewLabels,
 } from "../../models/types/pdfTakeoff";
+import { STEEL_LINK_SCHEMA, steelLinkPrompt } from "../steelTakeoff/links";
 import { PT_TO_MM } from "./PdfQuantityCalculator";
 import { parseScales, usBarDiameterMm } from "./units";
 
@@ -1030,6 +1031,17 @@ Report only real problems a QS must fix, most important first (max 15):
 - structural elements visible in the drawing that are not measured and not already listed in the warnings;
 - quantities that look implausible for what is drawn.
 polygonId = the element id, or null for a general issue. severity "error" = the quantity is wrong; "warning" = worth checking. Do not repeat the existing warnings. If everything looks right, return an empty list. Return only JSON matching the schema.`;
+
+/** Steel: ask which printed texts, schedule rows and zones belong together. The answer is checked in steelTakeoff/links.ts. */
+export const askSteelLinks = async (imagePath: string, context: string, label: string, model: string = CONFIG.OPENROUTER_VISION_MODEL_NAME, fileKey = ""): Promise<unknown> =>
+  asker(model, fileKey)(
+    steelLinkPrompt(),
+    [imagePart(await fs.promises.readFile(imagePath), "image/jpeg", "high"), textPart(context)],
+    "steel_links",
+    STEEL_LINK_SCHEMA,
+    `steel ${label}`,
+    [imagePath],
+  );
 
 /** Pass 3: review the computed takeoff of one sheet. */
 export const reviewSheet = async (

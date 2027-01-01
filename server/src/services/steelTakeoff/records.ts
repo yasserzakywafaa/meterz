@@ -22,6 +22,9 @@ export type Measure =
   /** closed stirrups or links along a run */
   | { kind: "links"; perimeter_m: number; run_m: number; spacing_mm: number };
 
+/** The numbers of any measure, each optional: what is known of a line that is still open. */
+export type MeasureValues = Partial<Record<"area_m2" | "spacing_mm" | "width_mm" | "length_mm" | "count" | "length_m" | "perimeter_m" | "run_m", number>>;
+
 export interface BarRecord {
   /** unique in the takeoff, e.g. "S102-1-v2-007" */
   id: string;
@@ -34,6 +37,10 @@ export interface BarRecord {
   role: BarRole;
   dia_mm: number;
   measure: Measure | null;
+  /** of an open line: the part of its measure that was read */
+  known?: MeasureValues;
+  /** a person corrected it in the review */
+  edited?: boolean;
   /** identical members, floors or buildings */
   times: number;
   status: RecordStatus;
@@ -44,6 +51,8 @@ export interface BarRecord {
   /** where it is on the sheet, in points of the upright page: [x0, y0, x1, y1] */
   at?: [number, number, number, number];
   page?: number;
+  /** the plan on that page */
+  view?: string;
 }
 
 export interface ConcreteVolume {
@@ -51,3 +60,11 @@ export interface ConcreteVolume {
   floor: string;
   m3: number;
 }
+
+/** How a line is measured, also when its measure is still missing. */
+export const kindOf = (r: Pick<BarRecord, "rule" | "role" | "measure">): Measure["kind"] => {
+  if (r.measure) return r.measure.kind;
+  if (r.rule === "MESH") return r.role === "special_top" ? "spread" : "area";
+  if (r.rule === "ADD-SET" || r.rule === "FOOTING") return "spread";
+  return r.role === "link" ? "links" : "count";
+};

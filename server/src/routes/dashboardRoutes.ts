@@ -197,6 +197,12 @@ dashboardRoutes.post(
   DashboardController.pdfTakeoffRecompute,
 );
 
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.QTO.STEEL_WORKBOOK,
+  multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
+  DashboardController.steelWorkbook,
+);
+
 // Client BOQ against the takeoff (no AI)
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.COMPARE_BOQ,

@@ -1,6 +1,7 @@
 /** Types for the PDF + AI takeoff pipeline (vector PDF -> labelled geometry -> BOQ). */
 
 import type { SheetRebar } from "../../services/steelTakeoff/facts";
+import type { SteelEdits } from "../../services/steelTakeoff/edits";
 
 export type PdfElementType =
   | "slab"
@@ -419,6 +420,8 @@ export interface PdfDraftPage {
   viewTagCounts?: Record<string, Record<string, number>>;
   /** Problems found by the AI review pass. */
   reviewIssues?: PdfReviewIssue[];
+  /** Bars, beams, marks and schedules read by code, with the AI's checked links in them. */
+  rebar?: SheetRebar;
   warnings: string[];
 }
 
@@ -427,6 +430,8 @@ export interface PdfTakeoffDraft {
   model: string | null;
   pages: PdfDraftPage[];
   warnings: string[];
+  /** Steel values corrected in the review, by record id. */
+  steelEdits?: SteelEdits;
 }
 
 export interface PdfTakeoffDefaults {
