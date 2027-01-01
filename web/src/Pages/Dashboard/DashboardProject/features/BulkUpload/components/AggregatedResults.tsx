@@ -23,7 +23,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SaveIcon from "@mui/icons-material/Save";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DwgReviewPanel from "./DwgReviewPanel";
 import HybridTakeoffPanel from "./HybridTakeoffPanel";
 import BimTakeoffPanel from "./BimTakeoffPanel";
@@ -243,6 +243,8 @@ const AggregatedResults = ({
   const { t } = useTranslation("dashboard");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // other totals than the saved ones (e.g. a steel rule was confirmed meanwhile) can be saved again
+  useEffect(() => setSaved(false), [result]);
   const [showDetails, setShowDetails] = useState(false);
 
   const handleSave = async () => {

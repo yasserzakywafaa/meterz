@@ -1,28 +1,22 @@
 import {
   Alert,
   Box,
-  Button,
   Chip,
   Paper,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { useBulkUploadContext } from "../store/Provider";
-import { formatLength, parseLength, toVolume, UnitSystem } from "./lengths";
+import { toVolume, UnitSystem } from "./lengths";
 import {
-  applyHeight,
-  applySize,
-  applyViewScale,
   compareFigure,
   concreteBreakdown,
-  decideAiPlaced,
   gapReasons,
   ReviewReason,
-  SheetRef,
   takeoffConfidence,
   takeoffFacts,
 } from "./reviewSummary";
@@ -53,44 +47,14 @@ const BigNumber = ({ label, value, unit, sub }: { label: string; value: string; 
   </Box>
 );
 
-const NeedRow = ({ text, children }: { text: string; children?: React.ReactNode }) => (
-  <Box
-    sx={{
-      display: "flex",
-      flexWrap: "wrap",
-      alignItems: "center",
-      gap: 1.5,
-      py: 1.25,
-      borderTop: "1px solid",
-      borderColor: "divider",
-    }}
-  >
-    <Typography variant="body2" sx={{ flex: "1 1 280px" }}>
-      {text}
-    </Typography>
-    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>{children}</Box>
-  </Box>
-);
-
 const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
   const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat(2);
   const fmt1 = useNumberFormat(1);
-  const { store, manager } = useBulkUploadContext();
-  const { pdfTakeoff, aggregatedResult, isProcessing, engineerFigures } = store.state;
+  const { store } = useBulkUploadContext();
+  const { pdfTakeoff, aggregatedResult, referenceFigures } = store.state;
   const facts = useMemo(() => (pdfTakeoff ? takeoffFacts(pdfTakeoff) : null), [pdfTakeoff]);
   const breakdown = useMemo(() => (pdfTakeoff ? concreteBreakdown(pdfTakeoff) : []), [pdfTakeoff]);
-
-  // Storey height stated on the drawings, else 3 m
-  const statedHeight = useMemo(() => {
-    const heights = (pdfTakeoff?.files ?? []).flatMap((f) =>
-      f.draft.pages.flatMap((p) => (p.projectData?.storeyHeights ?? []).map((h) => h.heightMm)),
-    );
-    return heights.find((h) => h > 0) ?? 3000;
-  }, [pdfTakeoff]);
-  const [heightText, setHeightText] = useState(() => formatLength(statedHeight, unitSystem));
-  const [scaleText, setScaleText] = useState<Record<string, string>>({});
-  const [sizeText, setSizeText] = useState<Record<string, { w: string; l: string }>>({});
 
   if (!pdfTakeoff || !facts) return null;
 
@@ -99,177 +63,15 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
   const steel = aggregatedResult?.steel;
   const openSteel = steel?.partial ? steel.open.length : 0;
   const confidence = takeoffConfidence(facts, openSteel);
-  const sheetName = (s: SheetRef) => `${t("bulkUpload.review.sheet", { n: s.pageNumber })}${s.title ? ` (${s.title})` : ""}`;
   const reasonOf = (r: ReviewReason) => t(`bulkUpload.review.reason.${r.key}`, { count: r.count, floors: r.floors });
-  const heightMm = parseLength(heightText, unitSystem);
   const imperial = unitSystem === "imperial";
-
-
-  // The few things that need the user, most important first (max 5)
-  const needs: React.ReactNode[] = [];
-  if (facts.scaleProblems.length) {
-    const s = facts.scaleProblems;
-    needs.push(
-      <NeedRow
-        key="scale"
-        text={t("bulkUpload.review.scale", {
-          sheets: `${s.slice(0, 3).map(sheetName).join(", ")}${s.length > 3 ? ` ${t("bulkUpload.review.andMore", { count: s.length - 3 })}` : ""}`,
-        })}
-      >
-        <Stack spacing={1} sx={{ width: "100%" }}>
-          {facts.scaleViews.slice(0, 6).map((v) => {
-            const key = `${v.fileName}#${v.pageIndex}#${v.viewId}`;
-            const ratio = parseFloat(scaleText[key] ?? "");
-            const ok = Number.isFinite(ratio) && ratio > 0;
-            return (
-              <Box key={key} sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-                <Typography variant="body2" sx={{ minWidth: 180 }}>
-                  {t("bulkUpload.review.sheet", { n: v.pageNumber })}
-                  {v.title ? ` · ${v.title}` : ""}
-                </Typography>
-                <Typography variant="body2" dir="ltr">1 :</Typography>
-                <TextField
-                  size="small"
-                  value={scaleText[key] ?? ""}
-                  label={t("bulkUpload.review.scaleField")}
-                  placeholder={v.impliedRatio ? String(v.impliedRatio) : v.ratioUsed ? String(v.ratioUsed) : "100"}
-                  onChange={(e) => setScaleText((all) => ({ ...all, [key]: e.target.value }))}
-                  disabled={isProcessing}
-                  sx={{ width: 100 }}
-                />
-                <Button
-                  size="small"
-                  variant="contained"
-                  disabled={isProcessing || !ok}
-                  onClick={() => manager.editPdfAndRecompute((b) => applyViewScale(b, v, ratio))}
-                >
-                  {t("bulkUpload.review.apply")}
-                </Button>
-              </Box>
-            );
-          })}
-        </Stack>
-      </NeedRow>,
-    );
-  }
-  if (facts.needsHeight.length) {
-    needs.push(
-      <NeedRow
-        key="height"
-        text={t("bulkUpload.review.height", { count: facts.needsHeight.length })}
-      >
-        <TextField
-          size="small"
-          label={t("bulkUpload.review.heightField", { unit: imperial ? "ft-in" : "mm" })}
-          value={heightText}
-          onChange={(e) => setHeightText(e.target.value)}
-          error={!!heightText.trim() && heightMm == null}
-          disabled={isProcessing}
-          sx={{ width: 130 }}
-        />
-        <Button
-          size="small"
-          variant="contained"
-          disabled={isProcessing || heightMm == null}
-          onClick={() => manager.editPdfAndRecompute((b) => applyHeight(b, facts.needsHeight, heightMm!))}
-        >
-          {t("bulkUpload.review.applyAll")}
-        </Button>
-      </NeedRow>,
-    );
-  }
-  if (facts.aiPlaced.length) {
-    needs.push(
-      <NeedRow
-        key="placed"
-        text={t("bulkUpload.review.placed", { count: facts.aiPlaced.length })}
-      >
-        <Button
-          size="small"
-          variant="contained"
-          disabled={isProcessing}
-          onClick={() => manager.editPdfAndRecompute((b) => decideAiPlaced(b, facts.aiPlaced, true))}
-        >
-          {t("bulkUpload.review.acceptAll")}
-        </Button>
-        <Button
-          size="small"
-          variant="outlined"
-          color="error"
-          disabled={isProcessing}
-          onClick={() => manager.editPdfAndRecompute((b) => decideAiPlaced(b, facts.aiPlaced, false))}
-        >
-          {t("bulkUpload.review.rejectAll")}
-        </Button>
-      </NeedRow>,
-    );
-  }
-  if (facts.needsSize.length) {
-    needs.push(
-      <NeedRow key="size" text={t("bulkUpload.review.size", { count: facts.needsSize.length })}>
-        <Stack spacing={1} sx={{ width: "100%" }}>
-          {facts.needsSizeLabelled.slice(0, 8).map((r) => {
-            const key = `${r.fileName}#${r.pageIndex}#${r.polygonId}`;
-            const typed = sizeText[key] ?? { w: "", l: "" };
-            const w = parseLength(typed.w, unitSystem);
-            const l = parseLength(typed.l, unitSystem);
-            // the same tag elsewhere gets the same size (footing F1 is F1 on every sheet)
-            const sameTag = r.tag ? facts.needsSizeLabelled.filter((o) => o.tag === r.tag) : [r];
-            return (
-              <Box key={key} sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
-                <Typography variant="body2" sx={{ minWidth: 180 }}>
-                  {r.tag || r.elementType} · {t("bulkUpload.review.sheet", { n: r.pageNumber })}
-                </Typography>
-                {(["w", "l"] as const).map((k) => (
-                  <TextField
-                    key={k}
-                    size="small"
-                    label={t(k === "w" ? "bulkUpload.review.widthField" : "bulkUpload.review.lengthField", { unit: imperial ? "ft-in" : "mm" })}
-                    value={typed[k]}
-                    onChange={(e) => setSizeText((s) => ({ ...s, [key]: { ...typed, [k]: e.target.value } }))}
-                    error={!!typed[k].trim() && parseLength(typed[k], unitSystem) == null}
-                    disabled={isProcessing}
-                    sx={{ width: 130 }}
-                  />
-                ))}
-                <Button
-                  size="small"
-                  variant="contained"
-                  disabled={isProcessing || w == null || l == null}
-                  onClick={() => manager.editPdfAndRecompute((b) => applySize(b, sameTag, w!, l!))}
-                >
-                  {sameTag.length > 1 ? t("bulkUpload.review.applyTo", { count: sameTag.length }) : t("bulkUpload.review.apply")}
-                </Button>
-              </Box>
-            );
-          })}
-          {facts.needsSizeLabelled.length > 8 && (
-            <Typography variant="caption" color="textSecondary">
-              {t("bulkUpload.review.sizeMore", { count: facts.needsSizeLabelled.length - 8 })}
-            </Typography>
-          )}
-        </Stack>
-      </NeedRow>,
-    );
-  }
-  if (facts.aiErrors + facts.aiWarnings > 0) {
-    needs.push(
-      <NeedRow key="ai" text={t("bulkUpload.review.aiPoints", { count: facts.aiErrors + facts.aiWarnings })} />,
-    );
-  }
-  if (needs.length < 5 && facts.actionWarningSheets.length) {
-    const s = facts.actionWarningSheets;
-    needs.push(
-      <NeedRow key="warn" text={t("bulkUpload.review.sheetNotes", { count: s.length })} />,
-    );
-  }
 
   const parseFigure = (v: string): number | null => {
     const n = parseFloat(v.replace(/,/g, ""));
     return Number.isFinite(n) && n > 0 ? n : null;
   };
-  const steelDiff = compareFigure(steelT, engineerFigures.steelT);
-  const concreteDiff = compareFigure(concreteM3, engineerFigures.concreteM3);
+  const steelDiff = compareFigure(steelT, referenceFigures.steelT);
+  const concreteDiff = compareFigure(concreteM3, referenceFigures.concreteM3);
   const reasons = gapReasons(facts, openSteel);
   const bigGap = [steelDiff, concreteDiff].some((d) => d && d.tone !== "success");
 
@@ -325,21 +127,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
         </Typography>
       </Paper>
 
-      {/* Needs your input */}
-      <Paper variant="outlined" sx={{ p: 3, pb: needs.length ? 1.5 : 3 }}>
-        <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-          {t("bulkUpload.review.needs")}
-        </Typography>
-        {needs.length ? (
-          needs.slice(0, 5)
-        ) : (
-          <Typography variant="body2" color="textSecondary">
-            {t("bulkUpload.review.nothing")}
-          </Typography>
-        )}
-      </Paper>
-
-      {/* Compare with the engineer */}
+      {/* Compare with another total */}
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Typography variant="h6" sx={{ fontWeight: 600 }}>
           {t("bulkUpload.review.compare")}
@@ -356,9 +144,9 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
               <TextField
                 size="small"
                 label={row.label}
-                defaultValue={engineerFigures[row.key] ?? ""}
+                defaultValue={referenceFigures[row.key] ?? ""}
                 inputMode="decimal"
-                onChange={(e) => store.setEngineerFigures({ ...engineerFigures, [row.key]: parseFigure(e.target.value) })}
+                onChange={(e) => store.setReferenceFigures({ ...referenceFigures, [row.key]: parseFigure(e.target.value) })}
                 sx={{ width: 140 }}
               />
               {row.diff ? (
@@ -370,7 +158,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
                     sx={{ fontWeight: 700, marginInlineEnd: 1 }}
                   />
                   <Typography component="span" variant="body2" color="textSecondary">
-                    {t("bulkUpload.review.versus", { ours: fmt(row.ours), theirs: fmt(engineerFigures[row.key]!), unit: row.unit })}
+                    {t("bulkUpload.review.versus", { ours: fmt(row.ours), theirs: fmt(referenceFigures[row.key]!), unit: row.unit })}
                   </Typography>
                 </Box>
               ) : null}
@@ -391,9 +179,6 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
         )}
       </Paper>
 
-      <Typography variant="body2" color="textSecondary">
-        {t("bulkUpload.review.nextPrices")}
-      </Typography>
     </Stack>
   );
 };

@@ -16,9 +16,9 @@ import {
   PdfTakeoffDraft,
   PdfTakeoffOptions,
   PdfTakeoffResponse,
-  previewKey,
   QtoJobView,
 } from "src/shared/types/pdfTakeoff";
+import { Correction, CorrectionInput } from "src/shared/types/steel";
 import { useRef } from "react";
 import { TakeoffConnection } from "./connection";
 import { BulkUploadStore } from "./store";
@@ -43,10 +43,11 @@ export interface BulkUploadManager {
   stopPdfPolling: () => void;
   /** Clear everything for a new upload. */
   startOver: () => void;
-  recomputePdfTakeoff: (block?: PdfTakeoffBlock) => Promise<void>;
-  /** Apply an edit to the reviewed takeoff and recalculate straight away. */
-  editPdfAndRecompute: (update: (block: PdfTakeoffBlock) => PdfTakeoffBlock) => Promise<void>;
-  confirmPdfReview: () => Promise<void>;
+  /** Record corrections and calculate again with them. True when it worked; otherwise nothing has changed. */
+  correct: (changes: CorrectionInput[]) => Promise<boolean>;
+  /** Calculate again when the steel rules are not the ones of this result any more (e.g. one was confirmed). */
+  followSteelRules: () => Promise<void>;
+  confirmPdfReview: () => void;
   /** The steel lines as an Excel file with live formulas. */
   downloadSteelWorkbook: () => Promise<void>;
   // Utilities
@@ -341,29 +342,20 @@ export const useBulkUploadManager = (
         ? error.message
         : fallback;
 
-  // Store a PDF takeoff response; preview images are moved out of the drafts so
-  // they are not re-uploaded on every recompute.
-  const applyPdfTakeoffResponse = (data: PdfTakeoffResponse, keepPreviews = false) => {
-    const previews: Record<string, string> = keepPreviews ? { ...store.state.pdfPreviews } : {};
+  /** Show a PDF takeoff. `first` is the first result of the takeoff: only it has the pictures and what the AI linked. */
+  const applyPdfTakeoffResponse = (data: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "steelImages">) => {
+    // the preview images are not sent back with every calculation
     const files = (data.pdfTakeoff?.files || []).map((f) => ({
       ...f,
       draft: {
         ...f.draft,
-        pages: f.draft.pages.map((p) => {
-          if (p.previewImage) previews[previewKey(f.fileName, p.pageIndex)] = p.previewImage;
-          const { previewImage, ...rest } = p;
-          return rest;
-        }),
+        pages: f.draft.pages.map(({ previewImage, ...rest }) => rest),
       },
     }));
     const { pdfTakeoff, steelImages, ...aggregated } = data;
-    if (steelImages || !keepPreviews) store.setSteelImages(steelImages ?? []);
-    // what the AI linked is only told with the first result
-    if (aggregated.steel && !aggregated.steel.ai && keepPreviews)
-      aggregated.steel = { ...aggregated.steel, ai: store.state.aggregatedResult?.steel?.ai ?? null };
-    store.setPdfPreviews(previews);
+    store.setSteelImages(first?.steelImages ?? steelImages ?? []);
+    if (aggregated.steel && first) aggregated.steel = { ...aggregated.steel, ai: first.steel?.ai ?? null };
     store.setPdfTakeoff(pdfTakeoff ? { ...pdfTakeoff, files } : null);
-    store.setPdfDirty(false);
     processResult(aggregated);
   };
 
@@ -379,6 +371,8 @@ export const useBulkUploadManager = (
   const POLL_MS = 3000;
   const UPLOAD_SHARE = 5; // % of the bar used by the upload itself
   const pollToken = useRef(0);
+  /** The takeoff on the screen, so that the server can keep its corrections with it. */
+  const shownJob = useRef<string | null>(null);
 
   const stopPdfPolling = () => {
     pollToken.current++;
@@ -387,6 +381,7 @@ export const useBulkUploadManager = (
   const startOver = () => {
     stopPdfPolling();
     connection.rememberJob(null);
+    shownJob.current = null;
     store.reset();
   };
 
@@ -441,7 +436,14 @@ export const useBulkUploadManager = (
       try {
         const res = await axios.get<PdfTakeoffResponse>(api.JOB_RESULT(jobId));
         if (token !== pollToken.current) return;
+        shownJob.current = jobId;
         applyPdfTakeoffResponse(res.data);
+        // opened again after a reload: what was corrected since is applied again
+        if (job.corrections?.length) {
+          const again = await recalculate(res.data.pdfTakeoff, job.corrections);
+          if (token !== pollToken.current) return;
+          applyPdfTakeoffResponse(again, res.data);
+        }
         const anySuccess = res.data.fileResults.some((f) => f.qtoResult.success);
         if (anySuccess) {
           store.setCurrentStep("review-pdf");
@@ -452,7 +454,8 @@ export const useBulkUploadManager = (
           });
         }
       } catch (error) {
-        failPdfJob(idsByName, errorMessage(error, "Could not load the takeoff result"));
+        // kept: a reload tries again, and nothing that was corrected is lost
+        failPdfJob(idsByName, errorMessage(error, "Could not load the takeoff result"), false);
         return;
       }
       store.setIsProcessing(false);
@@ -539,10 +542,11 @@ export const useBulkUploadManager = (
     }
   };
 
-  const draftsBody = (block: PdfTakeoffBlock): FormData => {
-    const drafts: PdfTakeoffDraft[] = block.files.map((f) => f.draft);
+  const draftsBody = (block: PdfTakeoffBlock, corrections: Correction[] = []): FormData => {
+    const drafts: PdfTakeoffDraft[] = block.files.map((f) => ({ ...f.draft, pages: f.draft.pages.map(({ previewImage, ...rest }) => rest) }));
     const body = new FormData();
     body.append("drafts", JSON.stringify(drafts));
+    body.append("corrections", JSON.stringify(corrections));
     appendTenderMetadata(body);
     body.append("options", JSON.stringify(pdfOptions()));
     return body;
@@ -552,7 +556,7 @@ export const useBulkUploadManager = (
     const block = store.state.pdfTakeoff;
     if (!block) return;
     try {
-      const { data } = await axios.post<Blob>(api.STEEL_WORKBOOK, draftsBody(block), {
+      const { data } = await axios.post<Blob>(api.STEEL_WORKBOOK, draftsBody(block, store.state.aggregatedResult?.corrections), {
         headers: { "Content-Type": "multipart/form-data" },
         responseType: "blob",
       });
@@ -568,41 +572,47 @@ export const useBulkUploadManager = (
     }
   };
 
-  // Recompute quantities from the reviewed drafts (no AI call)
-  const recomputePdfTakeoff = async (edited?: PdfTakeoffBlock): Promise<void> => {
-    const block = edited ?? store.state.pdfTakeoff;
-    if (!block) return;
+  /** The quantities from the drafts, the corrections so far and new ones (no AI call). */
+  const recalculate = async (block: PdfTakeoffBlock, corrections?: Correction[], changes: CorrectionInput[] = []): Promise<PdfTakeoffResponse> => {
+    const body = draftsBody(block, corrections);
+    body.append("changes", JSON.stringify(changes));
+    if (shownJob.current) body.append("jobId", shownJob.current);
+    const { data } = await axios.post<PdfTakeoffResponse>(api.PDF_TAKEOFF_RECOMPUTE, body, { headers: { "Content-Type": "multipart/form-data" } });
+    return data;
+  };
+
+  const recalculateShown = async (changes: CorrectionInput[] = []): Promise<boolean> => {
+    const { pdfTakeoff, aggregatedResult, steelImages } = store.state;
+    if (!pdfTakeoff) return false;
     store.setIsProcessing(true);
-    const body = draftsBody(block);
     try {
-      const response = await axios.post<PdfTakeoffResponse>(
-        api.PDF_TAKEOFF_RECOMPUTE,
-        body,
-        { headers: { "Content-Type": "multipart/form-data" } },
-      );
-      applyPdfTakeoffResponse(response.data, true);
+      applyPdfTakeoffResponse(await recalculate(pdfTakeoff, aggregatedResult?.corrections, changes), { steel: aggregatedResult?.steel ?? null, steelImages });
+      return true;
     } catch (error) {
       console.error("PDF takeoff recompute error:", error);
-      Notify({ content: errorMessage(error, "Recalculation failed"), type: ToastTypes.Error });
+      Notify({ content: errorMessage(error, i18n.t("dashboard:bulkUpload.review.recalculateFailed")), type: ToastTypes.Error });
+      return false;
     } finally {
       store.setIsProcessing(false);
     }
   };
 
-  const editPdfAndRecompute = async (update: (block: PdfTakeoffBlock) => PdfTakeoffBlock): Promise<void> => {
-    const block = store.state.pdfTakeoff;
-    if (!block) return;
-    const next = update(block);
-    store.setPdfTakeoff(next);
-    store.setPdfDirty(true);
-    await recomputePdfTakeoff(next);
+  const correct = (changes: CorrectionInput[]) => recalculateShown(changes);
+
+  const followSteelRules = async (): Promise<void> => {
+    const version = store.state.aggregatedResult?.steel?.rulesVersion;
+    if (!version || store.state.isProcessing) return;
+    try {
+      const { data } = await axios.get<{ version: string }>(api.STEEL_RULES_VERSION);
+      if (data.version === version) return;
+    } catch {
+      return; // asked again when the page is next looked at
+    }
+    if (await recalculateShown()) Notify({ content: i18n.t("dashboard:bulkUpload.steel.rulesChanged"), type: ToastTypes.Info });
   };
 
   // Accept the reviewed takeoff and show the BOQ results
-  const confirmPdfReview = async (): Promise<void> => {
-    if (store.state.pdfDirty) await recomputePdfTakeoff();
-    store.setCurrentStep("results");
-  };
+  const confirmPdfReview = () => store.setCurrentStep("results");
 
   // Start processing: PDF → AI takeoff and review; ZIP; everything else in one upload
   const startBulkProcessing = async (): Promise<void> => {
@@ -692,8 +702,8 @@ export const useBulkUploadManager = (
     resumePdfTakeoff,
     stopPdfPolling,
     startOver,
-    recomputePdfTakeoff,
-    editPdfAndRecompute,
+    correct,
+    followSteelRules,
     confirmPdfReview,
     downloadSteelWorkbook,
     formatFileSize,

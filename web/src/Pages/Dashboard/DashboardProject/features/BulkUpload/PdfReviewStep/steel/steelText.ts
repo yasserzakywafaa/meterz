@@ -1,6 +1,7 @@
 /** The steel engine writes its reasons in English; here they get the reader's language. Bar notes stay as printed. */
 
 import type { TFunction } from "i18next";
+import type { SteelRuleId, SteelTakeoff } from "src/shared/types/steel";
 
 const PATTERNS: [RegExp, string, string[]?][] = [
   [/length measured on the drawing/, "measured"],
@@ -105,4 +106,13 @@ export const remarkText = (remark: string, t: TFunction<"dashboard">): string =>
     if (m) return String(t(`bulkUpload.steel.remark.${key}` as never, Object.fromEntries(names.map((n, i) => [n, n === "where" || n === "other" ? placeText(m[i + 1], t) : m[i + 1]])) as never));
   }
   return remark;
+};
+
+/** What a result may say about itself. It is called checked only when the server says so. */
+export const claimKey = ({ claim }: SteelTakeoff) => (claim.accurate ? "checked" : claim.unconfirmedRules.length ? "awaiting" : "confirmed");
+
+/** The name of a rule as the steel rules page has it. */
+export const ruleTitle = (steel: SteelTakeoff, id: SteelRuleId, language: string): string => {
+  const title = steel.rulesUsed.find((r) => r.id === id)?.title;
+  return title?.[language.slice(0, 2) as keyof typeof title] ?? title?.en ?? id;
 };

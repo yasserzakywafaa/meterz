@@ -574,6 +574,7 @@
       "plans": "Plans",
       "steps": "Étapes du contrôle de l'acier",
       "step": {
+        "decisions": "Décisions",
         "mesh": "Treillis",
         "additional": "Barres additionnelles",
         "beams": "Poutres",
@@ -630,7 +631,12 @@
         "length_m": "Longueur (m)",
         "perimeter_m": "Un cadre (m)",
         "run_m": "Sur (m)",
-        "times": "Nombre"
+        "times": "Nombre",
+        "heightMm": "Hauteur (mm)",
+        "widthMm": "Largeur (mm)",
+        "lengthMm": "Longueur (mm)",
+        "ratio": "Échelle 1 pour",
+        "include": "Dans le métré"
       },
       "role": {
         "bottom": "Barres inférieures",
@@ -707,14 +713,13 @@
       },
       "total": {
         "title": "Acier d'armature",
-        "claim": "Suit la méthode de l'ingénieur. Pas encore confirmé par l'ingénieur.",
         "download": "Excel avec formules",
         "downloadFailed": "Le fichier Excel n'a pas pu être créé. Réessayez.",
         "byElement": "Par élément",
         "byFloor": "Par étage",
         "byDia": "Par diamètre",
         "estimated": "Dont {{kg}} kg d'après des longueurs ou surfaces mesurées sur le plan, ou une valeur par défaut.",
-        "unconfirmed": "{{kg}} kg suivent des règles que l'ingénieur n'a pas encore confirmées.",
+        "unconfirmed": "{{kg}} kg suivent des règles en attente de confirmation : {{rules}}.",
         "notIncluded": "Non compris : recouvrements, crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines, distanciers et chutes.",
         "notIncludedExtra": "Les recouvrements et les chutes sont ajoutés en pourcentage. Non compris : crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines et distanciers.",
         "openTitle": "Pas encore dans le total :",
@@ -734,17 +739,77 @@
         "roof": "Toiture",
         "axes": "Poteaux et axes",
         "to": "{{from}} → {{to}}"
+      },
+      "rulesChanged": "Les règles d'acier ont changé, ce métré a donc été recalculé.",
+      "claim": {
+        "awaiting": "Suit la méthode Meterz. Certaines règles attendent leur confirmation.",
+        "confirmed": "Suit la méthode Meterz avec des règles confirmées. Pas comparé à un total de référence.",
+        "checked": "Comparé à un total de référence."
+      },
+      "decide": {
+        "count_one": "{{count}} à prendre",
+        "count_other": "{{count}} à prendre",
+        "stillOpen": "Encore ouvert",
+        "openIn_one": "{{step}} : {{count}} ligne",
+        "openIn_other": "{{step}} : {{count}} lignes",
+        "openSections_one": "Coupes à comparer : {{count}} feuille",
+        "openSections_other": "Coupes à comparer : {{count}} feuilles",
+        "openRules_one": "{{count}} règle en attente de confirmation",
+        "openRules_other": "{{count}} règles en attente de confirmation",
+        "nothingOpen": "Rien n'est ouvert.",
+        "title": "Décisions à prendre",
+        "order": "Classées par poids, le plus grand d'abord. « Environ » est une indication tirée de barres semblables et n'est pas dans le total.",
+        "rule": "Confirmer la règle : {{rule}}",
+        "ruleText": "Le poids est dans le total. La règle appliquée attend sa confirmation.",
+        "openRule": "Ouvrir la liste",
+        "awaiting": "En attente de confirmation",
+        "sections": "Comparer les coupes de {{sheet}} avec les plans",
+        "sectionsText": "Dessiné dans les coupes : {{what}}. Confirmez quand tout se trouve aussi sur les plans.",
+        "compared": "Comparé, rien ne manque",
+        "comparedDone": "{{sheet}} : coupes comparées, rien ne manque.",
+        "undo": "Annuler",
+        "open": "Compléter dans « {{step}} »",
+        "about": "environ {{kg}} kg",
+        "unknown": "poids pas encore connu",
+        "inTotal": "dans le total",
+        "notIn": "pas dans le total",
+        "all": "Afficher les {{count}} décisions",
+        "allUnknown": "(poids inconnu pour {{count}})",
+        "fewer": "Afficher moins"
+      },
+      "record": {
+        "title": "Corrections",
+        "hint": "Ce qui a été modifié dans ce métré, le plus récent d'abord. Cela ne vaut que pour ce métré et ne change jamais une règle ni une valeur par défaut.",
+        "none": "Rien n'a été corrigé dans ce métré.",
+        "nothing": "non indiqué",
+        "counted": "compté",
+        "notCounted": "non compté",
+        "visitor": "un visiteur",
+        "by": "Par {{who}}, {{when}}",
+        "change": "{{field}} : {{from}} → {{to}}",
+        "kg": "Cette ligne : {{from}} → {{to}} kg.",
+        "all": "Afficher les {{count}} corrections",
+        "kind": {
+          "steel": "Valeur corrigée",
+          "left_out": "Retiré du total",
+          "undone": "Correction annulée",
+          "sections": "Coupes comparées, rien ne manque",
+          "sections_undone": "Comparaison des coupes annulée",
+          "height": "Hauteur saisie",
+          "size": "Dimensions saisies",
+          "scale": "Échelle saisie",
+          "placed": "Élément placé par l'IA vérifié"
+        },
+        "wasOpen": "Était ouvert : {{reason}}"
       }
     },
     "review": {
       "title": "Vérifier le métré",
-      "intro": "L'IA a lu vos plans et le logiciel les a mesurés. Vérifiez les totaux, répondez aux points sous « À compléter » et comparez avec le chiffre de votre ingénieur si vous en avez un.",
-      "introSteel": "Le logiciel a lu et calculé les barres de vos plans. Suivez les cinq étapes : chaque numéro du dessin est une ligne du tableau, où vous pouvez corriger chaque valeur.",
-      "dirty": "Vous avez des modifications non prises en compte. Recalculez pour mettre à jour les quantités.",
+      "intro": "L'IA a lu vos plans et le logiciel les a mesurés. Vérifiez les totaux, répondez aux points sous « À compléter » et comparez avec un autre total si vous en avez un.",
+      "introSteel": "Le logiciel a lu et calculé les barres de vos plans. Commencez par les décisions : le poids le plus grand est en premier. Les cinq étapes suivantes montrent chaque numéro du dessin comme une ligne que vous pouvez corriger.",
       "failed": "Échec du traitement",
       "back": "Retour",
       "next": "Suivant : {{step}}",
-      "recalculate": "Recalculer",
       "confirm": "Confirmer et voir le DQE",
       "level": {
         "high": "Confiance élevée",
@@ -787,7 +852,7 @@
       "sizeMore": "{{count}} de plus une fois ceux-ci remplis.",
       "aiPoints": "Le contrôle par l'IA du métré terminé a relevé {{count}} point(s).",
       "sheetNotes": "{{count}} feuille(s) ont des notes qui peuvent changer les quantités.",
-      "compare": "Comparer avec le chiffre de votre ingénieur",
+      "compare": "Comparer avec un autre total",
       "compareHint": "Facultatif. Saisissez les totaux reçus pour voir l'écart avec ce métré.",
       "steelField": "Acier (t)",
       "concreteField": "Béton (m³)",
@@ -809,7 +874,9 @@
         "typical": "étages types répétés : {{floors}}",
         "laps": "majorations de recouvrement et de chute, ou barres détaillées sur des feuilles non envoyées",
         "open": "types de barres encore ouverts, hors de notre total d'acier : {{count}}"
-      }
+      },
+      "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez.",
+      "alsoCheck": "À vérifier aussi"
     },
     "steelResults": {
       "fromSchedules": "D'après les nomenclatures là où elles couvrent un élément",
@@ -860,8 +927,8 @@
   "steelRules": {
     "title": "Règles d'acier",
     "intro": "Comment Meterz métre l'acier d'un plan de structure. Choisissez une étape pour voir sa formule, l'origine de chaque nombre et un exemple calculé.",
-    "confirmedOf": "{{confirmed}} règles sur {{total}} sont confirmées par l'ingénieur.",
-    "reach": "Les changements comptent dès le prochain métré ou recalcul, dans les projets et dans la démo. Les bordereaux enregistrés restent tels quels jusqu'à leur recalcul. Les formules font partie du code et ne se changent pas ici. Le skill Claude et la ligne de commande utilisent toujours les règles standard, sans ces changements.",
+    "confirmedOf": "{{confirmed}} règles sur {{total}} confirmées",
+    "reach": "Les changements comptent dès le prochain métré, dans les projets et dans la démo. Un métré ouvert est recalculé quand on y revient. Les bordereaux enregistrés restent tels quels. Les formules font partie du code et ne se changent pas ici. Le skill Claude et la ligne de commande utilisent toujours les règles standard, sans ces changements.",
     "map": "Étapes du métré d'acier",
     "stage": {
       "read": "Lire le plan",
@@ -869,8 +936,8 @@
       "result": "Additionner"
     },
     "fixed": "Toujours valable",
-    "confirmed": "Confirmé par l'ingénieur",
-    "notConfirmed": "Pas encore confirmé",
+    "confirmed": "Confirmée",
+    "notConfirmed": "En attente de confirmation",
     "edit": "Modifier",
     "editRule": "Modifier : {{rule}}",
     "input": "Données",
@@ -880,20 +947,18 @@
     "barNoteFrom": "la note de la barre, pour le poids par mètre",
     "noBars": "Aucune barre nécessaire avec ces valeurs par défaut",
     "source": "Source de la règle",
-    "question": "Question à l'ingénieur : {{question}}",
+    "question": "Question ouverte : {{question}}",
     "rulebookValue": "Valeur d'origine : {{value}}.",
     "changedBy": "Modifié par {{name}}, {{date}}",
     "changedOn": "Modifié le {{date}}",
     "field": {
       "title": "Titre",
-      "note": "Note",
-      "confirmed": "Confirmation"
+      "note": "Note"
     },
-    "questions": "Questions ouvertes pour l'ingénieur",
+    "questions": "Questions ouvertes",
     "usedNow": "Actuellement : {{value}}",
     "notIncluded": "Jamais dans le total tant qu'il n'y a pas de règle",
     "editHint": "Une valeur par défaut modifiée vaut pour chaque nouveau calcul, pour tous les utilisateurs.",
-    "confirmedHint": "À activer seulement quand l'ingénieur a approuvé la règle. Un résultat n'est dit exact qu'après comparaison avec le total de l'ingénieur.",
     "ownWords": "Votre texte s'affiche tel quel dans toutes les langues.",
     "alsoUsedBy": "Aussi utilisé par : {{rules}}",
     "range": "De {{min}} à {{max}}",
@@ -913,7 +978,15 @@
     },
     "rules_one": "{{count}} règle",
     "rules_other": "{{count}} règles",
-    "notConfirmedCount_one": "{{count}} non confirmée",
-    "notConfirmedCount_other": "{{count}} non confirmées"
+    "notConfirmedCount_one": "{{count}} en attente de confirmation",
+    "notConfirmedCount_other": "{{count}} en attente de confirmation",
+    "checklist": "Liste de contrôle des règles Meterz",
+    "checklistHint": "Confirmez une règle quand sa formule et ses valeurs par défaut ont été vérifiées. Les nouveaux métrés l'utilisent aussitôt et un métré ouvert est recalculé. Un résultat n'est dit exact qu'après comparaison avec un total de référence.",
+    "confirm": "Confirmer la règle",
+    "takeBack": "Annuler la confirmation",
+    "confirmedBy": "Confirmée par {{name}}, {{date}}",
+    "confirmedOn": "Confirmée le {{date}}",
+    "takenBackBy": "Confirmation annulée par {{name}}, {{date}}",
+    "takenBackOn": "Confirmation annulée le {{date}}"
   }
 }

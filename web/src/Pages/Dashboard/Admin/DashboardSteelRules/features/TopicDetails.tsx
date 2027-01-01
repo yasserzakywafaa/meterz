@@ -10,6 +10,7 @@ import TopicFigure from "./TopicFigure";
 interface TopicDetailsProps {
   topic: SteelTopic;
   onEdit?: (rule: SteelRule) => void;
+  onConfirm?: (rule: SteelRule, confirmed: boolean) => Promise<boolean>;
 }
 
 const Sheet = ({ title, children }: { title?: string; children: ReactNode }) => (
@@ -39,7 +40,7 @@ const Pairs = ({ rows, mono }: { rows: [string, string][]; mono?: boolean }) => 
   </Table>
 );
 
-const TopicDetails = ({ topic, onEdit }: TopicDetailsProps) => {
+const TopicDetails = ({ topic, onEdit, onConfirm }: TopicDetailsProps) => {
   const { t } = useTranslation("dashboard");
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
@@ -64,7 +65,7 @@ const TopicDetails = ({ topic, onEdit }: TopicDetailsProps) => {
         </Sheet>
       )}
       {topic.rules.map((rule) => (
-        <RuleCard key={rule.id} rule={rule} onEdit={onEdit && (() => onEdit(rule))} />
+        <RuleCard key={rule.id} rule={rule} onEdit={onEdit && (() => onEdit(rule))} onConfirm={onConfirm && ((confirmed) => onConfirm(rule, confirmed))} />
       ))}
       {topic.questions.length > 0 && (
         <Sheet title={t("steelRules.questions")}>

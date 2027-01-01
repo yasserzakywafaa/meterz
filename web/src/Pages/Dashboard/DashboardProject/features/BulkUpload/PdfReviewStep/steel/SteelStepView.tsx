@@ -92,6 +92,11 @@ const GroupRow = ({ group, steel, open, onToggle }: { group: SteelGroup; steel: 
         {group.open > 0 && <Chip size="small" color="warning" variant="outlined" label={t("bulkUpload.steel.openCount", { count: group.open })} />}
         <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", fontWeight: 600, minWidth: 84, textAlign: "end" }}>
           {group.open === group.lines.length ? "–" : t("bulkUpload.steel.kg", { v: fmt(group.kg) })}
+          {group.open > 0 && group.open < group.lines.length && (
+            <Typography component="span" variant="caption" color="textSecondary" sx={{ display: "block" }}>
+              {t("bulkUpload.steel.partialShort")}
+            </Typography>
+          )}
         </Typography>
       </ButtonBase>
       {open && (
@@ -106,14 +111,20 @@ const GroupRow = ({ group, steel, open, onToggle }: { group: SteelGroup; steel: 
 };
 
 /** One step: the plan with numbers on it, and beside it the same numbers as a table. */
-const SteelStepView = ({ steel, step }: { steel: SteelTakeoff; step: SteelStep }) => {
+const SteelStepView = ({ steel, step, focus = [] }: { steel: SteelTakeoff; step: SteelStep; focus?: string[] }) => {
   const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat();
   const { store } = useBulkUploadContext();
   const plans = useMemo(() => plansOf(steel, step), [steel, step]);
-  const [planKey, setPlanKey] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [onlyOpen, setOnlyOpen] = useState(false);
+  // opened from a decision: at the first of its lines
+  const [start] = useState(() => {
+    const has = (g: SteelGroup) => g.lines.some((l) => focus.includes(l.id));
+    const plan = plans.find((p) => p.groups.some(has));
+    return { plan: plan?.key ?? "", group: plan?.groups.find(has)?.key ?? null };
+  });
+  const [planKey, setPlanKey] = useState(start.plan);
+  const [selected, setSelected] = useState<string | null>(start.group);
+  const [onlyOpen, setOnlyOpen] = useState(start.group !== null);
   const plan = plans.find((p) => p.key === planKey) ?? plans[0];
 
   if (!plan)
@@ -126,7 +137,7 @@ const SteelStepView = ({ steel, step }: { steel: SteelTakeoff; step: SteelStep }
     );
 
   const image = store.state.steelImages.find((i) => i.sheet === plan.sheet && i.page === plan.page && i.view === plan.view);
-  const groups = onlyOpen ? plan.groups.filter((g) => g.open) : plan.groups;
+  const groups = onlyOpen && plan.open ? plan.groups.filter((g) => g.open || g.key === selected) : plan.groups;
   // columns run from floor to floor, so their plans are named by what they hold
   const nameOf = (p: SteelPlan) =>
     step === "columns"
@@ -146,7 +157,7 @@ const SteelStepView = ({ steel, step }: { steel: SteelTakeoff; step: SteelStep }
           {plans.map((p) => (
             <Chip
               key={p.key}
-              label={`${nameOf(p)}: ${foundIn([p], step)} · ${t("bulkUpload.steel.kg", { v: fmt(p.kg) })}`}
+              label={`${nameOf(p)}: ${foundIn([p], step)} · ${t("bulkUpload.steel.kg", { v: fmt(p.kg) })}${p.open ? ` · ${t("bulkUpload.steel.partialShort")}` : ""}`}
               variant={p === plan ? "filled" : "outlined"}
               color={p === plan ? "primary" : "default"}
               aria-pressed={p === plan}
@@ -165,6 +176,7 @@ const SteelStepView = ({ steel, step }: { steel: SteelTakeoff; step: SteelStep }
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 31, mb: 1 }}>
             <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
               {t("bulkUpload.steel.stepTotal", { kg: fmt(plan.kg) })}
+              {plan.open > 0 && ` · ${t("bulkUpload.steel.partialShort")}`}
             </Typography>
             {plan.open > 0 && (
               <Chip

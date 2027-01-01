@@ -1,11 +1,14 @@
 import { useTranslation } from "react-i18next";
 
+import { useDateTimeFormat } from "src/shared/hooks/useDateTimeFormat";
+import { isolate } from "src/shared/utils/isolate";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
-import { SteelDefault, SteelDefaultValue, SteelRuleChange } from "src/shared/types/steelRules";
+import { SteelDefault, SteelDefaultValue, SteelRule, SteelRuleChange } from "src/shared/types/steelRules";
 
 /** Numbers, units, defaults and changes in words, in the reader's language. */
 export const useRuleText = () => {
-  const { t, i18n } = useTranslation("dashboard");
+  const { t } = useTranslation("dashboard");
+  const when = useDateTimeFormat();
   const whole = useNumberFormat(0);
   const fraction = useNumberFormat(1);
   const hundredths = useNumberFormat(2);
@@ -25,9 +28,18 @@ export const useRuleText = () => {
   };
 
   const change = ({ at, by }: SteelRuleChange) => {
-    const date = new Intl.DateTimeFormat(`${i18n.language}-u-nu-latn`, { dateStyle: "medium", timeStyle: "short" }).format(new Date(at));
-    return by ? t("steelRules.changedBy", { name: by, date }) : t("steelRules.changedOn", { date });
+    const date = when(at);
+    return by ? t("steelRules.changedBy", { name: isolate(by), date }) : t("steelRules.changedOn", { date });
   };
 
-  return { t, unit, quantity, working, defaultLines, change, kg: hundredths };
+  /** Whether a rule is confirmed, and since when and by whom when that was decided here. */
+  const confirmation = ({ confirmed, edited }: SteelRule) => {
+    if (!edited.confirmed) return t(confirmed ? "steelRules.confirmed" : "steelRules.notConfirmed");
+    const { at, by } = edited.confirmed;
+    const values = { name: isolate(by ?? ""), date: when(at) };
+    if (confirmed) return t(by ? "steelRules.confirmedBy" : "steelRules.confirmedOn", values);
+    return `${t("steelRules.notConfirmed")}. ${t(by ? "steelRules.takenBackBy" : "steelRules.takenBackOn", values)}`;
+  };
+
+  return { t, confirmation, unit, quantity, working, defaultLines, change, kg: hundredths };
 };

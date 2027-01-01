@@ -1,5 +1,5 @@
 import { Alert, Box, Step, StepLabel, Stepper, Typography } from "@mui/material";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DisciplineTrade } from "src/shared/types/bulkUpload";
@@ -41,6 +41,26 @@ const BulkUploadFeature = () => {
   }, [project?.steelUpliftFactors]);
 
   const result = state.aggregatedResult;
+
+  // A rule confirmed or changed on the steel rules page counts here at once: when a result is shown, and
+  // when the reader comes back to this page
+  const follow = useRef(manager.followSteelRules);
+  follow.current = manager.followSteelRules;
+  const rulesVersion = result?.steel?.rulesVersion;
+  useEffect(() => {
+    if (!rulesVersion) return;
+    const look = () => {
+      if (document.visibilityState === "visible") void follow.current();
+    };
+    look();
+    window.addEventListener("focus", look);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      window.removeEventListener("focus", look);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, [rulesVersion]);
+
   const step =
     state.currentStep === "results" && result ? 2
     : (state.currentStep === "review-pdf" && state.pdfTakeoff) || (state.currentStep === "review-cad" && result) ? 1

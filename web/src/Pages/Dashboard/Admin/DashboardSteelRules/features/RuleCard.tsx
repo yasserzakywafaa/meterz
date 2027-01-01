@@ -1,6 +1,7 @@
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import { Box, Button, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 
+import { ActionButton } from "@yasserzakywafaa/client-core/web/motion";
 import { fontMono } from "src/application/shared/themes";
 import { SteelRule, SteelRuleChange } from "src/shared/types/steelRules";
 import Formula from "./Formula";
@@ -10,6 +11,7 @@ interface RuleCardProps {
   rule: SteelRule;
   /** Left out for readers who may not change rules. */
   onEdit?: () => void;
+  onConfirm?: (confirmed: boolean) => Promise<boolean>;
 }
 
 const Changed = ({ text, standard }: { text: string; standard?: string }) => (
@@ -19,10 +21,10 @@ const Changed = ({ text, standard }: { text: string; standard?: string }) => (
   </Typography>
 );
 
-const RuleCard = ({ rule, onEdit }: RuleCardProps) => {
-  const { t, quantity, working, defaultLines, change, kg, unit } = useRuleText();
+const RuleCard = ({ rule, onEdit, onConfirm }: RuleCardProps) => {
+  const { t, confirmation, quantity, working, defaultLines, change, kg, unit } = useRuleText();
   const { example } = rule;
-  const fieldChange = (field: "title" | "note" | "confirmed"): SteelRuleChange | undefined => rule.edited[field];
+  const fieldChange = (field: "title" | "note"): SteelRuleChange | undefined => rule.edited[field];
 
   return (
     <Box component="article" sx={{ border: 1, borderColor: "divider", bgcolor: "background.paper", p: { xs: 2, sm: 3 } }}>
@@ -31,11 +33,18 @@ const RuleCard = ({ rule, onEdit }: RuleCardProps) => {
           {rule.title}
         </Typography>
         <Chip size="small" color={rule.confirmed ? "success" : "warning"} label={t(rule.confirmed ? "steelRules.confirmed" : "steelRules.notConfirmed")} />
-        {onEdit && (
-          <Button size="small" variant="outlined" startIcon={<EditOutlined />} onClick={onEdit} aria-label={t("steelRules.editRule", { rule: rule.title })} sx={{ marginInlineStart: "auto" }}>
-            {t("steelRules.edit")}
-          </Button>
-        )}
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, marginInlineStart: "auto" }}>
+          {onConfirm && (
+            <ActionButton size="small" variant={rule.confirmed ? "text" : "contained"} onClick={() => onConfirm(!rule.confirmed)}>
+              {t(rule.confirmed ? "steelRules.takeBack" : "steelRules.confirm")}
+            </ActionButton>
+          )}
+          {onEdit && (
+            <Button size="small" variant="outlined" startIcon={<EditOutlined />} onClick={onEdit} aria-label={t("steelRules.editRule", { rule: rule.title })}>
+              {t("steelRules.edit")}
+            </Button>
+          )}
+        </Box>
       </Box>
 
       <Formula text={rule.formula} />
@@ -112,7 +121,8 @@ const RuleCard = ({ rule, onEdit }: RuleCardProps) => {
             <dt>{t("steelRules.source")}</dt>
             <dd>
               <Typography sx={{ fontWeight: 600, "&::first-letter": { textTransform: "uppercase" } }}>{rule.source}</Typography>
-              {(["title", "note", "confirmed"] as const).map((field) => {
+              <Changed text={confirmation(rule)} />
+              {(["title", "note"] as const).map((field) => {
                 const edited = fieldChange(field);
                 return edited && <Changed key={field} text={`${t(`steelRules.field.${field}`)}: ${change(edited)}`} />;
               })}

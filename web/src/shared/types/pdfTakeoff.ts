@@ -1,7 +1,7 @@
 // Types for the PDF + AI takeoff flow (mirror of server/src/models/types/pdfTakeoff.ts)
 
 import { AggregatedBoqResult } from "./bulkUpload";
-import { SteelEdit, SteelImage } from "./steel";
+import { Correction, SteelImage } from "./steel";
 
 export type PdfElementType =
   | "slab"
@@ -182,8 +182,6 @@ export interface PdfTakeoffDraft {
   model: string | null;
   pages: PdfDraftPage[];
   warnings: string[];
-  /** Steel values corrected in the review, by line id. */
-  steelEdits?: Record<string, SteelEdit>;
 }
 
 export interface PdfElementResult {
@@ -256,9 +254,6 @@ export interface PdfTakeoffOptions {
   };
 }
 
-/** Preview images are kept client-side, keyed by `${fileName}#${pageIndex}`. */
-export const previewKey = (fileName: string, pageIndex: number) => `${fileName}#${pageIndex}`;
-
 /** A background PDF takeoff job as returned by GET /api/v1/qto/jobs/:jobId (polled). */
 export interface QtoJobView {
   jobId: string;
@@ -272,6 +267,8 @@ export interface QtoJobView {
   };
   error: string | null;
   fileNames: string[];
+  /** what was corrected since it finished */
+  corrections?: Correction[];
   createdAt: string;
   updatedAt: string;
 }

@@ -266,7 +266,7 @@ export const takeoffConfidence = (f: TakeoffFacts, openSteel = 0): { level: Conf
 };
 
 // ---------------------------------------------------------------------------
-// Comparison with the engineer's figure
+// Comparison with another total
 // ---------------------------------------------------------------------------
 
 export type DiffTone = "success" | "warning" | "error";
@@ -278,7 +278,7 @@ export const compareFigure = (ours: number, theirs: number | null): { pct: numbe
   return { pct: Math.round(pct * 10) / 10, tone: a <= 5 ? "success" : a <= 15 ? "warning" : "error" };
 };
 
-/** Usual reasons our figure differs from the engineer's, from what the takeoff already knows. */
+/** Usual reasons our figure differs from another one, from what the takeoff already knows. */
 export const gapReasons = (f: TakeoffFacts, openSteel = 0): ReviewReason[] => {
   const counts: [ReviewReason["key"], number][] = [
     ["open", openSteel],
@@ -293,74 +293,3 @@ export const gapReasons = (f: TakeoffFacts, openSteel = 0): ReviewReason[] => {
   out.push({ key: "laps" });
   return out;
 };
-
-// ---------------------------------------------------------------------------
-// One-click edits (return a new block)
-// ---------------------------------------------------------------------------
-
-const editElements = (
-  block: PdfTakeoffBlock,
-  refs: ElementRef[],
-  patch: (e: PdfDraftPage["elements"][number]) => PdfDraftPage["elements"][number],
-): PdfTakeoffBlock => {
-  const keys = new Set(refs.map((r) => `${r.fileName}#${r.pageIndex}#${r.polygonId}`));
-  return {
-    ...block,
-    files: block.files.map((file) => ({
-      ...file,
-      draft: {
-        ...file.draft,
-        pages: file.draft.pages.map((page) => ({
-          ...page,
-          elements: page.elements.map((e) =>
-            keys.has(`${file.fileName}#${page.pageIndex}#${e.polygonId}`) ? patch(e) : e,
-          ),
-        })),
-      },
-    })),
-  };
-};
-
-/** Give every column/wall without a height the same storey height. */
-export const applyHeight = (block: PdfTakeoffBlock, refs: ElementRef[], heightMm: number): PdfTakeoffBlock =>
-  editElements(block, refs, (e) => ({ ...e, heightMm, source: "user" }));
-
-/** Width and length typed for elements the drawing gives no size for. */
-export const applySize = (block: PdfTakeoffBlock, refs: ElementRef[], widthMm: number, lengthMm: number): PdfTakeoffBlock =>
-  editElements(block, refs, (e) => ({ ...e, widthMm, lengthMm, source: "user" }));
-
-/** Scale typed for one view (1 : ratio). */
-export const applyViewScale = (block: PdfTakeoffBlock, ref: ScaleViewRef, ratio: number): PdfTakeoffBlock => ({
-  ...block,
-  files: block.files.map((file) =>
-    file.fileName !== ref.fileName
-      ? file
-      : {
-          ...file,
-          draft: {
-            ...file.draft,
-            pages: file.draft.pages.map((page) =>
-              page.pageIndex !== ref.pageIndex
-                ? page
-                : {
-                    ...page,
-                    views: page.views.map((v) =>
-                      v.id === ref.viewId
-                        ? { ...v, scale: { ...v.scale, ratio, source: "user" as const, confidence: "high" as const } }
-                        : v,
-                    ),
-                  },
-            ),
-          },
-        },
-  ),
-});
-
-/** Accept or reject every AI-placed element (same as the per-sheet buttons). */
-export const decideAiPlaced = (block: PdfTakeoffBlock, refs: ElementRef[], accept: boolean): PdfTakeoffBlock =>
-  editElements(block, refs, (e) => ({
-    ...e,
-    source: "user",
-    include: accept,
-    confidence: accept ? "high" : e.confidence,
-  }));

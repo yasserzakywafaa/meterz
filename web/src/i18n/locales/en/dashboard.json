@@ -574,6 +574,7 @@
       "plans": "Plans",
       "steps": "Steps of the steel check",
       "step": {
+        "decisions": "Decisions",
         "mesh": "Mesh",
         "additional": "Additional bars",
         "beams": "Beams",
@@ -629,7 +630,12 @@
         "length_m": "Length (m)",
         "perimeter_m": "One link (m)",
         "run_m": "Along (m)",
-        "times": "Times"
+        "times": "Times",
+        "heightMm": "Height (mm)",
+        "widthMm": "Width (mm)",
+        "lengthMm": "Length (mm)",
+        "ratio": "Scale 1 to",
+        "include": "In the takeoff"
       },
       "role": {
         "bottom": "Bottom bars",
@@ -706,14 +712,13 @@
       },
       "total": {
         "title": "Reinforcement steel",
-        "claim": "Follows the engineer's method. Not yet confirmed by the engineer.",
         "download": "Excel with formulas",
         "downloadFailed": "The Excel file could not be made. Please try again.",
         "byElement": "By element",
         "byFloor": "By floor",
         "byDia": "By bar size",
         "estimated": "{{kg}} kg of it uses lengths or areas measured on the drawing, or a default.",
-        "unconfirmed": "{{kg}} kg uses rules the engineer has not confirmed yet.",
+        "unconfirmed": "{{kg}} kg uses rules awaiting confirmation: {{rules}}.",
         "notIncluded": "Not included: laps, hooks and bends, starter bars, column bars below the top of the tie beams, chairs and waste.",
         "notIncludedExtra": "Laps and waste are added as an extra percentage. Not included: hooks and bends, starter bars, column bars below the top of the tie beams, and chairs.",
         "openTitle": "Not in the total yet:",
@@ -733,17 +738,77 @@
         "roof": "Roof",
         "axes": "Columns and axes",
         "to": "{{from}} to {{to}}"
+      },
+      "rulesChanged": "The steel rules have changed, so this takeoff was calculated again.",
+      "claim": {
+        "awaiting": "Follows the Meterz method. Some of its rules are awaiting confirmation.",
+        "confirmed": "Follows the Meterz method with confirmed rules. Not checked against a reference total.",
+        "checked": "Checked against a reference total."
+      },
+      "decide": {
+        "count_one": "{{count}} to make",
+        "count_other": "{{count}} to make",
+        "stillOpen": "Still open",
+        "openIn_one": "{{step}}: {{count}} line",
+        "openIn_other": "{{step}}: {{count}} lines",
+        "openSections_one": "Sections to compare: {{count}} sheet",
+        "openSections_other": "Sections to compare: {{count}} sheets",
+        "openRules_one": "{{count}} rule awaiting confirmation",
+        "openRules_other": "{{count}} rules awaiting confirmation",
+        "nothingOpen": "Nothing is open.",
+        "title": "Decisions needed",
+        "order": "Ordered by weight, the largest first. “About” is an indication from similar bars and is not in the total.",
+        "rule": "Confirm the rule: {{rule}}",
+        "ruleText": "The weight is in the total. The rule behind it is awaiting confirmation.",
+        "openRule": "Open the checklist",
+        "awaiting": "Awaiting confirmation",
+        "sections": "Compare the sections on {{sheet}} with the plans",
+        "sectionsText": "Drawn in the sections: {{what}}. Confirm when all of it is also on the plans.",
+        "compared": "Compared, nothing missing",
+        "comparedDone": "{{sheet}}: sections compared, nothing missing.",
+        "undo": "Undo",
+        "open": "Fill in at “{{step}}”",
+        "about": "about {{kg}} kg",
+        "unknown": "weight not known yet",
+        "inTotal": "in the total",
+        "notIn": "not in the total",
+        "all": "Show all {{count}} decisions",
+        "allUnknown": "(weight not known for {{count}})",
+        "fewer": "Show fewer"
+      },
+      "record": {
+        "title": "Corrections",
+        "hint": "What was changed in this takeoff, the newest first. It counts for this takeoff only and never changes a rule or a default.",
+        "none": "Nothing has been corrected in this takeoff.",
+        "nothing": "not given",
+        "counted": "counted",
+        "notCounted": "not counted",
+        "visitor": "a visitor",
+        "by": "By {{who}}, {{when}}",
+        "change": "{{field}}: {{from}} → {{to}}",
+        "kg": "This line: {{from}} → {{to}} kg.",
+        "all": "Show all {{count}} corrections",
+        "kind": {
+          "steel": "Value corrected",
+          "left_out": "Taken out of the total",
+          "undone": "Correction undone",
+          "sections": "Sections compared, nothing missing",
+          "sections_undone": "Comparison of the sections undone",
+          "height": "Height entered",
+          "size": "Size entered",
+          "scale": "Scale entered",
+          "placed": "Element placed by the AI checked"
+        },
+        "wasOpen": "Was open: {{reason}}"
       }
     },
     "review": {
       "title": "Check the takeoff",
-      "intro": "The AI read your drawings and the software measured them. Check the totals, answer anything listed under “Needs your input”, and compare with your engineer's figure if you have one.",
-      "introSteel": "The software read the bars on your drawings and calculated them. Go through the five steps: every number on the drawing is a row in the table, and you can correct any value there.",
-      "dirty": "You have unsaved changes. Recalculate to update the quantities.",
+      "intro": "The AI read your drawings and the software measured them. Check the totals, answer anything listed under “Needs your input”, and compare with another total if you have one.",
+      "introSteel": "The software read the bars on your drawings and calculated them. Start with the decisions: the largest weight is first. The five steps behind them show every number on the drawing as a row you can correct.",
       "failed": "Processing failed",
       "back": "Back",
       "next": "Next: {{step}}",
-      "recalculate": "Recalculate",
       "confirm": "Confirm & view BOQ",
       "level": {
         "high": "High confidence",
@@ -786,7 +851,7 @@
       "sizeMore": "{{count}} more after these are filled in.",
       "aiPoints": "The AI check of the finished takeoff raised {{count}} point(s).",
       "sheetNotes": "{{count}} sheet(s) have notes that may affect the quantities.",
-      "compare": "Compare with your engineer's figure",
+      "compare": "Compare with another total",
       "compareHint": "Optional. Type in the totals you were given to see how close this takeoff is.",
       "steelField": "Steel (t)",
       "concreteField": "Concrete (m³)",
@@ -808,7 +873,9 @@
         "typical": "typical floors repeated: {{floors}}",
         "laps": "lap and waste allowances, or bars detailed on sheets that were not uploaded",
         "open": "kinds of bars still open, not in our steel total: {{count}}"
-      }
+      },
+      "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again.",
+      "alsoCheck": "Also to check"
     },
     "steelResults": {
       "fromSchedules": "From the rebar schedules where they cover an element",
@@ -859,8 +926,8 @@
   "steelRules": {
     "title": "Steel rules",
     "intro": "How Meterz takes steel off a structural drawing. Pick a step to see its formula, where each number comes from, and a worked example.",
-    "confirmedOf": "{{confirmed}} of {{total}} rules are confirmed by the engineer.",
-    "reach": "Changes count from the next takeoff or recalculation, in projects and in the demo. Saved BOQs stay as they are until they are recalculated. The formulas are part of the code and cannot be changed here. The Claude skill and the command line always use the standard rulebook, without these changes.",
+    "confirmedOf": "{{confirmed}} of {{total}} rules confirmed",
+    "reach": "Changes count from the next takeoff, in projects and in the demo. A takeoff that is open is calculated again when its reader comes back to it. Saved BOQs stay as they are. The formulas are part of the code and cannot be changed here. The Claude skill and the command line always use the standard rulebook, without these changes.",
     "map": "Steps of the steel takeoff",
     "stage": {
       "read": "Read the drawing",
@@ -868,8 +935,8 @@
       "result": "Add up"
     },
     "fixed": "Always holds",
-    "confirmed": "Confirmed by the engineer",
-    "notConfirmed": "Not confirmed yet",
+    "confirmed": "Confirmed",
+    "notConfirmed": "Awaiting confirmation",
     "edit": "Edit",
     "editRule": "Edit: {{rule}}",
     "input": "Needs",
@@ -879,20 +946,18 @@
     "barNoteFrom": "the bar note, for the weight per metre",
     "noBars": "No bars needed with these defaults",
     "source": "Source of the rule",
-    "question": "Question for the engineer: {{question}}",
+    "question": "Open question: {{question}}",
     "rulebookValue": "Rulebook: {{value}}.",
     "changedBy": "Changed by {{name}}, {{date}}",
     "changedOn": "Changed {{date}}",
     "field": {
       "title": "Title",
-      "note": "Note",
-      "confirmed": "Confirmation"
+      "note": "Note"
     },
-    "questions": "Open questions for the engineer",
+    "questions": "Open questions",
     "usedNow": "Now: {{value}}",
     "notIncluded": "Never in the total until there is a rule",
     "editHint": "A changed default is used for every new calculation, for all users.",
-    "confirmedHint": "Turn this on only when the engineer has agreed with the rule. A result is still not called accurate until it was checked against the engineer's own total.",
     "ownWords": "Your own words are shown as you write them in every language.",
     "alsoUsedBy": "Also used by: {{rules}}",
     "range": "{{min}} to {{max}}",
@@ -912,7 +977,15 @@
     },
     "rules_one": "{{count}} rule",
     "rules_other": "{{count}} rules",
-    "notConfirmedCount_one": "{{count}} not confirmed",
-    "notConfirmedCount_other": "{{count}} not confirmed"
+    "notConfirmedCount_one": "{{count}} awaiting confirmation",
+    "notConfirmedCount_other": "{{count}} awaiting confirmation",
+    "checklist": "Meterz rule checklist",
+    "checklistHint": "Confirm a rule when its formula and defaults have been checked. New takeoffs use it at once, and an open takeoff is calculated again. A result is still not called accurate until it has been checked against a reference total.",
+    "confirm": "Confirm rule",
+    "takeBack": "Undo confirmation",
+    "confirmedBy": "Confirmed by {{name}}, {{date}}",
+    "confirmedOn": "Confirmed {{date}}",
+    "takenBackBy": "Confirmation undone by {{name}}, {{date}}",
+    "takenBackOn": "Confirmation undone {{date}}"
   }
 }

@@ -1,4 +1,5 @@
 import axios from "src/application/shared/axiosConfig";
+import { routes } from "src/application/routes";
 import END_POINTS from "src/application/shared/endpoints";
 import { Notify, ToastTypes } from "src/components/shared/Notification/Notification";
 import { AggregatedBoqResult, MAX_FILES_COUNT } from "src/shared/types/bulkUpload";
@@ -28,6 +29,7 @@ const saveBoq = async (projectId: string, result: AggregatedBoqResult): Promise<
         },
         processedAt: new Date().toISOString(),
         sourceFiles: result.fileResults.map((f) => f.fileName),
+        ...(result.corrections?.length ? { corrections: result.corrections } : {}),
       },
     });
     Notify({ content: "BOQ saved to project successfully", type: ToastTypes.Success });
@@ -50,12 +52,14 @@ export const projectTakeoffConnection = (
   projectId: string,
   project: Pick<Project, "tenderInfo" | "settings">,
   onSaved: () => Promise<void>,
+  isAdmin: boolean,
 ): TakeoffConnection => {
   const job = jobMemory(`meterz-takeoff-job-${projectId}`, END_POINTS.DASHBOARD.QTO.JOB);
   return {
     endpoints: END_POINTS.DASHBOARD.QTO,
     limits: { maxFiles: MAX_FILES_COUNT },
     project: { id: projectId, tenderInfo: project.tenderInfo, steelUpliftFactors: project.settings?.steelUpliftFactors },
+    steelRulesPath: isAdmin ? routes.dashboard.steelRules : undefined,
     rememberJob: job.remember,
     // the server also knows a takeoff the account started in another tab or browser, while it runs
     findJob: async () => {

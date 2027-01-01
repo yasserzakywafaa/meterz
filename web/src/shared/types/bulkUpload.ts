@@ -1,7 +1,7 @@
 // Bulk Upload Types for QTO Processing
 
 import { BoqItem } from "./boq";
-import { SteelTakeoff } from "./steel";
+import { Correction, SteelTakeoff } from "./steel";
 
 export enum FileUploadStatus {
   PENDING = "pending",
@@ -96,8 +96,10 @@ export interface AggregatedBoqResult {
   /** Rebar schedules (.xlsx / .csv bar lists) in the upload: they set the steel of the groups they cover. */
   rebarSchedules?: RebarSchedules;
   scheduleError?: string;
-  /** PDF drawings: steel by the engineer's method, line by line. */
+  /** PDF drawings: steel by the Meterz steel rules, line by line. */
   steel?: SteelTakeoff | null;
+  /** PDF drawings: everything corrected in the review, the newest last. */
+  corrections?: Correction[];
 }
 
 export interface RebarScheduleFile {

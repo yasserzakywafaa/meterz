@@ -1,4 +1,4 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormHelperText, MenuItem, Switch, TextField, Typography } from "@mui/material";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormHelperText, MenuItem, TextField, Typography } from "@mui/material";
 import { ActionButton } from "@yasserzakywafaa/client-core/web/motion";
 import { ReactNode, useState } from "react";
 
@@ -48,14 +48,12 @@ const RuleEditDialog = ({ rule, onClose, onSave }: RuleEditDialogProps) => {
   const { t, unit, quantity, defaultLines } = useRuleText();
   const [title, setTitle] = useState(rule.title);
   const [note, setNote] = useState(rule.note);
-  const [confirmed, setConfirmed] = useState(rule.confirmed);
   const [values, setValues] = useState<Record<string, Typed>>(() => Object.fromEntries(rule.settings.map((s) => [s.key, typed(s.value)])));
 
   // Only what changed is sent, and the rulebook's own value is sent as "no change of ours".
   const update: SteelRuleUpdate = {};
   if (title.trim() !== rule.title) update.title = title.trim() === rule.standard.title ? null : title.trim();
   if (note.trim() !== rule.note) update.note = note.trim() === rule.standard.note ? null : note.trim();
-  if (confirmed !== rule.confirmed) update.confirmed = confirmed === rule.standard.confirmed ? null : confirmed;
   const newValues = rule.settings.map((s) => [s, valueOf(s, values[s.key])] as const);
   const changed = newValues.filter(([s, v]) => v !== null && !same(v, s.value));
   if (changed.length) update.settings = Object.fromEntries(changed.map(([s, v]) => [s.key, same(v, s.standard) ? null : v]));
@@ -131,11 +129,6 @@ const RuleEditDialog = ({ rule, onClose, onSave }: RuleEditDialogProps) => {
             </Field>
           );
         })}
-
-        <Box>
-          <FormControlLabel control={<Switch checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />} label={t("steelRules.confirmed")} sx={{ marginInlineStart: "-11px", marginInlineEnd: 0 }} />
-          <FormHelperText>{t("steelRules.confirmedHint")}</FormHelperText>
-        </Box>
 
         <Field resetLabel={reset(rule.standard.title)} onReset={title === rule.standard.title ? undefined : () => setTitle(rule.standard.title)}>
           <TextField fullWidth size="small" label={t("steelRules.field.title")} value={title} error={!title.trim()} onChange={(e) => setTitle(e.target.value)} helperText={t("steelRules.ownWords")} slotProps={{ htmlInput: { maxLength: 80 } }} />

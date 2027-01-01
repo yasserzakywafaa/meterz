@@ -1,10 +1,12 @@
-/** The steel review without React: which line belongs to which step and plan, its number on the drawing, and edits. */
+/** The steel review without React: which line belongs to which step and plan, its number on the drawing. */
 
-import type { PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
-import type { SteelBox, SteelEdit, SteelField, SteelKind, SteelLine, SteelTakeoff } from "src/shared/types/steel";
+import type { SteelBox, SteelField, SteelKind, SteelLine, SteelTakeoff } from "src/shared/types/steel";
 
 export type SteelStep = "mesh" | "additional" | "beams" | "columns";
 export const STEEL_STEPS: SteelStep[] = ["mesh", "additional", "beams", "columns"];
+/** The review: the decisions first, then the five steps, the last of them the total. */
+export const REVIEW_VIEWS = ["decisions", "mesh", "additional", "beams", "columns", "total"] as const;
+export type ReviewView = (typeof REVIEW_VIEWS)[number];
 
 /** Steel drawn only in sections has no place on a plan, so it is in no step but in the list of the total. */
 export const stepOf = ({ rule, element }: Pick<SteelLine, "rule" | "element">): SteelStep | null =>
@@ -92,25 +94,6 @@ export const sameOpen = (steel: SteelTakeoff, l: SteelLine): SteelLine[] =>
   l.status === "open"
     ? steel.lines.filter((x) => x.id !== l.id && x.status === "open" && x.rule === l.rule && x.role === l.role && x.mark === l.mark && x.dia_mm === l.dia_mm && x.reason === l.reason)
     : [];
-
-/** Set (or with null, take back) corrections. They are kept in the draft of the file the line is from. */
-export const withSteelEdits = (block: PdfTakeoffBlock, steel: SteelTakeoff, edits: Record<string, SteelEdit | null>): PdfTakeoffBlock => {
-  const lineOf = new Map(steel.lines.map((l) => [l.id, l]));
-  const fileOf = new Map(steel.sheets.map((s, i) => [s.sheet, i]));
-  return {
-    ...block,
-    files: block.files.map((file, i) => {
-      const mine = Object.entries(edits).filter(([id]) => fileOf.get(lineOf.get(id)?.sheet ?? "") === i);
-      if (!mine.length) return file;
-      const next = { ...file.draft.steelEdits };
-      for (const [id, e] of mine) {
-        if (e) next[id] = e.leave_out ? e : { ...next[id], ...e, leave_out: undefined };
-        else delete next[id];
-      }
-      return { ...file, draft: { ...file.draft, steelEdits: next } };
-    }),
-  };
-};
 
 /** "1200", "1,200.5" or "1.2" as typed; null when it is not a number above 0. */
 export const parseValue = (text: string): number | null => {

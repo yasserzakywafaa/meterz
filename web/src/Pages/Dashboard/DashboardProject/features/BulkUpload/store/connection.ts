@@ -23,6 +23,8 @@ export interface TakeoffConnection {
   findJob: () => Promise<QtoJobView | null>;
   /** Called with the id of a started PDF takeoff, and with null once it is not needed any more. */
   rememberJob: (jobId: string | null) => void;
+  /** Where this reader can confirm a steel rule. Left out: shown as awaiting confirmation only. */
+  steelRulesPath?: string;
   /** Saves the result and resolves with false when it failed (a toast says why). Left out: no save button. */
   save?: (result: AggregatedBoqResult) => Promise<boolean>;
 }

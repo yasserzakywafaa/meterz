@@ -8,7 +8,7 @@ import {
   TenderFormData,
 } from "src/shared/types/bulkUpload";
 import { SteelUpliftFactors } from "src/shared/types/project";
-import { PdfTakeoffBlock, PdfTakeoffDraft } from "src/shared/types/pdfTakeoff";
+import { PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
 import { SteelImage } from "src/shared/types/steel";
 
 export interface BulkUploadStore {
@@ -37,10 +37,7 @@ export interface BulkUploadStore {
   // PDF + AI takeoff
   setPdfTakeoff: (block: PdfTakeoffBlock | null) => void;
   setSteelImages: (images: SteelImage[]) => void;
-  setPdfPreviews: (previews: Record<string, string>) => void;
-  updatePdfDraft: (fileName: string, update: (draft: PdfTakeoffDraft) => PdfTakeoffDraft) => void;
-  setPdfDirty: (dirty: boolean) => void;
-  setEngineerFigures: (figures: BulkUploadState["engineerFigures"]) => void;
+  setReferenceFigures: (figures: BulkUploadState["referenceFigures"]) => void;
   // Reset
   reset: () => void;
 }
@@ -166,39 +163,12 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setState((prev) => ({ ...prev, pdfTakeoff: block }));
   };
 
-  const setPdfPreviews = (previews: Record<string, string>) => {
-    setState((prev) => ({ ...prev, pdfPreviews: previews }));
-  };
-
   const setSteelImages = (steelImages: SteelImage[]) => {
     setState((prev) => ({ ...prev, steelImages }));
   };
 
-  const updatePdfDraft = (
-    fileName: string,
-    update: (draft: PdfTakeoffDraft) => PdfTakeoffDraft,
-  ) => {
-    setState((prev) => {
-      if (!prev.pdfTakeoff) return prev;
-      return {
-        ...prev,
-        pdfDirty: true,
-        pdfTakeoff: {
-          ...prev.pdfTakeoff,
-          files: prev.pdfTakeoff.files.map((f) =>
-            f.fileName === fileName ? { ...f, draft: update(f.draft) } : f,
-          ),
-        },
-      };
-    });
-  };
-
-  const setPdfDirty = (dirty: boolean) => {
-    setState((prev) => ({ ...prev, pdfDirty: dirty }));
-  };
-
-  const setEngineerFigures = (engineerFigures: BulkUploadState["engineerFigures"]) => {
-    setState((prev) => ({ ...prev, engineerFigures }));
+  const setReferenceFigures = (referenceFigures: BulkUploadState["referenceFigures"]) => {
+    setState((prev) => ({ ...prev, referenceFigures }));
   };
 
   // Reset
@@ -224,11 +194,8 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setCurrentStep,
     setSteelUpliftFactors,
     setPdfTakeoff,
-    setPdfPreviews,
     setSteelImages,
-    updatePdfDraft,
-    setPdfDirty,
-    setEngineerFigures,
+    setReferenceFigures,
     reset,
   };
 };

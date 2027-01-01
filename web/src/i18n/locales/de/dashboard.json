@@ -574,6 +574,7 @@
       "plans": "Pläne",
       "steps": "Schritte der Stahlprüfung",
       "step": {
+        "decisions": "Entscheidungen",
         "mesh": "Netzbewehrung",
         "additional": "Zulagen",
         "beams": "Balken",
@@ -629,7 +630,12 @@
         "length_m": "Länge (m)",
         "perimeter_m": "Ein Bügel (m)",
         "run_m": "Strecke (m)",
-        "times": "Anzahl"
+        "times": "Anzahl",
+        "heightMm": "Höhe (mm)",
+        "widthMm": "Breite (mm)",
+        "lengthMm": "Länge (mm)",
+        "ratio": "Massstab 1 zu",
+        "include": "Im Auszug"
       },
       "role": {
         "bottom": "Untere Stäbe",
@@ -706,14 +712,13 @@
       },
       "total": {
         "title": "Bewehrungsstahl",
-        "claim": "Folgt der Methode des Ingenieurs. Vom Ingenieur noch nicht bestätigt.",
         "download": "Excel mit Formeln",
         "downloadFailed": "Die Excel-Datei konnte nicht erstellt werden. Bitte erneut versuchen.",
         "byElement": "Nach Bauteil",
         "byFloor": "Nach Geschoss",
         "byDia": "Nach Durchmesser",
         "estimated": "Davon beruhen {{kg}} kg auf im Plan gemessenen Längen oder Flächen oder auf einem Standardwert.",
-        "unconfirmed": "{{kg}} kg folgen Regeln, die der Ingenieur noch nicht bestätigt hat.",
+        "unconfirmed": "{{kg}} kg folgen Regeln, die auf Bestätigung warten: {{rules}}.",
         "notIncluded": "Nicht enthalten: Übergreifungen, Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken, Abstandhalter und Verschnitt.",
         "notIncludedExtra": "Übergreifungen und Verschnitt sind als Zuschlag in Prozent enthalten. Nicht enthalten: Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken und Abstandhalter.",
         "openTitle": "Noch nicht in der Summe:",
@@ -733,17 +738,77 @@
         "roof": "Dach",
         "axes": "Stützen und Achsen",
         "to": "{{from}} bis {{to}}"
+      },
+      "rulesChanged": "Die Stahlregeln haben sich geändert, deshalb wurde dieser Auszug neu berechnet.",
+      "claim": {
+        "awaiting": "Folgt der Meterz-Methode. Einige Regeln warten noch auf Bestätigung.",
+        "confirmed": "Folgt der Meterz-Methode mit bestätigten Regeln. Nicht mit einer Referenzsumme verglichen.",
+        "checked": "Mit einer Referenzsumme verglichen."
+      },
+      "decide": {
+        "count_one": "{{count}} offen",
+        "count_other": "{{count}} offen",
+        "stillOpen": "Noch offen",
+        "openIn_one": "{{step}}: {{count}} Zeile",
+        "openIn_other": "{{step}}: {{count}} Zeilen",
+        "openSections_one": "Schnitte zu vergleichen: {{count}} Blatt",
+        "openSections_other": "Schnitte zu vergleichen: {{count}} Blätter",
+        "openRules_one": "{{count}} Regel wartet auf Bestätigung",
+        "openRules_other": "{{count}} Regeln warten auf Bestätigung",
+        "nothingOpen": "Nichts ist offen.",
+        "title": "Nötige Entscheidungen",
+        "order": "Nach Gewicht geordnet, das grösste zuerst. «Etwa» ist ein Anhaltspunkt aus ähnlichen Stäben und nicht in der Summe.",
+        "rule": "Regel bestätigen: {{rule}}",
+        "ruleText": "Das Gewicht ist in der Summe. Die Regel dahinter wartet auf Bestätigung.",
+        "openRule": "Checkliste öffnen",
+        "awaiting": "Wartet auf Bestätigung",
+        "sections": "Schnitte auf {{sheet}} mit den Grundrissen vergleichen",
+        "sectionsText": "In den Schnitten gezeichnet: {{what}}. Bestätigen Sie, wenn alles davon auch in den Grundrissen steht.",
+        "compared": "Verglichen, nichts fehlt",
+        "comparedDone": "{{sheet}}: Schnitte verglichen, nichts fehlt.",
+        "undo": "Zurücknehmen",
+        "open": "Ergänzen unter «{{step}}»",
+        "about": "etwa {{kg}} kg",
+        "unknown": "Gewicht noch unbekannt",
+        "inTotal": "in der Summe",
+        "notIn": "nicht in der Summe",
+        "all": "Alle {{count}} Entscheidungen zeigen",
+        "allUnknown": "(bei {{count}} ist das Gewicht unbekannt)",
+        "fewer": "Weniger zeigen"
+      },
+      "record": {
+        "title": "Korrekturen",
+        "hint": "Was in diesem Auszug geändert wurde, das Neueste zuerst. Es gilt nur für diesen Auszug und ändert nie eine Regel oder einen Standardwert.",
+        "none": "In diesem Auszug wurde nichts korrigiert.",
+        "nothing": "keine Angabe",
+        "counted": "gezählt",
+        "notCounted": "nicht gezählt",
+        "visitor": "Besucher",
+        "by": "Von {{who}}, {{when}}",
+        "change": "{{field}}: {{from}} → {{to}}",
+        "kg": "Diese Zeile: {{from}} → {{to}} kg.",
+        "all": "Alle {{count}} Korrekturen zeigen",
+        "kind": {
+          "steel": "Wert korrigiert",
+          "left_out": "Aus der Summe genommen",
+          "undone": "Korrektur zurückgenommen",
+          "sections": "Schnitte verglichen, nichts fehlt",
+          "sections_undone": "Vergleich der Schnitte zurückgenommen",
+          "height": "Höhe eingegeben",
+          "size": "Abmessung eingegeben",
+          "scale": "Massstab eingegeben",
+          "placed": "Von der KI gesetztes Bauteil geprüft"
+        },
+        "wasOpen": "War offen: {{reason}}"
       }
     },
     "review": {
       "title": "Auszug prüfen",
-      "intro": "Die KI hat Ihre Pläne gelesen, die Software hat sie gemessen. Prüfen Sie die Summen, beantworten Sie die Punkte unter «Ihre Eingabe» und vergleichen Sie mit der Zahl Ihres Ingenieurs, falls vorhanden.",
-      "introSteel": "Die Software hat die Stäbe in Ihren Plänen gelesen und berechnet. Gehen Sie die fünf Schritte durch: Jede Nummer im Plan ist eine Zeile der Tabelle, dort können Sie jeden Wert korrigieren.",
-      "dirty": "Es gibt ungespeicherte Änderungen. Berechnen Sie neu, um die Mengen zu aktualisieren.",
+      "intro": "Die KI hat Ihre Pläne gelesen, die Software hat sie gemessen. Prüfen Sie die Summen, beantworten Sie die Punkte unter «Ihre Eingabe» und vergleichen Sie mit einer anderen Summe, falls vorhanden.",
+      "introSteel": "Die Software hat die Stäbe in Ihren Plänen gelesen und berechnet. Beginnen Sie mit den Entscheidungen: Das grösste Gewicht steht zuerst. Die fünf Schritte dahinter zeigen jede Nummer im Plan als Zeile, die Sie korrigieren können.",
       "failed": "Verarbeitung fehlgeschlagen",
       "back": "Zurück",
       "next": "Weiter: {{step}}",
-      "recalculate": "Neu berechnen",
       "confirm": "Bestätigen und Leistungsverzeichnis ansehen",
       "level": {
         "high": "Hohe Sicherheit",
@@ -786,7 +851,7 @@
       "sizeMore": "{{count}} weitere, wenn diese ausgefüllt sind.",
       "aiPoints": "Die KI-Prüfung des fertigen Auszugs hat {{count}} Punkt(e) ergeben.",
       "sheetNotes": "{{count}} Blatt/Blätter haben Hinweise, die die Mengen beeinflussen können.",
-      "compare": "Mit der Zahl Ihres Ingenieurs vergleichen",
+      "compare": "Mit einer anderen Summe vergleichen",
       "compareHint": "Optional. Tippen Sie die erhaltenen Summen ein, um zu sehen, wie nah dieser Auszug liegt.",
       "steelField": "Stahl (t)",
       "concreteField": "Beton (m³)",
@@ -808,7 +873,9 @@
         "typical": "Regelgeschosse wiederholt: {{floors}}",
         "laps": "Zuschläge für Übergreifung und Verschnitt oder Stäbe auf nicht hochgeladenen Blättern",
         "open": "noch offene Stabarten, nicht in unserer Stahlsumme: {{count}}"
-      }
+      },
+      "recalculateFailed": "Der Auszug konnte nicht neu berechnet werden. Es wurde nichts geändert; bitte erneut versuchen.",
+      "alsoCheck": "Ausserdem zu prüfen"
     },
     "steelResults": {
       "fromSchedules": "Aus den Stahllisten, wo sie ein Bauteil abdecken",
@@ -859,8 +926,8 @@
   "steelRules": {
     "title": "Stahlregeln",
     "intro": "So ermittelt Meterz den Stahl aus einem Bewehrungsplan. Wählen Sie einen Schritt für Formel, Herkunft jeder Zahl und ein Rechenbeispiel.",
-    "confirmedOf": "{{confirmed}} von {{total}} Regeln hat der Ingenieur bestätigt.",
-    "reach": "Änderungen gelten ab der nächsten Ermittlung oder Neuberechnung, in Projekten und in der Demo. Gespeicherte Leistungsverzeichnisse bleiben, bis sie neu berechnet werden. Die Formeln sind Teil des Codes und hier nicht änderbar. Der Claude-Skill und die Befehlszeile verwenden immer das Standard-Regelwerk ohne diese Änderungen.",
+    "confirmedOf": "{{confirmed}} von {{total}} Regeln bestätigt",
+    "reach": "Änderungen gelten ab der nächsten Ermittlung, in Projekten und in der Demo. Ein geöffneter Auszug wird neu berechnet, sobald jemand zu ihm zurückkehrt. Gespeicherte Leistungsverzeichnisse bleiben unverändert. Die Formeln sind Teil des Codes und hier nicht änderbar. Der Claude-Skill und die Befehlszeile verwenden immer das Standard-Regelwerk ohne diese Änderungen.",
     "map": "Schritte der Stahlermittlung",
     "stage": {
       "read": "Plan lesen",
@@ -868,8 +935,8 @@
       "result": "Zusammenzählen"
     },
     "fixed": "Gilt immer",
-    "confirmed": "Vom Ingenieur bestätigt",
-    "notConfirmed": "Noch nicht bestätigt",
+    "confirmed": "Bestätigt",
+    "notConfirmed": "Wartet auf Bestätigung",
     "edit": "Bearbeiten",
     "editRule": "Bearbeiten: {{rule}}",
     "input": "Benötigt",
@@ -879,20 +946,18 @@
     "barNoteFrom": "die Stabangabe, für das Gewicht je Meter",
     "noBars": "Mit diesen Standardwerten keine Stäbe nötig",
     "source": "Quelle der Regel",
-    "question": "Frage an den Ingenieur: {{question}}",
+    "question": "Offene Frage: {{question}}",
     "rulebookValue": "Regelwerk: {{value}}.",
     "changedBy": "Geändert von {{name}}, {{date}}",
     "changedOn": "Geändert am {{date}}",
     "field": {
       "title": "Titel",
-      "note": "Hinweis",
-      "confirmed": "Bestätigung"
+      "note": "Hinweis"
     },
-    "questions": "Offene Fragen an den Ingenieur",
+    "questions": "Offene Fragen",
     "usedNow": "Derzeit: {{value}}",
     "notIncluded": "Nie in der Summe, solange es keine Regel gibt",
     "editHint": "Ein geänderter Standardwert gilt für jede neue Berechnung, für alle Benutzer.",
-    "confirmedHint": "Nur einschalten, wenn der Ingenieur der Regel zugestimmt hat. Ein Ergebnis heisst erst genau, wenn es mit der eigenen Summe des Ingenieurs verglichen wurde.",
     "ownWords": "Ihr Text erscheint in allen Sprachen so, wie Sie ihn schreiben.",
     "alsoUsedBy": "Auch verwendet von: {{rules}}",
     "range": "{{min}} bis {{max}}",
@@ -912,7 +977,15 @@
     },
     "rules_one": "{{count}} Regel",
     "rules_other": "{{count}} Regeln",
-    "notConfirmedCount_one": "{{count}} nicht bestätigt",
-    "notConfirmedCount_other": "{{count}} nicht bestätigt"
+    "notConfirmedCount_one": "{{count}} wartet auf Bestätigung",
+    "notConfirmedCount_other": "{{count}} warten auf Bestätigung",
+    "checklist": "Meterz-Checkliste der Regeln",
+    "checklistHint": "Bestätigen Sie eine Regel, wenn Formel und Standardwerte geprüft sind. Neue Auszüge verwenden sie sofort, ein geöffneter Auszug wird neu berechnet. Ein Ergebnis heisst erst genau, wenn es mit einer Referenzsumme verglichen wurde.",
+    "confirm": "Regel bestätigen",
+    "takeBack": "Bestätigung zurücknehmen",
+    "confirmedBy": "Bestätigt von {{name}}, {{date}}",
+    "confirmedOn": "Bestätigt am {{date}}",
+    "takenBackBy": "Bestätigung zurückgenommen von {{name}}, {{date}}",
+    "takenBackOn": "Bestätigung zurückgenommen am {{date}}"
   }
 }

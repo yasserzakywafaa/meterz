@@ -6,15 +6,16 @@ import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { SteelElement, SteelTakeoff } from "src/shared/types/steel";
 import { useBulkUploadContext } from "../../store/Provider";
 import PartialLabel from "./PartialLabel";
-import { floorText, reasonText, remarkText } from "./steelText";
+import { claimKey, floorText, reasonText, remarkText, ruleTitle } from "./steelText";
 
-const Split = ({ title, rows }: { title: string; rows: [string, number][] }) => {
+const Split = ({ title, rows, part }: { title: string; rows: [string, number][]; part: boolean }) => {
   const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat();
   return (
     <Box sx={{ flex: "1 1 220px", minWidth: 0 }}>
       <Typography variant="subtitle2" component="h4" sx={{ mb: 0.5 }}>
         {title}
+        {part && ` (${t("bulkUpload.steel.partialShort")})`}
       </Typography>
       <Table size="small">
         <TableBody>
@@ -32,7 +33,7 @@ const Split = ({ title, rows }: { title: string; rows: [string, number][] }) => 
 
 /** The last step: the total with its label, where it goes, and everything that is not in it. */
 const SteelTotal = ({ steel }: { steel: SteelTakeoff }) => {
-  const { t } = useTranslation("dashboard");
+  const { t, i18n } = useTranslation("dashboard");
   const fmt = useNumberFormat();
   const { manager } = useBulkUploadContext();
   const dias = Object.entries(steel.by_dia).sort(([a], [b]) => Number(a) - Number(b));
@@ -50,7 +51,7 @@ const SteelTotal = ({ steel }: { steel: SteelTakeoff }) => {
             <PartialLabel steel={steel} />
           </Box>
           <Typography variant="body2" color="textSecondary">
-            {steel.claim.accurate ? steel.claim.text : t("bulkUpload.steel.total.claim")}
+            {t(`bulkUpload.steel.claim.${claimKey(steel)}`)}
           </Typography>
         </Box>
         <ActionButton variant="outlined" startIcon={<DownloadIcon />} onClick={manager.downloadSteelWorkbook}>
@@ -58,13 +59,13 @@ const SteelTotal = ({ steel }: { steel: SteelTakeoff }) => {
         </ActionButton>
       </Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 4, mb: 2 }}>
-        <Split title={t("bulkUpload.steel.total.byElement")} rows={Object.entries(steel.by_element).map(([e, kg]) => [t(`bulkUpload.steel.element.${e as SteelElement}`), kg ?? 0])} />
-        <Split title={t("bulkUpload.steel.total.byFloor")} rows={Object.entries(steel.by_floor).map(([f, kg]) => [floorText(f, t), kg])} />
-        <Split title={t("bulkUpload.steel.total.byDia")} rows={dias.map(([d, kg]) => [`Ø${d}`, kg])} />
+        <Split part={steel.partial} title={t("bulkUpload.steel.total.byElement")} rows={Object.entries(steel.by_element).map(([e, kg]) => [t(`bulkUpload.steel.element.${e as SteelElement}`), kg ?? 0])} />
+        <Split part={steel.partial} title={t("bulkUpload.steel.total.byFloor")} rows={Object.entries(steel.by_floor).map(([f, kg]) => [floorText(f, t), kg])} />
+        <Split part={steel.partial} title={t("bulkUpload.steel.total.byDia")} rows={dias.map(([d, kg]) => [`Ø${d}`, kg])} />
       </Box>
       <Typography variant="body2" color="textSecondary">
         {t("bulkUpload.steel.total.estimated", { kg: fmt(steel.estimated_kg) })}{" "}
-        {steel.unconfirmed_kg > 0 && t("bulkUpload.steel.total.unconfirmed", { kg: fmt(steel.unconfirmed_kg) })}{" "}
+        {steel.unconfirmed_kg > 0 && t("bulkUpload.steel.total.unconfirmed", { kg: fmt(steel.unconfirmed_kg), rules: steel.claim.unconfirmedRules.map((id) => ruleTitle(steel, id, i18n.language)).join(", ") })}{" "}
         {steel.notIncluded.length > 0 && t(steel.notIncluded.includes("laps") ? "bulkUpload.steel.total.notIncluded" : "bulkUpload.steel.total.notIncludedExtra")}
       </Typography>
 

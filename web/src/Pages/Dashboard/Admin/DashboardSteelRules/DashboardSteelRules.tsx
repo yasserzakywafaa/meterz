@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 import { SteelRule, SteelTopicId } from "src/shared/types/steelRules";
+import RuleChecklist from "./features/RuleChecklist";
 import RuleEditDialog from "./features/RuleEditDialog";
 import RulesMap from "./features/RulesMap";
 import TopicDetails from "./features/TopicDetails";
@@ -29,14 +30,17 @@ const SteelRules = () => {
   }, [i18n.language]);
 
   const topics = rulebook?.topics ?? [];
-  const topic = topics.find((x) => x.id === params.get("topic")) ?? topics.find((x) => x.stage === "element");
   const rules = topics.flatMap((x) => x.rules);
-  const confirmed = rules.filter((rule) => rule.confirmed).length;
+  /** ?rule=… comes from a takeoff that waits for this rule. */
+  const wanted = params.get("rule");
+  const topicOf = (ruleId: string | null) => topics.find((x) => x.rules.some((rule) => rule.id === ruleId));
+  const topic = topics.find((x) => x.id === params.get("topic")) ?? topicOf(wanted) ?? topics.find((x) => x.stage === "element");
+  const confirm = rulebook?.canEdit ? (rule: SteelRule, confirmed: boolean) => manager.handleUpdateRule(rule.id, { confirmed }) : undefined;
 
-  const select = (id: SteelTopicId) => {
+  const select = (id: SteelTopicId, always = false) => {
     setParams({ topic: id }, { replace: true, preventScrollReset: true });
-    // on a phone the details are below the fold
-    if (details.current && details.current.getBoundingClientRect().top > window.innerHeight * 0.8) {
+    // on a phone, and always from the checklist, the details are below the fold
+    if (details.current && (always || details.current.getBoundingClientRect().top > window.innerHeight * 0.8)) {
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       details.current.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
     }
@@ -64,10 +68,12 @@ const SteelRules = () => {
 
       {rulebook && topic && (
         <>
-          <Typography sx={{ mt: 1, mb: 3, fontWeight: 600 }}>{t("steelRules.confirmedOf", { confirmed, total: rules.length })}</Typography>
+          <Box sx={{ mt: 3, mb: 5 }}>
+            <RuleChecklist rules={rules} highlighted={wanted} onShow={(rule) => select(topicOf(rule.id)!.id, true)} onConfirm={confirm} />
+          </Box>
           <RulesMap topics={topics} selected={topic.id} onSelect={select} />
           <Box ref={details} sx={{ mt: 5, scrollMarginTop: 80 }}>
-            <TopicDetails topic={topic} onEdit={rulebook.canEdit ? setEditing : undefined} />
+            <TopicDetails topic={topic} onEdit={rulebook.canEdit ? setEditing : undefined} onConfirm={confirm} />
           </Box>
           <Typography variant="body2" color="textSecondary" sx={{ mt: 3, maxWidth: "75ch" }}>
             {t("steelRules.reach")}

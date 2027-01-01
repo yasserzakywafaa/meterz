@@ -2,9 +2,9 @@ import { Box, Button, Checkbox, FormControlLabel, TextField } from "@mui/materia
 import { ActionButton } from "@yasserzakywafaa/client-core/web/motion";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { SteelEdit, SteelField, SteelLine, SteelTakeoff } from "src/shared/types/steel";
+import type { CorrectionInput, SteelField, SteelLine, SteelTakeoff } from "src/shared/types/steel";
 import { useBulkUploadContext } from "../../store/Provider";
-import { FIELDS, parseValue, sameOpen, valueOf, withSteelEdits } from "./steelSteps";
+import { FIELDS, parseValue, sameOpen, valueOf } from "./steelSteps";
 
 const show = (v?: number) => (v === undefined ? "" : String(Number(v.toFixed(3))));
 
@@ -21,9 +21,10 @@ const SteelLineEdit = ({ line, steel, onDone }: { line: SteelLine; steel: SteelT
 
   const changed = fields.filter((f) => text[f] !== before(f));
   const valid = changed.length > 0 && changed.every((f) => parseValue(text[f]) !== null);
-  const send = (edit: SteelEdit | null, ids: string[]) => {
-    onDone();
-    return manager.editPdfAndRecompute((b) => withSteelEdits(b, steel, Object.fromEntries(ids.map((id) => [id, edit]))));
+  const send = async (changes: CorrectionInput[]) => {
+    const worked = await manager.correct(changes);
+    if (worked) onDone();
+    return worked;
   };
 
   return (
@@ -31,7 +32,8 @@ const SteelLineEdit = ({ line, steel, onDone }: { line: SteelLine; steel: SteelT
       component="form"
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid && !busy) send(Object.fromEntries(changed.map((f) => [f, parseValue(text[f])!])), [line.id, ...(all ? others.map((o) => o.id) : [])]);
+        const set = Object.fromEntries(changed.map((f) => [f, parseValue(text[f])!]));
+        if (valid && !busy) void send([line, ...(all ? others : [])].map((l) => ({ kind: "steel", line: l.id, set })));
       }}
       sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, py: 1.5 }}
     >
@@ -63,12 +65,12 @@ const SteelLineEdit = ({ line, steel, onDone }: { line: SteelLine; steel: SteelT
           {t("bulkUpload.steel.apply")}
         </Button>
         {line.edited ? (
-          <ActionButton size="small" variant="outlined" disabled={busy} onClick={() => send(null, [line.id])}>
+          <ActionButton size="small" variant="outlined" disabled={busy} onClick={() => send([{ kind: "undone", line: line.id }])}>
             {t("bulkUpload.steel.undo")}
           </ActionButton>
         ) : (
           line.status !== "open" && (
-            <ActionButton size="small" variant="outlined" disabled={busy} onClick={() => send({ leave_out: true }, [line.id])}>
+            <ActionButton size="small" variant="outlined" disabled={busy} onClick={() => send([{ kind: "left_out", line: line.id }])}>
               {t("bulkUpload.steel.leaveOut")}
             </ActionButton>
           )
