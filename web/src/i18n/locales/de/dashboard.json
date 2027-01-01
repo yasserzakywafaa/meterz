@@ -516,9 +516,20 @@
       "total": "GESAMT"
     },
     "steps": {
-      "stage": "Dateien bereitstellen",
-      "reviewAi": "KI-Ergebnis prüfen",
-      "results": "Ergebnisse"
+      "upload": "Dateien hochladen",
+      "review": "Prüfen",
+      "results": "Ergebnisse ansehen"
+    },
+    "wait": "Das kann einige Minuten dauern. Lassen Sie diese Seite geöffnet.",
+    "cadReview": {
+      "title": "Prüfen, was gelesen wurde",
+      "subtitle": "Meterz hat Ihre Dateien gelesen und gemessen. Sehen Sie sich an, was gefunden wurde, bevor Sie die Ergebnisse öffnen.",
+      "files": "Ihre Dateien",
+      "read": "Gelesen",
+      "failed": "Nicht lesbar",
+      "nothing": "In diesen Dateien konnte nichts gemessen werden. Versuchen Sie es mit einem Tragwerksplan oder -modell.",
+      "back": "Andere Dateien hochladen",
+      "next": "Ergebnisse ansehen"
     },
     "hybrid": {
       "title": "Von KI gelesen, von Code gemessen",

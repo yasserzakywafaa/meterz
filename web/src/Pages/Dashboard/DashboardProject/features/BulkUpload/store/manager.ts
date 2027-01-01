@@ -1,6 +1,5 @@
 import i18n from "i18next";
 import axios from "src/application/shared/axiosConfig";
-import END_POINTS from "src/application/shared/endpoints";
 import {
   Notify,
   ToastTypes,
@@ -9,7 +8,6 @@ import {
   AggregatedBoqResult,
   FileUploadStatus,
   MAX_FILE_SIZE_BYTES,
-  MAX_FILES_COUNT,
   QtoOverrides,
   StagedFile,
 } from "src/shared/types/bulkUpload";
@@ -22,6 +20,7 @@ import {
   QtoJobView,
 } from "src/shared/types/pdfTakeoff";
 import { useRef } from "react";
+import { TakeoffConnection } from "./connection";
 import { BulkUploadStore } from "./store";
 import { trackEvent } from "src/shared/utils/ga4";
 
@@ -30,29 +29,6 @@ const isCad = (name: string) => /\.(dwg|dxf|zip|rvt|ifc|xlsx|xlsm|csv)$/i.test(n
 /** Revit / IFC models: large files, read on the server without Revit. */
 const isModel = (name: string) => /\.(rvt|ifc)$/i.test(name);
 const MAX_MODEL_SIZE_MB = 500;
-
-/** Demo limits, as on the server (DEMO_MAX_FILES, DEMO_MAX_UPLOAD_MB). */
-const DEMO_MAX_FILES = 10;
-const DEMO_MAX_UPLOAD_MB = 200;
-/** The visitor's PDF takeoff, to pick it up again after a reload (demo jobs have no account to find them by). */
-const DEMO_JOB_KEY = "meterz-demo-job";
-const demoJob = {
-  get: () => {
-    try {
-      return sessionStorage.getItem(DEMO_JOB_KEY);
-    } catch {
-      return null;
-    }
-  },
-  set: (jobId: string | null) => {
-    try {
-      if (jobId) sessionStorage.setItem(DEMO_JOB_KEY, jobId);
-      else sessionStorage.removeItem(DEMO_JOB_KEY);
-    } catch {
-      /* storage blocked: no resume after a reload */
-    }
-  },
-};
 
 export interface BulkUploadManager {
   // File handling
@@ -63,7 +39,7 @@ export interface BulkUploadManager {
   startZipProcessing: (zipFile: File) => Promise<void>;
   // PDF + AI takeoff
   startPdfTakeoff: () => Promise<void>;
-  resumePdfTakeoff: (projectId?: string) => Promise<void>;
+  resumePdfTakeoff: () => Promise<void>;
   stopPdfPolling: () => void;
   /** Clear everything for a new upload. */
   startOver: () => void;
@@ -73,8 +49,6 @@ export interface BulkUploadManager {
   confirmPdfReview: () => Promise<void>;
   /** The steel lines as an Excel file with live formulas. */
   downloadSteelWorkbook: () => Promise<void>;
-  // Save to project
-  handleSaveToProject: (projectId: string) => Promise<void>;
   // Utilities
   formatFileSize: (bytes: number) => string;
 }
@@ -86,11 +60,9 @@ const generateId = (): string => {
 
 export const useBulkUploadManager = (
   store: BulkUploadStore,
-  demo = false,
+  connection: TakeoffConnection,
 ): BulkUploadManager => {
-  const api = demo ? END_POINTS.DEMO.QTO : END_POINTS.DASHBOARD.QTO;
-  // The demo always shows a review step; in the dashboard drawings and models go straight to the results.
-  const stepAfterCad = demo ? "review-cad" : "results";
+  const { endpoints: api, limits } = connection;
 
   // Validate a single file
   const validateFile = (file: File): { valid: boolean; error?: string } => {
@@ -128,11 +100,11 @@ export const useBulkUploadManager = (
   const handleFilesSelected = (files: FileList | File[]) => {
     const fileArray = Array.from(files);
 
-    if (demo) {
+    if (limits.maxTotalMB) {
       const total = [...store.state.stagedFiles, ...fileArray].reduce((sum, f) => sum + f.size, 0);
-      if (total > DEMO_MAX_UPLOAD_MB * 1024 * 1024) {
+      if (total > limits.maxTotalMB * 1024 * 1024) {
         Notify({
-          content: `The demo takes up to ${DEMO_MAX_UPLOAD_MB} MB in total. These files are ${formatFileSize(total)}.`,
+          content: `Up to ${limits.maxTotalMB} MB in total. These files are ${formatFileSize(total)}.`,
           type: ToastTypes.Error,
         });
         return;
@@ -191,7 +163,7 @@ export const useBulkUploadManager = (
 
     // Check max files limit
     const currentCount = store.state.stagedFiles.length;
-    const maxFiles = demo ? DEMO_MAX_FILES : MAX_FILES_COUNT;
+    const { maxFiles } = limits;
     if (currentCount + dwgFiles.length > maxFiles) {
       Notify({
         content: `Maximum ${maxFiles} files allowed. You have ${currentCount} files staged.`,
@@ -324,7 +296,7 @@ export const useBulkUploadManager = (
       );
 
       processResult(response.data);
-      store.setCurrentStep(stepAfterCad);
+      store.setCurrentStep("review-cad");
     } catch (error) {
       console.error("Bulk upload error:", error);
       store.state.stagedFiles.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.PENDING));
@@ -414,7 +386,7 @@ export const useBulkUploadManager = (
 
   const startOver = () => {
     stopPdfPolling();
-    if (demo) demoJob.set(null);
+    connection.rememberJob(null);
     store.reset();
   };
 
@@ -429,7 +401,7 @@ export const useBulkUploadManager = (
   };
 
   const failPdfJob = (idsByName: Map<string, string>, message: string, forget = true) => {
-    if (demo && forget) demoJob.set(null);
+    if (forget) connection.rememberJob(null);
     idsByName.forEach((id) => store.updateFileError(id, message));
     Notify({ content: message, type: ToastTypes.Error });
     store.setIsProcessing(false);
@@ -513,7 +485,7 @@ export const useBulkUploadManager = (
           stagedFiles.forEach((f) => store.updateFileProgress(f.id, pct, "Uploading"));
         },
       });
-      if (demo) demoJob.set(response.data.job.jobId);
+      connection.rememberJob(response.data.job.jobId);
       showJobProgress(response.data.job, idsByName);
       void pollPdfJob(response.data.job.jobId, idsByName);
     } catch (error) {
@@ -556,35 +528,14 @@ export const useBulkUploadManager = (
     await pollPdfJob(job.jobId, idsByName);
   };
 
-  /** On opening the QTO tab: resume the user's running takeoff for this project, if any. */
-  const resumePdfTakeoff = async (projectId?: string): Promise<void> => {
+  /** On opening the page: go on with the takeoff that is running or just finished, if any. */
+  const resumePdfTakeoff = async (): Promise<void> => {
     if (store.state.isProcessing) return;
-    if (demo) {
-      const jobId = demoJob.get();
-      if (!jobId) return;
-      try {
-        const res = await axios.get<{ job: QtoJobView }>(api.JOB(jobId));
-        if (res.data.job.status !== "failed") {
-          await followJob(res.data.job);
-          return;
-        }
-      } catch (error) {
-        // only a job that is gone is forgotten; after a network or server error a reload can still find it
-        if (!axios.isAxiosError(error) || error.response?.status !== 404) {
-          Notify({ content: "Could not reach the server. Reload the page to pick up your takeoff.", type: ToastTypes.Error });
-          return;
-        }
-      }
-      demoJob.set(null);
-      return;
-    }
     try {
-      const res = await axios.get<{ job: QtoJobView | null }>(END_POINTS.DASHBOARD.QTO.JOBS_ACTIVE, {
-        params: projectId ? { projectId } : undefined,
-      });
-      if (res.data.job) await followJob(res.data.job);
+      const job = await connection.findJob();
+      if (job) await followJob(job);
     } catch {
-      /* nothing to resume */
+      Notify({ content: "Could not reach the server. Reload the page to pick up your takeoff.", type: ToastTypes.Error });
     }
   };
 
@@ -713,7 +664,7 @@ export const useBulkUploadManager = (
       );
 
       processResult(response.data);
-      store.setCurrentStep(stepAfterCad);
+      store.setCurrentStep("review-cad");
     } catch (error) {
       console.error("ZIP upload error:", error);
       store.state.stagedFiles.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.PENDING));
@@ -732,53 +683,6 @@ export const useBulkUploadManager = (
     }
   };
 
-  const handleSaveToProject = async (projectId: string): Promise<void> => {
-    const result = store.state.aggregatedResult;
-    if (!result?.mergedBoq?.items?.length) {
-      Notify({
-        content: "No BOQ data to save. Process files first.",
-        type: ToastTypes.Error,
-      });
-      return;
-    }
-    try {
-      await axios.put(
-        END_POINTS.DASHBOARD.PROJECTS.SAVE_PROJECT_BOQ(projectId),
-        {
-          boq: {
-            items: result.mergedBoq.items,
-            qtoSummary: {
-              concrete: {
-                volume_m3: result.totalConcrete.volume_m3,
-                weight_tonnes: result.totalConcrete.weight_tonnes,
-                area_m2: result.totalConcrete.area_m2,
-              },
-              steel: {
-                length_m: result.totalSteel.length_m,
-                weight_tonnes: result.totalSteel.weight_tonnes,
-              },
-            },
-            processedAt: new Date().toISOString(),
-            sourceFiles: result.fileResults.map((f) => f.fileName),
-          },
-        },
-      );
-      Notify({
-        content: "BOQ saved to project successfully",
-        type: ToastTypes.Success,
-      });
-    } catch (error) {
-      console.error("Save BOQ to project failed:", error);
-      Notify({
-        content:
-          axios.isAxiosError(error) && error.response?.data?.message
-            ? error.response.data.message
-            : "Failed to save BOQ to project",
-        type: ToastTypes.Error,
-      });
-    }
-  };
-
   return {
     handleFilesSelected,
     validateFile,
@@ -792,7 +696,6 @@ export const useBulkUploadManager = (
     editPdfAndRecompute,
     confirmPdfReview,
     downloadSteelWorkbook,
-    handleSaveToProject,
     formatFileSize,
   };
 };

@@ -516,9 +516,20 @@
       "total": "TOTAL"
     },
     "steps": {
-      "stage": "Préparer les fichiers",
-      "reviewAi": "Vérifier le métré IA",
-      "results": "Résultats"
+      "upload": "Importez vos fichiers",
+      "review": "Vérifiez",
+      "results": "Voyez les résultats"
+    },
+    "wait": "Cela peut prendre quelques minutes. Gardez cette page ouverte.",
+    "cadReview": {
+      "title": "Vérifiez ce qui a été lu",
+      "subtitle": "Meterz a lu et mesuré vos fichiers. Parcourez ce qu'il a trouvé avant d'ouvrir les résultats.",
+      "files": "Vos fichiers",
+      "read": "Lu",
+      "failed": "Lecture impossible",
+      "nothing": "Rien n'a pu être mesuré dans ces fichiers. Essayez un plan ou une maquette de structure.",
+      "back": "Importer d'autres fichiers",
+      "next": "Voir les résultats"
     },
     "hybrid": {
       "title": "Lu par l'IA, mesuré par le code",

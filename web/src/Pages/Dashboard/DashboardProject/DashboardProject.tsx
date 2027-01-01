@@ -35,6 +35,7 @@ import ProjectBoqView from "./features/ProjectBoqView";
 import ProjectResourcesForm from "./features/ProjectResourcesForm";
 import ProjectSettingsForm from "./features/ProjectSettingsForm";
 import { Resource } from "src/shared/types/resource";
+import { projectTakeoffConnection } from "./projectTakeoffConnection";
 import SaveIcon from "@mui/icons-material/Save";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { getDashboardProjectInitialState } from "./store/state";
@@ -517,11 +518,8 @@ const DashboardProject = () => {
       </TabPanel>
       {/* Tab 1: Quantity Takeoff */}
       <TabPanel value={tabValue} index={TAB_QTO}>
-        <BulkUploadContextProvider>
-          <BulkUploadFeature
-            projectId={projectId ?? undefined}
-            onBoqSaved={handleBoqSavedFromQto}
-          />
+        <BulkUploadContextProvider connection={projectTakeoffConnection(projectId ?? "", project, handleBoqSavedFromQto)}>
+          <BulkUploadFeature />
         </BulkUploadContextProvider>
       </TabPanel>
       {/* Tab 2: BOQ */}

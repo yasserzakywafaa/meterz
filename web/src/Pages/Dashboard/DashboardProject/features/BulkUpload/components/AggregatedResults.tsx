@@ -226,11 +226,9 @@ const ConfidenceReport = ({ meta }: { meta: QtoConfidenceMeta }) => {
 interface AggregatedResultsProps {
   result: AggregatedBoqResult;
   onReset: () => void;
-  /** PDF flow: go back to the review step. */
-  onBack?: () => void;
-  projectId?: string;
-  onSaveToProject?: (projectId: string) => void;
-  onBoqSaved?: () => Promise<void>;
+  onBack: () => void;
+  /** Resolves with false when it could not be saved. Left out: no save button. */
+  onSave?: () => Promise<boolean>;
   /** Called when the QS applies a review finding (typical-floor multiplier). */
   onResultChange?: (result: AggregatedBoqResult) => void;
 }
@@ -239,9 +237,7 @@ const AggregatedResults = ({
   result,
   onReset,
   onBack,
-  projectId,
-  onSaveToProject,
-  onBoqSaved,
+  onSave,
   onResultChange,
 }: AggregatedResultsProps) => {
   const { t } = useTranslation("dashboard");
@@ -250,14 +246,10 @@ const AggregatedResults = ({
   const [showDetails, setShowDetails] = useState(false);
 
   const handleSave = async () => {
-    if (!projectId || !onSaveToProject) return;
+    if (!onSave) return;
     setSaving(true);
     try {
-      await onSaveToProject(projectId);
-      setSaved(true);
-      if (onBoqSaved) {
-        await onBoqSaved();
-      }
+      setSaved(await onSave());
     } finally {
       setSaving(false);
     }
@@ -314,7 +306,7 @@ const AggregatedResults = ({
             </Typography>
           </Box>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-            {projectId && onSaveToProject && (
+            {onSave && (
               <Button
                 variant="contained"
                 color={saved ? "success" : "primary"}
@@ -338,11 +330,9 @@ const AggregatedResults = ({
               </Button>
             )}
 
-            {onBack && (
-              <Button variant="outlined" onClick={onBack} disabled={saved}>
-                {t("bulkUpload.steelResults.backToReview")}
-              </Button>
-            )}
+            <Button variant="outlined" onClick={onBack} disabled={saved}>
+              {t("bulkUpload.steelResults.backToReview")}
+            </Button>
             <Button
               variant="outlined"
               startIcon={<RefreshIcon />}

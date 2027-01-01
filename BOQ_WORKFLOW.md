@@ -61,7 +61,7 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 
 ### Step 2: Takeoff runs
 
-5. Processing starts straight away: there is no layer-mapping step any more. Layers are classified from their names (NCS prefixes, element words) and the hybrid takeoff (AI reads the drawing, code measures).
+5. Processing starts straight away: there is no layer-mapping step any more. Layers are classified from their names (NCS prefixes, element words) and the hybrid takeoff (AI reads the drawing, code measures). A short review (files read, what was measured) comes before the results. `/demo` shows the same steps without login or saving.
 6. **Revit rebar schedules:** `.xlsx` / `.csv` schedules exported from Revit can be dropped in with the model or drawings; their steel replaces the measured steel for the elements they cover (see CLAUDE.md).
 7. **Client's BOQ:** on the results page, upload the client's BOQ (xlsx/csv) to compare steel and concrete per element group.
 8. **Read rebar callouts (text mining)** — ON by default. Bar-set tags (`T12-150` + `L=` + spread), counted bars (`3T16T&B` next to a drawn bar) and slab meshes (`T12@150 B` inside a slab outline) are measured and added to steel totals; callouts that would need an assumed span or length are listed for review only.

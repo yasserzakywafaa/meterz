@@ -68,7 +68,7 @@ const PdfReviewStep = () => {
 
       <Divider sx={{ my: 3 }} />
 
-      <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 2 }}>
         <Button
           variant="outlined"
           onClick={() => (steel && step > 0 ? go(step - 1) : store.setCurrentStep("stage"))}
@@ -76,7 +76,7 @@ const PdfReviewStep = () => {
         >
           {t("bulkUpload.review.back")}
         </Button>
-        <Box sx={{ display: "flex", gap: 2 }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
           <Button
             variant="outlined"
             onClick={() => manager.recomputePdfTakeoff()}

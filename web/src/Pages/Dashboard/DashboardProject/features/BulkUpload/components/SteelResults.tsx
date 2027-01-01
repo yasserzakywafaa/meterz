@@ -21,7 +21,6 @@ import axios from "src/application/shared/axiosConfig";
 import { isAxiosError } from "axios";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import END_POINTS from "src/application/shared/endpoints";
 import { useBulkUploadContext } from "../store/Provider";
 import { AggregatedBoqResult, BoqComparison } from "src/shared/types/bulkUpload";
 import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
@@ -60,7 +59,7 @@ const variance = (pct: number | null) => {
  */
 const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
   const { t } = useTranslation("dashboard");
-  const { demo } = useBulkUploadContext();
+  const { connection } = useBulkUploadContext();
   const groupName = (g: string) => String(t(`bulkUpload.steelResults.group.${g}` as never, { defaultValue: g.toLowerCase() } as never));
   const steelItems = (result.mergedBoq?.items || []).filter((i) => /^t(onnes)?$/i.test(i.unit || "") && i.quantity > 0);
   const steelT = result.totalSteel.weight_tonnes;
@@ -83,7 +82,7 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
       const body = new FormData();
       body.append("clientBoq", file);
       body.append("items", JSON.stringify(result.mergedBoq?.items || []));
-      const { data } = await axios.post<BoqComparison>((demo ? END_POINTS.DEMO : END_POINTS.DASHBOARD).QTO.COMPARE_BOQ, body, {
+      const { data } = await axios.post<BoqComparison>(connection.endpoints.COMPARE_BOQ, body, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setCmp(data);

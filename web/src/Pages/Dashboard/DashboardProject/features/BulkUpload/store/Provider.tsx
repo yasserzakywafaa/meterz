@@ -1,17 +1,17 @@
 import { createContext, useContext } from "react";
 import useBulkUploadStore, { BulkUploadStore } from "./store";
+import { TakeoffConnection } from "./connection";
 import { BulkUploadManager, useBulkUploadManager } from "./manager";
 
 export interface BulkUploadContextProps {
   store: BulkUploadStore;
   manager: BulkUploadManager;
-  /** Public demo: no login, no project; its own endpoints and limits. */
-  demo: boolean;
+  connection: TakeoffConnection;
 }
 
 export interface BulkUploadContextProviderProps {
   children: React.ReactNode;
-  demo?: boolean;
+  connection: TakeoffConnection;
 }
 
 const BulkUploadContext = createContext<BulkUploadContextProps | undefined>(
@@ -30,13 +30,13 @@ export const useBulkUploadContext = () => {
 
 export const BulkUploadContextProvider = ({
   children,
-  demo = false,
+  connection,
 }: BulkUploadContextProviderProps) => {
   const store = useBulkUploadStore();
-  const manager = useBulkUploadManager(store, demo);
+  const manager = useBulkUploadManager(store, connection);
 
   return (
-    <BulkUploadContext.Provider value={{ store, manager, demo }}>
+    <BulkUploadContext.Provider value={{ store, manager, connection }}>
       {children}
     </BulkUploadContext.Provider>
   );
