@@ -121,6 +121,48 @@ AI review pass (1 call per measured sheet, PDF_TAKEOFF_REVIEW_PASS)
 Review step (client)  ─► recompute (no AI) ─► Results / Save to project
 ```
 
+## Steel by the engineer's method
+
+Steel is taken off bar by bar with fixed formulas, by code only:
+
+```
+PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar)   facts, no weights
+        scale from written dimensions · mesh notes · additional bars with length and width ·
+        beams with spans · slab outline, openings, stairs, marked panels · column and footing
+        marks · levels · slab thickness · schedules · notes · what could not be read
+    ─► steelTakeoff/assemble.ts     marks on plans + schedule rows of all sheets → records
+    ─► steelTakeoff/calculator.ts   one formula per rule → kg
+```
+
+- `steelTakeoff/rulebook.ts` is the single source of the formulas, notation and defaults. `yarn steel:rules`
+  writes them into the Claude skill (`.claude/skills/steel-takeoff/references/rules.md`); a test fails if they differ.
+- Every line is **read** (all numbers printed), **estimated** (a measured length or area, or a default) or **open**
+  (something is missing; never in the total).
+- A total with open lines is labelled "partial" by the calculator, and no option removes the label.
+- The result is never called accurate until the engineer has confirmed every rule it uses and given their own total for the
+  same drawings. Until then: "Follows the engineer's method. Not yet confirmed by the engineer."
+  The rules for columns, footings, tie beams and counted additional bars are not confirmed yet.
+
+```bash
+cd server && yarn steel:takeoff plans.pdf schedules.pdf [--out steel.xlsx] [--json steel.json]
+```
+
+The workbook has live formulas. No AI and no API key are needed.
+
+Build plan and approvals:
+
+| Phase | Content | State |
+|---|---|---|
+| 1 | Rulebook, calculator, command, skill | built |
+| 2 | Reading bars, schedules, beams, areas and scale from the PDF | built |
+| Gate | Evidence report; the reviewer is Kris, by delegation from Yasser | waiting for Kris's go |
+| 3 | AI links what code cannot link (never a weight) | only after the go |
+| 4 | Steps and results in the app; replaces the provisional steel where it covers an element | only after the go |
+| 5 | Scanned and messy sheets | out of scope |
+
+After phase 4 one pull request goes to Kris for review. Merging, deploying, changing environments and writing to
+production are not part of this work.
+
 ## User flow
 
 1. **Quantity Takeoff** tab → drop one or more `.pdf` files → **Run AI Takeoff**.
@@ -257,6 +299,17 @@ through the real sanitisers:
   excavation / backfill / provisional steel against hand calculations, the
   two-file pipeline with the review overlay, and the extraction cache.
 
+### Steel
+
+```bash
+cd server && npx vitest run src/services/steelTakeoff                         # formulas, joining, labels
+cd server/python/pdf_takeoff && python3 -m unittest discover -s tests         # the reader
+```
+
+The reader tests draw their own sheet with invented values: printed at 1:110 with "1 : 100" in the title, upright and
+rotated, crossed and close bars, a width under a revision cloud, a beam ending on a beam, schedules with and without
+their mark column, Arabic digits stored backwards.
+
 ### Score (regression gate)
 
 ```bash
@@ -307,6 +360,9 @@ in `server/python/pdf_takeoff/tests/samples/` (git-ignored).
   depth of the footing + blinding is measured (flagged). Provisional steel is a
   rate, not a takeoff.
 - Overlapping elements (e.g. wall over slab) are flagged, not auto-resolved.
+- Steel by the engineer's method is so far only in the command, not in the app. It needs vector text and lines, at least a
+  few written dimensions, and one mesh for a whole floor; otherwise the lines are open. Stepped beam sections (`120/250X1000`)
+  have open stirrups and side bars.
 - Curves are approximated by one midpoint per Bézier segment.
 - Accuracy on real projects is **unmeasured** until the benchmark below is run.
 
