@@ -123,16 +123,29 @@ Review step (client)  ─► recompute (no AI) ─► Results / Save to project
 
 ## Steel by the engineer's method
 
-Steel is taken off bar by bar with fixed formulas, by code only:
+Steel is taken off bar by bar with fixed formulas. Code reads and calculates; the AI may only link:
 
 ```
 PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar)   facts, no weights
         scale from written dimensions · mesh notes · additional bars with length and width ·
         beams with spans · slab outline, openings, stairs, marked panels · column and footing
         marks · levels · slab thickness · schedules · notes · what could not be read
+    ─► steelTakeoff/links.ts        app only: AI links by id what code could not link
     ─► steelTakeoff/assemble.ts     marks on plans + schedule rows of all sheets → records
+    ─► steelTakeoff/edits.ts        app only: values corrected by a person in the review
     ─► steelTakeoff/calculator.ts   one formula per rule → kg
+    ─► pdfTakeoff/steelForSet.ts    app only: into the BOQ, in place of the provisional steel it covers
 ```
+
+- **AI links** (one call per plan that has something open, `PDF_TAKEOFF_STEEL_LINK_PASS`): the AI gets the plan picture with
+  numbered items and answers with ids only, e.g. "set A3's length is text T12". Code reads the number from that printed
+  text and refuses an id that is unknown, already used, of the wrong kind or too far away. Refused links are listed. The
+  answer schema has no number field, so the AI cannot return a quantity. Linked lines are "estimated" and say so.
+- **Corrections** are kept in the draft of the file (`steelEdits`, by line id). Recalculating needs no AI. A corrected line is
+  "estimated" with "entered in the review"; a line taken out becomes open, so the total stays partial.
+- **No double counting**: a part of a slab with its own bars has no general mesh (its bars are open when their direction is not
+  printed). In the BOQ, an element whose main bars were read by this method has no provisional or mesh steel besides it. An
+  element with only secondary bars read keeps the provisional rate, with a remark.
 
 - `steelTakeoff/rulebook.ts` is the single source of the formulas, notation and defaults. `yarn steel:rules`
   writes them into the Claude skill (`.claude/skills/steel-takeoff/references/rules.md`); a test fails if they differ.
@@ -147,7 +160,7 @@ PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar) 
 cd server && yarn steel:takeoff plans.pdf schedules.pdf [--out steel.xlsx] [--json steel.json]
 ```
 
-The workbook has live formulas. No AI and no API key are needed.
+The workbook has live formulas. No AI and no API key are needed. The app makes the same workbook from the reviewed drafts.
 
 Build plan and approvals:
 
@@ -155,9 +168,9 @@ Build plan and approvals:
 |---|---|---|
 | 1 | Rulebook, calculator, command, skill | built |
 | 2 | Reading bars, schedules, beams, areas and scale from the PDF | built |
-| Gate | Evidence report; the reviewer is Kris, by delegation from Yasser | waiting for Kris's go |
-| 3 | AI links what code cannot link (never a weight) | only after the go |
-| 4 | Steps and results in the app; replaces the provisional steel where it covers an element | only after the go |
+| Gate | Evidence report; the reviewer is Kris, by delegation from Yasser | approved by Kris |
+| 3 | AI links what code cannot link (never a weight) | built |
+| 4 | Steps and results in the app; replaces the provisional steel where it covers an element | built |
 | 5 | Scanned and messy sheets | out of scope |
 
 After phase 4 one pull request goes to Kris for review. Merging, deploying, changing environments and writing to
@@ -167,30 +180,19 @@ production are not part of this work.
 
 1. **Quantity Takeoff** tab → drop one or more `.pdf` files → **Run AI Takeoff**.
    PDFs and DWG/DXF files cannot be mixed in one run.
-2. **Review AI Takeoff** has two modes (switch at the top, remembered in the browser):
-   - **Simple (default)**: concrete and steel totals with concrete by element type, a
-     High / Medium / Low confidence badge with the reasons, at most five "Needs your
-     input" items with one-click fixes (storey height *Apply to all* for columns/walls
-     without a height, *Accept all* / *Reject all* AI-placed elements, open the sheet
-     with a scale problem or AI check point), and *Compare with your engineer's figure*
-     (difference in %: green within ±5 %, amber within ±15 %, red beyond, with the usual
-     reasons for a gap). Logic in `PdfReviewStep/reviewSummary.ts`.
-   - **Engineer mode**: one card per sheet that has elements, sheets that need action
-     first and open, the others collapsed to a one-line header; information-only sheet
-     notes are folded into "Show N notes". Each card:
-   - Each measured view shows its own scale chip (*verified* / *not cross-checked* /
-     *mismatch* / *no scale*); type a scale to override it. Sections, details and
-     elevations are listed as "not measured".
-   - Fix element types, fill in missing thickness/height (red fields; grey
-     values show where they came from: schedule, section, notes, default),
-     untick anything that must not be measured. Columns/walls marked
-     **needs height** are not in the totals until a height is entered.
-   - Imperial drawings show and accept feet-inches (`1'-6"`, `8 1/2"`), SF and CY.
-   - **AI-placed** elements (dashed) can be accepted or rejected one by one or
-     all at once; unsized ones ask for W × L. **AI check** issues can be dismissed.
-   - Click a dashed grey outline (or a blue dashed line, for a beam or strip
-     footing) to add an element the AI missed, or use **Draw area / Draw line**
-     when the drawing has no outline at all. Line elements have a width column.
+2. **Review AI Takeoff**. When bars were read on the sheets it has five steps, **1 Mesh → 2 Additional bars → 3 Beams →
+   4 Columns and footings → 5 Total** (`PdfReviewStep/steel/`):
+   - Steps 1 to 4 show the plan with a number at every place a bar was read, and beside it the same numbers as a table.
+     Choosing a row shows its place on the drawing and the other way round. An open row shows each line with its
+     formula, kg, status and reason.
+   - Values are corrected in the table (there is no drawing editor). An open line closes when its missing value is filled
+     in; the same value can be used for all lines that miss the same thing. A line can be taken out, and a change undone.
+   - Step 5 has the total with its "Partial" label, steel by element, floor and bar size, what is not in the total and why,
+     remarks, and the Excel file.
+   - Then, as for any PDF: concrete by element type, a High / Medium / Low confidence badge with the reasons (never
+     "ready" while steel is partial), at most five "Needs your input" items with one-click fixes, and *Compare with your
+     engineer's figure* (green within ±5 %, amber within ±15 %, red beyond, with the usual reasons for a gap). Logic in
+     `PdfReviewStep/reviewSummary.ts`. Without bars on the sheets only this page is shown.
    - **Recalculate** (instant, no AI call), then **Confirm & view BOQ**.
 3. **Results**: the usual Confidence Report (scale, labelling, thickness sources,
    overlaps, deductions), merged BOQ, **Save to project**.
@@ -217,7 +219,11 @@ sheet-pass fields that may be absent are plain numbers/strings where 0 / "" mean
 | GET | `/api/v1/qto/jobs/:jobId` | — | Owner only. `{ job: { jobId, status: queued\|running\|done\|failed, progress: { stage, percent, message, files: [{ fileName, percent }] }, error } }`. Polled every 3 s; exempt from the rate limit |
 | GET | `/api/v1/qto/jobs/:jobId/result` | — | Owner only, when done. Gzipped JSON: `AggregatedBoqResult` + `pdfTakeoff: { model, files: [{ fileName, draft, elements, pageScales, warnings }] }` |
 | GET | `/api/v1/qto/jobs/active?projectId=` | — | The user's running takeoff (the QTO tab resumes it after a reload) |
-| POST | `/api/v1/qto/pdf-takeoff/recompute` | multipart text fields: `drafts` (JSON array of drafts), optional `options` + tender fields | Auth required. No AI call. Send drafts without `previewImage` |
+| POST | `/api/v1/qto/pdf-takeoff/recompute` | multipart text fields: `drafts` (JSON array of drafts), optional `options` + tender fields | Auth required. No AI call. Send drafts without `previewImage`. 400 when the steel facts in a draft are malformed |
+| POST | `/api/v1/qto/steel-workbook` | as recompute | Auth required. The steel lines as `.xlsx` with live formulas; 404 when the drawings hold no steel lines. Public twin under `/api/v1/demo/qto/` |
+
+The result also carries `steel` (every line with formula, status, reason and place on the sheet; totals, open items, remarks;
+`null` when nothing was read) and, with the first result only, `steelImages` (a picture of each plan for the review steps).
 
 `options`:
 
@@ -248,6 +254,7 @@ sheet-pass fields that may be absent are plain numbers/strings where 0 / "" mean
 | `PDF_TAKEOFF_CONCURRENCY` | `3` | Sheets processed in parallel |
 | `PDF_TAKEOFF_MAX_TEXT_CHARS` | `24000` | Drawing text sent per sheet |
 | `PDF_TAKEOFF_REVIEW_PASS` | `true` | AI checks the computed takeoff drawn over each measured sheet |
+| `PDF_TAKEOFF_STEEL_LINK_PASS` | `true` | AI links steel items that code could not link (ids only). `false`: they stay open |
 | `PDF_TAKEOFF_CACHE` | `true` | Reuse the extraction of an identical file for 6 h |
 | `PDF_TAKEOFF_WORKERS` | min(4, CPUs) | Sheets extracted in parallel processes |
 
@@ -360,7 +367,7 @@ in `server/python/pdf_takeoff/tests/samples/` (git-ignored).
   depth of the footing + blinding is measured (flagged). Provisional steel is a
   rate, not a takeoff.
 - Overlapping elements (e.g. wall over slab) are flagged, not auto-resolved.
-- Steel by the engineer's method is so far only in the command, not in the app. It needs vector text and lines, at least a
+- Steel by the engineer's method needs vector text and lines, at least a
   few written dimensions, and one mesh for a whole floor; otherwise the lines are open. Stepped beam sections (`120/250X1000`)
   have open stirrups and side bars.
 - Curves are approximated by one midpoint per Bézier segment.

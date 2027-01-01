@@ -1,6 +1,7 @@
 // Types for the PDF + AI takeoff flow (mirror of server/src/models/types/pdfTakeoff.ts)
 
 import { AggregatedBoqResult } from "./bulkUpload";
+import { SteelEdit, SteelImage } from "./steel";
 
 export type PdfElementType =
   | "slab"
@@ -181,6 +182,8 @@ export interface PdfTakeoffDraft {
   model: string | null;
   pages: PdfDraftPage[];
   warnings: string[];
+  /** Steel values corrected in the review, by line id. */
+  steelEdits?: Record<string, SteelEdit>;
 }
 
 export interface PdfElementResult {
@@ -232,6 +235,8 @@ export interface PdfTakeoffBlock {
 
 export interface PdfTakeoffResponse extends AggregatedBoqResult {
   pdfTakeoff: PdfTakeoffBlock;
+  /** Pictures of the plans for the steel steps: with the first result only. */
+  steelImages?: SteelImage[];
 }
 
 export interface PdfTakeoffOptions {

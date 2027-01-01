@@ -114,7 +114,7 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
         else
           add({
             rule: "MESH", element: "slab", role, mark: "", dia_mm: layer.dia, status: "estimated",
-            reason: "area measured on the drawing", evidence: `${meshText(layer, role)} (${v.mesh.length} notes)`, at: m.bbox,
+            reason: "area measured on the drawing", evidence: `${meshText(layer, role)} (${v.mesh.length} notes)`, at: m.bbox, also: v.mesh.slice(1).map((x) => x.bbox),
             measure: { kind: "area", area_m2: v.slab.mesh_m2, spacing_mm: layer.spacing, directions: 2 },
           });
       }
@@ -180,7 +180,7 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
       add({
         ...base, status: b.linked?.length ? "estimated" : "read", times: b.both_faces ? 2 : 1,
         reason: b.linked?.length ? why("", b) : b.width_from === "text" ? "width read from the text; its arrow could not be checked" : b.width_from === "arrow" ? "width found by its arrow" : "",
-        evidence: `${b.text}, L = ${b.length_mm}, width ${b.width_mm}`,
+        evidence: `${b.text}, L = ${b.length_mm}, W = ${b.width_mm}`,
         measure: { kind: "spread", width_mm: b.width_mm, spacing_mm: b.spacing, length_mm: b.length_mm },
       });
     }
@@ -199,9 +199,10 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
       const first = v.marks.footing.find((m) => m.mark === mark);
       const row = schedules.footing.get(first?.row_mark ?? mark);
       const at = first?.bbox;
+      const also = v.marks.footing.filter((m) => m.mark === mark && m !== first).map((m) => m.bbox);
       const [l, w, d] = row?.rc_mm ?? [];
       if (!row || !l || !w) {
-        openRecord("FOOTING", "footing", "bottom", row ? "the schedule gives no size" : "no schedule row for this mark", { mark, times, at });
+        openRecord("FOOTING", "footing", "bottom", row ? "the schedule gives no size" : "no schedule row for this mark", { mark, times, at, also });
         noVolume.add("footing");
         continue;
       }
@@ -212,10 +213,10 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
         const two = bars.length === 1 ? [bars[0], bars[0]] : bars.slice(0, 2);
         two.forEach((bar, i) => {
           const [length_mm, width_mm] = i === 0 ? [l, w] : [w, l];
-          if (!bar.spacing) openRecord("FOOTING", "footing", role, "the schedule gives no spacing", { mark, times, dia_mm: bar.dia, evidence: bar.text, at, known: { width_mm, length_mm } });
+          if (!bar.spacing) openRecord("FOOTING", "footing", role, "the schedule gives no spacing", { mark, times, dia_mm: bar.dia, evidence: bar.text, at, also, known: { width_mm, length_mm } });
           else
             add({
-              rule: "FOOTING", element: "footing", role, mark, times, dia_mm: bar.dia, status: first?.linked?.length ? "estimated" : "read", reason: why("", first), at,
+              rule: "FOOTING", element: "footing", role, mark, times, dia_mm: bar.dia, status: first?.linked?.length ? "estimated" : "read", reason: why("", first), at, also,
               evidence: `${mark}: ${l}×${w}×${d ?? "?"}, ${bar.text}`,
               measure: { kind: "spread", width_mm, spacing_mm: bar.spacing, length_mm },
             });
@@ -322,7 +323,7 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
     for (const [mark, times] of countMarks(v.marks.column.map((m) => m.mark))) {
       const first = v.marks.column.find((m) => m.mark === mark);
       const row = schedules.column.get(first?.row_mark ?? mark);
-      const common = { sheet: s.sheet, page: s.page, view: v.view_id, element: "column" as const, mark, times, at: first?.bbox };
+      const common = { sheet: s.sheet, page: s.page, view: v.view_id, element: "column" as const, mark, times, at: first?.bbox, also: v.marks.column.filter((m) => m.mark === mark && m !== first).map((m) => m.bbox) };
       const id = () => `${s.sheet}-${s.page}-${v.view_id}-C${String(++n).padStart(3, "0")}`;
       const push = (rule: RuleId, role: BarRole, floor: string, dia_mm: number, evidence: string, measure: Measure | null, status: RecordStatus, reason: string, known?: BarRecord["known"]) =>
         records.push({ ...common, id: id(), rule, role, floor, dia_mm, evidence, measure, status, reason, ...(known ? { known } : {}) });

@@ -9,6 +9,7 @@ import {
 } from "src/shared/types/bulkUpload";
 import { SteelUpliftFactors } from "src/shared/types/project";
 import { PdfTakeoffBlock, PdfTakeoffDraft } from "src/shared/types/pdfTakeoff";
+import { SteelImage } from "src/shared/types/steel";
 
 export interface BulkUploadStore {
   state: BulkUploadState;
@@ -35,6 +36,7 @@ export interface BulkUploadStore {
   setSteelUpliftFactors: (factors: SteelUpliftFactors | undefined) => void;
   // PDF + AI takeoff
   setPdfTakeoff: (block: PdfTakeoffBlock | null) => void;
+  setSteelImages: (images: SteelImage[]) => void;
   setPdfPreviews: (previews: Record<string, string>) => void;
   updatePdfDraft: (fileName: string, update: (draft: PdfTakeoffDraft) => PdfTakeoffDraft) => void;
   setPdfDirty: (dirty: boolean) => void;
@@ -168,6 +170,10 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setState((prev) => ({ ...prev, pdfPreviews: previews }));
   };
 
+  const setSteelImages = (steelImages: SteelImage[]) => {
+    setState((prev) => ({ ...prev, steelImages }));
+  };
+
   const updatePdfDraft = (
     fileName: string,
     update: (draft: PdfTakeoffDraft) => PdfTakeoffDraft,
@@ -219,6 +225,7 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setSteelUpliftFactors,
     setPdfTakeoff,
     setPdfPreviews,
+    setSteelImages,
     updatePdfDraft,
     setPdfDirty,
     setEngineerFigures,

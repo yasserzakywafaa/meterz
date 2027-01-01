@@ -50,6 +50,8 @@ export interface BarRecord {
   evidence: string;
   /** where it is on the sheet, in points of the upright page: [x0, y0, x1, y1] */
   at?: [number, number, number, number];
+  /** the other places it is printed: the same mark or mesh note again */
+  also?: [number, number, number, number][];
   page?: number;
   /** the plan on that page */
   view?: string;

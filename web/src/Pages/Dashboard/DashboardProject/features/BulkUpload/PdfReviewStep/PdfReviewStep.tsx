@@ -1,16 +1,31 @@
 import { Alert, Box, Button, CircularProgress, Divider, Typography } from "@mui/material";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useBulkUploadContext } from "../store/Provider";
 import PdfReviewSummary from "./PdfReviewSummary";
+import SteelStepNav from "./steel/SteelStepNav";
+import SteelStepView from "./steel/SteelStepView";
+import SteelTotal from "./steel/SteelTotal";
+import { STEEL_STEPS } from "./steel/steelSteps";
 
 /**
- * Check the AI takeoff of PDF drawings: totals, what needs an answer, one-click fixes and the
- * comparison with the engineer's figure. Quantities are measured from the PDF geometry, not
- * estimated by the AI.
+ * Check the takeoff of PDF drawings. Steel read from the sheets is checked in five steps (mesh,
+ * additional bars, beams, columns and footings, total), each with the numbered drawing beside its
+ * table. Then the totals, what needs an answer and the comparison with the engineer's figure.
  */
 const PdfReviewStep = () => {
+  const { t } = useTranslation("dashboard");
   const { store, manager } = useBulkUploadContext();
+  const [step, setStep] = useState(0);
   const { pdfTakeoff, pdfDirty, isProcessing, aggregatedResult } = store.state;
   if (!pdfTakeoff) return null;
+
+  const steel = aggregatedResult?.steel;
+  const last = !steel || step === STEEL_STEPS.length;
+  const go = (next: number) => {
+    setStep(next);
+    window.scrollTo({ top: 0 });
+  };
 
   const failed = aggregatedResult?.fileResults.filter((f) => !f.qtoResult.success) ?? [];
   // Feet-inches when every measured view of the file uses an imperial scale.
@@ -24,32 +39,42 @@ const PdfReviewStep = () => {
     <Box>
       <Box sx={{ mb: 3, p: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", }}>
         <Typography sx={{ fontWeight: 600, letterSpacing: "-0.01em" }} variant="h5">
-          Check the takeoff
+          {t("bulkUpload.review.title")}
         </Typography>
         <Typography variant="body2" color="textSecondary" sx={{ maxWidth: 680, mt: 0.5 }}>
-          The AI read your drawings and the software measured them. Check the totals, answer anything listed under
-          &ldquo;Needs your input&rdquo;, and compare with your engineer&apos;s figure if you have one.
+          {t(steel ? "bulkUpload.review.introSteel" : "bulkUpload.review.intro")}
         </Typography>
         {pdfDirty && (
           <Alert severity="info" sx={{ mt: 2 }}>
-            You have unsaved changes. Recalculate to update the quantities.
+            {t("bulkUpload.review.dirty")}
           </Alert>
         )}
       </Box>
 
       {failed.map((f) => (
         <Alert key={f.fileName} severity="error" sx={{ mb: 2 }}>
-          {f.fileName}: {f.qtoResult.error || "Processing failed"}
+          {f.fileName}: {f.qtoResult.error || t("bulkUpload.review.failed")}
         </Alert>
       ))}
 
-      <PdfReviewSummary unitSystem={setUnits} />
+      {steel && <SteelStepNav steel={steel} active={step} onChange={setStep} />}
+      {steel && !last && <SteelStepView key={step} steel={steel} step={STEEL_STEPS[step]} />}
+      {steel && last && (
+        <Box sx={{ mb: 2.5 }}>
+          <SteelTotal steel={steel} />
+        </Box>
+      )}
+      {last && <PdfReviewSummary unitSystem={setUnits} />}
 
       <Divider sx={{ my: 3 }} />
 
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2 }}>
-        <Button variant="outlined" onClick={() => store.setCurrentStep("stage")} disabled={isProcessing}>
-          Back
+        <Button
+          variant="outlined"
+          onClick={() => (steel && step > 0 ? go(step - 1) : store.setCurrentStep("stage"))}
+          disabled={isProcessing}
+        >
+          {t("bulkUpload.review.back")}
         </Button>
         <Box sx={{ display: "flex", gap: 2 }}>
           <Button
@@ -58,11 +83,17 @@ const PdfReviewStep = () => {
             disabled={isProcessing || !pdfDirty}
             startIcon={isProcessing ? <CircularProgress size={16} /> : undefined}
           >
-            Recalculate
+            {t("bulkUpload.review.recalculate")}
           </Button>
-          <Button variant="contained" onClick={manager.confirmPdfReview} disabled={isProcessing}>
-            Confirm &amp; view BOQ
-          </Button>
+          {last ? (
+            <Button variant="contained" onClick={manager.confirmPdfReview} disabled={isProcessing}>
+              {t("bulkUpload.review.confirm")}
+            </Button>
+          ) : (
+            <Button variant="contained" onClick={() => go(step + 1)}>
+              {t("bulkUpload.review.next", { step: t(`bulkUpload.steel.step.${[...STEEL_STEPS, "total" as const][step + 1]}`) })}
+            </Button>
+          )}
         </Box>
       </Box>
     </Box>

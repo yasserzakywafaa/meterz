@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import axios from "src/application/shared/axiosConfig";
 import END_POINTS from "src/application/shared/endpoints";
 import {
@@ -70,6 +71,8 @@ export interface BulkUploadManager {
   /** Apply an edit to the reviewed takeoff and recalculate straight away. */
   editPdfAndRecompute: (update: (block: PdfTakeoffBlock) => PdfTakeoffBlock) => Promise<void>;
   confirmPdfReview: () => Promise<void>;
+  /** The steel lines as an Excel file with live formulas. */
+  downloadSteelWorkbook: () => Promise<void>;
   // Save to project
   handleSaveToProject: (projectId: string) => Promise<void>;
   // Utilities
@@ -381,7 +384,11 @@ export const useBulkUploadManager = (
         }),
       },
     }));
-    const { pdfTakeoff, ...aggregated } = data;
+    const { pdfTakeoff, steelImages, ...aggregated } = data;
+    if (steelImages || !keepPreviews) store.setSteelImages(steelImages ?? []);
+    // what the AI linked is only told with the first result
+    if (aggregated.steel && !aggregated.steel.ai && keepPreviews)
+      aggregated.steel = { ...aggregated.steel, ai: store.state.aggregatedResult?.steel?.ai ?? null };
     store.setPdfPreviews(previews);
     store.setPdfTakeoff(pdfTakeoff ? { ...pdfTakeoff, files } : null);
     store.setPdfDirty(false);
@@ -581,16 +588,41 @@ export const useBulkUploadManager = (
     }
   };
 
-  // Recompute quantities from the reviewed drafts (no AI call)
-  const recomputePdfTakeoff = async (edited?: PdfTakeoffBlock): Promise<void> => {
-    const block = edited ?? store.state.pdfTakeoff;
-    if (!block) return;
-    store.setIsProcessing(true);
+  const draftsBody = (block: PdfTakeoffBlock): FormData => {
     const drafts: PdfTakeoffDraft[] = block.files.map((f) => f.draft);
     const body = new FormData();
     body.append("drafts", JSON.stringify(drafts));
     appendTenderMetadata(body);
     body.append("options", JSON.stringify(pdfOptions()));
+    return body;
+  };
+
+  const downloadSteelWorkbook = async (): Promise<void> => {
+    const block = store.state.pdfTakeoff;
+    if (!block) return;
+    try {
+      const { data } = await axios.post<Blob>(api.STEEL_WORKBOOK, draftsBody(block), {
+        headers: { "Content-Type": "multipart/form-data" },
+        responseType: "blob",
+      });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(data);
+      link.download = "steel-takeoff.xlsx";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (error) {
+      console.error("Steel workbook error:", error);
+      Notify({ content: i18n.t("dashboard:bulkUpload.steel.total.downloadFailed"), type: ToastTypes.Error });
+      throw error;
+    }
+  };
+
+  // Recompute quantities from the reviewed drafts (no AI call)
+  const recomputePdfTakeoff = async (edited?: PdfTakeoffBlock): Promise<void> => {
+    const block = edited ?? store.state.pdfTakeoff;
+    if (!block) return;
+    store.setIsProcessing(true);
+    const body = draftsBody(block);
     try {
       const response = await axios.post<PdfTakeoffResponse>(
         api.PDF_TAKEOFF_RECOMPUTE,
@@ -759,6 +791,7 @@ export const useBulkUploadManager = (
     recomputePdfTakeoff,
     editPdfAndRecompute,
     confirmPdfReview,
+    downloadSteelWorkbook,
     handleSaveToProject,
     formatFileSize,
   };

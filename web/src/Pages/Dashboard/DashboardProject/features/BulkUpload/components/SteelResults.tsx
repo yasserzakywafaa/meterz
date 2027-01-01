@@ -20,13 +20,15 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import axios from "src/application/shared/axiosConfig";
 import { isAxiosError } from "axios";
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import END_POINTS from "src/application/shared/endpoints";
 import { useBulkUploadContext } from "../store/Provider";
 import { AggregatedBoqResult, BoqComparison } from "src/shared/types/bulkUpload";
+import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
 
 const fmt = (v: number, d = 2) => v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
 
-const Stat = ({ label, value, digits = 2, unit, hint, strong }: { label: string; value: number | null; digits?: number; unit: string; hint?: string; strong?: boolean }) => (
+const Stat = ({ label, value, digits = 2, unit, hint, strong }: { label: string; value: number | null; digits?: number; unit: string; hint?: React.ReactNode; strong?: boolean }) => (
   <Paper
     variant="outlined"
     sx={{ p: 2.5, flex: "1 1 200px", minWidth: 0, borderColor: strong ? "primary.main" : "divider" }}
@@ -39,7 +41,7 @@ const Stat = ({ label, value, digits = 2, unit, hint, strong }: { label: string;
       <Typography component="span" sx={{ fontSize: 16, fontWeight: 500, color: "text.secondary" }}>{unit}</Typography>
     </Typography>
     {hint && (
-      <Typography variant="caption" color="textSecondary">
+      <Typography variant="caption" color="textSecondary" component="div">
         {hint}
       </Typography>
     )}
@@ -47,7 +49,7 @@ const Stat = ({ label, value, digits = 2, unit, hint, strong }: { label: string;
 );
 
 const variance = (pct: number | null) => {
-  if (pct == null) return { label: "only in one", color: "default" as const };
+  if (pct == null) return { label: null, color: "default" as const };
   const a = Math.abs(pct);
   return { label: `${pct > 0 ? "+" : ""}${pct}%`, color: a <= 5 ? ("success" as const) : a <= 15 ? ("warning" as const) : ("error" as const) };
 };
@@ -57,7 +59,9 @@ const variance = (pct: number | null) => {
  * BOQ. Everything else (how each number was measured) stays in the details below.
  */
 const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
+  const { t } = useTranslation("dashboard");
   const { demo } = useBulkUploadContext();
+  const groupName = (g: string) => String(t(`bulkUpload.steelResults.group.${g}` as never, { defaultValue: g.toLowerCase() } as never));
   const steelItems = (result.mergedBoq?.items || []).filter((i) => /^t(onnes)?$/i.test(i.unit || "") && i.quantity > 0);
   const steelT = result.totalSteel.weight_tonnes;
   const concreteM3 = result.totalConcrete.volume_m3;
@@ -85,7 +89,7 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
       setCmp(data);
       setCmpFile(file.name);
     } catch (err) {
-      setCmpError(isAxiosError(err) && err.response?.data?.message ? err.response.data.message : "The BOQ could not be read.");
+      setCmpError(isAxiosError(err) && err.response?.data?.message ? err.response.data.message : t("bulkUpload.steelResults.unreadable"));
     } finally {
       setLoading(false);
     }
@@ -94,9 +98,9 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
   return (
     <Box sx={{ mb: 3 }}>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, mb: 3 }}>
-        <Stat strong label="Reinforcement steel" value={steelT} unit="t" hint={sched?.total_kg ? "From the rebar schedules where they cover an element" : undefined} />
-        <Stat label="Concrete" value={concreteM3} digits={1} unit="m³" hint="Reinforced concrete; blinding listed in the BOQ" />
-        <Stat label="Steel per m³ of concrete" value={ratio || null} digits={0} unit="kg/m³" hint="A quick sense check: 80–150 kg/m³ is common" />
+        <Stat strong label={t("bulkUpload.review.steel")} value={steelT} unit="t" hint={result.steel?.partial ? <PartialLabel steel={result.steel} /> : sched?.total_kg ? t("bulkUpload.steelResults.fromSchedules") : undefined} />
+        <Stat label={t("bulkUpload.review.concrete")} value={concreteM3} digits={1} unit="m³" hint={t("bulkUpload.steelResults.concreteHint")} />
+        <Stat label={t("bulkUpload.steelResults.ratio")} value={ratio || null} digits={0} unit="kg/m³" hint={t("bulkUpload.steelResults.ratioHint")} />
       </Box>
 
       {result.scheduleError && (
@@ -108,9 +112,9 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
       {steelItems.length > 0 && (
         <Paper variant="outlined" sx={{ p: 2.5, mb: 3 }}>
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 1.5 }}>
-            Steel by element
+            {t("bulkUpload.steelResults.byElement")}
           </Typography>
-          <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 } }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap" } }}>
+          <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 }, textAlign: "start" }, "& .MuiTableCell-alignRight": { textAlign: "end" }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap" } }}>
             <TableBody>
               {steelItems.map((i) => (
                 <TableRow key={i.item_no}>
@@ -136,7 +140,7 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
           {byDia.length > 0 && (
             <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
               <Typography variant="body2" color="textSecondary" sx={{ marginInlineEnd: 1 }}>
-                By bar size:
+                {t("bulkUpload.steelResults.byDia")}
               </Typography>
               {byDia.map(([d, kg]) => (
                 <Chip key={d} size="small" variant="outlined" label={`Ø${d}  ${fmt(kg / 1000)} t`} />
@@ -146,9 +150,9 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
           {sched && sched.lines.length > 0 && (
             <Box sx={{ mt: 2 }}>
               <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>
-                From the rebar schedules, by floor:
+                {t("bulkUpload.steelResults.byFloor")}
               </Typography>
-              <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 } }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap" } }}>
+              <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 }, textAlign: "start" }, "& .MuiTableCell-alignRight": { textAlign: "end" }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap" } }}>
                 <TableBody>
                   {sched.lines.map((l) => (
                     <TableRow key={`${l.group}|${l.floor}`}>
@@ -168,11 +172,11 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
                   <Typography key={s.file} variant="caption" color="textSecondary" sx={{ mt: 0.5, display: "block" }}>
                     {s.file}:{" "}
                     {s.kind === "copy"
-                      ? `same bars as ${s.copy_of}, not counted again.`
+                      ? t("bulkUpload.steelResults.copy", { file: s.copy_of })
                       : s.kind === "summary"
-                        ? `a summary (${fmt(s.kg / 1000)} t), used only as a check.`
+                        ? t("bulkUpload.steelResults.summary", { t: fmt(s.kg / 1000) })
                         : s.kind === "not_a_schedule"
-                          ? "not a bar list (no bar diameter column), ignored."
+                          ? t("bulkUpload.steelResults.notSchedule")
                           : s.notes.join("; ")}
                   </Typography>
                 ))}
@@ -185,8 +189,13 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
                 const gap = c.summary_kg - c.detail_kg;
                 return Math.abs(gap) > Math.max(50, 0.01 * c.summary_kg) ? (
                   <Alert key={c.summary} severity="warning" sx={{ mt: 1.5 }}>
-                    {c.group}: the summary schedule {c.summary} says {fmt(c.summary_kg / 1000)} t, the detailed schedules add up to{" "}
-                    {fmt(c.detail_kg / 1000)} t ({gap > 0 ? "missing" : "extra"} {fmt(Math.abs(gap) / 1000)} t). Ask the designer which is current.
+                    {t(gap > 0 ? "bulkUpload.steelResults.gapMissing" : "bulkUpload.steelResults.gapExtra", {
+                      group: c.group,
+                      summary: c.summary,
+                      a: fmt(c.summary_kg / 1000),
+                      b: fmt(c.detail_kg / 1000),
+                      gap: fmt(Math.abs(gap) / 1000),
+                    })}
                   </Alert>
                 ) : null;
               })}
@@ -199,10 +208,10 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
           <Box sx={{ marginInlineEnd: "auto" }}>
             <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Compare with the client&apos;s BOQ
+              {t("bulkUpload.steelResults.compare")}
             </Typography>
             <Typography variant="body2" color="textSecondary">
-              Upload the BOQ you received (Excel or CSV, English or Arabic). Steel and concrete are matched element by element.
+              {t("bulkUpload.steelResults.compareHint")}
             </Typography>
           </Box>
           <input
@@ -222,7 +231,7 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
             disabled={loading}
             onClick={() => input.current?.click()}
           >
-            {cmp ? "Use another BOQ" : "Upload client BOQ"}
+            {t(cmp ? "bulkUpload.steelResults.another" : "bulkUpload.steelResults.upload")}
           </Button>
         </Box>
         {cmpError && (
@@ -233,16 +242,21 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
         {cmp && (
           <Box sx={{ mt: 2 }}>
             <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
-              {cmpFile} · sheet &ldquo;{cmp.sheet}&rdquo; · {cmp.readRows} priced rows read
+              {t("bulkUpload.steelResults.read", { file: cmpFile, sheet: cmp.sheet, count: cmp.readRows })}
             </Typography>
+            {result.steel?.partial && (
+              <Alert severity="warning" sx={{ mb: 1.5 }}>
+                {t("bulkUpload.steelResults.partialCompare")}
+              </Alert>
+            )}
             <TableContainer>
-              <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 } }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap" } }}>
+              <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 }, textAlign: "start" }, "& .MuiTableCell-alignRight": { textAlign: "end" }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap" } }}>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Item</TableCell>
+                    <TableCell>{t("bulkUpload.steelResults.item")}</TableCell>
                     <TableCell align="right">Meterz</TableCell>
-                    <TableCell align="right">Client BOQ</TableCell>
-                    <TableCell align="right" sx={{ display: { xs: "none", sm: "table-cell" } }}>Difference</TableCell>
+                    <TableCell align="right">{t("bulkUpload.steelResults.client")}</TableCell>
+                    <TableCell align="right" sx={{ display: { xs: "none", sm: "table-cell" } }}>{t("bulkUpload.steelResults.difference")}</TableCell>
                     <TableCell align="right" />
                   </TableRow>
                 </TableHead>
@@ -252,7 +266,7 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
                     return (
                       <TableRow key={`${r.kind}|${r.group}`}>
                         <TableCell>
-                          {r.kind === "steel" ? "Steel" : "Concrete"}: {r.group.toLowerCase()}
+                          {t(r.kind === "steel" ? "bulkUpload.steelResults.steelOf" : "bulkUpload.steelResults.concreteOf", { group: groupName(r.group) })}
                         </TableCell>
                         <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
                           {fmt(r.ours)} {r.unit}
@@ -265,13 +279,15 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
                           {fmt(r.diff)} {r.unit}
                         </TableCell>
                         <TableCell align="right">
-                          <Chip size="small" color={v.color} label={v.label} />
+                          <Chip size="small" color={v.color} label={v.label ?? t("bulkUpload.steelResults.onlyOne")} />
                         </TableCell>
                       </TableRow>
                     );
                   })}
                   <TableRow sx={{ "& td": { fontWeight: 700 } }}>
-                    <TableCell>Total steel</TableCell>
+                    <TableCell>
+                      {t("bulkUpload.steelResults.totalSteel")} <PartialLabel steel={result.steel} />
+                    </TableCell>
                     <TableCell align="right">{fmt(cmp.totals.steel.ours)} t</TableCell>
                     <TableCell align="right">{fmt(cmp.totals.steel.client)} t</TableCell>
                     <TableCell align="right" sx={{ display: { xs: "none", sm: "table-cell" } }}>{fmt(cmp.totals.steel.ours - cmp.totals.steel.client)} t</TableCell>
@@ -282,8 +298,9 @@ const SteelResults = ({ result }: { result: AggregatedBoqResult }) => {
             </TableContainer>
             {cmp.unassigned.length > 0 && (
               <Typography variant="caption" color="textSecondary" sx={{ mt: 1, display: "block" }}>
-                {cmp.unassigned.length} client row(s) name no element (rows {cmp.unassigned.slice(0, 8).map((u) => u.row).join(", ")}
-                {cmp.unassigned.length > 8 ? "…" : ""}): listed under &ldquo;other&rdquo;.
+                {t("bulkUpload.steelResults.unassigned", {
+                  rows: `${cmp.unassigned.slice(0, 8).map((u) => u.row).join(", ")}${cmp.unassigned.length > 8 ? "…" : ""}`,
+                })}
               </Typography>
             )}
           </Box>

@@ -28,6 +28,7 @@ import DwgReviewPanel from "./DwgReviewPanel";
 import HybridTakeoffPanel from "./HybridTakeoffPanel";
 import BimTakeoffPanel from "./BimTakeoffPanel";
 import SteelResults from "./SteelResults";
+import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
 import { useTranslation } from "react-i18next";
 
 // ── Confidence Report Panel ──────────────────────────────────────────────
@@ -339,7 +340,7 @@ const AggregatedResults = ({
 
             {onBack && (
               <Button variant="outlined" onClick={onBack} disabled={saved}>
-                Back to review
+                {t("bulkUpload.steelResults.backToReview")}
               </Button>
             )}
             <Button
@@ -374,7 +375,7 @@ const AggregatedResults = ({
           sx={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", px: 2.5, py: 1.5 }}
         >
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-            How it was measured
+            {t("bulkUpload.steelResults.howMeasured")}
           </Typography>
           {showDetails ? <ExpandLessIcon /> : <ExpandMoreIcon />}
         </ButtonBase>
@@ -533,6 +534,7 @@ const AggregatedResults = ({
               </TableCell>
               <TableCell align="right">
                 <strong>{result.totalSteel.weight_tonnes.toFixed(2)}</strong>
+                <PartialLabel steel={result.steel} />
               </TableCell>
               <TableCell align="right">
                 <strong>{result.totalSteel.length_m.toFixed(2)}</strong>
