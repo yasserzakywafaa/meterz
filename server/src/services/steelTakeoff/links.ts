@@ -7,8 +7,8 @@
  */
 
 import type { Box, ReadSchedule, ReadView, SheetFacts } from "./facts";
-import { SIDE_DEFAULT, sideRows } from "./assemble";
-import { RULES, type RuleId } from "./rulebook";
+import { defaultSideBars, sideRows } from "./assemble";
+import { DEFAULT_SETTINGS, RULES, type RuleId, type SteelSettings } from "./rulebook";
 import { promptRules } from "./rulesDoc";
 
 const LINK_KINDS = ["length", "width", "schedule_row", "element", "mesh_zone", "slab_thickness"] as const;
@@ -90,8 +90,8 @@ const centre = (b: Box): [number, number] => [(b[0] + b[2]) / 2, (b[1] + b[3]) /
 const near = (a: Box, b: Box) => Math.hypot(centre(a)[0] - centre(b)[0], centre(a)[1] - centre(b)[1]) <= NEAR_PT;
 
 /** The numbered list for one plan. The same facts always give the same numbers. */
-export const linkTask = (v: ReadView, sheets: SheetFacts[], noteLines: string[] = []): LinkTask => {
-  const sideRule = sheets.map((s) => s.rebar.notes.side_bars).find(Boolean) ?? SIDE_DEFAULT;
+export const linkTask = (v: ReadView, sheets: SheetFacts[], noteLines: string[] = [], settings: Readonly<SteelSettings> = DEFAULT_SETTINGS): LinkTask => {
+  const sideRule = sheets.map((s) => s.rebar.notes.side_bars).find(Boolean) ?? defaultSideBars(settings);
   const items: LinkTask["items"] = [];
   let needed = false;
   const rowsBy = new Map<string, Set<string>>();

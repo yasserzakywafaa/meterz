@@ -2,14 +2,19 @@
  * Auth and role guards for whole route prefixes, mounted in server.ts before
  * the routers: a route added under a guarded prefix is protected by default.
  */
-import type { Request } from "express";
+import type { Request, RequestHandler } from "express";
 
+import CONFIG from "../config";
 import END_POINTS from "../models/endpoints";
 import { UserRole } from "../models/types/user";
 import { authMiddleware } from "./authMiddleware";
 import { createPrefixGuard, requireRole } from "@yasserzakywafaa/server-core";
 
 const adminOnly = requireRole(UserRole.admin, UserRole.super_admin);
+
+/** The steel rules are for admins until STEEL_RULES_ACCESS=users opens them to every signed-in user (to read). */
+const steelRuleReaders: RequestHandler = (request, response, next) =>
+  CONFIG.STEEL_RULES_ACCESS === "users" ? next() : adminOnly(request, response, next);
 
 const normalise = (path: string) => path.toLowerCase().replace(/\/+$/, "");
 
@@ -34,6 +39,7 @@ export const apiGuard = createPrefixGuard([
   { prefix: "/api/v1/dashboard/admin", handlers: [adminOnly] },
   { prefix: "/api/v1/dashboard/users", handlers: [adminOnly] },
   { prefix: END_POINTS.DASHBOARD.OVERVIEW.GET_USERS_COUNT, handlers: [adminOnly] },
+  { prefix: END_POINTS.DASHBOARD.STEEL_RULEBOOK.GET, handlers: [steelRuleReaders] },
 
   // QTO uploads and jobs (DWG/PDF parsing, AI takeoff).
   { prefix: "/api/v1/qto", handlers: [authMiddleware] },

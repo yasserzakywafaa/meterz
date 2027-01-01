@@ -2,6 +2,7 @@
 
 import type { SheetRebar } from "../../services/steelTakeoff/facts";
 import type { SteelEdits } from "../../services/steelTakeoff/edits";
+import type { Rulebook } from "../../services/steelTakeoff/rulebook";
 
 export type PdfElementType =
   | "slab"
@@ -463,6 +464,8 @@ export interface PdfTakeoffOptions {
    * Default false: they are shown as "needs height" and kept out of totals.
    */
   includeDefaultHeights?: boolean;
+  /** The steel rules in force (the rulebook with the admins' edits); set by the server, never by the request. */
+  steelRulebook?: Rulebook;
   /** kg/m³ for the provisional reinforcement line when a type has no steel from the drawings. */
   steelRatesKgPerM3?: Record<string, number>;
   /** Add formwork, blinding and earthworks items (default true). */

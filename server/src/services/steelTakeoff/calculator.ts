@@ -5,7 +5,7 @@
  */
 
 import { kindOf, type BarRecord, type ConcreteVolume, type Measure, type SteelElement } from "./records";
-import { DEFAULT_SETTINGS, NOT_INCLUDED, ruleOf, type EngineerReference, type RuleId, type SteelSettings } from "./rulebook";
+import { DEFAULT_SETTINGS, NOT_INCLUDED, RULES, ruleOf, type EngineerReference, type RuleId, type SteelRule, type SteelSettings } from "./rulebook";
 
 export interface SteelLine extends BarRecord {
   /** total bar length (m); 0 when open */
@@ -142,9 +142,9 @@ const groupOpen = (lines: SteelLine[]): SteelOpenItem[] => {
 };
 
 /** The wording a result may use about itself. */
-export const claimOf = (lines: SteelLine[], partial: boolean, reference?: EngineerReference | null): SteelClaim => {
+export const claimOf = (lines: SteelLine[], partial: boolean, reference?: EngineerReference | null, rules: readonly SteelRule[] = RULES): SteelClaim => {
   const used = [...new Set(lines.filter((l) => l.status !== "open").map((l) => l.rule))];
-  const unconfirmedRules = used.filter((id) => !ruleOf(id).confirmed);
+  const unconfirmedRules = used.filter((id) => !ruleOf(id, rules).confirmed);
   const accurate = !partial && !unconfirmedRules.length && !!reference && reference.total_kg > 0;
   return {
     accurate,
@@ -159,7 +159,7 @@ export const formatKg = (kg: number): string => `${kg.toLocaleString("en-US", { 
 
 export const computeSteel = (
   records: BarRecord[],
-  opts: { settings?: Partial<SteelSettings>; volumes?: ConcreteVolume[]; reference?: EngineerReference | null } = {},
+  opts: { settings?: Partial<SteelSettings>; rules?: readonly SteelRule[]; volumes?: ConcreteVolume[]; reference?: EngineerReference | null } = {},
 ): SteelResult => {
   const seen = new Set<string>();
   for (const r of records) {
@@ -185,7 +185,7 @@ export const computeSteel = (
     lines,
     total_kg,
     estimated_kg: sum(counted.filter((l) => l.status === "estimated")),
-    unconfirmed_kg: sum(counted.filter((l) => !ruleOf(l.rule).confirmed)),
+    unconfirmed_kg: sum(counted.filter((l) => !ruleOf(l.rule, opts.rules).confirmed)),
     by_dia: sumBy(lines, (l) => String(l.dia_mm)),
     by_element,
     by_floor: sumBy(lines, (l) => l.floor || "-"),
@@ -194,6 +194,6 @@ export const computeSteel = (
     open,
     notIncluded: settings.lapsAndWastePercent > 0 || (counted.length > 0 && counted.every((l) => settings.uplift?.[l.element])) ? NOT_INCLUDED.filter((x) => x !== "laps" && x !== "waste") : [...NOT_INCLUDED],
     label: `${formatKg(total_kg)}${partial ? ` (partial: ${open.length} kind${open.length === 1 ? "" : "s"} of bars still open)` : ""}`,
-    claim: claimOf(lines, partial, opts.reference),
+    claim: claimOf(lines, partial, opts.reference, opts.rules),
   };
 };

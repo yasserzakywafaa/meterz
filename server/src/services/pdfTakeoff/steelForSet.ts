@@ -9,8 +9,8 @@ import fs from "fs";
 import path from "path";
 import type { PdfDraftPage, PdfElementType, PdfPageExtraction, PdfSetContext, PdfTakeoffDraft } from "../../models/types/pdfTakeoff";
 import {
-  applyLinks, linkContext, linkTask, readLinkAnswer, ruleOf, steelFromSheets,
-  type Box, type ReadView, type RuleId, type SheetFacts, type SheetRebar, type SteelElement, type SteelTakeoff,
+  applyLinks, linkContext, linkTask, readLinkAnswer, ruleOf, STANDARD_RULEBOOK, steelFromSheets,
+  type Box, type ReadView, type Rulebook, type RuleId, type SheetFacts, type SheetRebar, type SteelElement, type SteelTakeoff,
 } from "../steelTakeoff";
 
 /** A draft sent back by the browser that is not what this server made. */
@@ -84,7 +84,7 @@ const withLabels = (page: PdfDraftPage, excluded: (viewId: string) => boolean): 
 export const steelOfDrafts = (
   drafts: PdfTakeoffDraft[],
   ctx: PdfSetContext,
-  opts: { uplift?: Record<string, number>; ai?: SteelForSet["ai"] } = {},
+  opts: { uplift?: Record<string, number>; ai?: SteelForSet["ai"]; rulebook?: Rulebook } = {},
 ): SteelForSet | null => {
   const names = sheetNames(drafts.map((d) => d.fileName));
   const sheets: SheetFacts[] = drafts.flatMap((d, i) =>
@@ -102,7 +102,7 @@ export const steelOfDrafts = (
   const uplift = u && { slab: u.slab, beam: u.beam, tie_beam: u.beam, column: u.column, footing: u.footing ?? u.foundation };
   let t: SteelTakeoff;
   try {
-    t = steelFromSheets(sheets, { settings: uplift ? { uplift } : {}, edits: Object.assign({}, ...drafts.map((d) => d.steelEdits ?? {})) });
+    t = steelFromSheets(sheets, { rulebook: opts.rulebook, settings: uplift ? { uplift } : {}, edits: Object.assign({}, ...drafts.map((d) => d.steelEdits ?? {})) });
   } catch (e) {
     throw new MalformedDraftError(`The steel of these drafts could not be worked out: ${e instanceof Error ? e.message : e}`);
   }
@@ -122,7 +122,7 @@ export const steelOfDrafts = (
 };
 
 /** BOQ lines per file, in the order of the drafts. Every description says "partial" while bars of that element are open. */
-export const steelPerFile = (steel: SteelForSet | null): PdfSteelForFile[] => {
+export const steelPerFile = (steel: SteelForSet | null, rulebook: Rulebook = STANDARD_RULEBOOK): PdfSteelForFile[] => {
   if (!steel) return [];
   const counted = Object.entries(steel.by_element).filter(([, kg]) => (kg ?? 0) > 0).map(([e]) => e as SteelElement).filter((e) => !steel.notInBoq.includes(e));
   const replaces = [...new Set(counted.flatMap((e) => REPLACES[e] ?? []))];
@@ -134,7 +134,7 @@ export const steelPerFile = (steel: SteelForSet | null): PdfSteelForFile[] => {
         const lines = mine.filter((l) => l.element === e);
         if (!lines.length) return [];
         const open = steel.open.filter((o) => o.element === e);
-        const unconfirmed = [...new Set(lines.map((l) => ruleOf(l.rule)).filter((r) => !r.confirmed).map((r) => r.title.toLowerCase()))];
+        const unconfirmed = [...new Set(lines.map((l) => ruleOf(l.rule, rulebook.rules)).filter((r) => !r.confirmed).map((r) => r.title.toLowerCase()))];
         return [{
           description: `Reinforcement steel: ${BOQ_NAME[e]}${open.length ? " (partial)" : ""}`,
           kg: lines.reduce((a, l) => a + l.kg, 0),
@@ -186,6 +186,7 @@ export const linkPage = async (
   set: SheetFacts[],
   where: { pdfPath: string; outDir: string; sheet: string },
   ask: AskSteelLinks | undefined,
+  rulebook: Rulebook = STANDARD_RULEBOOK,
 ): Promise<{ page: PdfPageExtraction; images: SteelImage[]; applied: number; refused: string[]; asked: number; warnings: string[] }> => {
   const out = { page, images: [] as SteelImage[], applied: 0, refused: [] as string[], asked: 0, warnings: [] as string[] };
   if (!page.rebar?.views.length) return out;
@@ -193,7 +194,7 @@ export const linkPage = async (
   for (const v of page.rebar.views) {
     const clip = clipOf(v, page);
     const base = path.join(where.outDir, `steel_p${page.page_number}_${v.view_id}`);
-    const task = linkTask(v, set, page.rebar.note_lines);
+    const task = linkTask(v, set, page.rebar.note_lines, rulebook.settings);
     let linked = v;
     const picture = draw(where.pdfPath, page.index, { clip, items: [], long_side: 2400, quality: 70 }, `${base}.jpg`)
       .then(async () => {

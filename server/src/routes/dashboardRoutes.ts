@@ -1,4 +1,5 @@
 import DashboardController from "../controllers/DashboardController";
+import SteelRulebookController from "../controllers/SteelRulebookController";
 import END_POINTS from "../models/endpoints";
 // Auth (and admin for users/admin sections) comes from apiGuard in server.ts.
 import {
@@ -47,6 +48,10 @@ dashboardRoutes.delete(
   END_POINTS.DASHBOARD.USERS.DELETE_USER(":userId"),
   DashboardController.deleteUser,
 );
+
+// Steel rules: admins read and change them (apiGuard)
+dashboardRoutes.get(END_POINTS.DASHBOARD.STEEL_RULEBOOK.GET, SteelRulebookController.getRulebook);
+dashboardRoutes.put(END_POINTS.DASHBOARD.STEEL_RULEBOOK.UPDATE_RULE(":ruleId"), SteelRulebookController.updateRule);
 
 // Overview (authenticated, workspace-scoped)
 dashboardRoutes.get(

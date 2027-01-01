@@ -2,7 +2,7 @@
 
 import ExcelJS from "exceljs";
 import { formatKg, kgPerMetre } from "./calculator";
-import { DEFAULT_SETTINGS, ruleOf, type SteelSettings } from "./rulebook";
+import { STANDARD_RULEBOOK, ruleOf, type Rulebook } from "./rulebook";
 import type { SteelTakeoff } from "./index";
 
 const ELEMENT: Record<string, string> = { slab: "Slabs", beam: "Beams", tie_beam: "Tie beams", column: "Columns", footing: "Footings", stair: "Stairs", other: "Other" };
@@ -45,7 +45,7 @@ export const renderText = (t: SteelTakeoff): string => {
 };
 
 /** Workbook with live formulas: change a length in "Lines" and the totals follow. */
-export const buildWorkbook = (t: SteelTakeoff, settings: SteelSettings = DEFAULT_SETTINGS): ExcelJS.Workbook => {
+export const buildWorkbook = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RULEBOOK): ExcelJS.Workbook => {
   const wb = new ExcelJS.Workbook();
   const sum = wb.addWorksheet("Summary");
   const lines = wb.addWorksheet("Lines", { views: [{ state: "frozen", ySplit: 1 }] });
@@ -59,7 +59,7 @@ export const buildWorkbook = (t: SteelTakeoff, settings: SteelSettings = DEFAULT
   ];
   for (const l of t.lines) {
     if (l.status === "open") continue;
-    const row = lines.addRow({ id: l.id, floor: l.floor, element: ELEMENT[l.element], mark: l.mark, rule: l.rule, evidence: l.evidence, dia: l.dia_mm, metres: l.metres, kgm: kgPerMetre(l.dia_mm, settings.weights), status: l.status, working: l.working, reason: l.reason });
+    const row = lines.addRow({ id: l.id, floor: l.floor, element: ELEMENT[l.element], mark: l.mark, rule: l.rule, evidence: l.evidence, dia: l.dia_mm, metres: l.metres, kgm: kgPerMetre(l.dia_mm, rulebook.settings.weights), status: l.status, working: l.working, reason: l.reason });
     row.getCell("kg").value = { formula: `H${row.number}*I${row.number}`, result: l.kg };
   }
   const last = Math.max(2, lines.rowCount);
@@ -85,7 +85,8 @@ export const buildWorkbook = (t: SteelTakeoff, settings: SteelSettings = DEFAULT
   block("By element", "C", Object.entries(t.by_element).map(([k, v]) => [ELEMENT[k], ELEMENT[k], v as number]));
   block("By diameter", "G", Object.entries(t.by_dia).map(([k, v]) => [Number(k), `Ø${k}`, v]));
   sum.addRow([`Not included: ${t.notIncluded.join(", ")}.`]);
-  for (const r of t.claim.unconfirmedRules) sum.addRow([`Not confirmed by the engineer: ${ruleOf(r).title}`]);
+  for (const r of t.claim.unconfirmedRules) sum.addRow([`Not confirmed by the engineer: ${ruleOf(r, rulebook.rules).title}`]);
+  for (const x of rulebook.edited) sum.addRow([`Changed in the steel rules: ${x}`]);
   for (const r of t.remarks) sum.addRow([r]);
   for (const u of t.unread) sum.addRow([`Not read: ${u.where}: ${u.what}: ${u.reason}`]);
   sum.getColumn(2).numFmt = "#,##0.00";

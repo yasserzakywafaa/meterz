@@ -7,7 +7,7 @@
 import type { ReadBar, ReadBeam, ReadNotes, ReadSchedule, ReadView, ScheduleRow, SheetFacts } from "./facts";
 import { linkPerimeter } from "./calculator";
 import type { BarRecord, BarRole, ConcreteVolume, Measure, RecordStatus, SteelElement } from "./records";
-import { DEFAULT_SETTINGS, ruleOf, type RuleId, type SteelSettings } from "./rulebook";
+import { DEFAULT_SETTINGS, RULES, ruleOf, type RuleId, type SteelRule, type SteelSettings } from "./rulebook";
 
 export interface Assembled {
   records: BarRecord[];
@@ -18,8 +18,8 @@ export interface Assembled {
   remarks: string[];
 }
 
-export const SIDE_DEFAULT = { count: 2, dia: 10, spacing: 300, over_depth_mm: 600 };
-const FOUR_BRANCHES_FROM = 400;
+/** The rulebook's side bars, in the form the drawing's own note is read in. */
+export const defaultSideBars = ({ sideBars: s }: Readonly<SteelSettings>) => ({ count: s.count, dia: s.dia_mm, spacing: s.spacing_mm, over_depth_mm: s.over_depth_mm });
 
 /** "FIRST FLOOR FRAMING PLAN" -> "First floor" */
 export const floorName = (title: string): string => {
@@ -37,7 +37,7 @@ const mostCommon = (values: number[]): number | null => {
   return [...n.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? null;
 };
 
-export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelSettings> = {}): Assembled => {
+export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelSettings> = {}, rules: readonly SteelRule[] = RULES): Assembled => {
   const settings: SteelSettings = { ...DEFAULT_SETTINGS, ...settingsIn };
   const records: BarRecord[] = [];
   const volumes: ConcreteVolume[] = [];
@@ -106,7 +106,7 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
     let n = 0;
     const copies = v.repeat && v.repeat > 1 ? Math.round(v.repeat) : 1;
     if (copies > 1) remarks.push(`${where}: this plan stands for ${copies} identical floors, so its bars count ${copies} times.`);
-    for (const f of v.note_flags ?? []) remarks.push(`${where}: please check this note, it may change "${ruleOf(f.rule as RuleId).title}": ${f.text}`);
+    for (const f of v.note_flags ?? []) remarks.push(`${where}: please check this note, it may change "${ruleOf(f.rule as RuleId, rules).title}": ${f.text}`);
     const add = (r: Omit<BarRecord, "id" | "sheet" | "floor" | "page" | "times"> & { times?: number }) =>
       records.push({ ...r, times: (r.times ?? 1) * copies, id: `${s.sheet}-${s.page}-${v.view_id}-${String(++n).padStart(3, "0")}`, sheet: s.sheet, floor, page: s.page, view: v.view_id });
     const addVolume = (element: SteelElement, m3: number) => volumes.push({ element, floor, m3: m3 * copies });
@@ -287,7 +287,7 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
       const zones: [ReadBar, number, string][] =
         row.links?.length ? row.links.map((x) => [x, 1, ""])
           : ends.length && middle.length && (ends[0].spacing !== middle[0].spacing || ends[0].dia !== middle[0].dia)
-            ? [[ends[0], settings.closeZoneShare, "F1"], [middle[0], 1 - settings.closeZoneShare, "G1"]]
+            ? [[ends[0], settings.closeZonePercent / 100, "F1"], [middle[0], 1 - settings.closeZonePercent / 100, "G1"]]
             : (ends.length ? ends : middle).slice(0, 1).map((x) => [x, 1, ""]);
       if (!zones.length) openRecord(rule("BEAM-LINK"), element, "link", "the schedule gives no stirrups", { ...base, evidence: span });
       for (const [bar, share, zone] of zones) {
@@ -296,7 +296,7 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
         if (b.stepped) openRecord(rule("BEAM-LINK"), element, "link", "stepped section (like 120/250): the stirrup shape is not known", ev);
         else if (!width || !depth || !bar.spacing) openRecord(rule("BEAM-LINK"), element, "link", "section or spacing is missing", ev);
         else {
-          const branches = width >= (notes.four_branches?.from_width_mm ?? FOUR_BRANCHES_FROM) ? 2 : 1;
+          const branches = width >= (notes.four_branches?.from_width_mm ?? settings.fourBranchesFrom_mm) ? 2 : 1;
           add({
             ...ev, rule: rule("BEAM-LINK"), role: "link", times: branches * (bar.count ?? 1), status: "estimated",
             reason: zone ? `${measured}; ${zone} zone taken as ${Math.round(share * 100)}% of the span` : measured,
@@ -309,7 +309,7 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
       // side bars
       for (const bar of row.side ?? []) along("BEAM-SIDE", "side", bar, L);
       if (!tie && !row.side?.length && depth) {
-        const r = notes.side_bars ?? SIDE_DEFAULT;
+        const r = notes.side_bars ?? defaultSideBars(settings);
         const slabs = b.slab_mm ? [b.slab_mm] : [...new Set(v.thickness.map((t) => t.mm))];
         const rows = sideRows(depth, slabs, r);
         const needed = rows.map((n) => n > 0);

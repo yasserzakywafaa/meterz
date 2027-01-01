@@ -1,7 +1,9 @@
 /**
  * The steel rulebook: how reinforcement is taken off a structural PDF, as the engineer does it by
  * hand. This file is the single source: the calculator takes its defaults from it, the AI prompts
- * quote it, and the chapter the Claude skill reads is generated from it (rulesDoc.ts).
+ * quote it, and the chapter the Claude skill reads (rulesDoc.ts) and the steel rules page of the
+ * dashboard (rulebookView.ts) are generated from it. What an admin changes on that page is kept
+ * beside it (rulebookEdits.ts) and gives an edited copy of this book, never a second one.
  *
  * `confirmed` = the engineer explained this rule. A rule that is only standard practice stays false
  * until the engineer agrees with it, and every result that used it says so.
@@ -24,11 +26,47 @@ export type RuleId =
   | "COPIES"
   | "TOTAL";
 
+/** The topics, in the order of the work: read the drawing, take off each element, add up. */
+export type TopicId = "notation" | "ai_links" | "mesh" | "additional" | "beams" | "columns" | "footings" | "tie_beams" | "totals" | "open";
+
+export interface RuleTopic {
+  id: TopicId;
+  stage: "read" | "element" | "result";
+  title: string;
+  summary: string;
+}
+
+export const TOPICS: readonly RuleTopic[] = [
+  { id: "notation", stage: "read", title: "Bar notes", summary: "What the short notes on a drawing mean." },
+  { id: "ai_links", stage: "read", title: "AI links", summary: "What the AI may join, and what it may never do." },
+  { id: "mesh", stage: "element", title: "Mesh", summary: "The bars that run through the whole slab, both ways." },
+  { id: "additional", stage: "element", title: "Additional bars", summary: "Extra slab bars where the plan asks for them." },
+  { id: "beams", stage: "element", title: "Beams", summary: "Bars, stirrups and side bars, from the beam schedule." },
+  { id: "columns", stage: "element", title: "Columns", summary: "Bars and links of each storey, from the column schedule." },
+  { id: "footings", stage: "element", title: "Footings", summary: "Bars both ways, bottom and top, from the footing schedule." },
+  { id: "tie_beams", stage: "element", title: "Tie beams", summary: "Bars and stirrups between the footings." },
+  { id: "totals", stage: "result", title: "Totals and BOQ", summary: "Adding up, identical floors and the weight of a bar." },
+  { id: "open", stage: "result", title: "Open and partial", summary: "What happens when the drawing does not say enough." },
+];
+
+/** One quantity of a formula, and where it comes from. */
+export interface RuleInput {
+  key: string;
+  name: string;
+  /** mm, m, m² or "" for a number */
+  unit: string;
+  from: string;
+}
+
 export interface SteelRule {
   id: RuleId;
+  topic: TopicId;
   title: string;
   formula: string;
-  /** what to do when the drawing does not say, and what to watch for */
+  inputs: readonly RuleInput[];
+  /** the defaults this rule uses */
+  uses: readonly SettingKey[];
+  /** what to do when the drawing does not say, and what to watch for; figures belong in the defaults */
   note: string;
   source: "engineer" | "standard practice";
   confirmed: boolean;
@@ -37,128 +75,226 @@ export interface SteelRule {
 export const RULES: readonly SteelRule[] = [
   {
     id: "MESH",
+    topic: "mesh",
     title: "Slab mesh",
     formula: "net area × directions × (1000 / spacing) × kg/m, for each layer",
+    inputs: [
+      { key: "area", name: "Net area", unit: "m²", from: "measured on the drawing" },
+      { key: "directions", name: "Directions", unit: "", from: "both ways unless the note says otherwise" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the mesh note or the slab schedule" },
+    ],
+    uses: [],
     note: "Top and bottom are separate layers. A mesh note runs both ways (2 directions). A slab mark (S1) gets its bars from the slab schedule.",
     source: "engineer",
     confirmed: true,
   },
   {
     id: "AREA",
+    topic: "mesh",
     title: "Net slab area",
     formula: "slab outline − voids, separately for each thickness",
+    inputs: [
+      { key: "outline", name: "Slab outline", unit: "m²", from: "measured on the drawing" },
+      { key: "voids", name: "Voids", unit: "m²", from: "openings marked on the plan" },
+    ],
+    uses: [],
     note: "Measured by software from the outline and the drawing scale. Zones of different thickness or mesh are never added together first.",
     source: "engineer",
     confirmed: true,
   },
   {
     id: "ADD-SET",
+    topic: "additional",
     title: "Additional bars, spread over a width",
     formula: "(width / spacing) × L × kg/m",
+    inputs: [
+      { key: "width", name: "Width", unit: "mm", from: "printed on the arrow that crosses the bar" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the bar note" },
+      { key: "length", name: "L", unit: "mm", from: "printed beside the bar" },
+    ],
+    uses: ["barCount"],
     note: "L is printed beside the bar; the width is printed on the arrow that crosses it. Each direction is its own record: two crossed bars are two records. Without a printed L or width the set is Open.",
     source: "engineer",
     confirmed: true,
   },
   {
     id: "ADD-COUNT",
+    topic: "additional",
     title: "Additional bars, counted",
     formula: "count × faces × drawn bar length × kg/m",
+    inputs: [
+      { key: "count", name: "Count", unit: "", from: "the bar note" },
+      { key: "faces", name: "Faces", unit: "", from: "2 for T&B, otherwise 1" },
+      { key: "length", name: "Drawn bar length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: [],
     note: "For notes like 3T12 T&B beside a drawn bar line (T&B = 2 faces). The length is measured, so the line is Estimated.",
     source: "standard practice",
     confirmed: false,
   },
   {
     id: "BEAM-BOTTOM",
+    topic: "beams",
     title: "Beam bottom bars (A1 + A2)",
     formula: "count × beam length × kg/m",
+    inputs: [
+      { key: "count", name: "Count", unit: "", from: "the beam schedule" },
+      { key: "length", name: "Beam length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["beamLength"],
     note: "",
     source: "engineer",
     confirmed: true,
   },
   {
     id: "BEAM-TOP",
+    topic: "beams",
     title: "Beam special top bars (C1 to C4)",
     formula: "count × (beam length + 2 × extension) × kg/m",
-    note: "The extension is 1 m past each end. C1 is for external spans only.",
+    inputs: [
+      { key: "count", name: "Count", unit: "", from: "the beam schedule" },
+      { key: "length", name: "Beam length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["topExtension_m", "beamLength"],
+    note: "The bars run past both ends of the beam. C1 is for external spans only.",
     source: "engineer",
     confirmed: true,
   },
   {
     id: "BEAM-HANGER",
+    topic: "beams",
     title: "Stirrup hangers (C6)",
     formula: "count × beam length × kg/m",
-    note: "2T10 when the schedule does not give any.",
+    inputs: [
+      { key: "length", name: "Beam length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["hangerDefault", "beamLength"],
+    note: "When the schedule gives none, the default hangers are used.",
     source: "engineer",
     confirmed: true,
   },
   {
     id: "BEAM-LINK",
+    topic: "beams",
     title: "Beam stirrups (F1, G1)",
     formula: "2 × (width + depth) × (zone length / spacing) × kg/m",
-    note: "F1 is the closer spacing near the supports, G1 the middle. Beams 400 mm wide or more have 4 branches: the same stirrup twice.",
+    inputs: [
+      { key: "width", name: "Width", unit: "mm", from: "the beam mark or the schedule" },
+      { key: "depth", name: "Depth", unit: "mm", from: "the beam mark or the schedule" },
+      { key: "length", name: "Beam length", unit: "m", from: "measured on the drawing" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the beam schedule" },
+    ],
+    uses: ["closeZonePercent", "fourBranchesFrom_mm", "linkCount", "linkSize", "cover_mm", "linkHooks_mm", "beamLength"],
+    note: "F1 is the closer spacing near the supports, G1 the middle. Wide beams have 4 branches: the same stirrup twice.",
     source: "engineer",
     confirmed: true,
   },
   {
     id: "BEAM-SIDE",
+    topic: "beams",
     title: "Beam side bars",
     formula: "2 × rows × beam length × kg/m",
-    note: "From the drawing's own note, e.g. 2T10 every 300 mm when the beam is more than 600 mm deep below the slab. Rows = depth below slab / 300, rounded up, less one.",
+    inputs: [
+      { key: "depth", name: "Depth", unit: "mm", from: "the beam mark or the schedule" },
+      { key: "slab", name: "Slab thickness", unit: "mm", from: "the circled figure on the plan" },
+      { key: "length", name: "Beam length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["sideBars", "beamLength"],
+    note: "From the drawing's own note; without one, the default side bars are used. Rows = depth below the slab / spacing of the rows, rounded up, less one.",
     source: "engineer",
     confirmed: true,
   },
   {
     id: "TIE-BEAM",
+    topic: "tie_beams",
     title: "Tie beams",
     formula: "(top + bottom count) × length × kg/m, and stirrups as for beams",
+    inputs: [
+      { key: "count", name: "Top + bottom count", unit: "", from: "the tie beam schedule" },
+      { key: "length", name: "Length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["beamLength", "linkCount", "linkSize", "cover_mm", "linkHooks_mm", "fourBranchesFrom_mm"],
     note: "From the tie beam schedule.",
     source: "standard practice",
     confirmed: false,
   },
   {
     id: "COLUMN-BAR",
+    topic: "columns",
     title: "Column bars",
     formula: "count × storey height × kg/m",
+    inputs: [
+      { key: "count", name: "Count", unit: "", from: "the column schedule" },
+      { key: "height", name: "Storey height", unit: "m", from: "the printed levels" },
+    ],
+    uses: [],
     note: "The height is the difference between the printed levels. Laps and starter bars are not included.",
     source: "standard practice",
     confirmed: false,
   },
   {
     id: "COLUMN-LINK",
+    topic: "columns",
     title: "Column links",
     formula: "2 × (width + depth) × (storey height / spacing) × kg/m",
+    inputs: [
+      { key: "width", name: "Width", unit: "mm", from: "the column schedule" },
+      { key: "depth", name: "Depth", unit: "mm", from: "the column schedule" },
+      { key: "height", name: "Storey height", unit: "m", from: "the printed levels" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the links of the shape code" },
+    ],
+    uses: ["linkCount", "linkSize", "cover_mm", "linkHooks_mm"],
     note: "The outer link. An inner link of a shape code is Open until its size is known.",
     source: "standard practice",
     confirmed: false,
   },
   {
     id: "FOOTING",
+    topic: "footings",
     title: "Footing mesh",
     formula: "each way: (side / spacing) × other side × kg/m, bottom and top",
+    inputs: [
+      { key: "side", name: "Side", unit: "mm", from: "the footing schedule" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the footing schedule" },
+      { key: "other", name: "Other side", unit: "mm", from: "the footing schedule" },
+    ],
+    uses: ["barCount"],
     note: "Sizes of the reinforced concrete, not the plain concrete under it.",
     source: "standard practice",
     confirmed: false,
   },
   {
     id: "COPIES",
+    topic: "totals",
     title: "Identical floors and buildings",
     formula: "weight of one × number of identical ones",
+    inputs: [
+      { key: "count", name: "Count", unit: "", from: "the beam schedule" },
+      { key: "length", name: "Beam length", unit: "m", from: "measured on the drawing" },
+      { key: "copies", name: "Identical ones", unit: "", from: "the drawing or the user" },
+    ],
+    uses: [],
     note: "Only when the drawing or the user says they are identical; the number is shown.",
     source: "engineer",
     confirmed: true,
   },
   {
     id: "TOTAL",
+    topic: "totals",
     title: "Total",
     formula: "sum of all lines; also per diameter and per m³ of concrete",
+    inputs: [
+      { key: "lines", name: "Lines", unit: "", from: "every line that is not open" },
+    ],
+    uses: ["weights", "lapsAndWastePercent"],
     note: "Full precision until the final sum. Open lines are never in the total, and the total is then called partial.",
     source: "engineer",
     confirmed: true,
   },
 ];
 
-export const ruleOf = (id: RuleId): SteelRule => {
-  const r = RULES.find((x) => x.id === id);
+export const ruleOf = (id: RuleId, rules: readonly SteelRule[] = RULES): SteelRule => {
+  const r = rules.find((x) => x.id === id);
   if (!r) throw new Error(`Unknown steel rule ${id}`);
   return r;
 };
@@ -195,15 +331,22 @@ export interface SteelSettings {
   linkSize: "gross" | "cover_and_hooks";
   cover_mm: number;
   linkHooks_mm: number;
-  /** share of the beam length with the closer (F1) spacing */
-  closeZoneShare: number;
+  /** part of the beam length with the closer (F1) spacing, in percent */
+  closeZonePercent: number;
+  /** beams of this width or more have 4 branches, unless the drawing gives its own width */
+  fourBranchesFrom_mm: number;
   /** hangers when the schedule gives none */
   hangerDefault: { count: number; dia_mm: number };
+  /** side bars when the drawing has no note for them */
+  sideBars: { count: number; dia_mm: number; spacing_mm: number; over_depth_mm: number };
   /** extra steel for laps and waste, in percent of every line */
   lapsAndWastePercent: number;
   /** extra steel per element (0.1 = 10%), only where the project sets it */
   uplift?: Partial<Record<"slab" | "beam" | "tie_beam" | "column" | "footing" | "stair" | "other", number>>;
 }
+
+/** A default of the rulebook. The project's own uplift is not one. */
+export type SettingKey = Exclude<keyof SteelSettings, "uplift">;
 
 /** What is built until the engineer answers; each answer changes a value here, not the formulas. */
 export const DEFAULT_SETTINGS: Readonly<SteelSettings> = {
@@ -215,22 +358,88 @@ export const DEFAULT_SETTINGS: Readonly<SteelSettings> = {
   linkSize: "gross",
   cover_mm: 25,
   linkHooks_mm: 200,
-  closeZoneShare: 0.5,
+  closeZonePercent: 50,
+  fourBranchesFrom_mm: 400,
   hangerDefault: { count: 2, dia_mm: 10 },
+  sideBars: { count: 2, dia_mm: 10, spacing_mm: 300, over_depth_mm: 600 },
   lapsAndWastePercent: 0,
 };
 
-/** Questions for the engineer; the default used until they are answered. */
+/** Diameters a bar can have (mm). */
+export const BAR_SIZES = [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 32, 40] as const;
+
+/** A number that may be changed, and its limits. */
+export interface NumberField {
+  key: string;
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  whole?: boolean;
+  oneOf?: readonly number[];
+}
+
+export type SettingSpec = {
+  key: SettingKey;
+  label: string;
+  /** still to be answered by the engineer */
+  question?: string;
+} & (
+  | { kind: "choice"; options: readonly { value: string; label: string }[] }
+  | { kind: "number"; field: NumberField }
+  | { kind: "group"; fields: readonly NumberField[] }
+);
+
+/** How each default is called, what it may be, and the question it stands for. */
+export const SETTING_SPECS: readonly SettingSpec[] = [
+  { key: "weights", label: "Weight of a bar per metre", kind: "choice", options: [{ value: "nominal", label: "d² / 162.2, to three figures as in the engineer's tables" }, { value: "formula", label: "d² / 162.2, not rounded" }] },
+  { key: "barCount", label: "Number of bars", question: "Is the number of bars exactly width / spacing, or rounded up plus one?", kind: "choice", options: [{ value: "exact", label: "exactly width / spacing" }, { value: "round_up_plus_one", label: "rounded up, plus one" }] },
+  { key: "linkCount", label: "Number of stirrups", question: "Are stirrups counted exactly, or as whole stirrups per metre (150 mm = 6)?", kind: "choice", options: [{ value: "exact", label: "exactly length / spacing" }, { value: "whole_per_metre", label: "whole stirrups per metre (150 mm = 6)" }] },
+  { key: "beamLength", label: "Beam length", question: "Is the beam length taken between column centres or clear between faces?", kind: "choice", options: [{ value: "centre", label: "between the centres of the supports" }, { value: "clear", label: "clear between the faces of the supports" }] },
+  { key: "topExtension_m", label: "Top bars past each end of the beam", question: "How far do special top bars run past each end?", kind: "number", field: { key: "topExtension_m", label: "", unit: "m", min: 0, max: 5 } },
+  { key: "linkSize", label: "Stirrup size", question: "Is the stirrup size the full section, or less cover plus hooks?", kind: "choice", options: [{ value: "gross", label: "the full section" }, { value: "cover_and_hooks", label: "the section less the cover, plus hooks" }] },
+  { key: "cover_mm", label: "Cover, when it is taken off the stirrup", kind: "number", field: { key: "cover_mm", label: "", unit: "mm", min: 0, max: 100 } },
+  { key: "linkHooks_mm", label: "Hooks of one stirrup, when they are added", kind: "number", field: { key: "linkHooks_mm", label: "", unit: "mm", min: 0, max: 1000 } },
+  { key: "closeZonePercent", label: "Part of the beam with the closer F1 stirrups", question: "How long are the F1 and G1 stirrup zones?", kind: "number", field: { key: "closeZonePercent", label: "", unit: "%", min: 0, max: 100 } },
+  { key: "fourBranchesFrom_mm", label: "Beam width from which stirrups have 4 branches", kind: "number", field: { key: "fourBranchesFrom_mm", label: "", unit: "mm", min: 100, max: 3000 } },
+  { key: "hangerDefault", label: "Hangers when the schedule gives none", kind: "group", fields: [
+    { key: "count", label: "Bars", unit: "", min: 1, max: 10, whole: true },
+    { key: "dia_mm", label: "Diameter", unit: "mm", min: 6, max: 40, oneOf: BAR_SIZES },
+  ] },
+  { key: "sideBars", label: "Side bars when the drawing has no note", kind: "group", fields: [
+    { key: "count", label: "Bars in a row", unit: "", min: 1, max: 10, whole: true },
+    { key: "dia_mm", label: "Diameter", unit: "mm", min: 6, max: 40, oneOf: BAR_SIZES },
+    { key: "spacing_mm", label: "A row every", unit: "mm", min: 50, max: 1000 },
+    { key: "over_depth_mm", label: "Deeper below the slab than", unit: "mm", min: 100, max: 3000 },
+  ] },
+  { key: "lapsAndWastePercent", label: "Laps and waste", question: "What percentage is added for laps and waste?", kind: "number", field: { key: "lapsAndWastePercent", label: "", unit: "%", min: 0, max: 50 } },
+];
+
+export const specOf = (key: SettingKey): SettingSpec => {
+  const x = SETTING_SPECS.find((s) => s.key === key);
+  if (!x) throw new Error(`Unknown steel default ${key}`);
+  return x;
+};
+
+/** Questions for the engineer that no default can answer. */
 export const OPEN_QUESTIONS: ReadonlyArray<{ question: string; usedNow: string }> = [
-  { question: "Is the number of bars exactly width / spacing, or rounded up plus one?", usedNow: "exactly width / spacing" },
-  { question: "Are stirrups counted exactly, or as whole stirrups per metre (150 mm = 6)?", usedNow: "exactly length / spacing" },
-  { question: "Is the beam length taken between column centres or clear between faces?", usedNow: "between centres" },
-  { question: "Do special top bars always run 1 m past each end?", usedNow: "yes, 1 m" },
-  { question: "Is the stirrup size the full section, or less cover plus hooks?", usedNow: "the full section" },
-  { question: "How long are the F1 and G1 stirrup zones?", usedNow: "half of the beam each" },
-  { question: "What percentage is added for laps and waste?", usedNow: "0%, listed as not included" },
   { question: "How long are the C5 common bars and the top bars of slab marks (S1, S2)?", usedNow: "left Open" },
-  { question: "Are the column, footing and tie beam rules right?", usedNow: "used, marked as not confirmed" },
+  { question: "Are the rules marked as not confirmed right?", usedNow: "used, and every result says so" },
+];
+
+/** How a result speaks about itself, and what the AI may do. The code holds to these; nobody can edit them. */
+export const PRINCIPLES: ReadonlyArray<{ topic: TopicId; title: string; text: string }> = [
+  { topic: "open", title: "Read", text: "Every number is printed on the drawing." },
+  { topic: "open", title: "Estimated", text: "The line uses a default, or a length or area measured on the drawing." },
+  { topic: "open", title: "Open", text: "Something is missing. The line is listed with its reason and is never in the total." },
+  { topic: "open", title: "Partial", text: "While anything is open, every total says partial. No screen and no setting can hide it." },
+  { topic: "open", title: "Not confirmed", text: "A rule the engineer has not confirmed is used, and the result says which rules and how many kilograms." },
+  { topic: "open", title: "Accurate", text: "A result may be called accurate only when nothing is open, every rule it used is confirmed, and it was checked against the engineer's own total." },
+  { topic: "ai_links", title: "Code reads and calculates", text: "Software reads the bars, tables, scale, areas and lengths, and numbers them. The same drawing always gives the same numbers." },
+  { topic: "ai_links", title: "The AI only points", text: "It links two numbered things: a bar to its printed length or width, a mark to its schedule row, a slab zone to its mesh, a beam to the slab beside it, or a bar to a stair." },
+  { topic: "ai_links", title: "Never a weight", text: "The AI never returns a weight, an area or a total, and it cannot give a number of its own. Code calculates them." },
+  { topic: "ai_links", title: "Every link is checked", text: "A link to something that is not on the sheet is refused and listed. What stays unlinked stays open for a person." },
+  { topic: "ai_links", title: "Notes are shown, not applied", text: "When a written note may change a rule, the AI points at it and a person decides." },
 ];
 
 /** Never part of a total until the engineer gives a rule for them. */
@@ -244,3 +453,13 @@ export interface EngineerReference {
   total_kg: number;
   givenBy: string;
 }
+
+/** The rulebook a takeoff is calculated with: this file, or an admin's edited copy of it. */
+export interface Rulebook {
+  rules: readonly SteelRule[];
+  settings: Readonly<SteelSettings>;
+  /** what differs from this file, in plain words; empty when nothing does */
+  edited: readonly string[];
+}
+
+export const STANDARD_RULEBOOK: Rulebook = { rules: RULES, settings: DEFAULT_SETTINGS, edited: [] };

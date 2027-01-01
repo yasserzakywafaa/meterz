@@ -101,6 +101,9 @@ const CONFIG = {
     MAX_TEXT_CHARS: Number(process.env.PDF_TAKEOFF_MAX_TEXT_CHARS) || 24000,
   },
 
+  /** Who may read the steel rules page: "admins" (default, also for any other value) or "users" (everyone signed in). Only admins ever change them. */
+  STEEL_RULES_ACCESS: process.env.STEEL_RULES_ACCESS === "users" ? "users" : "admins",
+
   /** Public demo takeoff (/demo): anyone can run it, and each run costs AI calls, so it is capped. */
   DEMO: {
     ENABLED: process.env.DEMO_ENABLED !== "false",

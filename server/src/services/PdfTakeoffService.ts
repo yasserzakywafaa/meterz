@@ -523,7 +523,7 @@ export const processPdfFiles = async (
     await mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }, i) => {
       if (!p.rebar?.views.length) return;
       const link = steps.linkSteel;
-      const r = await linkPage(p, facts, { pdfPath: j.pdfPath, outDir: j.outDir, sheet: names.get(j)! }, link && ((img, context, label) => link(img, context, label, j.name)));
+      const r = await linkPage(p, facts, { pdfPath: j.pdfPath, outDir: j.outDir, sheet: names.get(j)! }, link && ((img, context, label) => link(img, context, label, j.name)), options.steelRulebook);
       j.extraction!.pages = j.extraction!.pages.map((x) => (x === p ? r.page : x));
       labels[i] = { ...labels[i], warnings: [...labels[i].warnings, ...r.warnings] };
       steelImages.push(...r.images);
@@ -545,9 +545,9 @@ export const processPdfFiles = async (
     }
     const ok = drafts.filter((d): d is PdfTakeoffDraft => !!d);
     let ctx = setContextFromDrafts(ok);
-    let steel = steelOfDrafts(ok, ctx, { uplift: options.upliftMap, ai: asked ? ai : null });
+    let steel = steelOfDrafts(ok, ctx, { uplift: options.upliftMap, ai: asked ? ai : null, rulebook: options.steelRulebook });
     const compute = () => {
-      const perFile = steelPerFile(steel);
+      const perFile = steelPerFile(steel, options.steelRulebook);
       return new Map(ok.map((d, i) => [d, computePdfTakeoff(d, options, ctx, perFile[i])]));
     };
     let computations = compute();
@@ -579,7 +579,7 @@ export const processPdfFiles = async (
       }
       if (reviewed) {
         ctx = setContextFromDrafts(ok);
-        steel = steelOfDrafts(ok, ctx, { uplift: options.upliftMap, ai: asked ? ai : null });
+        steel = steelOfDrafts(ok, ctx, { uplift: options.upliftMap, ai: asked ? ai : null, rulebook: options.steelRulebook });
         computations = compute();
       }
     }
@@ -628,8 +628,8 @@ export const recomputeFromDrafts = (
   const details: PdfTakeoffFileDetail[] = [];
   // Schedules, levels and notes from every file apply to all of them.
   const ctx = setContextFromDrafts(drafts);
-  const steel = steelOfDrafts(drafts, ctx, { uplift: options.upliftMap });
-  const perFile = steelPerFile(steel);
+  const steel = steelOfDrafts(drafts, ctx, { uplift: options.upliftMap, rulebook: options.steelRulebook });
+  const perFile = steelPerFile(steel, options.steelRulebook);
   for (const [i, draft] of drafts.entries()) {
     try {
       const computation = computePdfTakeoff(draft, options, ctx, perFile[i]);
@@ -654,8 +654,8 @@ export const recomputeFromDrafts = (
 
 /** The steel as a workbook with live formulas, from the reviewed drafts; null when there is none. */
 export const steelWorkbook = async (drafts: PdfTakeoffDraft[], options: PdfTakeoffOptions = {}): Promise<Buffer | null> => {
-  const steel = steelOfDrafts(drafts, setContextFromDrafts(drafts), { uplift: options.upliftMap });
-  return steel ? Buffer.from(await buildWorkbook(steel).xlsx.writeBuffer()) : null;
+  const steel = steelOfDrafts(drafts, setContextFromDrafts(drafts), { uplift: options.upliftMap, rulebook: options.steelRulebook });
+  return steel ? Buffer.from(await buildWorkbook(steel, options.steelRulebook).xlsx.writeBuffer()) : null;
 };
 
 const PdfTakeoffService = { processPdfFiles, recomputeFromDrafts, steelWorkbook, buildDraft };

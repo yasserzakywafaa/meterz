@@ -1,9 +1,18 @@
 /** The rulebook as text: the chapter the Claude skill reads, and the lines the AI prompts quote. */
 
-import { DEFAULT_SETTINGS, NOTATION, NOT_INCLUDED, OPEN_QUESTIONS, RULES } from "./rulebook";
+import { DEFAULT_SETTINGS, NOTATION, NOT_INCLUDED, OPEN_QUESTIONS, PRINCIPLES, RULES, SETTING_SPECS, type NumberField, type SettingKey, type SteelSettings } from "./rulebook";
+
+/** A default in words: "2T10"-like groups become "Bars 2, Diameter 10 mm". */
+export const settingText = (key: SettingKey, settings: Readonly<SteelSettings>): string => {
+  const spec = SETTING_SPECS.find((s) => s.key === key)!;
+  const value = settings[key];
+  const one = (f: NumberField, v: number) => [f.label, v, f.unit].filter((x) => x !== "").join(" ");
+  if (spec.kind === "choice") return spec.options.find((o) => o.value === value)?.label ?? String(value);
+  if (spec.kind === "number") return one(spec.field, value as number);
+  return spec.fields.map((f) => one(f, (value as Record<string, number>)[f.key])).join(", ");
+};
 
 export const renderRulesDoc = (): string => {
-  const d = DEFAULT_SETTINGS;
   return [
     "# Steel rules",
     "",
@@ -25,19 +34,25 @@ export const renderRulesDoc = (): string => {
     "|---|---|---|---|---|",
     ...RULES.map((r) => `| ${r.id} | ${r.title} | ${r.formula} | ${r.note} | ${r.confirmed ? "yes" : "**not yet**"} |`),
     "",
-    "## Status of a line",
+    "## Status of a line and of a total",
     "",
-    "- **Read**: every number is printed on the drawing.",
-    "- **Estimated**: uses a default or a length or area measured on the drawing.",
-    "- **Open**: something is missing. It is never in the total, and the total is then called partial.",
+    ...PRINCIPLES.filter((x) => x.topic === "open").map((x) => `- **${x.title}**: ${x.text}`),
     "",
-    "## Defaults until the engineer answers",
+    "## What the AI may do",
     "",
-    "| Question | Used now |",
-    "|---|---|",
-    ...OPEN_QUESTIONS.map((q) => `| ${q.question} | ${q.usedNow} |`),
+    ...PRINCIPLES.filter((x) => x.topic === "ai_links").map((x) => `- **${x.title}**: ${x.text}`),
     "",
-    `Hangers when none are given: ${d.hangerDefault.count}T${d.hangerDefault.dia_mm}. Top bar extension: ${d.topExtension_m} m at each end.`,
+    "## Defaults",
+    "",
+    "Used when the drawing does not say. A default with a question waits for the engineer's answer.",
+    "",
+    "| Default | Used now | Rules | Question for the engineer |",
+    "|---|---|---|---|",
+    ...SETTING_SPECS.map((x) => `| ${x.label} | ${settingText(x.key, DEFAULT_SETTINGS)} | ${RULES.filter((r) => r.uses.includes(x.key)).map((r) => r.id).join(", ")} | ${x.question ?? ""} |`),
+    "",
+    "Other questions for the engineer:",
+    "",
+    ...OPEN_QUESTIONS.map((q) => `- ${q.question} Now: ${q.usedNow}.`),
     "",
     `Never included until there is a rule: ${NOT_INCLUDED.join(", ")}.`,
     "",

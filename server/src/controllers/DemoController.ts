@@ -6,7 +6,7 @@ import { storingDemoFiles, zipProblem } from "../services/DemoService";
 import PdfTakeoffService from "../services/PdfTakeoffService";
 import QtoService from "../services/QtoService";
 import { jobStore, newJob, publicJob, runJob } from "../services/qtoJobs";
-import { parsePdfTakeoffOptions, tenderMetadataFrom } from "./DashboardController";
+import { pdfTakeoffOptionsFor, tenderMetadataFrom } from "./DashboardController";
 
 /**
  * The takeoff of the dashboard for visitors of /demo: same services, no login, nothing saved to a
@@ -68,6 +68,7 @@ const pdfTakeoff = async (request: DemoRequest, response: Response, next: NextFu
       return;
     }
     const files = uploadedFiles(request);
+    const options = await pdfTakeoffOptionsFor(request.body);
     const job = newJob(DEMO_OWNER, "pdf-takeoff", files.map((f) => f.originalname));
     await jobStore().create(job);
     // not awaited: runs after the response; the slot is held until it ends and the files are stored
@@ -76,7 +77,7 @@ const pdfTakeoff = async (request: DemoRequest, response: Response, next: NextFu
       PdfTakeoffService.processPdfFiles(
         files,
         tenderMetadataFrom(request.body),
-        parsePdfTakeoffOptions(request.body),
+        options,
         undefined,
         report,
       ),

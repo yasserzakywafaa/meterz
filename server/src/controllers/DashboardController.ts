@@ -24,6 +24,7 @@ import { compareBoq, readClientBoq } from "../services/BoqCompareService";
 import type { BoqItem } from "../models/types/boq";
 import { jobStore, newJob, publicJob, QtoJob, runJob } from "../services/qtoJobs";
 import CONFIG from "../config";
+import { currentRulebook } from "../services/steelTakeoff/rulebookEdits";
 import WorkspaceService from "../services/workspaceService";
 
 const getUsersCount = async (
@@ -638,6 +639,12 @@ export function parsePdfTakeoffOptions(body: Record<string, unknown>): PdfTakeof
   }
 }
 
+/** The options of a request with the steel rules in force. */
+export const pdfTakeoffOptionsFor = async (body: Record<string, unknown> = {}): Promise<PdfTakeoffOptions> => ({
+  ...parsePdfTakeoffOptions(body),
+  steelRulebook: await currentRulebook(),
+});
+
 export const tenderMetadataFrom = (body: Record<string, any>) => ({
   tenderReferenceId: body.tenderReferenceId,
   submissionDeadline: body.submissionDeadline,
@@ -684,7 +691,7 @@ const pdfTakeoffQto = async (
       return;
     }
     const metadata = tenderMetadataFrom(request.body);
-    const options = parsePdfTakeoffOptions(request.body);
+    const options = await pdfTakeoffOptionsFor(request.body);
     const projectId = typeof request.body?.projectId === "string" ? request.body.projectId.slice(0, 64) : undefined;
     const job = newJob(userId, "pdf-takeoff", files.map((f) => f.originalname), projectId);
     await store.create(job);
@@ -802,7 +809,7 @@ const pdfTakeoffRecompute = async (
     const result = PdfTakeoffService.recomputeFromDrafts(
       drafts,
       tenderMetadataFrom(request.body || {}),
-      parsePdfTakeoffOptions(request.body || {}),
+      await pdfTakeoffOptionsFor(request.body),
     );
     response.status(200).json(result);
   } catch (error) {
@@ -820,7 +827,7 @@ const steelWorkbook = async (request: Request, response: Response, next: NextFun
   try {
     const drafts = draftsFrom(request, response);
     if (!drafts) return;
-    const file = await PdfTakeoffService.steelWorkbook(drafts, parsePdfTakeoffOptions(request.body || {}));
+    const file = await PdfTakeoffService.steelWorkbook(drafts, await pdfTakeoffOptionsFor(request.body));
     if (!file) {
       response.status(404).json({ message: "No steel was read on these drawings" });
       return;

@@ -23,7 +23,7 @@ Code reads and calculates. You link, check and explain. **Never work out a weigh
    - [Sections and details](references/sections.md)
 4. Report as described in [Checks and report](references/checks-and-report.md).
 
-The formulas, notation and defaults are in [rules.md](references/rules.md). It is generated from the code. To change a rule, change `server/src/services/steelTakeoff/rulebook.ts` and run `yarn steel:rules`.
+The formulas, notation and defaults are in [rules.md](references/rules.md). It is generated from the code. To change a rule, change `server/src/services/steelTakeoff/rulebook.ts` and run `yarn steel:rules`. Admins can also change defaults for the app on its Steel rules page; the command does not use those changes, so if the app gives another total, look there first.
 
 ## Three rules that are never broken
 

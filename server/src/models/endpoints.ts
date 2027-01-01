@@ -136,6 +136,11 @@ const END_POINTS = {
       EXPORT_BOQ_PDF: (projectId: string) =>
         `/api/v1/dashboard/projects/${projectId}/boq/export/pdf`,
     },
+    /** The steel rules page: reading is behind STEEL_RULES_ACCESS, changing is for admins (apiGuards). */
+    STEEL_RULEBOOK: {
+      GET: "/api/v1/dashboard/steel-rulebook",
+      UPDATE_RULE: (ruleId: string) => `/api/v1/dashboard/admin/steel-rulebook/rules/${ruleId}`,
+    },
     MARKET_PRICES: {
       LIST: "/api/v1/market-prices",
       HISTORY: "/api/v1/market-prices/history",
