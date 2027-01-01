@@ -78,7 +78,7 @@ const END_POINTS = {
     PROCESS_ZIP: "/api/v1/demo/qto/process-zip",
     PDF_TAKEOFF: "/api/v1/demo/qto/pdf-takeoff",
     PDF_TAKEOFF_RECOMPUTE: "/api/v1/demo/qto/pdf-takeoff/recompute",
-    STEEL_WORKBOOK: "/api/v1/demo/qto/steel-workbook",
+    WORKBOOK: "/api/v1/demo/qto/workbook",
     STEEL_RULES_VERSION: "/api/v1/demo/qto/steel-rules-version",
     COMPARE_BOQ: "/api/v1/demo/qto/compare-boq",
     JOB: "/api/v1/demo/qto/jobs/:jobId",
@@ -153,8 +153,8 @@ const END_POINTS = {
       PRE_SCAN: "/api/v1/qto/pre-scan",
       PDF_TAKEOFF: "/api/v1/qto/pdf-takeoff",
       PDF_TAKEOFF_RECOMPUTE: "/api/v1/qto/pdf-takeoff/recompute",
-      /** The steel of reviewed PDF drafts as an Excel file with live formulas (no AI). */
-      STEEL_WORKBOOK: "/api/v1/qto/steel-workbook",
+      /** The takeoff as one Excel file: BOQ, steel lines with live formulas, what is open (no AI). */
+      WORKBOOK: "/api/v1/qto/workbook",
       /** Changes when a steel rule is confirmed or a default changes: open results are then run again. */
       STEEL_RULES_VERSION: "/api/v1/qto/steel-rules-version",
       /** Client BOQ (.xlsx / .csv) against the takeoff's BOQ, steel and concrete per element. */

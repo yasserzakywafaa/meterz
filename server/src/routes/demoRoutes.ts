@@ -4,7 +4,8 @@ import multer from "multer";
 import CONFIG from "../config";
 import DashboardController from "../controllers/DashboardController";
 import DemoController from "../controllers/DemoController";
-import { createDemoActionGuard, createDemoGuard, createDemoStore, demoUpload, holdingDemoSlot } from "../middleware/demoGuard";
+import { createDemoActionGuard, createDemoGuard, demoUpload, holdingDemoSlot } from "../middleware/demoGuard";
+import { createCountStore } from "../middleware/takeoffLimit";
 import END_POINTS from "../models/endpoints";
 import { database } from "../models/mongoDb";
 
@@ -12,7 +13,7 @@ import { database } from "../models/mongoDb";
 const demoRoutes = Router();
 
 const takeoffGuard = createDemoGuard(
-  createDemoStore(() => database),
+  createCountStore(() => database, "demoRateLimits"),
   {
     perHour: CONFIG.DEMO.TAKEOFFS_PER_HOUR,
     perDay: CONFIG.DEMO.TAKEOFFS_PER_DAY,
@@ -68,12 +69,12 @@ demoRoutes.post(
 );
 
 demoRoutes.post(
-  END_POINTS.DEMO.STEEL_WORKBOOK,
+  END_POINTS.DEMO.WORKBOOK,
   actionLimit,
   actionGuard,
   multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
   DemoController.asDemoVisitor,
-  holdingDemoSlot(DashboardController.steelWorkbook),
+  holdingDemoSlot(DashboardController.takeoffWorkbook),
 );
 
 demoRoutes.post(

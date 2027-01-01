@@ -21,8 +21,8 @@ export class MalformedDraftError extends Error {}
 export interface SteelForSet extends SteelTakeoff {
   /** which uploaded file a sheet name belongs to (edits are kept in that file's draft), and what it gives the others */
   sheets: { sheet: string; fileName: string; schedules: ReadSchedule["kind"][]; sections: number }[];
-  /** what the AI linked, and what was refused */
-  ai: { applied: number; refused: string[] } | null;
+  /** what the AI linked, what was refused, and the weight before it did */
+  ai: { applied: number; refused: string[]; codeKg: number } | null;
   /** elements with so few bars read that the BOQ keeps its rate for them */
   notInBoq: SteelElement[];
   /** the rules this result uses, by how much rests on them; `at` is when an admin confirmed it */
@@ -85,6 +85,15 @@ const withLabels = (page: PdfDraftPage, excluded: (viewId: string) => boolean): 
       return repeat && repeat > 1 ? { ...v, repeat: Math.min(200, repeat) } : v;
     }),
 });
+
+/** The steel in one line, for the page that waits for the rest. */
+export interface SteelPreview {
+  kg: number;
+  partial: boolean;
+  allowanceKg: number | null;
+}
+export const steelPreview = (s: SteelForSet | null): SteelPreview | undefined =>
+  s ? { kg: s.total_kg, partial: s.partial, allowanceKg: s.allowance.kg } : undefined;
 
 /** The steel of the set, or null when nothing about steel was read. */
 export const steelOfDrafts = (

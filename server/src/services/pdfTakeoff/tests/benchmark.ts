@@ -26,6 +26,7 @@ import os from "os";
 import path from "path";
 import CONFIG from "../../../config";
 import { extractPdf } from "../pdfExtractor";
+import { withAiRun } from "../../ai/run";
 import { processPdfFiles } from "../../PdfTakeoffService";
 
 interface Expected {
@@ -144,7 +145,8 @@ const main = async () => {
   }
 };
 
-main().catch((err) => {
+// every model call of a benchmark counts against one limit
+withAiRun({ surface: "test", kind: "pdf", files: 0, limitUsd: Number(process.env.AI_TEST_LIMIT_USD) || 1 }, main).catch((err) => {
   console.error(err);
   process.exit(1);
 });

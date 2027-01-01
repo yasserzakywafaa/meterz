@@ -15,6 +15,7 @@
 import fs from "fs";
 import CONFIG from "../config";
 import { imagePart, textPart } from "../utils/openRouterClient";
+import { currentAiRun } from "./ai/run";
 import { asker, PendingAnswerError, str } from "./pdfTakeoff/sheetLabeller";
 import type { DwgAiReview, DwgReviewIssue, DwgReviewMultiplier, QsCheck } from "../models/types/qto";
 
@@ -168,7 +169,7 @@ export const reviewDwgViews = async (
   options: { model?: string; fileKey?: string; withImages?: boolean } = {},
 ): Promise<DwgAiReview> => {
   const model = options.model || CONFIG.OPENROUTER_VISION_MODEL_NAME;
-  const ask = asker(model, `dwg-${options.fileKey || ""}`);
+  const ask = asker(options.model, `dwg-${options.fileKey || ""}`);
   const table = JSON.parse(await fs.promises.readFile(pkg.table_path, "utf8")) as ReviewTable;
   const validIds = new Set<string>(table.items.map((i) => String(i.id)));
   const views = table.views.filter((v) => v.tiles.length > 0);
@@ -176,6 +177,7 @@ export const reviewDwgViews = async (
   const warnings: string[] = [];
   if (views.length > toReview.length) warnings.push(`${views.length - toReview.length} view(s) not reviewed (limit per file).`);
 
+  currentAiRun()?.atLeastSheets(toReview.length);
   const issues: DwgReviewIssue[] = [];
   let multiplier: DwgReviewMultiplier | null = null;
   let pending: PendingAnswerError | undefined;

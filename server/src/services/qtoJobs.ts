@@ -31,6 +31,8 @@ export interface QtoJobProgress {
   /** of this stage: done and total (sheets or files) */
   step?: { done: number; total: number };
   files: Array<{ fileName: string; percent: number }>;
+  /** the steel counted so far without AI (PDF takeoffs), shown while the rest is read */
+  steel?: { kg: number; partial: boolean; allowanceKg: number | null };
 }
 
 export interface QtoJob {

@@ -29,6 +29,9 @@ export interface ComparedSections extends SectionCheck {
   evidence: string;
 }
 
+/** Why a line a person took out of the total is open. */
+export const LEFT_OUT = "left out in the review";
+
 const LIMITS: Record<string, [number, number]> = {
   dia_mm: [5, 50], spacing_mm: [20, 1000], length_mm: [50, 100000], width_mm: [20, 200000], count: [0.1, 10000],
   length_m: [0.05, 1000], area_m2: [0.01, 100000], perimeter_m: [0.05, 50], run_m: [0.05, 10000], times: [1, 1000],
@@ -58,7 +61,7 @@ export const applyEdits = (records: BarRecord[], edits: SteelEdits = {}): BarRec
   return records.map((r) => {
     const e = cleanEdit(byId.get(r.id));
     if (!e) return r;
-    if (e.leave_out) return { ...r, edited: true, status: "open" as const, reason: "left out in the review" };
+    if (e.leave_out) return { ...r, edited: true, status: "open" as const, reason: LEFT_OUT };
     const kind = kindOf(r);
     const values: Record<string, number | undefined> = { ...r.known, ...(r.measure as unknown as Record<string, number>) };
     for (const f of FIELDS[kind]) if (e[f] !== undefined) values[f] = e[f];

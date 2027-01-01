@@ -5,6 +5,7 @@ import type { DemoRequest } from "../middleware/demoGuard";
 import { storingDemoFiles, zipProblem } from "../services/DemoService";
 import PdfTakeoffService from "../services/PdfTakeoffService";
 import QtoService from "../services/QtoService";
+import { withAiRun, type AiRunOptions } from "../services/ai/run";
 import { jobStore, newJob, publicJob, runJob } from "../services/qtoJobs";
 import { pdfTakeoffOptionsFor, tenderMetadataFrom } from "./DashboardController";
 
@@ -22,6 +23,15 @@ const asDemoVisitor = (request: Request, _response: Response, next: NextFunction
   next();
 };
 
+/** What the AI may cost in one demo takeoff. */
+const demoRun = (kind: AiRunOptions["kind"], files: number): AiRunOptions => ({
+  surface: "demo",
+  kind,
+  files,
+  limitUsd: CONFIG.AI.DEMO_LIMIT_USD,
+  maxSheets: CONFIG.DEMO.MAX_SHEETS,
+});
+
 const uploadedFiles = (request: Request) => request.files as Express.Multer.File[];
 
 /**
@@ -33,7 +43,7 @@ const answerWith =
   async (request: DemoRequest, response: Response, next: NextFunction) => {
     const stored = storingDemoFiles(uploadedFiles(request));
     try {
-      response.status(200).json(await takeoff(request));
+      response.status(200).json(await withAiRun(demoRun("cad", uploadedFiles(request).length), () => takeoff(request)));
     } catch (error) {
       console.error("❌ Demo takeoff failed:", error);
       if (response.headersSent) return next(error);
@@ -74,12 +84,8 @@ const pdfTakeoff = async (request: DemoRequest, response: Response, next: NextFu
     // not awaited: runs after the response; the slot is held until it ends and the files are stored
     const stored = storingDemoFiles(files);
     void runJob(job._id, (report) =>
-      PdfTakeoffService.processPdfFiles(
-        files,
-        tenderMetadataFrom(request.body),
-        options,
-        undefined,
-        report,
+      withAiRun({ ...demoRun("pdf", files.length), jobId: job._id }, () =>
+        PdfTakeoffService.processPdfFiles(files, tenderMetadataFrom(request.body), options, undefined, report),
       ),
     ).finally(() => stored.then(() => request.releaseDemoSlot?.()));
     response.status(202).json({ job: publicJob(job) });

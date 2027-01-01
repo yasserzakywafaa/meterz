@@ -1,7 +1,9 @@
 import { createOpenRouterClient, OpenRouterRequestOptions as CoreRequestOptions } from "@yasserzakywafaa/server-core";
 import { ChatCompletion, ChatCompletionMessageParam } from "openai/resources/chat/completions";
+import type { CompletionUsage } from "openai/resources/completions";
 
 import CONFIG from "../config";
+import { recordAiCall } from "../services/ai/run";
 
 /** server-core's OpenRouter service. The `openai` package is only the SDK that talks to OpenRouter. */
 const openRouter = createOpenRouterClient({
@@ -61,10 +63,17 @@ export type OpenRouterResponseFormat =
     }
   | { type: string };
 
+/** Tokens of a call, with what OpenRouter billed for it (USD). */
+type BilledUsage = CompletionUsage & { cost?: number };
+
 /** Options of a request to OpenRouter. */
 export interface OpenRouterRequestOptions {
   max_tokens?: number;
   response_format?: OpenRouterResponseFormat;
+  /** How hard the model may think; its own default when left out. */
+  reasoning?: { effort: string };
+  /** What the call is for, in the cost record. */
+  pass?: string;
 }
 
 /** Build a base64 data URL from a buffer. */
@@ -93,15 +102,35 @@ export const pdfFilePart = (data: Buffer, filename: string): FileContentPart => 
 
 /**
  * Every AI call goes through here: text, images and PDF files. We only choose the model; OpenRouter
- * chooses the provider.
+ * chooses the provider. What each call cost is recorded (services/ai/run.ts).
  */
 export const handleOpenRouterAIRequest = async (
   modelName: string,
   messages: ChatMessage[],
-  options: OpenRouterRequestOptions = {},
-): Promise<ChatCompletion> =>
-  openRouter.handleOpenRouterAIRequest(
-    modelName,
-    messages as unknown as ChatCompletionMessageParam[],
-    options as CoreRequestOptions,
-  );
+  { pass = "other", ...options }: OpenRouterRequestOptions = {},
+): Promise<ChatCompletion> => {
+  const started = Date.now();
+  const note = (usage: BilledUsage | undefined, ok: boolean) =>
+    recordAiCall({
+      pass,
+      model: modelName,
+      tokensIn: usage?.prompt_tokens ?? 0,
+      tokensOut: usage?.completion_tokens ?? 0,
+      tokensThinking: usage?.completion_tokens_details?.reasoning_tokens ?? 0,
+      usd: usage?.cost ?? 0,
+      ms: Date.now() - started,
+      stored: false,
+      ok,
+    });
+  try {
+    const response = await openRouter.handleOpenRouterAIRequest(modelName, messages as unknown as ChatCompletionMessageParam[], {
+      ...options,
+      usage: { include: true },
+    } as CoreRequestOptions);
+    note(response.usage as BilledUsage | undefined, true);
+    return response;
+  } catch (error) {
+    note(undefined, false);
+    throw error;
+  }
+};

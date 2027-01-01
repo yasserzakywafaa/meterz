@@ -17,6 +17,8 @@ export interface BoqItem {
   suggestedDescription?: string;
   /** Optional link to project resource for rate buildup. */
   resourceId?: string;
+  /** A rough weight for steel the drawings do not fully describe: shown, never added to a total or priced on its own. */
+  allowance?: true;
 }
 
 export interface QtoSummaryEmbedded {

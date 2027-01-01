@@ -1,5 +1,6 @@
 import { BoqItem } from "../models/types/boq";
 import { Project } from "../models/types/project";
+import { isAllowance } from "./boq/allowanceLine";
 import { Resource } from "../models/types/resource";
 import { getPricesForResources } from "./PriceFetchService";
 import ProjectServices from "./projectService";
@@ -57,6 +58,8 @@ export async function runBoqPricing(projectId: string): Promise<Project | null> 
 
   const items: BoqItem[] = await Promise.all(
     project.boq.items.map(async (item) => {
+      // not a counted quantity: it has a price only when someone types one
+      if (isAllowance(item)) return item;
       const resource = findResourceForItem(item, resources);
       if (!resource) {
         return item;
