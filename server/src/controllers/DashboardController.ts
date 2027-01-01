@@ -30,6 +30,7 @@ import CONFIG from "../config";
 import { userName } from "../models/types/user";
 import { currentRulebook, rulebookVersion } from "../services/steelTakeoff/rulebookEdits";
 import WorkspaceService from "../services/workspaceService";
+import { Refusal, refuse } from "../utils/refusal";
 
 const getUsersCount = async (
   request: Request,
@@ -563,7 +564,7 @@ const bulkUploadQto = async (
   try {
     const files = request.files as Express.Multer.File[];
     if (!files || files.length === 0) {
-      response.status(400).json({ message: "❌ No files uploaded" });
+      refuse(response, 400, new Refusal("noFiles", "No files uploaded"));
       return;
     }
 
@@ -596,7 +597,7 @@ const processZipQto = async (
 
   try {
     if (!request.file) {
-      response.status(400).json({ message: "❌ No ZIP file uploaded" });
+      refuse(response, 400, new Refusal("noFiles", "No ZIP file uploaded"));
       return;
     }
 
@@ -612,7 +613,8 @@ const processZipQto = async (
     response.status(200).json(result);
   } catch (error) {
     console.error("❌ Failed to process ZIP for QTO:", error);
-    next(error);
+    if (error instanceof Refusal) refuse(response, 400, error);
+    else next(error);
   }
 };
 
@@ -671,18 +673,18 @@ const pdfTakeoffQto = async (
   console.log("⌛︎ PDF AI takeoff...", { filesCount: request.files?.length || 0 });
 
   if (!CONFIG.PDF_TAKEOFF.ENABLED) {
-    response.status(503).json({ message: "PDF takeoff is disabled on this server" });
+    refuse(response, 503, new Refusal("pdfOff", "PDF takeoff is disabled on this server"));
     return;
   }
   if (!CONFIG.OPENROUTER_API_KEY) {
-    response.status(503).json({ message: "AI is not configured (missing OpenRouter API key)" });
+    refuse(response, 503, new Refusal("pdfOff", "AI is not configured (missing OpenRouter API key)"));
     return;
   }
 
   try {
     const files = request.files as Express.Multer.File[];
     if (!files || files.length === 0) {
-      response.status(400).json({ message: "❌ No PDF files uploaded" });
+      refuse(response, 400, new Refusal("noFiles", "No PDF files uploaded"));
       return;
     }
     const userId = jobUserId(request);
@@ -690,7 +692,7 @@ const pdfTakeoffQto = async (
     const active = await store.findActive(userId, "pdf-takeoff");
     if (active && publicJob(active).status !== "failed") {
       response.status(409).json({
-        message: "An AI takeoff is already running for your account. Showing its progress.",
+        ...new Refusal("takeoffRunning", "An AI takeoff is already running for your account. Showing its progress.").body,
         job: publicJob(active),
       });
       return;

@@ -22,7 +22,6 @@
     "subtitle": "Manage projects, roles, and permissions from here.",
     "totalCount_one": "{{count}} total",
     "totalCount_other": "{{count}} total",
-    "createProject": "Create Project",
     "columnProject": "PROJECT",
     "columnProjectDescription": "Project information",
     "columnStatus": "STATUS",
@@ -51,33 +50,17 @@
     "collapseProjectDetailsAria": "Collapse project details",
     "saveProject": "Save project",
     "saving": "Saving...",
-    "onboardingTitle": "Get started with your project",
-    "onboardingSubtitle": "Upload your drawings to extract quantities automatically, then review and price your BOQ.",
-    "stepUploadDrawings": "Upload Drawings",
-    "stepReviewPriceBoq": "Review & Price BOQ",
-    "stepExport": "Export",
-    "uploadDrawings": "Upload drawings",
     "tabSettings": "Settings",
     "tabQuantityTakeoff": "Quantity Takeoff",
     "tabBoq": "BOQ",
     "workflowTabsAria": "Project workflow tabs",
     "unsavedChangesTitle": "Unsaved changes",
     "unsavedChangesMessage": "You have unsaved changes in the BOQ table. Switching tabs will discard them.",
-    "discardChanges": "Discard changes"
-  },
-  "createProject": {
-    "title": "Create New Project",
-    "subtitle": "Set up your project, then upload drawings to extract quantities.",
-    "projectName": "Project Name",
+    "discardChanges": "Discard changes",
+    "name": "Project Name",
     "startDate": "Start Date",
     "endDate": "End Date",
-    "description": "Description",
-    "descriptionPlaceholder": "Brief project description (optional)",
-    "projectContext": "Project context",
-    "projectContextHelp": "Helps AI generate accurate quantities and pricing.",
-    "country": "Country",
-    "currency": "Currency",
-    "projectType": "Project type"
+    "description": "Description"
   },
   "profile": {
     "greeting": "Hi {{name}}",
@@ -214,11 +197,9 @@
     "userDeleted": "User deleted successfully",
     "userProfileUpdated": "User profile updated successfully",
     "projectDeleted": "Project deleted successfully",
-    "projectCreated": "Project created successfully",
     "projectUpdated": "Project updated successfully",
     "boqSaved": "BOQ saved successfully",
     "ratesUpdated": "Rates updated from prices",
-    "createProjectFailed": "Failed to create project",
     "workspaceUpdated": "Workspace updated",
     "workspaceUpdateFailed": "Failed to update workspace",
     "memberRemoved": "Member removed",
@@ -460,7 +441,7 @@
       "types": "or click to choose: PDF, DWG, DXF, Revit, IFC, rebar schedules (XLSX, CSV) or a ZIP",
       "processing": "Processing…",
       "waitForProcessing": "Please wait until processing is complete",
-      "fileLimits": "Up to 100 MB per drawing, 500 MB per model · Max 10 PDFs per AI takeoff"
+      "fileLimits": "Up to 50 MB per PDF, 100 MB per DWG, 500 MB per model. At most 30 files, 10 of them PDF."
     },
     "staging": {
       "files_one": "{{count}} file",
@@ -896,7 +877,6 @@
         "laps": "lap and waste allowances, or bars detailed on sheets that were not uploaded",
         "open": "kinds of bars still open, not in our steel total: {{count}}"
       },
-      "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again.",
       "byCodeAll": "All {{all}} elements were measured by the software from the plans and schedules, without AI.",
       "byCodeSome": "{{count}} of {{all}} elements were measured by the software from the plans and schedules, without AI."
     },
@@ -1041,6 +1021,54 @@
         "raft": "raft",
         "pile": "pile"
       }
+    },
+    "errors": {
+      "fileType": "{{file}} cannot be read. Use PDF, DWG, DXF, Revit, IFC, XLSX, CSV or a ZIP.",
+      "fileSize": "{{file}} is larger than {{mb}} MB.",
+      "duplicate": "{{file}} is already in the list.",
+      "zipAlone": "A ZIP goes alone: take out the other DWG files and models, or put them in the ZIP. PDF drawings can stay.",
+      "tooManyFiles": "At most {{n}} files in one takeoff.",
+      "tooManyPdfs": "At most {{n}} PDF files in one takeoff.",
+      "uploadTooLarge": "The files are too large: at most {{mb}} MB together.",
+      "fileTooLarge": "A file is too large: at most {{mb}} MB each.",
+      "tooLarge": "The files are too large for the server. Send fewer or smaller files.",
+      "noFiles": "No files arrived. Choose them again.",
+      "offline": "No connection to Meterz. Check your internet and try again.",
+      "cadFailed": "The DWG files or models could not be read. Nothing was counted from them; please try again.",
+      "pdfFailed": "The takeoff of the PDF drawings did not start. Please try again.",
+      "pdfUnreadable": "Nothing could be read from these PDF drawings. Meterz needs PDFs exported from CAD, not scans.",
+      "pdfOff": "PDF takeoff is switched off at the moment. DWG files and models can still be read.",
+      "jobFailed": "The takeoff stopped before it was finished. Please run it again.",
+      "jobGone": "This takeoff is no longer kept. Please run it again.",
+      "lostContact": "The connection was lost, but the takeoff goes on. Reload this page to follow it again.",
+      "resultFailed": "The takeoff is done, but its result could not be loaded. Reload this page to try again.",
+      "findJobFailed": "We could not check whether a takeoff is still running. Reload this page to try again.",
+      "takeoffRunning": "A PDF takeoff of yours is still running. It is shown here; start the next one when it is done.",
+      "takeoffHour": "You have reached {{n}} takeoffs an hour. Please try again later.",
+      "takeoffDay": "You have reached {{n}} takeoffs a day. Please try again tomorrow.",
+      "tooManyRequests": "Too many requests in a short time. Please wait a minute.",
+      "demoOff": "The demo is closed at the moment.",
+      "demoBusy": "Other visitors are using the demo right now. Please try again in a few minutes.",
+      "demoHour": "The demo allows {{n}} takeoffs an hour. Please try again later, or create an account.",
+      "demoDay": "The demo has reached its limit for today. Please try again tomorrow, or create an account.",
+      "zipUnreadable": "The ZIP could not be opened. Zip the files again, or send them one by one.",
+      "zipDamaged": "The ZIP is damaged. Zip the files again, or send them one by one.",
+      "zipUnsafe": "The ZIP has file paths that are not safe. Zip the files again without folders.",
+      "zipTooManyFiles": "The ZIP has too many files: at most {{n}}.",
+      "zipTooLarge": "The ZIP is too large once unpacked. Send fewer or smaller files.",
+      "zipNothing": "The ZIP has no drawing or model that can be read from it. Send PDF drawings outside the ZIP.",
+      "projectFailed": "The project could not be created. Your files are still here; please try again.",
+      "saveFailed": "The quantities could not be saved. They are still on this page; please try again.",
+      "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again.",
+      "more_one": "{{count}} more file was not added.",
+      "more_other": "{{count}} more files were not added."
+    },
+    "both": {
+      "label": "Which files the numbers come from",
+      "pdf": "PDF drawings",
+      "cad": "DWG files and models",
+      "hint": "Two separate takeoffs, never added together: both may show the same building. Excel and saving use the one you see; saving replaces the project's BOQ.",
+      "reading": "{{files}}: still being read. The result appears here."
     }
   },
   "steelRules": {
@@ -1112,5 +1140,12 @@
     "history": "Confirmations and changed defaults",
     "changedMeanwhile": "The defaults of this rule changed since you opened the page. Check them and confirm again.",
     "fillsGap": "This rule fills in something the drawing leaves out. Until it is confirmed, its steel is shown as assumed and is not in any total."
+  },
+  "newTakeoff": {
+    "title": "New takeoff",
+    "subtitle": "Your files become a project, named after them. You can rename it at any time.",
+    "withoutDrawings": "Start a project without drawings",
+    "demoKept": "Your demo takeoff is saved in this project.",
+    "demoNotKept": "Your demo takeoff could not be saved yet. Reload this page to try again."
   }
 }

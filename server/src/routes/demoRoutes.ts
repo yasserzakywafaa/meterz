@@ -6,6 +6,7 @@ import DashboardController from "../controllers/DashboardController";
 import DemoController from "../controllers/DemoController";
 import { createDemoActionGuard, createDemoGuard, demoUpload, holdingDemoSlot } from "../middleware/demoGuard";
 import { createCountStore } from "../middleware/takeoffLimit";
+import { Refusal } from "../utils/refusal";
 import END_POINTS from "../models/endpoints";
 import { database } from "../models/mongoDb";
 
@@ -22,7 +23,7 @@ const takeoffGuard = createDemoGuard(
 );
 
 const FIFTEEN_MINUTES = 15 * 60_000;
-const slowDown = { message: "Too many requests. Please try again in a few minutes." };
+const slowDown = new Refusal("tooManyRequests", "Too many requests. Please try again in a few minutes.").body;
 /** Recalculating and comparing: no AI, but some work. */
 const actionLimit = rateLimit({ windowMs: FIFTEEN_MINUTES, limit: 60, message: slowDown });
 /** One guard for both, so they share the places. The drafts of a PDF set can reach 40 MB. */

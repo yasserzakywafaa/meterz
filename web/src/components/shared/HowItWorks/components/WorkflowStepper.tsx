@@ -3,10 +3,9 @@ import { useTranslation } from "react-i18next";
 
 /** The section that explains each step, in the order of `howItWorks.overview.steps`. */
 const SECTION_IDS = [
-  "project-setup",
-  "project-setup",
-  "project-setup",
   "quantity-takeoff",
+  "quantity-takeoff",
+  "project-setup",
   "descriptions",
   "pricing",
   "analysis-export",

@@ -32,7 +32,7 @@ const DashboardProjects = () => {
     handleGetProjectsByPage(pageNumber, pageSize);
   };
 
-  const handleCreateProjectClick = () => {
+  const handleNewTakeoffClick = () => {
     navigate(routes.dashboard.projects.create);
   };
 
@@ -66,9 +66,9 @@ const DashboardProjects = () => {
             variant="contained"
             color="primary"
             size="large"
-            onClick={handleCreateProjectClick}
+            onClick={handleNewTakeoffClick}
           >
-            {t("projects.createProject")}
+            {t("newTakeoff.title")}
           </Button>
         </Box>
       </Box>

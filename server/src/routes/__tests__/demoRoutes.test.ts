@@ -91,7 +91,7 @@ describe("demo takeoff", () => {
     const half = Buffer.alloc(700 * 1024);
     const big = await post("bulk-upload", "dwgFiles", [["a.dwg", half], ["b.dwg", half]]);
     expect(big.status).toBe(400);
-    expect((await big.json()).message).toMatch(/too large/);
+    expect(await big.json()).toMatchObject({ message: expect.stringMatching(/too large/), code: "uploadTooLarge", params: { mb: expect.any(Number) } });
     expect(h.takeoff).not.toHaveBeenCalled();
     expect(h.stored).toEqual([]);
   });
@@ -110,7 +110,7 @@ describe("demo takeoff", () => {
       const zip = Buffer.from(raw.split("x".repeat(name.length - 4) + ".dxf").join(name), "latin1");
       const res = await post("process-zip", "zipFile", [["a.zip", zip]]);
       expect([name, res.status]).toEqual([name, 400]);
-      expect((await res.json()).message).toMatch(/outside the ZIP/);
+      expect(await res.json()).toMatchObject({ message: expect.stringMatching(/outside the ZIP/), code: "zipUnsafe" });
       // the dashboard's ZIP route goes through the same check
       const { default: Qto } = await vi.importActual<typeof import("../../services/QtoService")>("../../services/QtoService");
       await expect(Qto.processZipFile({ buffer: zip, originalname: "a.zip" } as any, {} as any)).rejects.toThrow(/outside the ZIP/);

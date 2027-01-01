@@ -2,7 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { spawn } from "child_process";
-import { isSafeZipEntry, UNSAFE_ZIP_MESSAGE } from "./zipSafety";
+import { isSafeZipEntry, nothingInZip, unsafeZip } from "./zipSafety";
 import AdmZip from "adm-zip";
 import CONFIG from "../config";
 import { orderBoq, roundSteelToTotal } from "./boq/boqOrder";
@@ -871,7 +871,7 @@ export const processZipFile = async (
     const zip = new AdmZip(zipFile.buffer);
     const entries = zip.getEntries();
     // The readers below open entries by name inside tempDir.
-    if (!entries.every((e) => isSafeZipEntry(e.entryName))) throw new Error(UNSAFE_ZIP_MESSAGE);
+    if (!entries.every((e) => isSafeZipEntry(e.entryName))) throw unsafeZip();
 
     // Filter for DWG/DXF files only (ignore directories and non-CAD files)
     const dwgEntries = entries.filter(
@@ -891,7 +891,7 @@ export const processZipFile = async (
     );
 
     if (dwgEntries.length === 0 && modelEntries.length === 0) {
-      throw new Error("No DWG/DXF files or BIM models (.rvt/.ifc) found in ZIP archive");
+      throw nothingInZip();
     }
 
     // Create temp directory and extract files

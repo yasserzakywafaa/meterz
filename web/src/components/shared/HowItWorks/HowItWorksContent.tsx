@@ -13,8 +13,8 @@ import { useTranslation } from "react-i18next";
 
 const SECTION_IDS = [
   "overview",
-  "project-setup",
   "quantity-takeoff",
+  "project-setup",
   "descriptions",
   "pricing",
   "analysis-export",
@@ -30,8 +30,8 @@ const HowItWorksContent = ({ publicPage = false }: { publicPage?: boolean }) => 
   const sections = useMemo(
     () => [
       { label: t("howItWorks.tabs.overview"), id: SECTION_IDS[0] },
-      { label: t("howItWorks.tabs.projectSetup"), id: SECTION_IDS[1] },
-      { label: t("howItWorks.tabs.quantityTakeoff"), id: SECTION_IDS[2] },
+      { label: t("howItWorks.tabs.quantityTakeoff"), id: SECTION_IDS[1] },
+      { label: t("howItWorks.tabs.projectSetup"), id: SECTION_IDS[2] },
       { label: t("howItWorks.tabs.descriptions"), id: SECTION_IDS[3] },
       { label: t("howItWorks.tabs.pricing"), id: SECTION_IDS[4] },
       { label: t("howItWorks.tabs.analysisExport"), id: SECTION_IDS[5] },
@@ -118,8 +118,8 @@ const HowItWorksContent = ({ publicPage = false }: { publicPage?: boolean }) => 
 
       <Box sx={{ "& section": { scrollMarginTop: "calc(var(--header-height) + 48px)" } }}>
         <OverviewSection publicPage={publicPage} />
-        <ProjectSetupSection />
         <QuantityTakeoffSection />
+        <ProjectSetupSection />
         <DescriptionsSection />
         <PricingSection />
         <AnalysisExportSection />

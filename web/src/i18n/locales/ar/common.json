@@ -13,10 +13,10 @@
     "contact": "اتصل بنا",
     "register": "التسجيل",
     "login": "تسجيل الدخول",
-    "createProject": "إنشاء مشروع",
     "blog": "المدونة",
     "demo": "تجربة",
-    "menu": "القائمة"
+    "menu": "القائمة",
+    "newTakeoff": "حصر جديد"
   },
   "settings": {
     "menu": "الإعدادات",

@@ -10,11 +10,12 @@ interface FileListProps {
   onRemoveFile: (fileId: string) => void;
   onClearAll: () => void;
   onStart: () => void;
+  disabled: boolean;
   formatFileSize: (bytes: number) => string;
 }
 
 /** The files that were added, and the one button that starts the takeoff. */
-const FileList = ({ files, onRemoveFile, onClearAll, onStart, formatFileSize }: FileListProps) => {
+const FileList = ({ files, onRemoveFile, onClearAll, onStart, disabled, formatFileSize }: FileListProps) => {
   const { t } = useTranslation("dashboard");
   /** Removed by the user: still in `files` while their row closes. */
   const [removedIds, setRemovedIds] = useState<string[]>([]);
@@ -34,7 +35,7 @@ const FileList = ({ files, onRemoveFile, onClearAll, onStart, formatFileSize }: 
         const removed = removedIds.includes(file.id);
         return (
           <CollapseRow key={file.id} open={!removed} onCollapsed={() => onRemoveFile(file.id)}>
-            <FileItem file={file} onRemove={(id) => setRemovedIds((ids) => [...ids, id])} disabled={removed} formatFileSize={formatFileSize} />
+            <FileItem file={file} onRemove={(id) => setRemovedIds((ids) => [...ids, id])} disabled={removed || disabled} formatFileSize={formatFileSize} />
           </CollapseRow>
         );
       })}
@@ -48,11 +49,11 @@ const FileList = ({ files, onRemoveFile, onClearAll, onStart, formatFileSize }: 
               </>
             )}
           </Typography>
-          <Button size="small" onClick={onClearAll}>
+          <Button size="small" onClick={onClearAll} disabled={disabled}>
             {t("bulkUpload.staging.clearAll")}
           </Button>
         </Box>
-        <Button variant="contained" size="large" onClick={onStart} sx={{ width: { xs: "100%", sm: "auto" } }}>
+        <Button variant="contained" size="large" onClick={onStart} loading={disabled} sx={{ width: { xs: "100%", sm: "auto" } }}>
           {t("bulkUpload.staging.start")}
         </Button>
       </Box>

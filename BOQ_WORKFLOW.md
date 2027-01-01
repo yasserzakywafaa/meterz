@@ -52,12 +52,11 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 
 ### Step 1: Stage Files
 
-1. **Open the project** → **Quantity Takeoff** tab.
-2. **(Optional)** Fill **tender form** fields: tender reference ID, submission deadline, discipline.
-3. **Upload files:**
+1. **New takeoff** (the project is made from the files), or the **Quantity Takeoff** tab of a project.
+2. **Upload files:**
    - **DWG or DXF:** drag-and-drop or select one or more drawing files (up to 30).
    - **ZIP:** upload a single ZIP archive; the server extracts and processes each file inside .
-4. **Review staged files** in the list; remove any or clear all, then click **Start processing**.
+3. **Review staged files** in the list; remove any or clear all, then click **Get quantities**.
 
 ### Step 2: Takeoff runs
 
@@ -102,7 +101,7 @@ Configure per-element steel uplift percentages in **Project Settings → Steel u
 
 ### Alternative: PDF drawings with AI takeoff
 
-Upload **vector PDF** drawings instead of DWG/DXF (they cannot be mixed in one run). The flow is the same: **files → reading → quantities**, with no decision before the numbers:
+Upload **vector PDF** drawings instead of DWG/DXF, or together with them in one upload (each kind is a takeoff of its own). The flow is the same: **files → reading → quantities**, with no decision before the numbers:
 
 1. **Get quantities:** the server extracts closed shapes, text and scale text from each sheet (Python + PyMuPDF, pages in parallel, cached). All uploaded files are read as **one drawing set**. Plans the software can read completely (scale, beams, slabs, columns, footings, schedules) are measured without AI. For the others the AI first reads every sheet (views, scales, schedules, levels, section heights, general notes), then labels each plan view with that whole-set context — the numbered shapes (slab, wall, column, opening, …), dashed lines (beams, strip footings), written thicknesses/heights/widths, the storey height of the plan, mesh callouts — and points at elements it can see that have no outline (software draws them at the scheduled size). Finally the AI checks the computed takeoff drawn over the sheets where something looks wrong. The steel is read by code and shown while the concrete is still being measured. The model never measures; areas and volumes are computed from the PDF geometry.
 2. **Quantities** open by themselves: counted steel with its "Partial" label while any kind of bar is open, **assumed** steel (filled in by Meterz rules that are still awaiting confirmation; its own figure, each rule listed, never added to the counted one), the **allowance** beside it (a rough weight for bars the drawings do not fully describe; never added to the counted figure, each kind listed), concrete, steel by element. **Download Excel** and **Save to project** are at the top.
@@ -174,17 +173,16 @@ Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam d
 
 ## End-to-end user journey (summary)
 
-1. Create project → open it.
-2. **Settings:** location, type, budget, risk, contingency %, SMM, optional steel uplift factors → Save.
-3. **Resources:** add materials/labor/plant with units and optional price URLs/default rates → Save.
-4. **Quantity Takeoff:**
-   a. Drop DWG, DXF, RVT, IFC, rebar schedules or a ZIP, or vector PDFs → **Get quantities**.
+1. **New takeoff:**
+   a. Drop vector PDFs, DWG, DXF, RVT, IFC, rebar schedules or a ZIP → **Get quantities**. The project is created and named after the files; no form. PDF and the other files can go together: two results, shown one at a time, never added.
    b. The quantities open by themselves. Optional: **Check or change a number**, **How it was measured**, compare with the client's BOQ.
    c. **Download Excel** or **Save to project**.
-5. **BOQ:** **Generate descriptions** → review → **Apply all**.
-6. **BOQ:** **Fill rates from prices** → rates/amounts updated.
-7. **BOQ:** Review **Financial summary** and **Pareto**; optionally **Get suggestions** (value engineering).
-8. **BOQ:** **Export Tender Pack (detailed)** or Export Excel/PDF.
+2. **Settings** (for descriptions and prices): location, type, budget, risk, contingency %, SMM, optional steel uplift factors → Save.
+3. **Resources:** add materials/labor/plant with units and optional price URLs/default rates → Save.
+4. **BOQ:** **Generate descriptions** → review → **Apply all**.
+5. **BOQ:** **Fill rates from prices** → rates/amounts updated.
+6. **BOQ:** Review **Financial summary** and **Pareto**; optionally **Get suggestions** (value engineering).
+7. **BOQ:** **Export Tender Pack (detailed)** or Export Excel/PDF.
 
 ---
 
@@ -194,7 +192,7 @@ Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam d
 |------------|--------|
 | Types      | `server/src/models/types/project.ts` (`Project`, `ProjectSettingsEmbedded`), `resource.ts` (`Resource`), `boq.ts` (`BoqItem`, `BoqDocument`, `QtoSummaryEmbedded`, `TenderInfoEmbedded`) |
 | Services   | `QtoService` (DWG processing, `mergeBoqItems`, `aggregateResults`), `PdfTakeoffService` + `pdfTakeoff/` (PDF + AI takeoff), `BoqDescriptionService`, `PriceFetchService`, `BoqPricingService`, `FinancialAdvisorService`, `BoqExportService` (tender pack), `projectService` |
-| Client     | **Quantity Takeoff** tab + `BulkUploadFeature` (file drop, staging, tender form, aggregated results, Save to project); Settings tab + `ProjectSettingsForm`, `ProjectResourcesForm`; BOQ tab + `ProjectBoqView` (descriptions, pricing, financial summary, Pareto, value engineering, export buttons) |
+| Client     | **Quantity Takeoff** tab + `BulkUploadFeature` (file drop, progress, quantities, Save to project); Settings tab + `ProjectSettingsForm`, `ProjectResourcesForm`; BOQ tab + `ProjectBoqView` (descriptions, pricing, financial summary, Pareto, value engineering, export buttons) |
 | Python QTO | `server/python/dwg_parser` (ezdxf, LibreDWG); `server/python/docs/README.md`; `server/python/pdf_takeoff` (PyMuPDF); `server/python/docs/PDF_TAKEOFF.md` |
 
 ## API endpoints (BOQ workflow)

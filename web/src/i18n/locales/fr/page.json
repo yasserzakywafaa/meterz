@@ -252,13 +252,12 @@
     },
     "overview": {
       "title": "Comment fonctionne Meterz",
-      "description": "Huit étapes du premier plan au BOQ exporté. Chacune reste modifiable : vous pouvez vous arrêter, vérifier et corriger à tout moment.",
-      "startFirstProject": "Démarrer votre premier projet",
+      "description": "Sept étapes du premier plan au BOQ exporté. Chacune reste modifiable : vous pouvez vous arrêter, vérifier et corriger à tout moment.",
+      "startFirstProject": "Démarrer votre premier métré",
       "steps": [
-        "Créer le projet",
-        "Configurer les paramètres",
-        "Configurer les ressources",
-        "Télécharger les plans",
+        "Déposer vos plans",
+        "Vérifier les quantités",
+        "Paramètres et ressources",
         "Descriptions",
         "Tarification",
         "Financial Advisor",
@@ -266,12 +265,12 @@
       ]
     },
     "projectSetup": {
-      "title": "Configurer votre projet",
-      "subtitle": "Créez votre projet et configurez le contexte qui pilote l'IA et la tarification",
+      "title": "Préparer les prix et les descriptions",
+      "subtitle": "Pas nécessaire pour les quantités. À remplir quand vous voulez descriptions et prix.",
       "steps": [
         {
-          "title": "Créer le projet",
-          "description": "Donnez un nom à votre projet, définissez les dates de début et de fin, et ajoutez une description optionnelle. C'est l'identité de votre projet tout au long du flux de travail."
+          "title": "Le projet",
+          "description": "Créé quand vous déposez les plans et nommé d'après les fichiers. Changez son nom, ses dates et sa description avec le crayon en haut."
         },
         {
           "title": "Configurer les paramètres",
@@ -296,7 +295,7 @@
           "body": "Votre profil de risque (Faible, Moyen, Élevé) détermine le pourcentage de contingence appliqué automatiquement aux tarifs. Faible = ~5 %, Moyen = ~10 %, Élevé = ~15 %. Cela tient compte des incertitudes de tarification et garantit que vos estimations incluent des marges appropriées."
         }
       },
-      "proTip": "Définissez votre devise et votre localisation avant de télécharger les plans. L'IA les utilise pour générer des descriptions contextuelles et trouver des prix spécifiques à la région.",
+      "proTip": "Indiquez la devise et le lieu avant de générer les descriptions ou de remplir les prix. L'IA s'en sert pour la formulation et les prix de votre région.",
       "warning": "Ignorer la configuration des ressources est l'une des erreurs les plus courantes. Sans ressources, le moteur de tarification n'a rien à mapper aux postes BOQ. Ajoutez au moins vos matériaux clés (béton, acier, briques) avant d'exécuter Fill Rates."
     },
     "quantityTakeoff": {
@@ -304,13 +303,12 @@
       "subtitle": "Importez plans, maquettes ou nomenclatures et obtenez béton et acier par élément.",
       "howToUpload": "Comment télécharger et traiter",
       "uploadSteps": [
-        "Ouvrez votre projet et allez à l'onglet Relevé de quantités",
-        "(Optionnel) Remplissez le formulaire d'appel d'offres : ID de référence, date limite de soumission, discipline",
-        "Glissez-déposez les fichiers ou cliquez pour sélectionner (jusqu'à 30 fichiers à la fois)",
-        "Révisez les fichiers en attente — supprimez les fichiers indésirables avant le traitement",
-        "Lancez le traitement. Les gros dossiers prennent quelques minutes et affichent leur progression.",
-        "Vérifiez les résultats : acier par élément et diamètre, béton, puis BOQ. Les plans PDF passent d’abord par une étape de vérification",
-        "Cliquez sur Enregistrer dans le projet pour remplir l'onglet BOQ"
+        "Choisissez Nouveau métré, ou ouvrez un projet et son onglet Métré",
+        "Déposez les fichiers ou cliquez pour choisir : 30 au maximum, dont 10 PDF. Plans PDF et DWG ou maquettes peuvent partir ensemble",
+        "Lancez le calcul des quantités. Les gros dossiers prennent quelques minutes et affichent leur progression",
+        "Consultez l'acier par élément et diamètre, puis le béton. Ce qui n'a pas pu être compté est indiqué à côté",
+        "Plans PDF et DWG donnent deux résultats : passez de l'un à l'autre, ils ne sont jamais additionnés",
+        "Enregistrez dans le projet pour remplir l'onglet BOQ, ou téléchargez Excel"
       ],
       "whatGetsExtracted": "Ce qui est extrait",
       "proTip": "Importez le dossier structure complet plutôt que des feuilles isolées. Les dimensions d’une feuille et les niveaux d’une autre sont lus ensemble.",
@@ -385,7 +383,7 @@
       "subtitle": "Ce qui aide le plus, et les erreurs les plus fréquentes.",
       "proTips": "Conseils de pro",
       "proTipsList": [
-        "Complétez vos paramètres de projet avant de télécharger les plans. L'IA utilise la localisation, la devise, le type de projet et la norme SMM pour générer de meilleures descriptions et tarifications.",
+        "Commencez par les plans. Lieu, devise, type de projet et norme SMM ne comptent que pour les descriptions et les prix : remplissez-les avant ces étapes.",
         "Importez l’ensemble des plans de structure en une fois, pour que nomenclatures, coupes et plans soient lus ensemble.",
         "Ajoutez des URL de sources de prix publiquement accessibles contenant des données de prix tabulaires. Les barèmes gouvernementaux et les grands catalogues fournisseurs fonctionnent le mieux.",
         "Exécutez le Financial Advisor après la tarification pour identifier vos principaux générateurs de coûts. Concentrez votre révision sur les 5 premiers postes — c'est là que se trouve le plus grand impact sur votre budget.",
@@ -502,7 +500,7 @@
     "fileLimits": "Jusqu'à 10 fichiers et 200 Mo au total",
     "cta": {
       "keep": "Créer un compte pour enregistrer",
-      "projects": "Aller à mes projets"
+      "projects": "Enregistrer dans un nouveau projet"
     }
   }
 }

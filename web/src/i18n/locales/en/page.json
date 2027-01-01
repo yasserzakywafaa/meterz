@@ -251,13 +251,12 @@
     },
     "overview": {
       "title": "How Meterz Works",
-      "description": "Eight steps from the first drawing to an exported BOQ. Each one stays editable, so you can stop, check and correct at any point.",
-      "startFirstProject": "Start Your First Project",
+      "description": "Seven steps from the first drawing to an exported BOQ. Each one stays editable, so you can stop, check and correct at any point.",
+      "startFirstProject": "Start your first takeoff",
       "steps": [
-        "Create Project",
-        "Configure Settings",
-        "Set Up Resources",
-        "Upload Drawings",
+        "Drop your drawings",
+        "Check the quantities",
+        "Settings and resources",
         "Descriptions",
         "Pricing",
         "Financial Advisor",
@@ -265,12 +264,12 @@
       ]
     },
     "projectSetup": {
-      "title": "Setting Up Your Project",
-      "subtitle": "Create your project and configure the context that drives AI and pricing",
+      "title": "Setting up prices and descriptions",
+      "subtitle": "Not needed for the quantities. Fill this in when you want descriptions and prices.",
       "steps": [
         {
-          "title": "Create Project",
-          "description": "Give your project a name, set start and end dates, and add an optional description. This is your project's identity throughout the workflow."
+          "title": "The project",
+          "description": "Made for you when you drop the drawings and named after the files. Change its name, dates and description with the pencil at the top."
         },
         {
           "title": "Configure Settings",
@@ -295,7 +294,7 @@
           "body": "Your risk profile (Low, Medium, High) determines the contingency percentage automatically applied to rates. Low = ~5%, Medium = ~10%, High = ~15%. This accounts for uncertainties in pricing and ensures your estimates include appropriate buffers."
         }
       },
-      "proTip": "Set your currency and location before uploading drawings. The AI uses these to generate context-aware descriptions and find region-specific pricing.",
+      "proTip": "Set the currency and location before you generate descriptions or fill rates. The AI uses them for the wording and for prices of your region.",
       "warning": "Skipping the Resources setup is one of the most common mistakes. Without resources, the pricing engine has nothing to map BOQ items to. Add at least your key materials (concrete, steel, bricks) before running Fill Rates."
     },
     "quantityTakeoff": {
@@ -303,13 +302,12 @@
       "subtitle": "Upload drawings, models or rebar schedules and get concrete and steel by element.",
       "howToUpload": "How to Upload & Process",
       "uploadSteps": [
-        "Open your project and go to the Quantity Takeoff tab",
-        "(Optional) Fill the tender form: reference ID, submission deadline, discipline",
-        "Drag-and-drop files or click to select (up to 30 files at once)",
-        "Review staged files — remove any unwanted files before processing",
-        "Start processing. Large sets take a few minutes and show their progress.",
-        "Check the results: steel by element and bar size, concrete, then the BOQ. PDF drawings have a review step first",
-        "Click Save to Project to populate the BOQ tab"
+        "Choose New takeoff, or open a project and its Quantity Takeoff tab",
+        "Drop the files or click to choose: up to 30, of them 10 PDF. PDF drawings and DWG files or models can go in one upload",
+        "Press Get quantities. Large sets take a few minutes and show their progress",
+        "See steel by element and bar size, then concrete. What could not be counted is listed beside it",
+        "PDF drawings and DWG files give two results: switch between them, they are never added together",
+        "Save to the project to fill the BOQ tab, or download Excel"
       ],
       "whatGetsExtracted": "What Gets Extracted",
       "proTip": "Upload the whole structural set, not single sheets. Sizes on one sheet and levels on another are read together.",
@@ -384,7 +382,7 @@
       "subtitle": "What helps most, and what goes wrong most often.",
       "proTips": "Pro Tips",
       "proTipsList": [
-        "Complete your project settings before uploading drawings. The AI uses location, currency, project type, and SMM standard to generate better descriptions and pricing.",
+        "Start with the drawings. Location, currency, project type and SMM standard only matter for descriptions and pricing, so fill them in before those steps.",
         "Upload the full set of structural drawings together, so that schedules, sections and plans are read as one set.",
         "Add price source URLs that are publicly accessible and contain tabular price data. Government rate schedules and major supplier catalogs work best.",
         "Run the Financial Advisor after pricing to identify your top cost drivers. Focus your review on the top 5 items — that's where the biggest impact on your budget is.",
@@ -501,7 +499,7 @@
     "fileLimits": "Up to 10 files and 200 MB in total",
     "cta": {
       "keep": "Create an account to save",
-      "projects": "Go to my projects"
+      "projects": "Save to a new project"
     }
   }
 }

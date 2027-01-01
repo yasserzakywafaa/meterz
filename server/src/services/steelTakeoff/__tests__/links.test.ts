@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { countUnionFields } from "../../pdfTakeoff/sheetLabeller";
 import type { Box, ReadView, SheetFacts } from "../facts";
 import { steelFromSheets } from "../index";
-import { applyLinks, linkContext, linkTask, readLinkAnswer, STEEL_LINK_SCHEMA, type SteelLinkAnswer } from "../links";
+import { applyLinks, linkContext, linkProblem, linkTask, readLinkAnswer, STEEL_LINK_SCHEMA, type SteelLinkAnswer } from "../links";
 import type { SteelEdits } from "../edits";
 
 const at = (x: number, y: number): Box => [x, y, x + 10, y + 5];
@@ -125,6 +125,19 @@ describe("checked links", () => {
     expect(t.remarks.join()).toContain("ADD 10% FOR LAPS");
     expect(t.total_kg).toBe(steelFromSheets([sheetOf(view())]).total_kg);
     expect(r.refused).toHaveLength(1);
+  });
+});
+
+describe("links of the light model", () => {
+  const v = view();
+  const problem = (a: unknown) => linkProblem(v, linkTask(v, [sheetOf(v)]), a);
+  it("are used when most of them hold, also when there are none", () => {
+    expect(problem(answer({}))).toBeNull();
+    expect(problem(answer({ links: [link("#1", "length", "T1"), link("#1", "width", "T99")] }))).toBeNull();
+  });
+  it("are not used when most of them point at nothing", () => {
+    expect(problem(answer({ links: [link("#1", "length", "T1"), link("#7", "width", "T2"), link("#1", "width", "T99")] }))).toMatch(/2 of its 3/);
+    expect(problem("nonsense")).toMatch(/no list/);
   });
 });
 

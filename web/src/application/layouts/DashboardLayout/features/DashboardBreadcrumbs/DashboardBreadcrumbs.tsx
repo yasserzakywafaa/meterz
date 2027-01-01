@@ -1,4 +1,5 @@
 import { Breadcrumbs, Link, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { MorphLinkState } from "@yasserzakywafaa/client-core/web/motion/grid";
@@ -9,6 +10,7 @@ import { useDashboardProjectContext } from "src/Pages/Dashboard/DashboardProject
 import { useDashboardUserContext } from "src/Pages/Dashboard/Admin/DashboardAdminUser/store/Provider";
 
 const DashboardBreadcrumbs = () => {
+  const { t } = useTranslation("dashboard");
   const navigate = useNavigate();
   const location = useLocation();
   const linkState = location.state as MorphLinkState | null;
@@ -78,6 +80,10 @@ const DashboardBreadcrumbs = () => {
       segments[index - 1] === "projects"
     ) {
       return projectContext.store.state.project.name;
+    }
+
+    if (segment === "create" && segments[index - 1] === "projects") {
+      return t("newTakeoff.title");
     }
 
     if (segment === "admin") {

@@ -20,7 +20,7 @@ import { ProjectSettingsEmbedded, SteelUpliftFactors } from "src/shared/types/pr
 import { DisciplineTrade, DISCIPLINE_OPTIONS } from "src/shared/types/bulkUpload";
 import { useTranslation } from "react-i18next";
 
-export const PROJECT_TYPES = [
+const PROJECT_TYPES = [
   { value: "", label: "—" },
   { value: "high-rise", label: "High-rise" },
   { value: "villa", label: "Villa" },
@@ -44,7 +44,7 @@ const SMM_OPTIONS = [
   { value: "custom", label: "Custom" },
 ];
 
-export const CURRENCIES = [
+const CURRENCIES = [
   { value: "", label: "—" },
   { value: "EGP", label: "EGP" },
   { value: "USD", label: "USD" },

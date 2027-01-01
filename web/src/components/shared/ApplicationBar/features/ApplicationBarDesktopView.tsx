@@ -86,7 +86,7 @@ const ApplicationBarDesktopView = ({
           </>
         )}
         <Button variant="contained" sx={{ marginInlineStart: 1 }} onClick={handleOnMenuItemClick("create")}>
-          {t("nav.createProject")}
+          {t("nav.newTakeoff")}
         </Button>
       </Box>
     </Box>

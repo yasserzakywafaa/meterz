@@ -14,7 +14,9 @@ import {
   useBulkUploadContext,
 } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 import { trackEvent } from "src/shared/utils/ga4";
+import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import { demoTakeoffConnection } from "./demoTakeoffConnection";
+import { keepResult } from "./keptResult";
 
 const DemoTakeoff = () => {
   const { t } = useTranslation("page");
@@ -77,13 +79,15 @@ const DemoPage = () => {
   const { handleToggleRegisterModal } = useRegisterModalContext().store;
   const limitsHint = t("demo.fileLimits");
   const label = t(signedIn ? "demo.cta.projects" : "demo.cta.keep");
-  const open = useRef(() => {});
-  open.current = () => {
+  const open = useRef<(result: AggregatedBoqResult) => void>(() => {});
+  // kept in this browser; the dashboard makes a project of it, at once or after signing up
+  open.current = (result) => {
+    keepResult(result);
     trackEvent("cta_click", { cta: signedIn ? "demo_projects" : "demo_sign_up", source: "demo" });
     if (signedIn) navigate(routes.dashboard.projects.base);
     else handleToggleRegisterModal();
   };
-  const connection = useMemo(() => demoTakeoffConnection(limitsHint, { label, open: () => open.current() }), [limitsHint, label]);
+  const connection = useMemo(() => demoTakeoffConnection(limitsHint, { label, open: (result) => open.current(result) }), [limitsHint, label]);
   return (
     <Page title={t("demo.pageTitle")} className="demo-page">
       <BulkUploadContextProvider connection={connection}>

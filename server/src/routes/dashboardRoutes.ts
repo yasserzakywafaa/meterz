@@ -12,6 +12,7 @@ import multer from "multer";
 import CONFIG from "../config";
 import { createCountStore, createTakeoffLimit } from "../middleware/takeoffLimit";
 import { database } from "../models/mongoDb";
+import { Refusal, refuse } from "../utils/refusal";
 
 const dashboardRoutes = Router();
 
@@ -171,6 +172,16 @@ dashboardRoutes.post(
   DashboardController.processZipQto,
 );
 
+/** What multer stopped the upload for. */
+const uploadRefusal = (err: unknown): Refusal => {
+  if (err instanceof Refusal) return err;
+  const { MAX_FILES: n, MAX_FILE_SIZE_MB: mb } = CONFIG.PDF_TAKEOFF;
+  const code = err instanceof multer.MulterError ? err.code : "";
+  if (code === "LIMIT_FILE_SIZE") return new Refusal("fileTooLarge", `A PDF is larger than ${mb} MB.`, { mb });
+  if (/LIMIT_(FILE_COUNT|UNEXPECTED_FILE)/.test(code)) return new Refusal("tooManyFiles", `Up to ${n} PDF files at a time.`, { n });
+  return new Refusal("failed", err instanceof Error ? err.message : "Upload failed");
+};
+
 // QTO - PDF + AI takeoff (vector PDF drawings)
 const pdfUpload = multer({
   storage: multer.memoryStorage(),
@@ -182,7 +193,7 @@ const pdfUpload = multer({
     const isPdf =
       file.mimetype === "application/pdf" || file.originalname.toLowerCase().endsWith(".pdf");
     if (isPdf) cb(null, true);
-    else cb(new Error(`Only PDF files are accepted (got ${file.originalname})`));
+    else cb(new Refusal("fileType", `Only PDF files are accepted (got ${file.originalname})`, { file: file.originalname }));
   },
 });
 
@@ -192,7 +203,7 @@ dashboardRoutes.post(
   (req, res, next) =>
     pdfUpload.array("pdfFiles", CONFIG.PDF_TAKEOFF.MAX_FILES)(req, res, (err: unknown) => {
       if (err) {
-        res.status(400).json({ message: err instanceof Error ? err.message : "Upload failed" });
+        refuse(res, 400, uploadRefusal(err));
         return;
       }
       next();

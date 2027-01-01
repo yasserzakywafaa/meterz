@@ -16,8 +16,8 @@ const Tile = ({ label, strong, children }: { label: string; strong?: boolean; ch
 );
 const figure = { fontSize: 32, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.25, fontVariantNumeric: "tabular-nums" } as const;
 
-/** One bar and one sentence for the whole upload, and each quantity as soon as it is known. */
-const TakeoffProgressPanel = ({ progress, files }: { progress: TakeoffProgress; files: StagedFile[] }) => {
+/** One bar and one sentence for a whole takeoff, and each quantity as soon as it is known. */
+const TakeoffProgressPanel = ({ progress, files, comesIntoView }: { progress: TakeoffProgress; files: StagedFile[]; comesIntoView?: boolean }) => {
   const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat();
   const { kind, stage, percent, step, steel, startedAt } = progress;
@@ -29,7 +29,7 @@ const TakeoffProgressPanel = ({ progress, files }: { progress: TakeoffProgress; 
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    panel.current?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    if (comesIntoView) panel.current?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, []);
 
   const { minutes, seconds } = elapsed(startedAt, now);

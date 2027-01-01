@@ -1,4 +1,4 @@
-/** How far a takeoff is, as one thing for the whole upload. Pure functions, no React. */
+/** How far a takeoff is, PDF drawings and DWG files or models each for themselves. Pure functions, no React. */
 
 import type { QtoJobView, SteelPreview } from "src/shared/types/pdfTakeoff";
 

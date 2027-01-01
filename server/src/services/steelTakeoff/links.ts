@@ -326,3 +326,10 @@ export const applyLinks = (view: ReadView, task: LinkTask, answer: SteelLinkAnsw
   }
   return { view: v, applied, refused };
 };
+
+/** Is the answer good enough to use (services/ai/escalate.ts)? Most of what it points at must exist. */
+export const linkProblem = (view: ReadView, task: LinkTask, answer: unknown): string | null => {
+  if (!Array.isArray((answer as Record<string, unknown> | null)?.links)) return "no list of links";
+  const { applied, refused } = applyLinks(view, task, readLinkAnswer(answer));
+  return refused.length > applied ? `${refused.length} of its ${applied + refused.length} links were refused: ${refused[0]}` : null;
+};

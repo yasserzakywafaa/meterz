@@ -238,7 +238,7 @@ The AI links were tested with recorded answers. A test with the real model is st
 
 ## User flow
 
-1. Drop one or more `.pdf` files → **Get quantities**. PDFs and DWG/DXF files cannot be mixed in one run.
+1. Drop one or more `.pdf` files → **Get quantities**. DWG files and models can go in the same upload: they are read on their own and give a second result.
 2. **Reading** (`TakeoffProgressPanel.tsx`): one bar, one sentence. The steel needs no AI, so it is shown first while the
    concrete is still being measured. The page can be closed; the takeoff is found again on coming back (`store/jobMemory.ts`).
 3. **Quantities** (`components/Quantities.tsx`) open by themselves:
@@ -328,6 +328,7 @@ The result also carries `steel` (every line with formula, status, reason and pla
 | `PDF_TAKEOFF_CODE_FIRST` | `true` | A plan the software reads completely is not sent to the AI |
 | `AI_LIMIT_USD_PER_SHEET` | `0.35` | The same for a signed-in user, for each sheet the AI has to read (DWG: each view) |
 | `AI_MODEL_<PASS>` / `AI_EFFORT_<PASS>` | – | Another model or thinking level for one pass; names in `services/ai/router.ts` |
+| `AI_LIGHT_MODEL` | – | A cheaper model that answers sheet reading, steel links and the two checking passes first. Code checks its answer; only when that fails is the usual model asked. Empty: one model for everything |
 | `AI_STORE_ANSWERS` / `AI_KEEP_ANSWERS_DAYS` | `true` / `30` | Same sheet and same question: the stored answer is used |
 | `AI_KEEP_COSTS_DAYS` | `180` | How long the cost of a run is kept (`aiRuns`) |
 | `TAKEOFFS_PER_HOUR` / `TAKEOFFS_PER_DAY` | `10` / `40` | Takeoffs one signed-in user can start |
@@ -342,6 +343,12 @@ steel and one review call per flagged sheet. Every call is recorded with its pas
 it stops asking: what was not read is in `limited` and named on the page, and the steel is not affected because code reads it. The
 demo limit is never passed by estimate. For signed-in users the last plan that was begun is finished, so a run can pass its limit by
 about one plan reading. The low thinking level of the link and review passes has not been measured against the earlier setting.
+
+Cheaper model first (`services/ai/escalate.ts`, off until `AI_LIGHT_MODEL` is set): an answer counts only when it passes the checks in
+`pdfTakeoff/answerChecks.ts` (every view of the sheet is there, a scale is one printed on the sheet, the schedule marks were read,
+no unknown ids) or, for the links, when code applies more links than it refuses. Otherwise the usual model answers the whole question
+again. Plan labels are never asked of the cheaper model. The cost record lists each pass asked twice and why (`escalated`). No model
+was measured for this yet.
 
 If the provider rejects strict `json_schema`, the labeller retries with
 `json_object` and the schema in the prompt; output is sanitised either way.

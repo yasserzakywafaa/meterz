@@ -1,202 +1,58 @@
 import { useState } from "react";
-import type { TakeoffProgress } from "./progress";
-import { BulkUploadState, BulkUploadStep, getBulkUploadInitialState } from "./state";
-import {
-  AggregatedBoqResult,
-  FileUploadStatus,
-  QtoResult,
-  StagedFile,
-  TenderFormData,
-} from "src/shared/types/bulkUpload";
-import { SteelUpliftFactors } from "src/shared/types/project";
-import { PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
-import { SteelImage } from "src/shared/types/steel";
+import { type AggregatedBoqResult, FileUploadStatus, type StagedFile } from "src/shared/types/bulkUpload";
+import type { TakeoffKind, TakeoffProgress } from "./progress";
+import { type BulkUploadData, type BulkUploadState, getBulkUploadInitialState, type TakeoffResult, withShown } from "./state";
 
 export interface BulkUploadStore {
   state: BulkUploadState;
-  // File management
+  // Files
   addFiles: (files: StagedFile[]) => void;
   removeFile: (fileId: string) => void;
-  updateFileStatus: (fileId: string, status: FileUploadStatus) => void;
-  /** The same status for every staged file. */
-  setAllFileStatus: (status: FileUploadStatus) => void;
-  /** Replace the staged files (resuming a takeoff after a page reload). */
-  setStagedFiles: (files: StagedFile[]) => void;
-  setProjectId: (projectId: string | undefined) => void;
-  updateFileResult: (fileId: string, result: QtoResult) => void;
-  updateFileError: (fileId: string, error: string) => void;
   clearFiles: () => void;
-  // Form management
-  setFormData: (formData: TenderFormData) => void;
-  // Processing state
+  /** Replace the staged files (files handed over, or a takeoff followed again after a reload). */
+  setStagedFiles: (files: StagedFile[] | ((staged: StagedFile[]) => StagedFile[])) => void;
+  setFileStatus: (fileIds: string[], status: FileUploadStatus, error?: string) => void;
+  // Takeoffs
   setIsProcessing: (isProcessing: boolean) => void;
-  /** Changes the progress of the running takeoff; null when it is over. */
-  setProgress: (change: TakeoffProgress | null | ((progress: TakeoffProgress) => TakeoffProgress)) => void;
-  setCurrentFileIndex: (index: number | null) => void;
-  // Results
-  setAggregatedResult: (result: AggregatedBoqResult | null) => void;
-  setCurrentStep: (step: BulkUploadStep) => void;
-  setSteelUpliftFactors: (factors: SteelUpliftFactors | undefined) => void;
-  // PDF + AI takeoff
-  setPdfTakeoff: (block: PdfTakeoffBlock | null) => void;
-  setSteelImages: (images: SteelImage[]) => void;
-  // Reset
+  /** Starts, changes or (null) ends the progress of one takeoff. */
+  setProgress: (kind: TakeoffKind, change: TakeoffProgress | null | ((progress: TakeoffProgress) => TakeoffProgress)) => void;
+  /** The first result is shown; one that comes later waits until the reader looks at it. */
+  setResult: (kind: TakeoffKind, result: TakeoffResult) => void;
+  setFailed: (kind: TakeoffKind, why: string) => void;
+  /** Changes the result on the screen. */
+  setAggregatedResult: (result: AggregatedBoqResult) => void;
+  show: (kind: TakeoffKind) => void;
+  /** Forgets earlier results and failures; the files stay. */
+  clearResults: () => void;
   reset: () => void;
 }
 
 const useBulkUploadStore = (): BulkUploadStore => {
-  const initialState = getBulkUploadInitialState();
-  const [state, setState] = useState<BulkUploadState>(initialState);
-
-  // File management
-  const addFiles = (files: StagedFile[]) => {
-    setState((prev) => ({
-      ...prev,
-      stagedFiles: [...prev.stagedFiles, ...files],
-    }));
-  };
-
-  const removeFile = (fileId: string) => {
-    setState((prev) => ({
-      ...prev,
-      stagedFiles: prev.stagedFiles.filter((f) => f.id !== fileId),
-    }));
-  };
-
-  const updateFileStatus = (fileId: string, status: FileUploadStatus) => {
-    setState((prev) => ({
-      ...prev,
-      stagedFiles: prev.stagedFiles.map((f) =>
-        f.id === fileId ? { ...f, status } : f,
-      ),
-    }));
-  };
-
-  const setAllFileStatus = (status: FileUploadStatus) => {
-    setState((prev) => ({
-      ...prev,
-      stagedFiles: prev.stagedFiles.map((f) => (f.status === status ? f : { ...f, status })),
-    }));
-  };
-
-  const setStagedFiles = (files: StagedFile[]) => {
-    setState((prev) => ({ ...prev, stagedFiles: files }));
-  };
-
-  const setProjectId = (projectId: string | undefined) => {
-    setState((prev) => ({ ...prev, projectId }));
-  };
-
-  const updateFileResult = (fileId: string, result: QtoResult) => {
-    setState((prev) => ({
-      ...prev,
-      stagedFiles: prev.stagedFiles.map((f) =>
-        f.id === fileId
-          ? { ...f, qtoResult: result, status: FileUploadStatus.PARSED }
-          : f,
-      ),
-    }));
-  };
-
-  const updateFileError = (fileId: string, error: string) => {
-    setState((prev) => ({
-      ...prev,
-      stagedFiles: prev.stagedFiles.map((f) =>
-        f.id === fileId
-          ? { ...f, error, status: FileUploadStatus.ERROR }
-          : f,
-      ),
-    }));
-  };
-
-  const clearFiles = () => {
-    setState((prev) => ({
-      ...prev,
-      stagedFiles: [],
-    }));
-  };
-
-  // Form management
-  const setFormData = (formData: TenderFormData) => {
-    setState((prev) => ({
-      ...prev,
-      formData,
-    }));
-  };
-
-  // Processing state
-  const setIsProcessing = (isProcessing: boolean) => {
-    setState((prev) => ({
-      ...prev,
-      isProcessing,
-    }));
-  };
-
-  const setProgress: BulkUploadStore["setProgress"] = (change) => {
-    setState((prev) => ({
-      ...prev,
-      progress: typeof change !== "function" ? change : prev.progress && change(prev.progress),
-    }));
-  };
-
-  const setCurrentFileIndex = (index: number | null) => {
-    setState((prev) => ({
-      ...prev,
-      currentFileIndex: index,
-    }));
-  };
-
-  // Results
-  const setAggregatedResult = (result: AggregatedBoqResult | null) => {
-    setState((prev) => ({
-      ...prev,
-      aggregatedResult: result,
-    }));
-  };
-
-  const setCurrentStep = (step: BulkUploadStep) => {
-    setState((prev) => ({ ...prev, currentStep: step }));
-  };
-
-  const setSteelUpliftFactors = (factors: SteelUpliftFactors | undefined) => {
-    setState((prev) => ({ ...prev, steelUpliftFactors: factors }));
-  };
-
-  // PDF + AI takeoff
-  const setPdfTakeoff = (block: PdfTakeoffBlock | null) => {
-    setState((prev) => ({ ...prev, pdfTakeoff: block }));
-  };
-
-  const setSteelImages = (steelImages: SteelImage[]) => {
-    setState((prev) => ({ ...prev, steelImages }));
-  };
-
-  // Reset
-  const reset = () => {
-    setState((prev) => ({ ...getBulkUploadInitialState(), projectId: prev.projectId }));
-  };
+  const [data, setData] = useState<BulkUploadData>(getBulkUploadInitialState);
+  const change = (fn: (prev: BulkUploadData) => Partial<BulkUploadData>) => setData((prev) => ({ ...prev, ...fn(prev) }));
 
   return {
-    state,
-    addFiles,
-    removeFile,
-    updateFileStatus,
-    setAllFileStatus,
-    setStagedFiles,
-    setProjectId,
-    updateFileResult,
-    updateFileError,
-    clearFiles,
-    setFormData,
-    setIsProcessing,
-    setProgress,
-    setCurrentFileIndex,
-    setAggregatedResult,
-    setCurrentStep,
-    setSteelUpliftFactors,
-    setPdfTakeoff,
-    setSteelImages,
-    reset,
+    state: withShown(data),
+    addFiles: (files) => change((p) => ({ stagedFiles: [...p.stagedFiles, ...files] })),
+    removeFile: (fileId) => change((p) => ({ stagedFiles: p.stagedFiles.filter((f) => f.id !== fileId) })),
+    clearFiles: () => change(() => ({ stagedFiles: [] })),
+    setStagedFiles: (to) => change((p) => ({ stagedFiles: typeof to === "function" ? to(p.stagedFiles) : to })),
+    setFileStatus: (fileIds, status, error) =>
+      change((p) => ({ stagedFiles: p.stagedFiles.map((f) => (fileIds.includes(f.id) ? { ...f, status, error } : f)) })),
+    setIsProcessing: (isProcessing) => change(() => ({ isProcessing })),
+    setProgress: (kind, to) =>
+      change(({ progress }) => {
+        const { [kind]: now, ...others } = progress;
+        const next = typeof to === "function" ? now && to(now) : to;
+        return { progress: next ? { ...others, [kind]: next } : others };
+      }),
+    setResult: (kind, result) => change((p) => ({ results: { ...p.results, [kind]: result }, shown: p.shown ?? kind })),
+    setFailed: (kind, why) => change((p) => ({ failed: { ...p.failed, [kind]: why } })),
+    setAggregatedResult: (aggregatedResult) =>
+      change((p) => (p.shown && p.results[p.shown] ? { results: { ...p.results, [p.shown]: { ...p.results[p.shown]!, aggregatedResult } } } : {})),
+    show: (shown) => change(() => ({ shown })),
+    clearResults: () => change(() => ({ results: {}, shown: null, failed: {} })),
+    reset: () => setData(getBulkUploadInitialState()),
   };
 };
 

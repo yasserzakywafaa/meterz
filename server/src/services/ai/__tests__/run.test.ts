@@ -3,7 +3,7 @@ import { createAiRouter } from "../router";
 import { AiLimitError, AiRun, currentAiRun, recordAiCall, saveAiRunsWith, withAiRun, type AiRunOptions, type AiRunRecord } from "../run";
 
 const route = createAiRouter("default/model");
-const call = (pass: string, usd: number) => ({ pass, model: "m", tokensIn: 1, tokensOut: 1, tokensThinking: 0, usd, ms: 1, stored: false, ok: true });
+const call = (pass: string, usd: number) => ({ pass, model: "default/model", tokensIn: 1, tokensOut: 1, tokensThinking: 0, usd, ms: 1, stored: false, ok: true });
 const run = (o: Partial<AiRunOptions>) => new AiRun({ surface: "demo", kind: "pdf", files: 1, ...o });
 /** Make calls of a pass until the run refuses, each billed `usd`; how many were made. */
 const until = (r: AiRun, pass: Parameters<typeof route>[0], usd: number, most = 100) => {
@@ -25,6 +25,18 @@ describe("the model of a pass", () => {
     expect(r("sheet_reading")).toMatchObject({ model: "small", effort: undefined });
     expect(r("view_labels")).toMatchObject({ model: "big", effort: "medium" });
     expect(r("sheet_reading", "other").model).toBe("other");
+  });
+  it("is the light one first where code can check the answer, once there is one", () => {
+    const passes = ["sheet_reading", "view_labels", "steel_links", "takeoff_review", "dwg_hybrid_read", "dwg_hybrid_merge", "dwg_takeoff_review"] as const;
+    const without = createAiRouter("big");
+    expect(passes.filter((p) => without(p).strongModel)).toEqual([]);
+    expect(passes.every((p) => without(p).model === "big")).toBe(true);
+    const r = createAiRouter("big", { AI_LIGHT_MODEL: "small", AI_MODEL_TAKEOFF_REVIEW: "named" });
+    expect(passes.filter((p) => r(p).model === "small")).toEqual(["sheet_reading", "steel_links", "dwg_takeoff_review"]);
+    expect(r("sheet_reading").strongModel).toBe("big");
+    expect(r("takeoff_review")).toMatchObject({ model: "named" });
+    expect(r("takeoff_review").strongModel).toBeUndefined();
+    expect(r("sheet_reading", "other").strongModel).toBeUndefined();
   });
   it("thinks less only where code checks the answer or nothing but flags come back", () => {
     const less = (["sheet_reading", "view_labels", "steel_links", "takeoff_review", "dwg_hybrid_read", "dwg_hybrid_merge", "dwg_takeoff_review"] as const).filter((p) => route(p).effort);
@@ -77,6 +89,13 @@ describe("the limit of a run", () => {
     r.hold(route("dwg_hybrid_merge"));
     expect(until(r, "dwg_hybrid_read", 0.1)).toBe(8);
     expect(() => r.begin(route("dwg_hybrid_merge"))).not.toThrow();
+  });
+  it("does not take the price of one model for that of another", () => {
+    const r = run({ limitUsd: 0.15 });
+    r.calls.push({ ...call("takeoff_review", 0.001), model: "small" });
+    r.begin(route("takeoff_review"));
+    r.begin(route("takeoff_review"));
+    expect(() => r.begin(route("takeoff_review"))).toThrow(AiLimitError);
   });
   it("uses what a pass was billed in this run instead of the usual price", () => {
     const r = run({ limitUsd: 1 });

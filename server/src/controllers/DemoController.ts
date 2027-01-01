@@ -6,6 +6,7 @@ import { storingDemoFiles, zipProblem } from "../services/DemoService";
 import PdfTakeoffService from "../services/PdfTakeoffService";
 import QtoService from "../services/QtoService";
 import { withAiRun, type AiRunOptions } from "../services/ai/run";
+import { Refusal, refuse } from "../utils/refusal";
 import { jobStore, newJob, publicJob, runJob } from "../services/qtoJobs";
 import { pdfTakeoffOptionsFor, tenderMetadataFrom } from "./DashboardController";
 
@@ -48,7 +49,7 @@ const answerWith =
     } catch (error) {
       console.error("❌ Demo takeoff failed:", error);
       if (response.headersSent) return next(error);
-      response.status(500).json({ message: "The takeoff could not be finished. Please try again or use other files." });
+      refuse(response, 500, new Refusal("failed", "The takeoff could not be finished. Please try again or use other files."));
     } finally {
       void stored.then(() => request.releaseDemoSlot?.());
     }
@@ -64,7 +65,7 @@ const processZip = (request: DemoRequest, response: Response, next: NextFunction
   const problem = zipProblem(file.buffer);
   if (problem) {
     request.releaseDemoSlot?.();
-    response.status(400).json({ message: problem });
+    refuse(response, 400, problem);
     return;
   }
   return answerWith(() => QtoService.processZipFile(file, tenderMetadataFrom(request.body)))(request, response, next);
@@ -75,7 +76,7 @@ const pdfTakeoff = async (request: DemoRequest, response: Response, next: NextFu
   try {
     if (!CONFIG.PDF_TAKEOFF.ENABLED || !CONFIG.OPENROUTER_API_KEY) {
       request.releaseDemoSlot?.();
-      response.status(503).json({ message: "Reading PDF drawings is not available at the moment." });
+      refuse(response, 503, new Refusal("pdfOff", "Reading PDF drawings is not available at the moment."));
       return;
     }
     const files = uploadedFiles(request);

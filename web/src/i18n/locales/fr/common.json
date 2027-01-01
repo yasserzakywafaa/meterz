@@ -13,10 +13,10 @@
     "contact": "Nous contacter",
     "register": "S'inscrire",
     "login": "Se connecter",
-    "createProject": "Créer un projet",
     "blog": "Blog",
     "demo": "Démo",
-    "menu": "Menu"
+    "menu": "Menu",
+    "newTakeoff": "Nouveau métré"
   },
   "settings": {
     "menu": "Paramètres",

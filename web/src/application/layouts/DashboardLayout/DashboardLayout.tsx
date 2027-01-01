@@ -32,6 +32,7 @@ import Logo from "src/components/shared/Logo";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import DashboardBreadcrumbs from "./features/DashboardBreadcrumbs/DashboardBreadcrumbs";
+import { useKeptDemoResult } from "./features/useKeptDemoResult";
 import { InstallAppModal } from "src/components/Modals/InstallAppModal/InstallAppModal";
 import ScrollToTopButton from "src/components/shared/ScrollToTopButton";
 import SettingsMenuButton from "src/components/shared/SettingsMenuButton";
@@ -104,6 +105,7 @@ const DashboardLayout = () => {
 
   const { auth } = state;
   const user = auth.user;
+  useKeptDemoResult(user?.workspaceId);
 
   const steelRulesItem: DashboardMenuItem = {
     label: t("nav.steelRules"),

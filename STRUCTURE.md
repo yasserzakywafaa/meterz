@@ -40,7 +40,7 @@
     │   │   │   │   ├── DashboardOverview/                  # Dashboard overview/stats
     │   │   │   │   ├── DashboardProfile/                   # User profile page
     │   │   │   │   ├── DashboardWorkspace/                 # Workspace management
-    │   │   │   │   ├── DashboardCreateProject/             # New project creation
+    │   │   │   │   ├── DashboardNewTakeoff/                # New takeoff: files first, the project is made from them
     │   │   │   │   └── Admin/
     │   │   │   │       ├── DashboardAdminUsers/            # Admin user list
     │   │   │   │       ├── DashboardAdminUser/             # Single admin user editor
