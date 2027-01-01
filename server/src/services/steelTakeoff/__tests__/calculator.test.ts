@@ -19,7 +19,7 @@ const ROOF: [number, number, number, number][] = JSON.parse(fs.readFileSync(path
 const FIRST: [number, number, number, number][] = JSON.parse(fs.readFileSync(path.join(__dirname, "sets.json"), "utf8")).b;
 
 describe("bar weights", () => {
-  it("gives the engineer's table to three figures", () => {
+  it("gives the bar tables to three figures", () => {
     expect([8, 10, 12, 16, 18].map((d) => kgPerMetre(d))).toEqual([0.395, 0.617, 0.888, 1.58, 2]);
   });
   it("can use the plain formula", () => expect(kgPerMetre(12, "formula")).toBeCloseTo(144 / 162.2, 12));
@@ -45,7 +45,7 @@ describe("additional bars", () => {
     expect(FIRST).toHaveLength(35);
     expect(total(FIRST.map(([d, s, l, w]) => rec("ADD-SET", d, spread(s, l, w))))).toBeCloseTo(1630.32, 2);
   });
-  it("counts whole bars plus one when the engineer asks for it", () => {
+  it("counts whole bars plus one when that is chosen", () => {
     const r = [rec("ADD-SET", 12, spread(200, 1000, 2400))];
     expect(total(r)).toBeCloseTo(12 * 0.888, 10);
     expect(total(r, { barCount: "round_up_plus_one" })).toBeCloseTo(13 * 0.888, 10);
@@ -86,11 +86,11 @@ describe("open lines and the partial label", () => {
     expect(r.total_kg).toBeCloseTo(15 * 2.4 * 0.888, 10);
   });
   it("cannot be hidden by a setting, a reference total or an output", () => {
-    const r = computeSteel([good(), open()], { settings: { partial: false, hidePartial: true } as never, reference: { total_kg: 32, givenBy: "engineer" } });
+    const r = computeSteel([good(), open()], { settings: { partial: false, hidePartial: true } as never, reference: { total_kg: 32, source: "client" } });
     expect(r.partial).toBe(true);
     expect(r.label).toMatch(/partial/);
     expect(r.claim.accurate).toBe(false);
-    const t = { ...r, unread: [], remarks: [] };
+    const t = { ...r, decisions: [], compared: [], unread: [], remarks: [] };
     expect(renderText(t).split("\n")[0]).toMatch(/partial/);
     expect(String(buildWorkbook(t).getWorksheet("Summary")?.getCell("A1").value)).toMatch(/partial/);
   });
@@ -114,17 +114,17 @@ describe("open lines and the partial label", () => {
 });
 
 describe("the claim", () => {
-  const ref = { total_kg: 1000, givenBy: "engineer" };
-  it("is accurate only with confirmed rules, nothing open and the engineer's own total", () => {
+  const ref = { total_kg: 1000, source: "client" };
+  it("is accurate only with confirmed rules, nothing open and a reference total", () => {
     const ok = computeSteel([rec("ADD-SET", 12, spread(200, 2400, 3000))]).lines;
     const column = computeSteel([rec("COLUMN-BAR", 16, { kind: "count", count: 4, length_m: 3 })]).lines;
     expect(claimOf(ok, false, ref).accurate).toBe(true);
     expect(claimOf(ok, false, null).accurate).toBe(false);
     expect(claimOf(ok, true, ref).accurate).toBe(false);
     expect(claimOf(column, false, ref).accurate).toBe(false);
-    expect(claimOf(ok, false, null).text).toMatch(/Not yet confirmed by the engineer/);
+    expect(claimOf(ok, false, null).text).toMatch(/Not checked against a reference total/);
   });
-  it("keeps the column, footing and tie beam rules unconfirmed until the engineer agrees", () => {
+  it("keeps the column, footing and tie beam rules unconfirmed until they are accepted", () => {
     for (const id of ["COLUMN-BAR", "COLUMN-LINK", "FOOTING", "TIE-BEAM"]) expect(RULES.find((r) => r.id === id)?.confirmed).toBe(false);
   });
 });

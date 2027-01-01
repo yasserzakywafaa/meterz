@@ -1,5 +1,5 @@
 /**
- * Steel of a whole PDF drawing set by the engineer's method (services/steelTakeoff), for the app:
+ * Steel of a whole PDF drawing set by the Meterz steel rules (services/steelTakeoff), for the app:
  * from the drafts to one result, and from that result to the BOQ lines of each file. Where it covers
  * an element, the older steel (mesh labels, bar lists, kg/m³ rates) is left out of the BOQ.
  */
@@ -10,8 +10,10 @@ import path from "path";
 import type { PdfDraftPage, PdfElementType, PdfPageExtraction, PdfSetContext, PdfTakeoffDraft } from "../../models/types/pdfTakeoff";
 import {
   applyLinks, linkContext, linkTask, readLinkAnswer, ruleOf, STANDARD_RULEBOOK, steelFromSheets,
-  type Box, type ReadView, type Rulebook, type RuleId, type SheetFacts, type SheetRebar, type SteelElement, type SteelTakeoff,
+  type Box, type ReadView, type Rulebook, type RuleId, type SectionCheck, type SheetFacts, type SteelEdits, type SheetRebar, type SteelElement, type SteelTakeoff,
 } from "../steelTakeoff";
+import { rulebookVersion } from "../steelTakeoff/rulebookEdits";
+import { RULEBOOK_LANGUAGES, rulebookText, type RulebookLanguage } from "../steelTakeoff/rulebookText";
 
 /** A draft sent back by the browser that is not what this server made. */
 export class MalformedDraftError extends Error {}
@@ -23,6 +25,10 @@ export interface SteelForSet extends SteelTakeoff {
   ai: { applied: number; refused: string[] } | null;
   /** elements with so few bars read that the BOQ keeps its rate for them */
   notInBoq: SteelElement[];
+  /** the rules this result uses, by how much rests on them; `at` is when an admin confirmed it */
+  rulesUsed: { id: RuleId; title: Record<RulebookLanguage, string>; confirmed: boolean; at?: string; kg: number }[];
+  /** of the steel rules it was calculated with: another one means the totals have to be run again */
+  rulesVersion: string;
 }
 
 /** One plan as a clean picture, for the review steps. Kept by the browser, never sent back. */
@@ -84,7 +90,7 @@ const withLabels = (page: PdfDraftPage, excluded: (viewId: string) => boolean): 
 export const steelOfDrafts = (
   drafts: PdfTakeoffDraft[],
   ctx: PdfSetContext,
-  opts: { uplift?: Record<string, number>; ai?: SteelForSet["ai"]; rulebook?: Rulebook } = {},
+  opts: { uplift?: Record<string, number>; ai?: SteelForSet["ai"]; rulebook?: Rulebook; edits?: SteelEdits; checks?: Record<string, SectionCheck> } = {},
 ): SteelForSet | null => {
   const names = sheetNames(drafts.map((d) => d.fileName));
   const sheets: SheetFacts[] = drafts.flatMap((d, i) =>
@@ -102,7 +108,7 @@ export const steelOfDrafts = (
   const uplift = u && { slab: u.slab, beam: u.beam, tie_beam: u.beam, column: u.column, footing: u.footing ?? u.foundation };
   let t: SteelTakeoff;
   try {
-    t = steelFromSheets(sheets, { rulebook: opts.rulebook, settings: uplift ? { uplift } : {}, edits: Object.assign({}, ...drafts.map((d) => d.steelEdits ?? {})) });
+    t = steelFromSheets(sheets, { rulebook: opts.rulebook, settings: uplift ? { uplift } : {}, edits: opts.edits, checks: opts.checks });
   } catch (e) {
     throw new MalformedDraftError(`The steel of these drafts could not be worked out: ${e instanceof Error ? e.message : e}`);
   }
@@ -112,8 +118,17 @@ export const steelOfDrafts = (
     const main = MAIN_BARS[e];
     return main && !t.lines.some((l) => l.element === e && l.rule === main && l.status !== "open") && measured(REPLACES[e] ?? []);
   });
+  const book = opts.rulebook ?? STANDARD_RULEBOOK;
+  const kgOf = new Map<RuleId, number>();
+  for (const l of t.lines) if (l.status !== "open") kgOf.set(l.rule, (kgOf.get(l.rule) ?? 0) + l.kg);
   return {
     ...t,
+    rulesVersion: rulebookVersion(book),
+    rulesUsed: [...kgOf].sort((a, b) => b[1] - a[1]).map(([id, kg]) => {
+      const { title, confirmed } = ruleOf(id, book.rules);
+      const at = book.confirmedAt?.[id];
+      return { id, title: Object.fromEntries(RULEBOOK_LANGUAGES.map((l) => [l, rulebookText(title, l)])) as Record<RulebookLanguage, string>, confirmed, ...(at ? { at } : {}), kg };
+    }),
     remarks: [...t.remarks, ...notInBoq.map((e) => `The main bars of the ${BOQ_NAME[e]} could not be read, so the BOQ keeps its provisional rate for them; their other bars are only in this table.`)],
     sheets: names.map((sheet, i) => ({ sheet, fileName: drafts[i].fileName })),
     ai: opts.ai ?? null,
@@ -142,7 +157,7 @@ export const steelPerFile = (steel: SteelForSet | null, rulebook: Rulebook = STA
           notes: [
             open.length ? `Partial, still open: ${open.slice(0, 3).map((o) => `${o.count} × ${o.what}`).join(", ")}${open.length > 3 ? " and more" : ""}` : "",
             `${lines.length} bar lines from the drawings`,
-            unconfirmed.length ? `rules not confirmed by the engineer: ${unconfirmed.join(", ")}` : "",
+            unconfirmed.length ? `rules awaiting confirmation: ${unconfirmed.join(", ")}` : "",
           ].filter(Boolean).join("; "),
         }];
       }),

@@ -1,6 +1,6 @@
 ---
 name: steel-takeoff
-description: Take off reinforcement steel (kg by floor, element and diameter) from structural PDF drawings with the engineer's method. Use when someone asks for steel or rebar quantities, bar weights, additional bars, beam, column or footing steel, or to check someone else's steel figure against the drawings. PDF only, not DWG or Revit.
+description: Take off reinforcement steel (kg by floor, element and diameter) from structural PDF drawings with the Meterz method. Use when someone asks for steel or rebar quantities, bar weights, additional bars, beam, column or footing steel, or to check someone else's steel figure against the drawings. PDF only, not DWG or Revit.
 ---
 
 # Steel takeoff from PDF drawings
@@ -28,5 +28,5 @@ The formulas, notation and defaults are in [rules.md](references/rules.md). It i
 ## Three rules that are never broken
 
 - **Partial stays partial.** While anything is Open, every total you mention carries the word "partial" and the list of what is missing.
-- **Never "accurate".** Until the engineer has confirmed the rules used *and* given their own total for the same drawings, say: "Follows the engineer's method. Not yet confirmed by the engineer."
+- **Never "accurate".** Until every rule used is confirmed *and* the result was checked against a reference total for the same drawings, say what the command says, e.g. "Follows the Meterz method. Some of its rules are awaiting confirmation."
 - **Open is better than a guess.** A bar without a printed length, a section whose stirrup shape is unknown, a mark without a schedule row: leave it Open and say why.

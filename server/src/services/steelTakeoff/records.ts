@@ -41,6 +41,8 @@ export interface BarRecord {
   known?: MeasureValues;
   /** a person corrected it in the review */
   edited?: boolean;
+  /** not bars but a check to make: steel drawn only in sections, to be compared with the plans */
+  check?: "sections";
   /** identical members, floors or buildings */
   times: number;
   status: RecordStatus;

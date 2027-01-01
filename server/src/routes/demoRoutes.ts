@@ -56,12 +56,14 @@ demoRoutes.post(
 
 demoRoutes.get(END_POINTS.DEMO.JOB, pollLimit, DemoController.asDemoVisitor, DashboardController.getQtoJob);
 demoRoutes.get(END_POINTS.DEMO.JOB_RESULT, pollLimit, DemoController.asDemoVisitor, DashboardController.getQtoJobResult);
+demoRoutes.get(END_POINTS.DEMO.STEEL_RULES_VERSION, pollLimit, DashboardController.steelRulesVersion);
 
 demoRoutes.post(
   END_POINTS.DEMO.PDF_TAKEOFF_RECOMPUTE,
   actionLimit,
   actionGuard,
   multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
+  DemoController.asDemoVisitor,
   holdingDemoSlot(DashboardController.pdfTakeoffRecompute),
 );
 
@@ -70,6 +72,7 @@ demoRoutes.post(
   actionLimit,
   actionGuard,
   multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
+  DemoController.asDemoVisitor,
   holdingDemoSlot(DashboardController.steelWorkbook),
 );
 

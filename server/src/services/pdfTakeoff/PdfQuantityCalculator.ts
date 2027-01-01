@@ -402,10 +402,10 @@ export const computePdfTakeoff = (
   draft: PdfTakeoffDraft,
   options: PdfTakeoffOptions = {},
   context?: PdfSetContext,
-  /** Steel of this file by the engineer's method; the older steel of the elements it covers is left out. */
-  engineered?: PdfSteelForFile,
+  /** Steel of this file by the Meterz steel rules; the older steel of the elements it covers is left out. */
+  steelByRules?: PdfSteelForFile,
 ): PdfComputation => {
-  const replaced = new Set<string>(engineered?.replaces ?? []);
+  const replaced = new Set<string>(steelByRules?.replaces ?? []);
   let barListsNotUsedKg = 0;
   const defaults: PdfTakeoffDefaults = { ...DEFAULT_PDF_TAKEOFF_DEFAULTS, ...(options.defaults || {}) };
   const warnings: string[] = [...(draft.warnings || [])];
@@ -1038,7 +1038,7 @@ export const computePdfTakeoff = (
       `${draft.fileName}: a bar list of ${round(barListsNotUsedKg / 1000, 2)} t is not counted, because the steel of these elements is taken off from the drawings and schedules.`,
     );
   }
-  for (const item of engineered?.items ?? []) {
+  for (const item of steelByRules?.items ?? []) {
     steelKg += item.kg;
     steelLengthM += item.metres;
     const st = steel(item.kg / 1000);

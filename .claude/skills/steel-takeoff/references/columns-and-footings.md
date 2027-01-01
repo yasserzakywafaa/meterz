@@ -1,6 +1,6 @@
 # Columns and footings
 
-The engineer has not confirmed these rules yet. Say so whenever you give these numbers.
+These rules are awaiting confirmation. Say so whenever you give these numbers.
 
 **Columns**
 - Count the marks on the columns plan. Bars and sizes come from the column schedule, for each storey.

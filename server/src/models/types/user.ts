@@ -9,6 +9,10 @@ export enum AuthProviderEnum {
   phone = "phone",
 }
 
+/** The name a record shows; "" for a visitor without a login. */
+export const userName = (user?: Partial<User> | null): string =>
+  [user?.name?.givenName, user?.name?.familyName].filter(Boolean).join(" ") || user?.email || "";
+
 export interface User {
   _id?: ObjectId;
   userId: string;

@@ -92,7 +92,7 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
       if (!d) continue;
       records.push({
         id: `${s.sheet}-${s.page}-sections`, rule: "ADD-COUNT", sheet: s.sheet, page: s.page, floor: "", element: "other", mark: "", role: "additional",
-        dia_mm: 0, measure: null, times: d.sections.length || 1, status: "open", at: d.bbox,
+        dia_mm: 0, measure: null, times: d.sections.length || 1, status: "open", check: "sections", at: d.bbox,
         reason: `bars drawn in the sections of ${s.sheet}${d.sections.length ? ` (${d.sections.map((x) => x.replace(/^[A-Za-z. ]*\(?\s*|\s*\)?$/g, "")).join(", ")})` : ""} are not taken off; compare them with the plans`,
         evidence: [d.sections.join(", "), d.bars.join(", ")].filter(Boolean).join(": "),
       });

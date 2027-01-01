@@ -5,7 +5,7 @@
  */
 
 import { kindOf, type BarRecord, type ConcreteVolume, type Measure, type SteelElement } from "./records";
-import { DEFAULT_SETTINGS, NOT_INCLUDED, RULES, ruleOf, type EngineerReference, type RuleId, type SteelRule, type SteelSettings } from "./rulebook";
+import { DEFAULT_SETTINGS, NOT_INCLUDED, RULES, ruleOf, type ReferenceTotal, type RuleId, type SteelRule, type SteelSettings } from "./rulebook";
 
 export interface SteelLine extends BarRecord {
   /** total bar length (m); 0 when open */
@@ -23,6 +23,8 @@ export interface SteelOpenItem {
   reason: string;
   count: number;
   ids: string[];
+  /** closed by a check, not by filling in values */
+  check?: BarRecord["check"];
 }
 
 export interface SteelClaim {
@@ -37,7 +39,7 @@ export interface SteelResult {
   total_kg: number;
   /** part of the total that uses a default or a measured length */
   estimated_kg: number;
-  /** part of the total that uses a rule the engineer has not confirmed */
+  /** part of the total that uses a rule that is awaiting confirmation */
   unconfirmed_kg: number;
   by_dia: Record<string, number>;
   by_element: Partial<Record<SteelElement, number>>;
@@ -133,7 +135,7 @@ const groupOpen = (lines: SteelLine[]): SteelOpenItem[] => {
     if (l.status !== "open") continue;
     const what = l.role.replace("_", " ");
     const key = [l.rule, l.element, what, l.reason].join("|");
-    const g = groups.get(key) ?? { rule: l.rule, element: l.element, what, reason: l.reason, count: 0, ids: [] };
+    const g = groups.get(key) ?? { rule: l.rule, element: l.element, what, reason: l.reason, count: 0, ids: [], ...(l.check ? { check: l.check } : {}) };
     g.count += l.times > 0 ? l.times : 1;
     g.ids.push(l.id);
     groups.set(key, g);
@@ -142,7 +144,7 @@ const groupOpen = (lines: SteelLine[]): SteelOpenItem[] => {
 };
 
 /** The wording a result may use about itself. */
-export const claimOf = (lines: SteelLine[], partial: boolean, reference?: EngineerReference | null, rules: readonly SteelRule[] = RULES): SteelClaim => {
+export const claimOf = (lines: SteelLine[], partial: boolean, reference?: ReferenceTotal | null, rules: readonly SteelRule[] = RULES): SteelClaim => {
   const used = [...new Set(lines.filter((l) => l.status !== "open").map((l) => l.rule))];
   const unconfirmedRules = used.filter((id) => !ruleOf(id, rules).confirmed);
   const accurate = !partial && !unconfirmedRules.length && !!reference && reference.total_kg > 0;
@@ -150,8 +152,10 @@ export const claimOf = (lines: SteelLine[], partial: boolean, reference?: Engine
     accurate,
     unconfirmedRules,
     text: accurate
-      ? "Checked against the engineer's own total."
-      : "Follows the engineer's method. Not yet confirmed by the engineer.",
+      ? "Checked against a reference total."
+      : unconfirmedRules.length
+        ? "Follows the Meterz method. Some of its rules are awaiting confirmation."
+        : "Follows the Meterz method with confirmed rules. Not checked against a reference total.",
   };
 };
 
@@ -159,7 +163,7 @@ export const formatKg = (kg: number): string => `${kg.toLocaleString("en-US", { 
 
 export const computeSteel = (
   records: BarRecord[],
-  opts: { settings?: Partial<SteelSettings>; rules?: readonly SteelRule[]; volumes?: ConcreteVolume[]; reference?: EngineerReference | null } = {},
+  opts: { settings?: Partial<SteelSettings>; rules?: readonly SteelRule[]; volumes?: ConcreteVolume[]; reference?: ReferenceTotal | null } = {},
 ): SteelResult => {
   const seen = new Set<string>();
   for (const r of records) {

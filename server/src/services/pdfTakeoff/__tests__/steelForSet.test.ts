@@ -39,7 +39,7 @@ const steelItems = (r: ReturnType<typeof recomputeFromDrafts>) =>
 const MESH_T = (100 * 10 * (0.617 + 0.888)) / 1000;
 
 describe("steel in the BOQ", () => {
-  it("is the rate without the engineer's method, and the bars with it, never both", () => {
+  it("is the rate without the steel rules, and the bars with it, never both", () => {
     const before = steelItems(recomputeFromDrafts([draft("a.pdf")], {}));
     expect(before.map((i) => i.description)).toEqual(["Reinforcement in slabs — PROVISIONAL", "Reinforcement in foundations — PROVISIONAL"]);
     const r = recomputeFromDrafts([draft("a.pdf", rebar([view()]))], {});
@@ -84,8 +84,7 @@ describe("a drawing set", () => {
     expect(r.steel!.total_kg).toBeCloseTo(2 * MESH_T * 1000, 6);
     expect(r.totalSteel.weight_tonnes).toBeCloseTo(2 * MESH_T, 2);
     const line = r.steel!.lines.find((l) => l.sheet === "a (2)" && l.dia_mm === 12)!;
-    drafts[1].steelEdits = { [line.id]: { area_m2: 50 } };
-    expect(recomputeFromDrafts(drafts, {}).steel!.total_kg).toBeCloseTo(2 * MESH_T * 1000 - 50 * 10 * 0.888, 6);
+    expect(recomputeFromDrafts(drafts, {}, {}, { added: [{ kind: "steel", line: line.id, set: { area_m2: 50 } }] }).steel!.total_kg).toBeCloseTo(2 * MESH_T * 1000 - 50 * 10 * 0.888, 6);
   });
   it("without steel is as before", () => expect(recomputeFromDrafts([draft("a.pdf")], {}).steel).toBeNull());
   it("refuses drafts it did not make", () => {

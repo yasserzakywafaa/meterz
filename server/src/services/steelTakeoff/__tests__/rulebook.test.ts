@@ -9,7 +9,7 @@ import { TRANSLATIONS } from "../rulebookText";
 import { rulebookTexts, rulebookView } from "../rulebookView";
 
 const NONE = { rules: {}, settings: {} };
-const kris = { id: "a1", name: "Kris Admin" };
+const admin1 = { id: "a1", name: "Test Admin" };
 const bar = (text: string, dia: number, count: number | null, spacing: number | null = null): ReadBar => ({ text, dia, count, spacing, grade: "T" });
 
 /** One deep beam and one spread of additional bars: every default has a part in them. */
@@ -76,7 +76,7 @@ describe("the page is generated from the rulebook", () => {
 describe("edits", () => {
   it("without any, the rulebook counts", async () => {
     setRulebookStore(memoryRulebookStore());
-    expect(await currentRulebook()).toEqual({ ...STANDARD_RULEBOOK, rules: [...RULES] });
+    expect(await currentRulebook()).toEqual({ ...STANDARD_RULEBOOK, rules: [...RULES], confirmedAt: {} });
     expect((await inForce()).total_kg).toBe(steelFromSheets(sheets).total_kg);
   });
 
@@ -91,20 +91,20 @@ describe("edits", () => {
   it("tries every default there is", () => expect(changes.map(([k]) => k).sort()).toEqual(SETTING_SPECS.map((s) => s.key).sort()));
   it.each(changes)("an edited %s changes the calculated steel, and taking it back restores it", async (key, value, from) => {
     setRulebookStore(memoryRulebookStore());
-    for (const [k, v] of Object.entries(from ?? {})) await saveRuleEdit(ruleUsing(k as SettingKey), { settings: { [k]: v } }, kris);
+    for (const [k, v] of Object.entries(from ?? {})) await saveRuleEdit(ruleUsing(k as SettingKey), { settings: { [k]: v } }, admin1);
     const before = (await inForce()).total_kg;
-    await saveRuleEdit(ruleUsing(key), { settings: { [key]: value } }, kris);
+    await saveRuleEdit(ruleUsing(key), { settings: { [key]: value } }, admin1);
     const book = await currentRulebook();
     expect(book.settings[key]).toEqual(value);
     expect(book.edited.length).toBe(Object.keys(from ?? {}).length + 1);
     expect(Math.abs((await inForce()).total_kg - before)).toBeGreaterThan(0.01);
-    await saveRuleEdit(ruleUsing(key), { settings: { [key]: null } }, kris);
+    await saveRuleEdit(ruleUsing(key), { settings: { [key]: null } }, admin1);
     expect((await inForce()).total_kg).toBe(before);
   });
 
   it("gives exactly the edited extension to the top bars", async () => {
     setRulebookStore(memoryRulebookStore());
-    await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: 1.5 } }, kris);
+    await saveRuleEdit("BEAM-TOP", { settings: { topExtension_m: 1.5 } }, admin1);
     const top = (await inForce()).lines.find((l) => l.role === "special_top")!;
     expect(top.kg).toBeCloseTo(3 * (5 + 3) * 1.58, 10);
   });
@@ -113,44 +113,55 @@ describe("edits", () => {
     setRulebookStore(memoryRulebookStore());
     const unconfirmed = (await inForce()).unconfirmed_kg;
     expect(unconfirmed).toBe(0);
-    await saveRuleEdit("BEAM-BOTTOM", { confirmed: false }, kris);
+    await saveRuleEdit("BEAM-BOTTOM", { confirmed: false }, admin1);
     const t = await inForce();
     expect(t.unconfirmed_kg).toBeCloseTo(2 * 5 * 1.58, 10);
     expect(t.claim.unconfirmedRules).toEqual(["BEAM-BOTTOM"]);
-    for (const r of RULES) if (!r.confirmed) await saveRuleEdit(r.id, { confirmed: true }, kris);
-    await saveRuleEdit("BEAM-BOTTOM", { confirmed: null }, kris);
+    for (const r of RULES) if (!r.confirmed) await saveRuleEdit(r.id, { confirmed: true }, admin1);
+    await saveRuleEdit("BEAM-BOTTOM", { confirmed: null }, admin1);
     expect((await currentRulebook()).rules.every((r) => r.confirmed)).toBe(true);
-    expect((await inForce()).claim).toMatchObject({ accurate: false, unconfirmedRules: [], text: "Follows the engineer's method. Not yet confirmed by the engineer." });
+    expect((await inForce()).claim).toMatchObject({ accurate: false, unconfirmedRules: [], text: "Follows the Meterz method with confirmed rules. Not checked against a reference total." });
   });
 
   it("the workbook uses the edits and lists them", async () => {
     setRulebookStore(memoryRulebookStore());
-    await saveRuleEdit("TOTAL", { settings: { weights: "formula" } }, kris);
-    await saveRuleEdit("BEAM-BOTTOM", { title: "Bottom bars", confirmed: false }, kris);
+    await saveRuleEdit("TOTAL", { settings: { weights: "formula" } }, admin1);
+    await saveRuleEdit("BEAM-BOTTOM", { title: "Bottom bars", confirmed: false }, admin1);
     const book = await currentRulebook();
     const wb = buildWorkbook(steelFromSheets(sheets, { rulebook: book }), book);
     const text = JSON.stringify(wb.getWorksheet("Summary")!.getSheetValues());
     expect(text).toContain("Changed in the steel rules: Weight of a bar per metre: d² / 162.2, not rounded (rulebook:");
-    expect(text).toContain("Not confirmed by the engineer: Bottom bars");
+    expect(text).toContain("Awaiting confirmation: Bottom bars");
     const row = wb.getWorksheet("Lines")!.getRow(2);
     expect(row.getCell("kgm").value).toBeCloseTo((row.getCell("dia").value as number) ** 2 / 162.2, 12);
   });
 
   it("remembers who and when, and tells only admins who", async () => {
     setRulebookStore(memoryRulebookStore());
-    await saveRuleEdit("FOOTING", { note: "  Ask about the top bars.  ", settings: { barCount: "round_up_plus_one" } }, kris);
+    await saveRuleEdit("FOOTING", { note: "  Ask about the top bars.  ", settings: { barCount: "round_up_plus_one" } }, admin1);
     const find = (v: ReturnType<typeof rulebookView>) => v.topics.flatMap((t) => t.rules).find((r) => r.id === "FOOTING")!;
     const admin = find(rulebookView(await readEdits(), "ar", true));
     expect(admin.note).toBe("Ask about the top bars.");
-    expect(admin.edited.note).toMatchObject({ by: "Kris Admin", at: expect.stringMatching(/^\d{4}-/) });
-    expect(admin.settings[0]).toMatchObject({ value: "round_up_plus_one", standard: "exact", edited: { by: "Kris Admin" } });
+    expect(admin.edited.note).toMatchObject({ by: "Test Admin", at: expect.stringMatching(/^\d{4}-/) });
+    expect(admin.settings[0]).toMatchObject({ value: "round_up_plus_one", standard: "exact", edited: { by: "Test Admin" } });
     expect(admin.settings[0].alsoUsedBy).toEqual(["أسياخ إضافية موزعة على عرض"]);
-    expect(JSON.stringify(rulebookView(await readEdits(), "en", false))).not.toContain("Kris");
+    expect(JSON.stringify(rulebookView(await readEdits(), "en", false))).not.toContain("Test Admin");
   });
 
   it("the rulebook's own value is not kept as an edit", () => {
-    expect(readRuleEdit("BEAM-TOP", { confirmed: true, settings: { topExtension_m: 1 } })).toEqual({ set: {}, unset: ["rules.BEAM-TOP.confirmed", "settings.topExtension_m"] });
+    expect(readRuleEdit("BEAM-TOP", { settings: { topExtension_m: 1 } })).toEqual({ set: {}, unset: ["settings.topExtension_m"] });
     expect(readRuleEdit("BEAM-HANGER", { settings: { hangerDefault: { dia_mm: 10, count: 2 } } }).unset).toEqual(["settings.hangerDefault"]);
+  });
+
+  it("keeps who confirmed a rule and when, also when the rulebook says so already, and the way back", async () => {
+    setRulebookStore(memoryRulebookStore());
+    const find = async () => rulebookView(await readEdits(), "en", true).topics.flatMap((t) => t.rules).find((r) => r.id === "FOOTING")!;
+    for (const confirmed of [true, false]) {
+      await saveRuleEdit("FOOTING", { confirmed }, admin1);
+      expect(await find()).toMatchObject({ confirmed, edited: { confirmed: { by: "Test Admin", at: expect.stringMatching(/^\d{4}-/) } } });
+    }
+    expect((await currentRulebook()).edited).toEqual([]);
+    expect((await currentRulebook()).confirmedAt).toEqual({});
   });
 
   it.each<[string, string, unknown]>([
@@ -180,13 +191,13 @@ describe("edits", () => {
 
   it("saves nothing when one part is wrong", async () => {
     setRulebookStore(memoryRulebookStore());
-    await expect(saveRuleEdit("BEAM-TOP", { note: "ok", settings: { topExtension_m: 99 } }, kris)).rejects.toThrow("must be between 0 and 5 m");
+    await expect(saveRuleEdit("BEAM-TOP", { note: "ok", settings: { topExtension_m: 99 } }, admin1)).rejects.toThrow("must be between 0 and 5 m");
     expect(await readEdits()).toEqual(NONE);
   });
 
   it("leaves out saved values that no longer fit, and keeps the rest", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const edit = (value: unknown) => ({ value, updatedAt: new Date(), updatedBy: kris });
+    const edit = (value: unknown) => ({ value, updatedAt: new Date(), updatedBy: admin1 });
     const e = usableEdits({ rules: { GONE: { note: edit("x") }, FOOTING: { confirmed: edit(true), title: edit("") } }, settings: { topExtension_m: edit(99), cover_mm: edit(30), gone: edit(1) } } as never);
     expect(Object.keys(e.rules)).toEqual(["FOOTING"]);
     expect(Object.keys(e.rules.FOOTING!)).toEqual(["confirmed"]);

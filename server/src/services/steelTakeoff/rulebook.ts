@@ -1,12 +1,12 @@
 /**
- * The steel rulebook: how reinforcement is taken off a structural PDF, as the engineer does it by
- * hand. This file is the single source: the calculator takes its defaults from it, the AI prompts
+ * The steel rulebook: how Meterz takes reinforcement off a structural PDF. Meterz owns
+ * these rules; no person's name belongs in them. This file is the single source: the calculator takes its defaults from it, the AI prompts
  * quote it, and the chapter the Claude skill reads (rulesDoc.ts) and the steel rules page of the
  * dashboard (rulebookView.ts) are generated from it. What an admin changes on that page is kept
  * beside it (rulebookEdits.ts) and gives an edited copy of this book, never a second one.
  *
- * `confirmed` = the engineer explained this rule. A rule that is only standard practice stays false
- * until the engineer agrees with it, and every result that used it says so.
+ * `confirmed` = the rule was checked and accepted for Meterz. Until then it is used, and every result
+ * that used it says that it is awaiting confirmation. Admins confirm rules on the steel rules page.
  */
 
 export type RuleId =
@@ -68,7 +68,7 @@ export interface SteelRule {
   uses: readonly SettingKey[];
   /** what to do when the drawing does not say, and what to watch for; figures belong in the defaults */
   note: string;
-  source: "engineer" | "standard practice";
+  source: "Meterz method" | "standard practice";
   confirmed: boolean;
 }
 
@@ -85,7 +85,7 @@ export const RULES: readonly SteelRule[] = [
     ],
     uses: [],
     note: "Top and bottom are separate layers. A mesh note runs both ways (2 directions). A slab mark (S1) gets its bars from the slab schedule.",
-    source: "engineer",
+    source: "Meterz method",
     confirmed: true,
   },
   {
@@ -99,7 +99,7 @@ export const RULES: readonly SteelRule[] = [
     ],
     uses: [],
     note: "Measured by software from the outline and the drawing scale. Zones of different thickness or mesh are never added together first.",
-    source: "engineer",
+    source: "Meterz method",
     confirmed: true,
   },
   {
@@ -114,7 +114,7 @@ export const RULES: readonly SteelRule[] = [
     ],
     uses: ["barCount"],
     note: "L is printed beside the bar; the width is printed on the arrow that crosses it. Each direction is its own record: two crossed bars are two records. Without a printed L or width the set is Open.",
-    source: "engineer",
+    source: "Meterz method",
     confirmed: true,
   },
   {
@@ -143,7 +143,7 @@ export const RULES: readonly SteelRule[] = [
     ],
     uses: ["beamLength"],
     note: "",
-    source: "engineer",
+    source: "Meterz method",
     confirmed: true,
   },
   {
@@ -157,7 +157,7 @@ export const RULES: readonly SteelRule[] = [
     ],
     uses: ["topExtension_m", "beamLength"],
     note: "The bars run past both ends of the beam. C1 is for external spans only.",
-    source: "engineer",
+    source: "Meterz method",
     confirmed: true,
   },
   {
@@ -170,7 +170,7 @@ export const RULES: readonly SteelRule[] = [
     ],
     uses: ["hangerDefault", "beamLength"],
     note: "When the schedule gives none, the default hangers are used.",
-    source: "engineer",
+    source: "Meterz method",
     confirmed: true,
   },
   {
@@ -186,7 +186,7 @@ export const RULES: readonly SteelRule[] = [
     ],
     uses: ["closeZonePercent", "fourBranchesFrom_mm", "linkCount", "linkSize", "cover_mm", "linkHooks_mm", "beamLength"],
     note: "F1 is the closer spacing near the supports, G1 the middle. Wide beams have 4 branches: the same stirrup twice.",
-    source: "engineer",
+    source: "Meterz method",
     confirmed: true,
   },
   {
@@ -201,7 +201,7 @@ export const RULES: readonly SteelRule[] = [
     ],
     uses: ["sideBars", "beamLength"],
     note: "From the drawing's own note; without one, the default side bars are used. Rows = depth below the slab / spacing of the rows, rounded up, less one.",
-    source: "engineer",
+    source: "Meterz method",
     confirmed: true,
   },
   {
@@ -275,7 +275,7 @@ export const RULES: readonly SteelRule[] = [
     ],
     uses: [],
     note: "Only when the drawing or the user says they are identical; the number is shown.",
-    source: "engineer",
+    source: "Meterz method",
     confirmed: true,
   },
   {
@@ -288,7 +288,7 @@ export const RULES: readonly SteelRule[] = [
     ],
     uses: ["weights", "lapsAndWastePercent"],
     note: "Full precision until the final sum. Open lines are never in the total, and the total is then called partial.",
-    source: "engineer",
+    source: "Meterz method",
     confirmed: true,
   },
 ];
@@ -317,7 +317,7 @@ export const NOTATION: ReadonlyArray<readonly [string, string]> = [
 ];
 
 export interface SteelSettings {
-  /** nominal: bar weights to three figures, as in the engineer's tables; formula: d² / 162.2 */
+  /** nominal: bar weights to three figures, as in bar tables; formula: d² / 162.2 */
   weights: "nominal" | "formula";
   /** bars in a spread: exactly width / spacing, or rounded up plus one */
   barCount: "exact" | "round_up_plus_one";
@@ -348,7 +348,7 @@ export interface SteelSettings {
 /** A default of the rulebook. The project's own uplift is not one. */
 export type SettingKey = Exclude<keyof SteelSettings, "uplift">;
 
-/** What is built until the engineer answers; each answer changes a value here, not the formulas. */
+/** Used until a question is answered; each answer changes a value here, not the formulas. */
 export const DEFAULT_SETTINGS: Readonly<SteelSettings> = {
   weights: "nominal",
   barCount: "exact",
@@ -382,7 +382,7 @@ export interface NumberField {
 export type SettingSpec = {
   key: SettingKey;
   label: string;
-  /** still to be answered by the engineer */
+  /** still to be answered */
   question?: string;
 } & (
   | { kind: "choice"; options: readonly { value: string; label: string }[] }
@@ -392,7 +392,7 @@ export type SettingSpec = {
 
 /** How each default is called, what it may be, and the question it stands for. */
 export const SETTING_SPECS: readonly SettingSpec[] = [
-  { key: "weights", label: "Weight of a bar per metre", kind: "choice", options: [{ value: "nominal", label: "d² / 162.2, to three figures as in the engineer's tables" }, { value: "formula", label: "d² / 162.2, not rounded" }] },
+  { key: "weights", label: "Weight of a bar per metre", kind: "choice", options: [{ value: "nominal", label: "d² / 162.2, to three figures as in bar tables" }, { value: "formula", label: "d² / 162.2, not rounded" }] },
   { key: "barCount", label: "Number of bars", question: "Is the number of bars exactly width / spacing, or rounded up plus one?", kind: "choice", options: [{ value: "exact", label: "exactly width / spacing" }, { value: "round_up_plus_one", label: "rounded up, plus one" }] },
   { key: "linkCount", label: "Number of stirrups", question: "Are stirrups counted exactly, or as whole stirrups per metre (150 mm = 6)?", kind: "choice", options: [{ value: "exact", label: "exactly length / spacing" }, { value: "whole_per_metre", label: "whole stirrups per metre (150 mm = 6)" }] },
   { key: "beamLength", label: "Beam length", question: "Is the beam length taken between column centres or clear between faces?", kind: "choice", options: [{ value: "centre", label: "between the centres of the supports" }, { value: "clear", label: "clear between the faces of the supports" }] },
@@ -421,10 +421,10 @@ export const specOf = (key: SettingKey): SettingSpec => {
   return x;
 };
 
-/** Questions for the engineer that no default can answer. */
+/** Questions that no default can answer. */
 export const OPEN_QUESTIONS: ReadonlyArray<{ question: string; usedNow: string }> = [
   { question: "How long are the C5 common bars and the top bars of slab marks (S1, S2)?", usedNow: "left Open" },
-  { question: "Are the rules marked as not confirmed right?", usedNow: "used, and every result says so" },
+  { question: "Are the rules marked as unconfirmed right?", usedNow: "used, and every result says so" },
 ];
 
 /** How a result speaks about itself, and what the AI may do. The code holds to these; nobody can edit them. */
@@ -433,8 +433,10 @@ export const PRINCIPLES: ReadonlyArray<{ topic: TopicId; title: string; text: st
   { topic: "open", title: "Estimated", text: "The line uses a default, or a length or area measured on the drawing." },
   { topic: "open", title: "Open", text: "Something is missing. The line is listed with its reason and is never in the total." },
   { topic: "open", title: "Partial", text: "While anything is open, every total says partial. No screen and no setting can hide it." },
-  { topic: "open", title: "Not confirmed", text: "A rule the engineer has not confirmed is used, and the result says which rules and how many kilograms." },
-  { topic: "open", title: "Accurate", text: "A result may be called accurate only when nothing is open, every rule it used is confirmed, and it was checked against the engineer's own total." },
+  { topic: "open", title: "Unconfirmed", text: "A rule that is awaiting confirmation is used, and the result says which rules and how many kilograms." },
+  { topic: "open", title: "Accurate", text: "A result may be called accurate only when nothing is open, every rule it used is confirmed, and it was checked against a reference total." },
+  { topic: "open", title: "Steel in sections", text: "Steel drawn only in sections is one open line for each sheet. A person can confirm that the sections were compared and nothing is missing. That closes this line only, is kept with who and when, and can be undone." },
+  { topic: "open", title: "Corrections", text: "A value corrected in the review counts for that takeoff only. It is recorded with the old and the new value, who and when. It never changes a rule or a default." },
   { topic: "ai_links", title: "Code reads and calculates", text: "Software reads the bars, tables, scale, areas and lengths, and numbers them. The same drawing always gives the same numbers." },
   { topic: "ai_links", title: "The AI only points", text: "It links two numbered things: a bar to its printed length or width, a mark to its schedule row, a slab zone to its mesh, a beam to the slab beside it, or a bar to a stair." },
   { topic: "ai_links", title: "Never a weight", text: "The AI never returns a weight, an area or a total, and it cannot give a number of its own. Code calculates them." },
@@ -442,16 +444,16 @@ export const PRINCIPLES: ReadonlyArray<{ topic: TopicId; title: string; text: st
   { topic: "ai_links", title: "Notes are shown, not applied", text: "When a written note may change a rule, the AI points at it and a person decides." },
 ];
 
-/** Never part of a total until the engineer gives a rule for them. */
+/** Never part of a total until there is a rule for them. */
 export const NOT_INCLUDED = ["laps", "hooks and bends", "starter bars", "column bars below the top of the tie beams", "chairs and spacers", "waste"] as const;
 
 /**
- * The engineer's own total for a project, when we have one. A result may be called accurate only
- * against such a figure, and only when every rule it used is confirmed.
+ * A total from outside Meterz for the same drawings, when there is one. A result may be called
+ * accurate only against such a figure, and only when every rule it used is confirmed.
  */
-export interface EngineerReference {
+export interface ReferenceTotal {
   total_kg: number;
-  givenBy: string;
+  source: string;
 }
 
 /** The rulebook a takeoff is calculated with: this file, or an admin's edited copy of it. */
@@ -460,6 +462,8 @@ export interface Rulebook {
   settings: Readonly<SteelSettings>;
   /** what differs from this file, in plain words; empty when nothing does */
   edited: readonly string[];
+  /** when an admin confirmed a rule (ISO time); rules confirmed in this file have none */
+  confirmedAt?: Partial<Record<RuleId, string>>;
 }
 
 export const STANDARD_RULEBOOK: Rulebook = { rules: RULES, settings: DEFAULT_SETTINGS, edited: [] };

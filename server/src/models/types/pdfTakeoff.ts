@@ -1,7 +1,6 @@
 /** Types for the PDF + AI takeoff pipeline (vector PDF -> labelled geometry -> BOQ). */
 
 import type { SheetRebar } from "../../services/steelTakeoff/facts";
-import type { SteelEdits } from "../../services/steelTakeoff/edits";
 import type { Rulebook } from "../../services/steelTakeoff/rulebook";
 
 export type PdfElementType =
@@ -431,8 +430,6 @@ export interface PdfTakeoffDraft {
   model: string | null;
   pages: PdfDraftPage[];
   warnings: string[];
-  /** Steel values corrected in the review, by record id. */
-  steelEdits?: SteelEdits;
 }
 
 export interface PdfTakeoffDefaults {

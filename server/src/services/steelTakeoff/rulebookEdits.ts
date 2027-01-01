@@ -4,6 +4,7 @@
  * takeoff. Without an edit the rulebook counts. Formulas are code and cannot be changed here.
  */
 
+import { createHash } from "crypto";
 import { DBCollectionsEnum, database } from "../../models/mongoDb";
 import {
   RULES, SETTING_SPECS, STANDARD_RULEBOOK, ruleOf, specOf,
@@ -74,7 +75,8 @@ export interface EditChange {
 
 /**
  * Checks the whole request before anything is stored. `null`, or the rulebook's own value, takes the
- * edit away. A default can only be changed from a rule that uses it.
+ * edit away. A default can only be changed from a rule that uses it. A confirmation (or taking one
+ * back) is always kept, so that it is known who decided it and when.
  */
 export const readRuleEdit = (ruleId: string, body: unknown): EditChange => {
   const rule = RULES.find((r) => r.id === ruleId) ?? fail("There is no such rule");
@@ -84,7 +86,7 @@ export const readRuleEdit = (ruleId: string, body: unknown): EditChange => {
   const put = (path: string, value: unknown, standard: unknown) => (value === null || same(value, standard) ? void out.unset.push(path) : void (out.set[path] = value));
   for (const [k, v] of Object.entries(fields)) {
     const field = RULE_FIELDS.find((f) => f === k) ?? fail(`"${k.slice(0, 40)}" cannot be changed`);
-    put(`rules.${rule.id}.${field}`, v === null ? null : fieldValue(field, v), rule[field]);
+    put(`rules.${rule.id}.${field}`, v === null ? null : fieldValue(field, v), field === "confirmed" ? undefined : rule[field]);
   }
   if (!settings || typeof settings !== "object" || Array.isArray(settings)) return fail("The defaults are not readable");
   for (const [k, v] of Object.entries(settings)) {
@@ -124,10 +126,17 @@ export const withEdits = (edits: RulebookEdits): Rulebook => {
   const settings = { ...STANDARD_RULEBOOK.settings, ...Object.fromEntries(Object.entries(edits.settings).map(([k, e]) => [k, e!.value])) } as SteelSettings;
   const edited = [
     ...SETTING_SPECS.filter((s) => edits.settings[s.key]).map((s) => `${s.label}: ${settingText(s.key, settings)} (rulebook: ${settingText(s.key, STANDARD_RULEBOOK.settings)})`),
-    ...rules.filter((r) => r.confirmed !== ruleOf(r.id).confirmed).map((r) => `${r.title}: ${r.confirmed ? "marked as confirmed by the engineer" : "marked as not confirmed by the engineer"}`),
+    ...rules.filter((r) => r.confirmed !== ruleOf(r.id).confirmed).map((r) => `${r.title}: ${r.confirmed ? "confirmed" : "marked as unconfirmed"}`),
   ];
-  return { rules, settings, edited };
+  const confirmedAt = Object.fromEntries(
+    Object.entries(edits.rules).filter(([, e]) => e?.confirmed?.value === true).map(([id, e]) => [id, new Date(e!.confirmed!.updatedAt).toISOString()]),
+  );
+  return { rules, settings, edited, confirmedAt };
 };
+
+/** Changes whenever anything a result depends on or says about its rules does. */
+export const rulebookVersion = (book: Rulebook): string =>
+  createHash("sha1").update(JSON.stringify([book.settings, book.rules.map((r) => [r.id, r.title, r.formula, r.confirmed])])).digest("hex").slice(0, 12);
 
 // ---- store -------------------------------------------------------------------------------------
 

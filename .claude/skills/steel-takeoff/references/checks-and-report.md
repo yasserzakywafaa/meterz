@@ -13,12 +13,13 @@ Before you report:
 
 Report, in this order:
 
-1. The total **with its label**, e.g. "12,300 kg (partial: 4 kinds of bars still open)", and the sentence "Follows the engineer's method. Not yet confirmed by the engineer."
-2. The table by floor and element, with the number of read, estimated and open lines.
-3. What is open and why. The number in front counts members: 37 column links can be 11 lines.
+1. The total **with its label**, e.g. "12,300 kg (partial: 4 kinds of bars still open)", and the sentence the command prints, e.g. "Follows the Meterz method. Some of its rules are awaiting confirmation."
+2. The decisions needed, the largest weight first, as the command lists them. "About" is an indication and not in the total.
+3. The table by floor and element, with the number of read, estimated and open lines.
+4. What is open and why. The number in front counts members: 37 column links can be 11 lines.
    **Then, under its own heading, what you found on the drawings that the command does not list.** Do not change the command's label; say "The total is also partial because of these".
-4. What rests on rules the engineer has not confirmed, in kg.
-5. What is not included: laps, hooks, starter bars, column bars below the top of the tie beams, chairs, waste.
-6. When comparing with another takeoff: each difference in kg with its reason. Do not assume either side is right.
+5. What rests on rules awaiting confirmation, in kg.
+6. What is not included: laps, hooks, starter bars, column bars below the top of the tie beams, chairs, waste.
+7. When comparing with another takeoff: each difference in kg with its reason. Do not assume either side is right.
 
 Attach the workbook. Its formulas are live, so a corrected length changes the total.

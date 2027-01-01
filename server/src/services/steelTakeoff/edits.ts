@@ -1,4 +1,7 @@
-/** Values a person corrects in the review table, by record id. Nothing typed can hide an Open line. */
+/**
+ * What a person says about single lines in the review, by record id: corrected values, and sections
+ * that were compared with the plans. Nothing typed can hide an Open line.
+ */
 
 import { kindOf } from "./records";
 import type { BarRecord, Measure, MeasureValues } from "./records";
@@ -10,6 +13,21 @@ export interface SteelEdit extends MeasureValues {
   leave_out?: boolean;
 }
 export type SteelEdits = Record<string, SteelEdit>;
+
+/** "The sections of this sheet were compared with the plans and nothing is missing." */
+export interface SectionCheck {
+  /** the reason it was open for, word for word: a check says nothing about any other reason */
+  reason: string;
+  at: string;
+  /** "" for a visitor without a login */
+  by: string;
+}
+export interface ComparedSections extends SectionCheck {
+  id: string;
+  sheet: string;
+  /** the sections and bars that are drawn there */
+  evidence: string;
+}
 
 const LIMITS: Record<string, [number, number]> = {
   dia_mm: [5, 50], spacing_mm: [20, 1000], length_mm: [50, 100000], width_mm: [20, 200000], count: [0.1, 10000],
@@ -60,4 +78,17 @@ export const applyEdits = (records: BarRecord[], edits: SteelEdits = {}): BarRec
       reason: complete && dia_mm > 0 ? `entered in the review: ${typed.map((k) => `${NAME[k]} ${e[k as keyof SteelEdit]}`).join(", ")}` : r.reason,
     };
   });
+};
+
+/** Takes out the section lines someone compared, and only those: any other open line stays, whatever `checks` says. */
+export const applySectionChecks = (records: BarRecord[], checks: Record<string, SectionCheck> = {}): { records: BarRecord[]; compared: ComparedSections[] } => {
+  const byId = new Map(Object.entries(checks));
+  const compared: ComparedSections[] = [];
+  const left = records.filter((r) => {
+    const c = byId.get(r.id);
+    if (!c || r.check !== "sections" || r.status !== "open" || c.reason !== r.reason) return true;
+    compared.push({ id: r.id, sheet: r.sheet, evidence: r.evidence, reason: r.reason, at: c.at, by: c.by });
+    return false;
+  });
+  return { records: left, compared };
 };

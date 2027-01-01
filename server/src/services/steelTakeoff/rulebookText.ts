@@ -32,7 +32,7 @@ export const TRANSLATIONS: Readonly<Record<string, readonly [string, string, str
   "What happens when the drawing does not say enough.": ["ما يحدث عندما لا تذكر اللوحة ما يكفي.", "Was geschieht, wenn der Plan nicht genug angibt.", "Ce qui se passe quand le plan n'en dit pas assez."],
 
   // where a figure comes from
-  engineer: ["المهندس", "Ingenieur", "ingénieur"],
+  "Meterz method": ["طريقة Meterz", "Meterz-Methode", "méthode Meterz"],
   "standard practice": ["ممارسة متعارف عليها", "übliche Praxis", "pratique courante"],
   "measured on the drawing": ["مقيس من اللوحة", "im Plan gemessen", "mesuré sur le plan"],
   "both ways unless the note says otherwise": ["في الاتجاهين ما لم تذكر الملاحظة غير ذلك", "beide, sofern nichts anderes angegeben ist", "les deux, sauf indication contraire"],
@@ -121,7 +121,7 @@ export const TRANSLATIONS: Readonly<Record<string, readonly [string, string, str
 
   // defaults and their questions
   "Weight of a bar per metre": ["وزن المتر من السيخ", "Gewicht eines Stabs je Meter", "Poids d'une barre par mètre"],
-  "d² / 162.2, to three figures as in the engineer's tables": ["d² / 162.2 بثلاثة أرقام كما في جداول المهندس", "d² / 162.2, auf drei Stellen wie in den Tabellen des Ingenieurs", "d² / 162.2, à trois chiffres comme dans les tables de l'ingénieur"],
+  "d² / 162.2, to three figures as in bar tables": ["d² / 162.2 بثلاثة أرقام كما في جداول الأسياخ", "d² / 162.2, auf drei Stellen wie in Stabtabellen", "d² / 162.2, à trois chiffres comme dans les tables de barres"],
   "d² / 162.2, not rounded": ["d² / 162.2 دون تقريب", "d² / 162.2, ungerundet", "d² / 162.2, sans arrondi"],
   "Number of bars": ["عدد الأسياخ", "Anzahl der Stäbe", "Nombre de barres"],
   "Is the number of bars exactly width / spacing, or rounded up plus one?": ["هل عدد الأسياخ هو العرض / التقسيط تمامًا، أم مقرب لأعلى زائد واحد؟", "Ist die Stabanzahl genau Breite / Abstand oder aufgerundet plus eins?", "Le nombre de barres est-il exactement largeur / espacement, ou arrondi au supérieur plus un ?"],
@@ -156,7 +156,7 @@ export const TRANSLATIONS: Readonly<Record<string, readonly [string, string, str
   "What percentage is added for laps and waste?": ["ما النسبة المضافة للوصلات والهالك؟", "Wie viel Prozent kommen für Übergreifungen und Verschnitt dazu?", "Quel pourcentage est ajouté pour les recouvrements et les chutes ?"],
   "How long are the C5 common bars and the top bars of slab marks (S1, S2)?": ["ما طول الأسياخ المشتركة C5 والأسياخ العلوية لرموز البلاطات (S1, S2)؟", "Wie lang sind die gemeinsamen Stäbe C5 und die oberen Stäbe der Deckenmarken (S1, S2)?", "Quelle est la longueur des barres communes C5 et des barres supérieures des repères de dalle (S1, S2) ?"],
   "left Open": ["تُترك غير محسوبة", "bleiben offen", "laissées ouvertes"],
-  "Are the rules marked as not confirmed right?": ["هل القواعد المعلّمة بأنها غير مؤكدة صحيحة؟", "Stimmen die als nicht bestätigt markierten Regeln?", "Les règles marquées comme non confirmées sont-elles justes ?"],
+  "Are the rules marked as unconfirmed right?": ["هل القواعد المعلّمة بأنها غير مؤكدة صحيحة؟", "Stimmen die als nicht bestätigt markierten Regeln?", "Les règles marquées comme non confirmées sont-elles justes ?"],
   "used, and every result says so": ["تُستخدم، وكل نتيجة تذكر ذلك", "werden verwendet, und jedes Ergebnis sagt es", "utilisées, et chaque résultat le dit"],
 
   // how a result speaks about itself
@@ -168,10 +168,14 @@ export const TRANSLATIONS: Readonly<Record<string, readonly [string, string, str
   "Something is missing. The line is listed with its reason and is never in the total.": ["هناك شيء ناقص. يُذكر السطر مع سببه ولا يدخل أبدًا في الإجمالي.", "Etwas fehlt. Die Zeile wird mit ihrem Grund aufgeführt und ist nie in der Summe.", "Il manque quelque chose. La ligne est listée avec sa raison et n'est jamais dans le total."],
   Partial: ["جزئي", "Teilsumme", "Partiel"],
   "While anything is open, every total says partial. No screen and no setting can hide it.": ["ما دام هناك شيء غير محسوب، يُكتب على كل إجمالي أنه جزئي. لا يمكن لأي شاشة أو إعداد إخفاء ذلك.", "Solange etwas offen ist, heisst jede Summe Teilsumme. Keine Ansicht und keine Einstellung kann das verbergen.", "Tant qu'un point est ouvert, chaque total se dit partiel. Aucun écran ni réglage ne peut le cacher."],
-  "Not confirmed": ["غير مؤكد", "Nicht bestätigt", "Non confirmé"],
-  "A rule the engineer has not confirmed is used, and the result says which rules and how many kilograms.": ["تُستخدم القاعدة التي لم يؤكدها المهندس، وتذكر النتيجة أي القواعد وكم كيلوجرامًا.", "Eine vom Ingenieur nicht bestätigte Regel wird verwendet, und das Ergebnis nennt die Regeln und die Kilogramm.", "Une règle que l'ingénieur n'a pas confirmée est utilisée, et le résultat dit lesquelles et combien de kilogrammes."],
+  Unconfirmed: ["غير مؤكد", "Nicht bestätigt", "Non confirmé"],
+  "A rule that is awaiting confirmation is used, and the result says which rules and how many kilograms.": ["تُستخدم القاعدة التي تنتظر التأكيد، وتذكر النتيجة أي القواعد وكم كيلوجرامًا.", "Eine Regel, deren Bestätigung aussteht, wird verwendet, und das Ergebnis nennt die Regeln und die Kilogramm.", "Une règle en attente de confirmation est utilisée, et le résultat dit lesquelles et combien de kilogrammes."],
   Accurate: ["دقيق", "Genau", "Exact"],
-  "A result may be called accurate only when nothing is open, every rule it used is confirmed, and it was checked against the engineer's own total.": ["لا تُوصف النتيجة بأنها دقيقة إلا عندما لا يبقى شيء غير محسوب، وتكون كل قواعدها مؤكدة، وتُراجع مقابل إجمالي المهندس نفسه.", "Ein Ergebnis darf nur genau heissen, wenn nichts offen ist, jede verwendete Regel bestätigt ist und es mit der eigenen Summe des Ingenieurs verglichen wurde.", "Un résultat n'est dit exact que si rien n'est ouvert, si chaque règle utilisée est confirmée et s'il a été comparé au total de l'ingénieur."],
+  "A result may be called accurate only when nothing is open, every rule it used is confirmed, and it was checked against a reference total.": ["لا تُوصف النتيجة بأنها دقيقة إلا عندما لا يبقى شيء غير محسوب، وتكون كل قواعدها مؤكدة، وتُراجع مقابل إجمالي مرجعي.", "Ein Ergebnis darf nur genau heissen, wenn nichts offen ist, jede verwendete Regel bestätigt ist und es mit einer Referenzsumme verglichen wurde.", "Un résultat n'est dit exact que si rien n'est ouvert, si chaque règle utilisée est confirmée et s'il a été comparé à un total de référence."],
+  "Steel in sections": ["حديد القطاعات", "Stahl in Schnitten", "Acier des coupes"],
+  "Steel drawn only in sections is one open line for each sheet. A person can confirm that the sections were compared and nothing is missing. That closes this line only, is kept with who and when, and can be undone.": ["الحديد المرسوم في القطاعات فقط بند غير محسوب واحد لكل لوحة. يمكن لشخص أن يؤكد أن القطاعات قورنت ولا ينقص شيء. يغلق ذلك هذا البند وحده، ويُحفظ مع الاسم والوقت، ويمكن التراجع عنه.", "Stahl, der nur in Schnitten gezeichnet ist, ist eine offene Zeile je Blatt. Ein Mensch kann bestätigen, dass die Schnitte verglichen wurden und nichts fehlt. Das schliesst nur diese Zeile, wird mit Name und Zeit festgehalten und lässt sich rückgängig machen.", "L'acier dessiné seulement dans les coupes est une ligne ouverte par plan. Une personne peut confirmer que les coupes ont été comparées et que rien ne manque. Cela ferme cette ligne seulement, est gardé avec le nom et l'heure, et peut être annulé."],
+  Corrections: ["التصحيحات", "Korrekturen", "Corrections"],
+  "A value corrected in the review counts for that takeoff only. It is recorded with the old and the new value, who and when. It never changes a rule or a default.": ["القيمة المصححة في المراجعة تسري على ذلك الحصر فقط. تُسجل مع القيمة القديمة والجديدة والاسم والوقت. ولا تغيّر أبدًا قاعدة أو قيمة افتراضية.", "Ein in der Prüfung korrigierter Wert gilt nur für diese Mengenermittlung. Er wird mit altem und neuem Wert, Name und Zeit festgehalten. Er ändert nie eine Regel oder einen Standardwert.", "Une valeur corrigée pendant la vérification ne vaut que pour ce métré. Elle est enregistrée avec l'ancienne et la nouvelle valeur, le nom et l'heure. Elle ne change jamais une règle ni une valeur par défaut."],
 
   // what the AI may do
   "Code reads and calculates": ["الكود يقرأ ويحسب", "Code liest und rechnet", "Le code lit et calcule"],

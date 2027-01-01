@@ -22,25 +22,25 @@ A note on the drawing always comes before a rule or default here.
 | `F1, G1` | stirrups near the supports, stirrups in the middle |
 | `B2 (250X600)` | beam type 2, 250 mm wide and 600 mm deep |
 
-Weight per metre = d² / 162.2 (d in mm), to three figures as in the engineer's tables: Ø8 0.395, Ø10 0.617, Ø12 0.888, Ø16 1.58, Ø18 2.00.
+Weight per metre = d² / 162.2 (d in mm), to three figures as in bar tables: Ø8 0.395, Ø10 0.617, Ø12 0.888, Ø16 1.58, Ø18 2.00.
 
 ## Rules
 
-| ID | Item | Formula | Notes | Confirmed by the engineer |
+| ID | Item | Formula | Notes | Confirmed |
 |---|---|---|---|---|
 | MESH | Slab mesh | net area × directions × (1000 / spacing) × kg/m, for each layer | Top and bottom are separate layers. A mesh note runs both ways (2 directions). A slab mark (S1) gets its bars from the slab schedule. | yes |
 | AREA | Net slab area | slab outline − voids, separately for each thickness | Measured by software from the outline and the drawing scale. Zones of different thickness or mesh are never added together first. | yes |
 | ADD-SET | Additional bars, spread over a width | (width / spacing) × L × kg/m | L is printed beside the bar; the width is printed on the arrow that crosses it. Each direction is its own record: two crossed bars are two records. Without a printed L or width the set is Open. | yes |
-| ADD-COUNT | Additional bars, counted | count × faces × drawn bar length × kg/m | For notes like 3T12 T&B beside a drawn bar line (T&B = 2 faces). The length is measured, so the line is Estimated. | **not yet** |
+| ADD-COUNT | Additional bars, counted | count × faces × drawn bar length × kg/m | For notes like 3T12 T&B beside a drawn bar line (T&B = 2 faces). The length is measured, so the line is Estimated. | **awaiting confirmation** |
 | BEAM-BOTTOM | Beam bottom bars (A1 + A2) | count × beam length × kg/m |  | yes |
 | BEAM-TOP | Beam special top bars (C1 to C4) | count × (beam length + 2 × extension) × kg/m | The bars run past both ends of the beam. C1 is for external spans only. | yes |
 | BEAM-HANGER | Stirrup hangers (C6) | count × beam length × kg/m | When the schedule gives none, the default hangers are used. | yes |
 | BEAM-LINK | Beam stirrups (F1, G1) | 2 × (width + depth) × (zone length / spacing) × kg/m | F1 is the closer spacing near the supports, G1 the middle. Wide beams have 4 branches: the same stirrup twice. | yes |
 | BEAM-SIDE | Beam side bars | 2 × rows × beam length × kg/m | From the drawing's own note; without one, the default side bars are used. Rows = depth below the slab / spacing of the rows, rounded up, less one. | yes |
-| TIE-BEAM | Tie beams | (top + bottom count) × length × kg/m, and stirrups as for beams | From the tie beam schedule. | **not yet** |
-| COLUMN-BAR | Column bars | count × storey height × kg/m | The height is the difference between the printed levels. Laps and starter bars are not included. | **not yet** |
-| COLUMN-LINK | Column links | 2 × (width + depth) × (storey height / spacing) × kg/m | The outer link. An inner link of a shape code is Open until its size is known. | **not yet** |
-| FOOTING | Footing mesh | each way: (side / spacing) × other side × kg/m, bottom and top | Sizes of the reinforced concrete, not the plain concrete under it. | **not yet** |
+| TIE-BEAM | Tie beams | (top + bottom count) × length × kg/m, and stirrups as for beams | From the tie beam schedule. | **awaiting confirmation** |
+| COLUMN-BAR | Column bars | count × storey height × kg/m | The height is the difference between the printed levels. Laps and starter bars are not included. | **awaiting confirmation** |
+| COLUMN-LINK | Column links | 2 × (width + depth) × (storey height / spacing) × kg/m | The outer link. An inner link of a shape code is Open until its size is known. | **awaiting confirmation** |
+| FOOTING | Footing mesh | each way: (side / spacing) × other side × kg/m, bottom and top | Sizes of the reinforced concrete, not the plain concrete under it. | **awaiting confirmation** |
 | COPIES | Identical floors and buildings | weight of one × number of identical ones | Only when the drawing or the user says they are identical; the number is shown. | yes |
 | TOTAL | Total | sum of all lines; also per diameter and per m³ of concrete | Full precision until the final sum. Open lines are never in the total, and the total is then called partial. | yes |
 
@@ -50,8 +50,10 @@ Weight per metre = d² / 162.2 (d in mm), to three figures as in the engineer's 
 - **Estimated**: The line uses a default, or a length or area measured on the drawing.
 - **Open**: Something is missing. The line is listed with its reason and is never in the total.
 - **Partial**: While anything is open, every total says partial. No screen and no setting can hide it.
-- **Not confirmed**: A rule the engineer has not confirmed is used, and the result says which rules and how many kilograms.
-- **Accurate**: A result may be called accurate only when nothing is open, every rule it used is confirmed, and it was checked against the engineer's own total.
+- **Unconfirmed**: A rule that is awaiting confirmation is used, and the result says which rules and how many kilograms.
+- **Accurate**: A result may be called accurate only when nothing is open, every rule it used is confirmed, and it was checked against a reference total.
+- **Steel in sections**: Steel drawn only in sections is one open line for each sheet. A person can confirm that the sections were compared and nothing is missing. That closes this line only, is kept with who and when, and can be undone.
+- **Corrections**: A value corrected in the review counts for that takeoff only. It is recorded with the old and the new value, who and when. It never changes a rule or a default.
 
 ## What the AI may do
 
@@ -63,11 +65,11 @@ Weight per metre = d² / 162.2 (d in mm), to three figures as in the engineer's 
 
 ## Defaults
 
-Used when the drawing does not say. A default with a question waits for the engineer's answer.
+Used when the drawing does not say. A default with a question is used until the question is answered.
 
-| Default | Used now | Rules | Question for the engineer |
+| Default | Used now | Rules | Open question |
 |---|---|---|---|
-| Weight of a bar per metre | d² / 162.2, to three figures as in the engineer's tables | TOTAL |  |
+| Weight of a bar per metre | d² / 162.2, to three figures as in bar tables | TOTAL |  |
 | Number of bars | exactly width / spacing | ADD-SET, FOOTING | Is the number of bars exactly width / spacing, or rounded up plus one? |
 | Number of stirrups | exactly length / spacing | BEAM-LINK, TIE-BEAM, COLUMN-LINK | Are stirrups counted exactly, or as whole stirrups per metre (150 mm = 6)? |
 | Beam length | between the centres of the supports | BEAM-BOTTOM, BEAM-TOP, BEAM-HANGER, BEAM-LINK, BEAM-SIDE, TIE-BEAM | Is the beam length taken between column centres or clear between faces? |
@@ -81,9 +83,9 @@ Used when the drawing does not say. A default with a question waits for the engi
 | Side bars when the drawing has no note | Bars in a row 2, Diameter 10 mm, A row every 300 mm, Deeper below the slab than 600 mm | BEAM-SIDE |  |
 | Laps and waste | 0 % | TOTAL | What percentage is added for laps and waste? |
 
-Other questions for the engineer:
+Other open questions:
 
 - How long are the C5 common bars and the top bars of slab marks (S1, S2)? Now: left Open.
-- Are the rules marked as not confirmed right? Now: used, and every result says so.
+- Are the rules marked as unconfirmed right? Now: used, and every result says so.
 
 Never included until there is a rule: laps, hooks and bends, starter bars, column bars below the top of the tie beams, chairs and spacers, waste.

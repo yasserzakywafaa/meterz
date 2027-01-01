@@ -202,6 +202,8 @@ dashboardRoutes.post(
   DashboardController.pdfTakeoffRecompute,
 );
 
+dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.STEEL_RULES_VERSION, DashboardController.steelRulesVersion);
+
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.STEEL_WORKBOOK,
   multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),

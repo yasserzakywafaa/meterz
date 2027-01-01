@@ -1,6 +1,7 @@
 import type { Server } from "http";
 import type { AddressInfo } from "net";
 import express from "express";
+import { jobStore, memoryJobStore, newJob, setJobStore } from "../../services/qtoJobs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Signed in as the role in the x-role header; nobody without it.
@@ -119,5 +120,60 @@ describe("a change reaches the takeoff", () => {
     for (const kg of await both()) expect(kg).toBeCloseTo(13 * 0.888, 9);
     await call("PUT", RULE("ADD-SET"), "admin", { settings: { barCount: null } });
     for (const kg of await both()) expect(kg).toBeCloseTo(12 * 0.888, 9);
+  });
+
+  describe("and what people correct stays with the job", () => {
+    const PROJECT = "/api/v1/qto/pdf-takeoff/recompute";
+    const DEMO = "/api/v1/demo/qto/pdf-takeoff/recompute";
+    const send = (path: string, fields: object, role?: string) => {
+      const body = new FormData();
+      body.append("drafts", JSON.stringify([draft]));
+      for (const [k, v] of Object.entries(fields)) body.append(k, typeof v === "string" ? v : JSON.stringify(v));
+      return fetch(base + path, { method: "POST", body, headers: role ? { "x-role": role } : {} });
+    };
+    const lineOf = async () => (await (await send(DEMO, {})).json()).steel.lines[0].id as string;
+    const stored = async (owner: string) => {
+      const job = newJob(owner, "pdf-takeoff", ["plan.pdf"]);
+      await jobStore().create({ ...job, status: "done" });
+      return job._id;
+    };
+    beforeEach(() => setJobStore(memoryJobStore()));
+
+    it("with the name of a signed-in user, and without one in the demo", async () => {
+      const line = await lineOf();
+      const changes = [{ kind: "steel", line, set: { width_mm: 4000 }, by: "Somebody Else", at: "2020-01-01" }];
+      for (const [path, owner, role, by] of [[PROJECT, "id-user", "user", "Sam user"], [DEMO, "demo", undefined, ""]] as const) {
+        const jobId = await stored(owner);
+        const r = await (await send(path, { changes, jobId }, role)).json();
+        expect(r.corrections, path).toEqual([expect.objectContaining({ by, changes: [{ field: "width_mm", from: 2400, to: 4000 }] })]);
+        expect(r.corrections[0].at).toMatch(new RegExp(`^${new Date().getUTCFullYear()}-`));
+        const job = await (await fetch(`${base}${path.replace("pdf-takeoff/recompute", "jobs")}/${jobId}`, { headers: role ? { "x-role": role } : {} })).json();
+        expect(job.job.corrections).toEqual(r.corrections);
+      }
+    });
+    it("but never with somebody else's job", async () => {
+      const jobId = await stored("id-user");
+      expect((await send(DEMO, { changes: [{ kind: "left_out", line: await lineOf() }], jobId })).status).toBe(200);
+      expect((await jobStore().get(jobId))!.corrections).toBeUndefined();
+    });
+    it("and a request that cannot be used is refused with the reason", async () => {
+      for (const fields of [{ changes: "{" }, { changes: [{ kind: "steel", line: "x", set: { dia_mm: -1 } }] }, { corrections: [{ kind: "nope" }] }]) {
+        const r = await send(DEMO, fields);
+        expect(r.status).toBe(400);
+        expect((await r.json()).message).toBeTruthy();
+      }
+    });
+  });
+
+  it("and open results learn that the rules changed", async () => {
+    const version = async (path: string, role?: string) => (await (await call("GET", path, role)).json()).version;
+    const both = async () => [await version("/api/v1/qto/steel-rules-version", "user"), await version("/api/v1/demo/qto/steel-rules-version")];
+    expect((await call("GET", "/api/v1/qto/steel-rules-version")).status).toBe(401);
+    const [a, b] = await both();
+    expect(a).toBe(b);
+    await call("PUT", RULE("FOOTING"), "admin", { confirmed: true });
+    const after = await both();
+    expect(after[0]).toBe(after[1]);
+    expect(after[0]).not.toBe(a);
   });
 });

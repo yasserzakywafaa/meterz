@@ -18,13 +18,15 @@ import ProjectServices, { pickProjectUpdate } from "../services/projectService";
 import QtoService from "../services/QtoService";
 import type { QtoOverrides } from "../models/types/qto";
 import type { PdfTakeoffDraft, PdfTakeoffOptions } from "../models/types/pdfTakeoff";
+import { CorrectionError, readCorrectionInputs, readCorrections, type Correction } from "../services/pdfTakeoff/corrections";
 import { MalformedDraftError } from "../services/pdfTakeoff/steelForSet";
-import PdfTakeoffService from "../services/PdfTakeoffService";
+import PdfTakeoffService, { type ReviewCorrections } from "../services/PdfTakeoffService";
 import { compareBoq, readClientBoq } from "../services/BoqCompareService";
 import type { BoqItem } from "../models/types/boq";
 import { jobStore, newJob, publicJob, QtoJob, runJob } from "../services/qtoJobs";
 import CONFIG from "../config";
-import { currentRulebook } from "../services/steelTakeoff/rulebookEdits";
+import { userName } from "../models/types/user";
+import { currentRulebook, rulebookVersion } from "../services/steelTakeoff/rulebookEdits";
 import WorkspaceService from "../services/workspaceService";
 
 const getUsersCount = async (
@@ -771,6 +773,35 @@ const getQtoJobResult = async (request: Request, response: Response, next: NextF
   }
 };
 
+/** What a review request brings with it: the record of corrections so far, and the new ones. */
+const reviewFrom = (request: Request): ReviewCorrections => {
+  const list = (raw: unknown) => {
+    if (typeof raw !== "string" || !raw) return undefined;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      throw new CorrectionError("The corrections are not readable");
+    }
+  };
+  return {
+    saved: readCorrections(list(request.body?.corrections)),
+    added: readCorrectionInputs(list(request.body?.changes)),
+    by: userName((request as AuthenticatedRequest).user),
+  };
+};
+
+/** Keeps the record with the job, for as long as the job is there. The answer does not depend on it. */
+const keepCorrections = async (request: Request, corrections: Correction[]) => {
+  const id = request.body?.jobId;
+  if (typeof id !== "string" || !id) return;
+  try {
+    const job = await jobStore().get(id);
+    if (job && job.userId === jobUserId(request)) await jobStore().update(id, { corrections });
+  } catch (error) {
+    console.warn(`[QTO job ${id}] the corrections were not kept:`, error instanceof Error ? error.message : error);
+  }
+};
+
 /** The reviewed drafts of a request, or null with a 400 already sent. */
 const draftsFrom = (request: Request, response: Response): PdfTakeoffDraft[] | null => {
   const raw = request.body?.drafts;
@@ -795,8 +826,26 @@ const draftsFrom = (request: Request, response: Response): PdfTakeoffDraft[] | n
   return drafts;
 };
 
+/** A request that cannot be used: answered with the reason. */
+const answeredBadReview = (error: unknown, response: Response): boolean => {
+  const message = error instanceof MalformedDraftError ? "❌ Malformed draft" : error instanceof CorrectionError ? error.message : "";
+  if (message) response.status(400).json({ message });
+  return !!message;
+};
+
+/** Which steel rules are in force now. A result that was calculated with others is run again. */
+const steelRulesVersion = async (_request: Request, response: Response, next: NextFunction) => {
+  try {
+    response.setHeader("Cache-Control", "no-store");
+    response.status(200).json({ version: rulebookVersion(await currentRulebook()) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 /**
- * Recompute PDF takeoff quantities from reviewed drafts (no AI call).
+ * Recompute PDF takeoff quantities from reviewed drafts (no AI call), with the corrections so far
+ * (`corrections`) and the new ones (`changes`).
  */
 const pdfTakeoffRecompute = async (
   request: Request,
@@ -810,13 +859,12 @@ const pdfTakeoffRecompute = async (
       drafts,
       tenderMetadataFrom(request.body || {}),
       await pdfTakeoffOptionsFor(request.body),
+      reviewFrom(request),
     );
+    await keepCorrections(request, result.corrections ?? []);
     response.status(200).json(result);
   } catch (error) {
-    if (error instanceof MalformedDraftError) {
-      response.status(400).json({ message: "❌ Malformed draft" });
-      return;
-    }
+    if (answeredBadReview(error, response)) return;
     console.error("❌ Failed PDF takeoff recompute:", error);
     next(error);
   }
@@ -827,7 +875,7 @@ const steelWorkbook = async (request: Request, response: Response, next: NextFun
   try {
     const drafts = draftsFrom(request, response);
     if (!drafts) return;
-    const file = await PdfTakeoffService.steelWorkbook(drafts, await pdfTakeoffOptionsFor(request.body));
+    const file = await PdfTakeoffService.steelWorkbook(drafts, await pdfTakeoffOptionsFor(request.body), reviewFrom(request));
     if (!file) {
       response.status(404).json({ message: "No steel was read on these drawings" });
       return;
@@ -836,10 +884,7 @@ const steelWorkbook = async (request: Request, response: Response, next: NextFun
     response.setHeader("Content-Disposition", 'attachment; filename="steel-takeoff.xlsx"');
     response.status(200).send(file);
   } catch (error) {
-    if (error instanceof MalformedDraftError) {
-      response.status(400).json({ message: "❌ Malformed draft" });
-      return;
-    }
+    if (answeredBadReview(error, response)) return;
     next(error);
   }
 };
@@ -911,6 +956,7 @@ const DashboardController = {
   pdfTakeoffQto,
   pdfTakeoffRecompute,
   steelWorkbook,
+  steelRulesVersion,
   compareClientBoq,
   getQtoJob,
   getActiveQtoJob,

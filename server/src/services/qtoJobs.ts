@@ -18,6 +18,7 @@ import zlib from "zlib";
 import { promisify } from "util";
 import { GridFSBucket, ObjectId } from "mongodb";
 import { database, DBCollectionsEnum } from "../models/mongoDb";
+import type { Correction } from "./pdfTakeoff/corrections";
 
 const gzip = promisify(zlib.gzip);
 
@@ -41,6 +42,8 @@ export interface QtoJob {
   progress: QtoJobProgress;
   error?: string | null;
   resultId?: string | null;
+  /** What was corrected in the review since, so that opening the page again brings it back. */
+  corrections?: Correction[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -230,6 +233,7 @@ export const publicJob = (job: QtoJob, now = Date.now()) => {
     progress: job.progress,
     error: lost ? "The takeoff stopped responding (the server may have restarted). Please run it again." : job.error ?? null,
     fileNames: job.fileNames,
+    ...(job.corrections?.length ? { corrections: job.corrections } : {}),
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
   };

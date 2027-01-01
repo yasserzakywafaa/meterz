@@ -1,6 +1,7 @@
 import type { NextFunction, Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/authMiddleware";
 import { isAdminUser } from "../middleware/ownership";
+import { userName } from "../models/types/user";
 import { RuleEditError, readEdits, saveRuleEdit } from "../services/steelTakeoff/rulebookEdits";
 import { RULEBOOK_LANGUAGES, type RulebookLanguage } from "../services/steelTakeoff/rulebookText";
 import { rulebookView } from "../services/steelTakeoff/rulebookView";
@@ -24,9 +25,7 @@ const getRulebook = async (request: AuthenticatedRequest, response: Response, ne
 /** { title?, note?, confirmed?, settings?: { key: value } }; null takes an edit back to the rulebook. Answers with the whole page. */
 const updateRule = async (request: AuthenticatedRequest, response: Response, next: NextFunction) => {
   try {
-    const user = request.user!;
-    const name = [user.name?.givenName, user.name?.familyName].filter(Boolean).join(" ") || user.email || "Admin";
-    await saveRuleEdit(request.params.ruleId, request.body, { id: String(user._id), name });
+    await saveRuleEdit(request.params.ruleId, request.body, { id: String(request.user!._id), name: userName(request.user) || "Admin" });
     response.status(200).json(await view(request));
   } catch (error) {
     if (error instanceof RuleEditError) {

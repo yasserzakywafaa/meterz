@@ -10,4 +10,4 @@ Most section bars are the bars of the plan and the schedules, drawn again. Compa
 - a rib, step or projection on a beam whose label gives a plain rectangle
 - closed stirrups and side bars of stepped beams
 
-For each one you find, report the section, where it is on the plan, and the bars as printed. Give no kg. If a section and a note or label disagree, that is a question for the engineer, not a choice for you.
+For each one you find, report the section, where it is on the plan, and the bars as printed. Give no kg. If a section and a note or label disagree, that is an open question for the report, not a choice for you.

@@ -7,7 +7,7 @@
  *     ──(AI pass 2, each plan view)──> element labels + positions of unoutlined elements
  *     ──(placement + PdfQuantityCalculator)──> quantities, BOQ items, confidence
  *     ──(AI steel links, only plans with something left to join)──> steelTakeoff: bars, beams,
- *        columns and footings by the engineer's method, replacing rate-based steel
+ *        columns and footings by the Meterz steel rules, replacing rate-based steel
  *     ──(AI pass 3, takeoff drawn over each sheet)──> review issues ──> recompute
  *
  * The result has the same AggregatedBoqResult shape as the DWG pipeline, plus a
@@ -27,6 +27,7 @@ import { computePdfTakeoff, PdfComputation, sheetPrintFactor } from "./pdfTakeof
 import { buildSetContext, setContextFromDrafts } from "./pdfTakeoff/setContext";
 import { countViewTags, placeElements } from "./pdfTakeoff/placement";
 import { draftRebar, linkPage, sheetNames, steelOfDrafts, steelPerFile, type SteelForSet, type SteelImage } from "./pdfTakeoff/steelForSet";
+import { applyCorrections, type Correction, type CorrectionInput } from "./pdfTakeoff/corrections";
 import { buildWorkbook } from "./steelTakeoff/report";
 import type {
   PdfDraftPage,
@@ -55,8 +56,10 @@ export interface PdfTakeoffResponse extends AggregatedBoqResult {
     model: string;
     files: PdfTakeoffFileDetail[];
   };
-  /** Steel by the engineer's method, line by line; null when the drawings have none to read. */
+  /** Steel by the Meterz steel rules, line by line; null when the drawings have none to read. */
   steel: SteelForSet | null;
+  /** Everything corrected in the review so far, the newest last (see pdfTakeoff/corrections.ts). */
+  corrections?: Correction[];
   /** Pictures of the plans for the steel steps (first result only, not on a recompute). */
   steelImages?: SteelImage[];
 }
@@ -615,20 +618,34 @@ export const processPdfFiles = async (
   }
 };
 
+/** What was corrected before, and what is corrected now by whom. */
+export interface ReviewCorrections {
+  saved?: Correction[];
+  added?: CorrectionInput[];
+  by?: string;
+}
+
+/** The drafts, the set they make and its steel, with the corrections in them. */
+const correctedSet = (input: PdfTakeoffDraft[], options: PdfTakeoffOptions, review: ReviewCorrections) => {
+  const steelOf = (drafts: PdfTakeoffDraft[], lines: Pick<NonNullable<Parameters<typeof steelOfDrafts>[2]>, "edits" | "checks">) =>
+    steelOfDrafts(drafts, setContextFromDrafts(drafts), { uplift: options.upliftMap, rulebook: options.steelRulebook, ...lines });
+  return applyCorrections(input, review, steelOf);
+};
+
 /**
- * Recompute quantities from reviewed drafts (no AI call). Used after the QS
- * corrects element types, thicknesses, heights or the scale.
+ * Recompute quantities from the drafts and the corrections of the review (no AI call).
  */
 export const recomputeFromDrafts = (
-  drafts: PdfTakeoffDraft[],
+  input: PdfTakeoffDraft[],
   metadata: TenderMetadata,
   options: PdfTakeoffOptions = {},
+  review: ReviewCorrections = {},
 ): PdfTakeoffResponse => {
   const fileResults: FileResult[] = [];
   const details: PdfTakeoffFileDetail[] = [];
   // Schedules, levels and notes from every file apply to all of them.
+  const { drafts, steel, corrections } = correctedSet(input, options, review);
   const ctx = setContextFromDrafts(drafts);
-  const steel = steelOfDrafts(drafts, ctx, { uplift: options.upliftMap, rulebook: options.steelRulebook });
   const perFile = steelPerFile(steel, options.steelRulebook);
   for (const [i, draft] of drafts.entries()) {
     try {
@@ -649,13 +666,14 @@ export const recomputeFromDrafts = (
     ...aggregateResults(fileResults, metadata),
     pdfTakeoff: { model: drafts[0]?.model || CONFIG.OPENROUTER_VISION_MODEL_NAME, files: details },
     steel,
+    corrections,
   };
 };
 
 /** The steel as a workbook with live formulas, from the reviewed drafts; null when there is none. */
-export const steelWorkbook = async (drafts: PdfTakeoffDraft[], options: PdfTakeoffOptions = {}): Promise<Buffer | null> => {
-  const steel = steelOfDrafts(drafts, setContextFromDrafts(drafts), { uplift: options.upliftMap, rulebook: options.steelRulebook });
-  return steel ? Buffer.from(await buildWorkbook(steel, options.steelRulebook).xlsx.writeBuffer()) : null;
+export const steelWorkbook = async (drafts: PdfTakeoffDraft[], options: PdfTakeoffOptions = {}, review: ReviewCorrections = {}): Promise<Buffer | null> => {
+  const { steel, corrections } = correctedSet(drafts, options, review);
+  return steel ? Buffer.from(await buildWorkbook(steel, options.steelRulebook, corrections).xlsx.writeBuffer()) : null;
 };
 
 const PdfTakeoffService = { processPdfFiles, recomputeFromDrafts, steelWorkbook, buildDraft };
