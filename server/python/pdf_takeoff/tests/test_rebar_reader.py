@@ -238,6 +238,51 @@ class LedgeWithItsOwnBars(unittest.TestCase):
         self.assertEqual(plain["own_bars"], [])
 
 
+class TwoLabelsOnOneBeam(unittest.TestCase):
+    """The beam's lines run on past the column at 6 m; the second label stands at that column."""
+
+    def beams(self, end):
+        d = Plan()
+        for x in (0, 6000):
+            d.rect(x - 150, -150, x + 150, 150, 1.2, (0.75, 0.75, 0.75))
+        for y in (-125, 125):
+            d.line(150, y, end, y)
+        d.text(3000, -420, "B1 (250X500)")
+        d.text(6000, -420, "B1 (250X500)")
+        for a, b, c in ((0, 6000, -1400), (0, 9000, -2000), (0, 3000, -2600)):
+            d.dimension(a, b, c)
+        path = tempfile.mktemp(suffix=".pdf")
+        d.doc.save(path)
+        return [b for b in read(path)["beams"] if not b.get("same_as")]
+
+    def test_a_piece_past_the_column_is_open_and_the_span_is_counted_once(self):
+        for end in (6700, 7500):
+            lengths = sorted((b["length_clear_mm"] for b in self.beams(end)), key=lambda v: v or 0)
+            self.assertEqual(len(lengths), 2, end)
+            self.assertIsNone(lengths[0], end)
+            self.assertAlmostEqual(lengths[1], 5700, delta=40)
+
+
+class SectionBars(unittest.TestCase):
+    def test_bars_outside_plans_and_tables_are_reported(self):
+        d = Plan()
+        d.text(2000, 2000, "SECTION (1-1)")
+        d.text(2000, 1000, "2T10")
+        d.text(2000, 1400, "T12-200")
+        d.text(9000, 2000, "SECTION (2-2)")  # no bars beside it
+        d.text(2000, 12000, "4T16")  # a cell of a schedule
+        r = R.read_page(d.page, [], [], [{"id": "t1", "bbox": [0, 400, 900, 700], "rows": [["A", "B"]]}])
+        got = r["section_bars"]
+        self.assertEqual((got["sections"], got["bars"], got["notes"]), (["SECTION (1-1)"], ["2T10", "T12-200"], 2))
+
+    def test_bars_on_a_plan_are_not_section_bars(self):
+        path = floor_plan()
+        page = open_pdf(path)[0]
+        view = {"id": "v1", "title": "FIRST FLOOR PLAN", "bbox": list(page.rect)}
+        self.assertIsNone(R.read_page(page, page.get_drawings(), [view], [])["section_bars"])
+        os.unlink(path)
+
+
 class TwiceTheSame(unittest.TestCase):
     def test_same_file_same_facts(self):
         self.assertEqual(read(floor_plan()), read(floor_plan()))

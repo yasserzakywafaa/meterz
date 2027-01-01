@@ -1,13 +1,14 @@
 /** The steel review without React: which line belongs to which step and plan, its number on the drawing, and edits. */
 
 import type { PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
-import type { SteelBox, SteelEdit, SteelField, SteelKind, SteelLine, SteelRuleId, SteelTakeoff } from "src/shared/types/steel";
+import type { SteelBox, SteelEdit, SteelField, SteelKind, SteelLine, SteelTakeoff } from "src/shared/types/steel";
 
 export type SteelStep = "mesh" | "additional" | "beams" | "columns";
 export const STEEL_STEPS: SteelStep[] = ["mesh", "additional", "beams", "columns"];
 
-export const stepOf = (rule: SteelRuleId): SteelStep =>
-  rule === "MESH" ? "mesh" : rule.startsWith("ADD-") ? "additional" : rule.startsWith("COLUMN-") || rule === "FOOTING" ? "columns" : "beams";
+/** Steel drawn only in sections has no place on a plan, so it is in no step but in the list of the total. */
+export const stepOf = ({ rule, element }: Pick<SteelLine, "rule" | "element">): SteelStep | null =>
+  element === "other" ? null : rule === "MESH" ? "mesh" : rule.startsWith("ADD-") ? "additional" : rule.startsWith("COLUMN-") || rule === "FOOTING" ? "columns" : "beams";
 
 /** The values of each kind of line, in the order of its formula. */
 export const FIELDS: Record<SteelKind, SteelField[]> = {
@@ -50,7 +51,7 @@ export const plansOf = (steel: SteelTakeoff, step: SteelStep): SteelPlan[] => {
   const plans = new Map<string, SteelPlan>();
   const groups = new Map<string, SteelGroup>();
   for (const l of steel.lines) {
-    if (stepOf(l.rule) !== step) continue;
+    if (stepOf(l) !== step) continue;
     let plan = plans.get(planKey(l));
     if (!plan) {
       plan = { key: planKey(l), sheet: l.sheet, page: l.page, view: l.view, floor: l.floor, groups: [], kg: 0, open: 0 };

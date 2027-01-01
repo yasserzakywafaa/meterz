@@ -10,7 +10,7 @@ const SteelStepNav = ({ steel, active, onChange }: { steel: SteelTakeoff; active
   const fmt = useNumberFormat();
   const steps = [
     ...STEEL_STEPS.map((id) => {
-      const lines = steel.lines.filter((l) => stepOf(l.rule) === id);
+      const lines = steel.lines.filter((l) => stepOf(l) === id);
       return { id, kg: lines.reduce((a, l) => a + l.kg, 0), open: lines.some((l) => l.status === "open") };
     }),
     { id: "total" as const, kg: steel.total_kg, open: steel.partial },

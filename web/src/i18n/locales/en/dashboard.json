@@ -682,7 +682,8 @@
         "noSpan": "the span could not be measured",
         "slabDepends": "depends on which slab thickness is beside the beam",
         "noDimension": "a dimension is missing",
-        "noDia": "no bar diameter was read"
+        "noDia": "no bar diameter was read",
+        "sections": "bars drawn in the sections of {{sheet}} are not taken off; compare them with the plans"
       },
       "remark": {
         "scale": "{{where}}: the sheet says 1:{{stated}}, but {{count}} written dimensions show it is printed at 1:{{ratio}}. The measured scale is used.",

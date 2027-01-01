@@ -602,12 +602,16 @@ def _find_beams(texts: List[Text], segs: List[Seg], columns: List[tuple], k: flo
     for b in sorted(solved, key=lambda q: -q["length_clear_mm"]):
         lo, hi, mid = run(b)
         for o in solved:
-            if o is b or o.get("same_as") or o["horizontal"] != b["horizontal"]:
+            if o is b or o.get("same_as") or not o["length_clear_mm"] or o["horizontal"] != b["horizontal"]:
                 continue
             olo, ohi, omid = run(o)
             shared = min(hi, ohi) - max(lo, olo)
-            if abs(omid - mid) < 100 * k and shared > 0 and (hi - lo) - shared < 800 * k and shared > 0.5 * (ohi - olo):
-                b["same_as"] = o["bbox"]
+            if abs(omid - mid) < 100 * k and shared > 0.5 * (ohi - olo):
+                if (hi - lo) - shared > 250 * k:
+                    # it runs on past the other one: a short piece of its own that could not be told apart
+                    b["length_clear_mm"] = b["length_centre_mm"] = None
+                else:
+                    b["same_as"] = o["bbox"]
                 break
     return out
 
@@ -1036,6 +1040,26 @@ def read_notes(lines: List[str]) -> dict:
     return out
 
 
+SECTION_TITLE_RE = re.compile(r"^(?:TYP(?:ICAL|\.)?\s+)?(?:SECTION|SEC\.?|DETAIL)\s*\(?\s*[A-Z0-9]{1,3}(?:\s*-\s*[A-Z0-9]{1,3})?\s*\)?$", re.IGNORECASE)
+
+
+def find_section_bars(texts: List[Text], taken: List[Sequence[float]]) -> Optional[dict]:
+    """
+    Bar notes outside every plan and table: the steel drawn in sections and details. It is often the same
+    steel as on the plans, but not always (parapets, kerbs, beams without a mark), and code cannot tell.
+    """
+    free = lambda t: not any(b[0] <= t.x <= b[2] and b[1] <= t.y <= b[3] for b in taken)
+    bars = [t for t in texts if text_kind(t.text) == "bar" and free(t)]
+    if not bars:
+        return None
+    titles = [t for t in texts if SECTION_TITLE_RE.match(t.text.strip()) and free(t)]
+    named = {min(titles, key=lambda q: math.hypot(q.x - t.x, q.y - t.y)).text.strip() for t in bars} if titles else set()
+    return {"sections": sorted(named, key=lambda s: [int(x) for x in re.findall(r"\d+", s)]),
+            "bars": sorted({t.text.strip() for t in bars}), "notes": len(bars),
+            "bbox": [round(f(v), 1) for f, v in ((min, [t.bbox[0] for t in bars]), (min, [t.bbox[1] for t in bars]),
+                                                 (max, [t.bbox[2] for t in bars]), (max, [t.bbox[3] for t in bars]))]}
+
+
 # ---------------------------------------------------------------------------------------------
 # One sheet
 # ---------------------------------------------------------------------------------------------
@@ -1049,6 +1073,7 @@ def read_page(page, drawings: List[dict], views: List[dict], tables: List[dict],
               "note_lines": [x[:300] for x in lines if len(x.split()) >= 4 and STEEL_WORD_RE.search(x)][:80], "views": []}
     segs = slanted = fills = None
     strokes: List[Tuple[float, float]] = []
+    plans: List[Sequence[float]] = []
     stated = next((s.get("ratio") for s in scales or [] if s.get("ratio")), None)
     for v in views:
         title = v.get("title") or ""
@@ -1067,6 +1092,8 @@ def read_page(page, drawings: List[dict], views: List[dict], tables: List[dict],
         result["views"].append({"view_id": v["id"], "title": title,
                                 **read_view(vt, vs, [q for q in slanted if inside(q[0], q[1])],
                                             [f for f in fills if inside(f["bbox"][0], f["bbox"][1])], stated, strokes)})
+        plans.append(v["bbox"])
+    result["section_bars"] = find_section_bars(texts, plans + [t["bbox"] for t in tables])
     return result
 
 

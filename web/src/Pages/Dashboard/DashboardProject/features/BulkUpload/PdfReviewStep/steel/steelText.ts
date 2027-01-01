@@ -47,6 +47,7 @@ const PATTERNS: [RegExp, string, string[]?][] = [
   [/depends on which slab thickness is beside the beam/, "slabDepends"],
   [/a dimension is missing or zero|no dimensions were read|not resolved/, "noDimension"],
   [/no bar diameter was read/, "noDia"],
+  [/bars drawn in the sections of (.+?) are not taken off; compare them with the plans/, "sections", ["sheet"]],
 ];
 
 export const reasonText = (reason: string, t: TFunction<"dashboard">): string => {

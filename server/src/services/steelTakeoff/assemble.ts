@@ -81,7 +81,23 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
       readView(s, v);
     }
   columns();
+  if (records.length) sections();
   return { records, volumes: volumes.filter((v) => !noVolume.has(v.element)), unread, remarks };
+
+  // ---- steel drawn only in sections -------------------------------------------------------------
+  /** Often the same bars as on the plans, but not always (parapets, kerbs, beams without a mark): open until someone compares them. */
+  function sections() {
+    for (const s of sheets) {
+      const d = s.rebar.section_bars;
+      if (!d) continue;
+      records.push({
+        id: `${s.sheet}-${s.page}-sections`, rule: "ADD-COUNT", sheet: s.sheet, page: s.page, floor: "", element: "other", mark: "", role: "additional",
+        dia_mm: 0, measure: null, times: d.sections.length || 1, status: "open", at: d.bbox,
+        reason: `bars drawn in the sections of ${s.sheet}${d.sections.length ? ` (${d.sections.map((x) => x.replace(/^[A-Za-z. ]*\(?\s*|\s*\)?$/g, "")).join(", ")})` : ""} are not taken off; compare them with the plans`,
+        evidence: [d.sections.join(", "), d.bars.join(", ")].filter(Boolean).join(": "),
+      });
+    }
+  }
 
   // ---- one plan -----------------------------------------------------------------------------
   function readView(s: SheetFacts, v: ReadView) {

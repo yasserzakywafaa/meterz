@@ -157,6 +157,8 @@ export interface SheetRebar {
   notes: ReadNotes;
   /** written lines about reinforcement */
   note_lines?: string[];
+  /** bar notes outside every plan and table: steel drawn in sections and details, not taken off */
+  section_bars?: { sections: string[]; bars: string[]; notes: number; bbox: Box } | null;
   views: ReadView[];
 }
 

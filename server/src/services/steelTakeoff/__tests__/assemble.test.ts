@@ -123,6 +123,21 @@ describe("footings and columns", () => {
   });
 });
 
+describe("steel drawn only in sections", () => {
+  const sections = { sections: ["SECTION (1-1)", "SECTION (2-2)"], bars: ["2T10", "T12-200"], notes: 5, bbox: box };
+  it("keeps the total partial until someone has compared them", () => {
+    const plan = sheet([view({ beams: [beam()] })], "beam", [B2]);
+    expect(steelFromSheets([plan]).partial).toBe(false);
+    const t = steelFromSheets([plan, { ...sheet([], undefined, [], { section_bars: sections }), sheet: "S9" }]);
+    expect(t.total_kg).toBe(steelFromSheets([plan]).total_kg);
+    expect(t.label).toMatch(/partial: 1 kind/);
+    expect(t.open[0]).toMatchObject({ element: "other", count: 2, reason: "bars drawn in the sections of S9 (1-1, 2-2) are not taken off; compare them with the plans" });
+  });
+  it("makes no takeoff out of sections alone", () => {
+    expect(steelFromSheets([sheet([], undefined, [], { section_bars: sections })]).lines).toEqual([]);
+  });
+});
+
 describe("the same drawings", () => {
   it("give the same result twice", () => {
     const s = [sheet([view({ beams: [beam(), beam({ mark: "B9" })] })], "beam", [B2])];

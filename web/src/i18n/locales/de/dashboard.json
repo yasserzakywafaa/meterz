@@ -682,7 +682,8 @@
         "noSpan": "die Spannweite konnte nicht gemessen werden",
         "slabDepends": "hängt von der Deckenstärke neben dem Balken ab",
         "noDimension": "ein Mass fehlt",
-        "noDia": "kein Stabdurchmesser gelesen"
+        "noDia": "kein Stabdurchmesser gelesen",
+        "sections": "Stäbe in den Schnitten von {{sheet}} sind nicht erfasst; bitte mit den Grundrissen vergleichen"
       },
       "remark": {
         "scale": "{{where}}: Auf dem Blatt steht 1:{{stated}}, aber {{count}} eingetragene Masse zeigen einen Druck in 1:{{ratio}}. Der gemessene Massstab gilt.",

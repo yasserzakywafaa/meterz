@@ -143,6 +143,9 @@ PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar) 
   answer schema has no number field, so the AI cannot return a quantity. Linked lines are "estimated" and say so.
 - **Corrections** are kept in the draft of the file (`steelEdits`, by line id). Recalculating needs no AI. A corrected line is
   "estimated" with "entered in the review"; a line taken out becomes open, so the total stays partial.
+- **Steel drawn only in sections** (bar notes outside every plan and table) is not taken off: code cannot tell a bar drawn
+  again from one that is only there (parapet, kerb, beam without a mark). Each sheet with such notes is one open line, so the
+  total stays partial. It is listed in step 5 and in the workbook.
 - **No double counting**: a part of a slab with its own bars has no general mesh (its bars are open when their direction is not
   printed). In the BOQ, an element whose main bars were read by this method has no provisional or mesh steel besides it. An
   element with only secondary bars read keeps the provisional rate, with a remark.

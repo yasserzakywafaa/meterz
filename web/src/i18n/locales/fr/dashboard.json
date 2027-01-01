@@ -683,7 +683,8 @@
         "noSpan": "la portée n'a pas pu être mesurée",
         "slabDepends": "dépend de l'épaisseur de la dalle à côté de la poutre",
         "noDimension": "une dimension manque",
-        "noDia": "aucun diamètre de barre lu"
+        "noDia": "aucun diamètre de barre lu",
+        "sections": "les barres dessinées dans les coupes de {{sheet}} ne sont pas comptées ; à comparer avec les plans"
       },
       "remark": {
         "scale": "{{where}} : la feuille indique 1:{{stated}}, mais {{count}} cotes écrites montrent une impression au 1:{{ratio}}. L'échelle mesurée est utilisée.",
