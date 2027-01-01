@@ -8,6 +8,7 @@ import {
 import type { RequestHandler } from "express";
 import type { Db } from "mongodb";
 
+import { Refusal, refuse } from "../utils/refusal";
 import type { AuthenticatedRequest } from "./authMiddleware";
 
 const HOUR = 60 * 60_000;
@@ -48,12 +49,14 @@ export const createTakeoffLimit = (store: RateLimitStore, limits: { perHour: num
       const inHour = await hour.hit(who);
       const inDay = inHour.allowed ? await day.hit(who) : null;
       if (inHour.allowed && inDay?.allowed) return next();
-      response.setHeader("Retry-After", String((inDay ?? inHour).retryAfterSeconds));
-      response.status(429).json({
-        message: inHour.allowed
-          ? `You can run ${limits.perDay} takeoffs a day. Please try again tomorrow.`
-          : `You can run ${limits.perHour} takeoffs an hour. Please try again a little later.`,
-      });
+      refuse(
+        response,
+        429,
+        inHour.allowed
+          ? new Refusal("takeoffDay", `You can run ${limits.perDay} takeoffs a day. Please try again tomorrow.`, { n: limits.perDay })
+          : new Refusal("takeoffHour", `You can run ${limits.perHour} takeoffs an hour. Please try again a little later.`, { n: limits.perHour }),
+        (inDay ?? inHour).retryAfterSeconds,
+      );
     } catch (error) {
       next(error);
     }

@@ -49,7 +49,7 @@ const ApplicationBarMobileView = ({
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <Button variant="contained" size="small" onClick={handleOnMenuItemClick("create")}>
-          {t("nav.createProject")}
+          {t("nav.newTakeoff")}
         </Button>
         <IconButton
           aria-label={t("nav.menu")}

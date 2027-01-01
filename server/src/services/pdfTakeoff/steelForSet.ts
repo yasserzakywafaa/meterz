@@ -10,9 +10,10 @@ import path from "path";
 import type { PdfDraftPage, PdfElementType, PdfPageExtraction, PdfSetContext, PdfTakeoffDraft } from "../../models/types/pdfTakeoff";
 import {
   isCounted, type ConcreteMember,
-  applyLinks, linkContext, linkTask, readLinkAnswer, ruleOf, rulesOfLine, STANDARD_RULEBOOK, steelFromSheets,
+  applyLinks, linkContext, linkProblem, linkTask, readLinkAnswer, ruleOf, rulesOfLine, STANDARD_RULEBOOK, steelFromSheets,
   type Box, type ReadSchedule, type ReadView, type Rulebook, type RuleId, type SectionCheck, type SheetFacts, type SteelEdits, type SheetRebar, type SteelElement, type SteelTakeoff,
 } from "../steelTakeoff";
+import type { AnswerCheck } from "../ai/escalate";
 import { rulebookVersion } from "../steelTakeoff/rulebookEdits";
 import { RULEBOOK_LANGUAGES, rulebookText, type RulebookLanguage } from "../steelTakeoff/rulebookText";
 
@@ -222,7 +223,7 @@ const clipOf = (v: ReadView, page: PdfPageExtraction): Box => {
 
 const corners = ([x0, y0, x1, y1]: Box) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
-export type AskSteelLinks = (imagePath: string, context: string, label: string) => Promise<unknown>;
+export type AskSteelLinks = (imagePath: string, context: string, label: string, check: AnswerCheck) => Promise<unknown>;
 
 /**
  * The plans of one sheet: a clean picture for the review, and the AI's links when something is left
@@ -254,7 +255,8 @@ export const linkPage = async (
         const items = task.items.slice(0, 400).map((i) => ({ points: corners(i.at), kind: "shape", color: [0.85, 0.1, 0.1], label: i.id }));
         await draw(where.pdfPath, page.index, { clip, items, long_side: 2400, quality: 80, outline_only: true }, `${base}_numbers.jpg`);
         out.asked++;
-        const r = applyLinks(v, task, readLinkAnswer(await ask(`${base}_numbers.jpg`, linkContext(v, task, clip), `${page.page_number} ${v.view_id}`)));
+        const answer = await ask(`${base}_numbers.jpg`, linkContext(v, task, clip), `${page.page_number} ${v.view_id}`, (a) => linkProblem(v, task, a));
+        const r = applyLinks(v, task, readLinkAnswer(answer));
         linked = r.view;
         out.applied += r.applied;
         out.refused.push(...r.refused.map((x) => `${where.sheet}, ${v.title}: ${x}`));

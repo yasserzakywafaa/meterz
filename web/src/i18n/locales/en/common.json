@@ -13,10 +13,10 @@
     "contact": "Contact Us",
     "register": "Register",
     "login": "Log in",
-    "createProject": "Create Project",
     "blog": "Blog",
     "demo": "Demo",
-    "menu": "Menu"
+    "menu": "Menu",
+    "newTakeoff": "New takeoff"
   },
   "settings": {
     "menu": "Settings",

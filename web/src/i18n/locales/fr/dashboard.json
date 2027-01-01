@@ -22,7 +22,6 @@
     "subtitle": "Gérez les projets, les rôles et les autorisations depuis ici.",
     "totalCount_one": "{{count}} au total",
     "totalCount_other": "{{count}} au total",
-    "createProject": "Créer un projet",
     "columnProject": "PROJET",
     "columnProjectDescription": "Informations sur le projet",
     "columnStatus": "STATUT",
@@ -51,33 +50,17 @@
     "collapseProjectDetailsAria": "Réduire les détails du projet",
     "saveProject": "Enregistrer le projet",
     "saving": "Enregistrement...",
-    "onboardingTitle": "Commencez votre projet",
-    "onboardingSubtitle": "Téléversez vos plans pour extraire automatiquement les quantités, puis révisez et chiffrez votre DQ.",
-    "stepUploadDrawings": "Téléverser les plans",
-    "stepReviewPriceBoq": "Réviser et chiffrer le DQ",
-    "stepExport": "Exporter",
-    "uploadDrawings": "Téléverser les plans",
     "tabSettings": "Paramètres",
     "tabQuantityTakeoff": "Métré",
     "tabBoq": "DQ",
     "workflowTabsAria": "Onglets du flux de travail du projet",
     "unsavedChangesTitle": "Modifications non enregistrées",
     "unsavedChangesMessage": "Vous avez des modifications non enregistrées dans le tableau DQ. Changer d'onglet les annulera.",
-    "discardChanges": "Annuler les modifications"
-  },
-  "createProject": {
-    "title": "Créer un nouveau projet",
-    "subtitle": "Configurez votre projet, puis téléversez des plans pour extraire les quantités.",
-    "projectName": "Nom du projet",
+    "discardChanges": "Annuler les modifications",
+    "name": "Nom du projet",
     "startDate": "Date de début",
     "endDate": "Date de fin",
-    "description": "Description",
-    "descriptionPlaceholder": "Brève description du projet (facultatif)",
-    "projectContext": "Contexte du projet",
-    "projectContextHelp": "Aide l'IA à générer des quantités et des prix précis.",
-    "country": "Pays",
-    "currency": "Devise",
-    "projectType": "Type de projet"
+    "description": "Description"
   },
   "profile": {
     "greeting": "Bonjour {{name}}",
@@ -214,11 +197,9 @@
     "userDeleted": "User deleted successfully",
     "userProfileUpdated": "User profile updated successfully",
     "projectDeleted": "Project deleted successfully",
-    "projectCreated": "Project created successfully",
     "projectUpdated": "Project updated successfully",
     "boqSaved": "BOQ enregistré avec succès",
     "ratesUpdated": "Tarifs mis à jour depuis les prix",
-    "createProjectFailed": "Failed to create project",
     "workspaceUpdated": "Espace de travail mis à jour",
     "workspaceUpdateFailed": "Échec de la mise à jour de l'espace de travail",
     "memberRemoved": "Membre supprimé",
@@ -460,7 +441,7 @@
       "types": "ou cliquez pour choisir : PDF, DWG, DXF, Revit, IFC, nomenclatures d'armatures (XLSX, CSV) ou un ZIP",
       "processing": "Traitement…",
       "waitForProcessing": "Veuillez patienter jusqu'à la fin du traitement",
-      "fileLimits": "Jusqu'à 100 Mo par plan, 500 Mo par maquette · 10 PDF max. par métré IA"
+      "fileLimits": "Jusqu'à 50 Mo par PDF, 100 Mo par DWG, 500 Mo par maquette. 30 fichiers au maximum, dont 10 PDF."
     },
     "staging": {
       "files_one": "{{count}} fichier",
@@ -897,7 +878,6 @@
         "laps": "majorations de recouvrement et de chute, ou barres détaillées sur des feuilles non envoyées",
         "open": "types de barres encore ouverts, hors de notre total d'acier : {{count}}"
       },
-      "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez.",
       "byCodeAll": "Les {{all}} éléments ont été mesurés par le logiciel d'après les plans et les nomenclatures, sans IA.",
       "byCodeSome": "{{count}} éléments sur {{all}} ont été mesurés par le logiciel d'après les plans et les nomenclatures, sans IA."
     },
@@ -1042,6 +1022,54 @@
         "raft": "radier",
         "pile": "pieu"
       }
+    },
+    "errors": {
+      "fileType": "{{file}} ne peut pas être lu. Utilisez PDF, DWG, DXF, Revit, IFC, XLSX, CSV ou un ZIP.",
+      "fileSize": "{{file}} dépasse {{mb}} Mo.",
+      "duplicate": "{{file}} est déjà dans la liste.",
+      "zipAlone": "Un ZIP s'envoie seul : retirez les autres DWG et maquettes, ou mettez-les dans le ZIP. Les plans PDF peuvent rester.",
+      "tooManyFiles": "{{n}} fichiers au maximum par métré.",
+      "tooManyPdfs": "{{n}} fichiers PDF au maximum par métré.",
+      "uploadTooLarge": "Les fichiers sont trop lourds : {{mb}} Mo au total au maximum.",
+      "fileTooLarge": "Un fichier est trop lourd : {{mb}} Mo au maximum par fichier.",
+      "tooLarge": "Les fichiers sont trop lourds pour le serveur. Envoyez-en moins ou de plus petits.",
+      "noFiles": "Aucun fichier n'est arrivé. Choisissez-les à nouveau.",
+      "offline": "Pas de connexion à Meterz. Vérifiez votre accès internet et réessayez.",
+      "cadFailed": "Les DWG ou les maquettes n'ont pas pu être lus. Rien n'en a été compté ; réessayez.",
+      "pdfFailed": "Le métré des plans PDF n'a pas démarré. Réessayez.",
+      "pdfUnreadable": "Rien n'a pu être lu dans ces plans PDF. Meterz a besoin de PDF exportés depuis la CAO, pas de scans.",
+      "pdfOff": "Le métré PDF est désactivé pour le moment. Les DWG et les maquettes peuvent toujours être lus.",
+      "jobFailed": "Le métré s'est arrêté avant la fin. Relancez-le.",
+      "jobGone": "Ce métré n'est plus conservé. Relancez-le.",
+      "lostContact": "La connexion a été perdue, mais le métré continue. Rechargez la page pour le suivre.",
+      "resultFailed": "Le métré est terminé, mais son résultat n'a pas pu être chargé. Rechargez la page pour réessayer.",
+      "findJobFailed": "Impossible de vérifier si un métré est en cours. Rechargez la page pour réessayer.",
+      "takeoffRunning": "Un métré PDF est encore en cours sur votre compte. Il s'affiche ici ; lancez le suivant ensuite.",
+      "takeoffHour": "Vous avez atteint {{n}} métrés par heure. Réessayez plus tard.",
+      "takeoffDay": "Vous avez atteint {{n}} métrés par jour. Réessayez demain.",
+      "tooManyRequests": "Trop de requêtes en peu de temps. Patientez une minute.",
+      "demoOff": "La démo est fermée pour le moment.",
+      "demoBusy": "D'autres visiteurs utilisent la démo en ce moment. Réessayez dans quelques minutes.",
+      "demoHour": "La démo permet {{n}} métrés par heure. Réessayez plus tard ou créez un compte.",
+      "demoDay": "La démo a atteint sa limite du jour. Réessayez demain ou créez un compte.",
+      "zipUnreadable": "Le ZIP n'a pas pu être ouvert. Recréez-le ou envoyez les fichiers un par un.",
+      "zipDamaged": "Le ZIP est endommagé. Recréez-le ou envoyez les fichiers un par un.",
+      "zipUnsafe": "Le ZIP contient des chemins de fichiers non sûrs. Recréez-le sans dossiers.",
+      "zipTooManyFiles": "Le ZIP contient trop de fichiers : {{n}} au maximum.",
+      "zipTooLarge": "Le ZIP est trop volumineux une fois décompressé. Envoyez moins de fichiers ou de plus petits.",
+      "zipNothing": "Le ZIP ne contient aucun plan ni maquette lisible. Envoyez les plans PDF hors du ZIP.",
+      "projectFailed": "Le projet n'a pas pu être créé. Vos fichiers sont toujours là ; réessayez.",
+      "saveFailed": "Les quantités n'ont pas pu être enregistrées. Elles sont toujours sur cette page ; réessayez.",
+      "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez.",
+      "more_one": "{{count}} autre fichier n'a pas été ajouté.",
+      "more_other": "{{count}} autres fichiers n'ont pas été ajoutés."
+    },
+    "both": {
+      "label": "Fichiers d'où viennent les chiffres",
+      "pdf": "Plans PDF",
+      "cad": "DWG et maquettes",
+      "hint": "Deux métrés séparés, jamais additionnés : ils peuvent décrire le même bâtiment. Excel et l'enregistrement prennent celui affiché ; enregistrer remplace le DQE du projet.",
+      "reading": "{{files}} : lecture en cours. Le résultat s'affichera ici."
     }
   },
   "steelRules": {
@@ -1113,5 +1141,12 @@
     "history": "Confirmations et valeurs par défaut modifiées",
     "changedMeanwhile": "Les valeurs par défaut de cette règle ont changé depuis l'ouverture de la page. Vérifiez-les et confirmez à nouveau.",
     "fillsGap": "Cette règle complète une donnée que le plan omet. Tant qu'elle n'est pas confirmée, son acier est affiché comme supposé et n'entre dans aucun total."
+  },
+  "newTakeoff": {
+    "title": "Nouveau métré",
+    "subtitle": "Vos fichiers deviennent un projet qui porte leur nom. Vous pouvez le renommer à tout moment.",
+    "withoutDrawings": "Commencer un projet sans plans",
+    "demoKept": "Votre métré de démo est enregistré dans ce projet.",
+    "demoNotKept": "Votre métré de démo n'a pas encore pu être enregistré. Rechargez la page pour réessayer."
   }
 }

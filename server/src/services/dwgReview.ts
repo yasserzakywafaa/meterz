@@ -16,6 +16,7 @@ import fs from "fs";
 import CONFIG from "../config";
 import { imagePart, textPart } from "../utils/openRouterClient";
 import { currentAiRun } from "./ai/run";
+import { issuesProblem } from "./pdfTakeoff/answerChecks";
 import { asker, PendingAnswerError, str } from "./pdfTakeoff/sheetLabeller";
 import type { DwgAiReview, DwgReviewIssue, DwgReviewMultiplier, QsCheck } from "../models/types/qto";
 
@@ -195,6 +196,7 @@ export const reviewDwgViews = async (
         DWG_REVIEW_SCHEMA,
         ` review ${view.id}`,
         view.tiles.map((t) => t.path),
+        (answer) => issuesProblem(answer, validIds),
       );
       const res = sanitizeDwgReview(raw, validIds, view.id);
       issues.push(...res.issues);

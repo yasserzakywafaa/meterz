@@ -1,4 +1,5 @@
 import path from "path";
+import { Refusal } from "../utils/refusal";
 
 /**
  * True when a ZIP entry's name stays inside the folder it is unpacked to. Names come from the
@@ -9,4 +10,7 @@ export const isSafeZipEntry = (entryName: string): boolean => {
   return !name.includes("\0") && !path.posix.isAbsolute(name) && !/^[a-z]:/i.test(name) && !name.split("/").includes("..");
 };
 
-export const UNSAFE_ZIP_MESSAGE = "The ZIP has a file name that points outside the ZIP. Please create it again and retry.";
+export const unsafeZip = () =>
+  new Refusal("zipUnsafe", "The ZIP has a file name that points outside the ZIP. Please create it again and retry.");
+export const nothingInZip = () =>
+  new Refusal("zipNothing", "The ZIP has no DWG/DXF drawings or Revit/IFC models in it. Upload PDFs directly, without a ZIP.");

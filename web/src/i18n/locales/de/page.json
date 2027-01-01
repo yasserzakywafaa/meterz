@@ -251,13 +251,12 @@
     },
     "overview": {
       "title": "So funktioniert Meterz",
-      "description": "Acht Schritte von der ersten Zeichnung bis zum exportierten BOQ. Jeder bleibt bearbeitbar: Sie können jederzeit anhalten, prüfen und korrigieren.",
-      "startFirstProject": "Erstes Projekt starten",
+      "description": "Sieben Schritte von der ersten Zeichnung bis zum exportierten BOQ. Jeder bleibt bearbeitbar: Sie können jederzeit anhalten, prüfen und korrigieren.",
+      "startFirstProject": "Erstes Aufmaß starten",
       "steps": [
-        "Projekt erstellen",
-        "Einstellungen konfigurieren",
-        "Ressourcen einrichten",
-        "Zeichnungen hochladen",
+        "Pläne ablegen",
+        "Mengen prüfen",
+        "Einstellungen und Ressourcen",
         "Beschreibungen",
         "Preisfindung",
         "Financial Advisor",
@@ -265,12 +264,12 @@
       ]
     },
     "projectSetup": {
-      "title": "Projekt einrichten",
-      "subtitle": "Erstellen Sie Ihr Projekt und konfigurieren Sie den Kontext für KI und Preisfindung",
+      "title": "Preise und Beschreibungen vorbereiten",
+      "subtitle": "Für die Mengen nicht nötig. Ausfüllen, wenn Sie Beschreibungen und Preise möchten.",
       "steps": [
         {
-          "title": "Projekt erstellen",
-          "description": "Geben Sie Ihrem Projekt einen Namen, legen Sie Start- und Enddatum fest und fügen Sie optional eine Beschreibung hinzu. Dies ist die Identität Ihres Projekts im gesamten Workflow."
+          "title": "Das Projekt",
+          "description": "Entsteht beim Ablegen der Pläne und heißt wie die Dateien. Name, Daten und Beschreibung ändern Sie über den Stift oben."
         },
         {
           "title": "Einstellungen konfigurieren",
@@ -295,7 +294,7 @@
           "body": "Ihr Risikoprofil (Niedrig, Mittel, Hoch) bestimmt den automatisch auf Preise angewendeten Risikozuschlag. Niedrig = ~5 %, Mittel = ~10 %, Hoch = ~15 %. Dies berücksichtigt Preisunsicherheiten und stellt sicher, dass Ihre Schätzungen angemessene Puffer enthalten."
         }
       },
-      "proTip": "Legen Sie Währung und Standort fest, bevor Sie Zeichnungen hochladen. Die KI nutzt diese für kontextbezogene Beschreibungen und regionsspezifische Preisfindung.",
+      "proTip": "Legen Sie Währung und Standort fest, bevor Sie Beschreibungen erzeugen oder Preise füllen. Die KI nutzt beides für Wortlaut und regionale Preise.",
       "warning": "Das Überspringen der Ressourceneinrichtung ist einer der häufigsten Fehler. Ohne Ressourcen hat die Preisengine nichts, womit BOQ-Positionen verknüpft werden können. Fügen Sie mindestens Ihre wichtigsten Materialien (Beton, Stahl, Ziegel) hinzu, bevor Sie Fill Rates ausführen."
     },
     "quantityTakeoff": {
@@ -303,13 +302,12 @@
       "subtitle": "Laden Sie Zeichnungen, Modelle oder Bewehrungslisten hoch und erhalten Sie Beton und Stahl je Bauteil.",
       "howToUpload": "Hochladen & verarbeiten",
       "uploadSteps": [
-        "Öffnen Sie Ihr Projekt und gehen Sie zum Tab Mengenermittlung",
-        "(Optional) Füllen Sie das Ausschreibungsformular aus: Referenz-ID, Abgabefrist, Gewerk",
-        "Dateien per Drag-and-Drop ablegen oder zum Auswählen klicken (bis zu 30 Dateien gleichzeitig)",
-        "Staged-Dateien prüfen — unerwünschte Dateien vor der Verarbeitung entfernen",
-        "Verarbeitung starten. Große Sätze dauern einige Minuten und zeigen den Fortschritt an.",
-        "Ergebnisse prüfen: Stahl nach Bauteil und Durchmesser, Beton, dann das BOQ. Bei PDF-Zeichnungen kommt zuerst ein Prüfschritt",
-        "Auf In Projekt speichern klicken, um den BOQ-Tab zu befüllen"
+        "Neues Aufmaß wählen oder ein Projekt und dort den Tab Mengenermittlung öffnen",
+        "Dateien ablegen oder auswählen: bis zu 30, davon 10 PDF. PDF-Pläne und DWG-Dateien oder Modelle gehen in einem Upload",
+        "Mengen ermitteln drücken. Große Sätze dauern einige Minuten und zeigen den Fortschritt",
+        "Stahl nach Bauteil und Durchmesser ansehen, dann Beton. Was nicht gezählt werden konnte, steht daneben",
+        "PDF-Pläne und DWG-Dateien ergeben zwei Ergebnisse: umschalten, sie werden nie addiert",
+        "Im Projekt speichern, um den BOQ-Tab zu füllen, oder Excel herunterladen"
       ],
       "whatGetsExtracted": "Was extrahiert wird",
       "proTip": "Laden Sie den ganzen Plansatz hoch, nicht einzelne Blätter. Abmessungen auf einem Blatt und Höhen auf einem anderen werden zusammen gelesen.",
@@ -384,7 +382,7 @@
       "subtitle": "Was am meisten hilft und was am häufigsten schiefgeht.",
       "proTips": "Profi-Tipps",
       "proTipsList": [
-        "Vervollständigen Sie Ihre Projekteinstellungen vor dem Hochladen von Zeichnungen. Die KI nutzt Standort, Währung, Projekttyp und SMM-Standard für bessere Beschreibungen und Preisfindung.",
+        "Beginnen Sie mit den Plänen. Standort, Währung, Projekttyp und SMM-Standard zählen nur für Beschreibungen und Preise; füllen Sie sie vor diesen Schritten aus.",
         "Laden Sie den vollständigen Satz Tragwerkspläne zusammen hoch, damit Listen, Schnitte und Grundrisse gemeinsam gelesen werden.",
         "Fügen Sie öffentlich zugängliche Preisquellen-URLs mit tabellarischen Preisdaten hinzu. Behördliche Tarifpläne und große Lieferantenkataloge funktionieren am besten.",
         "Führen Sie den Financial Advisor nach der Preisfindung aus, um Ihre wichtigsten Kostentreiber zu identifizieren. Konzentrieren Sie Ihre Prüfung auf die Top-5-Positionen — dort liegt der größte Budgeteinfluss.",
@@ -501,7 +499,7 @@
     "fileLimits": "Bis zu 10 Dateien und insgesamt 200 MB",
     "cta": {
       "keep": "Konto erstellen und speichern",
-      "projects": "Zu meinen Projekten"
+      "projects": "In neuem Projekt speichern"
     }
   }
 }

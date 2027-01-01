@@ -7,7 +7,7 @@ const QuantityTakeoffSection = () => {
   const { t } = useTranslation("page");
 
   return (
-    <SectionWrapper id="quantity-takeoff" spacing="compact">
+    <SectionWrapper id="quantity-takeoff" background="paper" spacing="compact">
       <SectionTitle
         title={t("howItWorks.quantityTakeoff.title")}
         subtitle={t("howItWorks.quantityTakeoff.subtitle")}

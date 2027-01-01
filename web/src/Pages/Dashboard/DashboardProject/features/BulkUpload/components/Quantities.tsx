@@ -60,7 +60,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const fmt = useNumberFormat();
   const { store, manager, connection } = useBulkUploadContext();
   const { pdfTakeoff } = store.state;
-  const { save, keep } = connection;
+  const { save: canSave, keep } = connection;
   const { steel } = result;
 
   const [saving, setSaving] = useState(false);
@@ -70,7 +70,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const onSave = async () => {
     setSaving(true);
     try {
-      setSaved(await save!(result));
+      setSaved(await manager.save());
     } finally {
       setSaving(false);
     }
@@ -132,7 +132,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
               {t("bulkUpload.quantities.excel")}
             </ActionButton>
           )}
-          {items.length > 0 && save && (
+          {items.length > 0 && canSave && (
             <Button
               variant="outlined"
               color={saved ? "success" : "primary"}
@@ -143,8 +143,8 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
               {t(saving ? "bulkUpload.results.saving" : saved ? "bulkUpload.results.saved" : "bulkUpload.results.saveToProject")}
             </Button>
           )}
-          {items.length > 0 && !save && keep && (
-            <Button variant="outlined" onClick={keep.open}>
+          {items.length > 0 && !canSave && keep && (
+            <Button variant="outlined" onClick={() => keep.open(result)}>
               {keep.label}
             </Button>
           )}
@@ -154,7 +154,12 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
 
       {failed.map((f) => (
         <Alert key={f.fileName} severity="error" sx={{ mb: 2 }}>
-          <bdi>{f.fileName}</bdi>: {f.qtoResult.error ? <bdi>{f.qtoResult.error}</bdi> : t("bulkUpload.review.failed")}
+          <bdi>{f.fileName}</bdi>: {t("bulkUpload.review.failed")}
+          {f.qtoResult.error && (
+            <Typography variant="caption" component="div" color="textSecondary">
+              <bdi>{f.qtoResult.error}</bdi>
+            </Typography>
+          )}
         </Alert>
       ))}
       {result.hybridError && (

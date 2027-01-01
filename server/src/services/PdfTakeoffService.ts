@@ -34,6 +34,7 @@ import { buildSetContext, setContextFromDrafts } from "./pdfTakeoff/setContext";
 import { countViewTags, placeElements } from "./pdfTakeoff/placement";
 import { draftRebar, linkPage, sheetNames, steelOfDrafts, steelPerFile, steelPreview, type SteelForSet, type SteelImage, type SteelPreview } from "./pdfTakeoff/steelForSet";
 import { applyCorrections, type Correction, type CorrectionInput } from "./pdfTakeoff/corrections";
+import type { AnswerCheck } from "./ai/escalate";
 import { AiLimitError, currentAiRun } from "./ai/run";
 import { withAllowance } from "./boq/allowanceLine";
 import { buildTakeoffWorkbook } from "./boq/takeoffWorkbook";
@@ -86,7 +87,7 @@ export interface PdfAiSteps {
   labelViews: (page: PdfPageExtraction, sheet: SheetReading, set: PdfSetContext, fileName: string) => Promise<PdfSheetLabels>;
   review?: (imagePath: string, table: string, pageNumber: number, validIds: Set<string>, fileName: string) => Promise<PdfReviewIssue[]>;
   /** Steel: point at the ids that belong together (see steelTakeoff/links.ts). */
-  linkSteel?: (imagePath: string, context: string, label: string, fileName: string) => Promise<unknown>;
+  linkSteel?: (imagePath: string, context: string, label: string, fileName: string, check?: AnswerCheck) => Promise<unknown>;
 }
 
 /** Run async tasks with a concurrency limit, preserving order. */
@@ -460,7 +461,7 @@ export const processPdfFiles = async (
     readSheet: (page, fileName) => readSheet(page, undefined, `${fileName}__`),
     labelViews: (page, sheet, set, fileName) => labelViews(page, sheet, set, undefined, `${fileName}__`),
     ...(CONFIG.PDF_TAKEOFF.STEEL_LINK_PASS
-      ? { linkSteel: (img: string, context: string, label: string, fileName: string) => askSteelLinks(img, context, label, undefined, `${fileName}__`) }
+      ? { linkSteel: (img: string, context: string, label: string, fileName: string, check?: AnswerCheck) => askSteelLinks(img, context, label, undefined, `${fileName}__`, check) }
       : {}),
     review: (img, table, n, ids, fileName) => reviewSheet(img, table, n, ids, undefined, `${fileName}__`),
   };
@@ -539,7 +540,7 @@ export const processPdfFiles = async (
     const linking = mapLimit(pages, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ j, p }, i) => {
       if (!p.rebar?.views.length) return;
       const link = chosen.has(p) || !toRead.get(p)!.sheet ? steps.linkSteel : undefined;
-      const r = await linkPage(p, facts, { pdfPath: j.pdfPath, outDir: j.outDir, sheet: nameOf.get(j)! }, link && ((img, context, label) => link(img, context, label, j.name)), options.steelRulebook);
+      const r = await linkPage(p, facts, { pdfPath: j.pdfPath, outDir: j.outDir, sheet: nameOf.get(j)! }, link && ((img, context, label, check) => link(img, context, label, j.name, check)), options.steelRulebook);
       j.extraction!.pages = j.extraction!.pages.map((x) => (x === p ? r.page : x));
       linkWarnings.set(i, r.warnings);
       steelImages.push(...r.images);

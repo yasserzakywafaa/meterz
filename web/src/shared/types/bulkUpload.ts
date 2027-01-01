@@ -51,13 +51,6 @@ export interface StagedFile {
   size: number;
   status: FileUploadStatus;
   error?: string;
-  qtoResult?: QtoResult;
-}
-
-export interface TenderFormData {
-  tenderReferenceId: string;
-  submissionDeadline: string;
-  discipline: DisciplineTrade;
 }
 
 export interface FileResult {
@@ -206,45 +199,6 @@ export const DISCIPLINE_OPTIONS = [
   { value: DisciplineTrade.CIVIL, label: "Civil" },
 ];
 
-// ── Layer Mapping Types (pre-scan pipeline) ──────────────────────────────
-
-export type LayerMaterial = "concrete" | "steel" | "annotation" | "deduction" | "ignore" | "unknown";
-
-export type ElementType =
-  | "slab" | "wall" | "beam" | "column"
-  | "foundation" | "footing" | "raft" | "pile";
-
-export interface LayerInfo {
-  name: string;
-  autoDetected: LayerMaterial;
-  entityTypes: Record<string, number>;
-  entityCount: number;
-  diameterHint: number | null;
-  thicknessHint: number | null;
-}
-
-export interface LayerMappingEntry {
-  material: LayerMaterial;
-  thicknessMm?: number;
-  diameterMm?: number;
-  elementType?: ElementType;
-}
-
-export type LayerMapping = Record<string, LayerMappingEntry>;
-
-export interface PrescanResponse {
-  layers: LayerInfo[];
-  filesScanned: number;
-}
-
-export interface QtoOverrides {
-  layerMap?: LayerMapping;
-  thicknessMap?: Record<string, number>;
-  diameterMap?: Record<string, number>;
-  upliftMap?: Record<string, number>;
-  enableTextMining?: boolean;
-}
-
 // ── Confidence metadata returned with QTO results ────────────────────────
 export interface QtoConfidenceMeta {
   /** "pdf-ai" for the PDF + AI takeoff pipeline; absent for DWG/DXF. */
@@ -270,12 +224,6 @@ export interface QtoConfidenceMeta {
   user_mapped_layers?: number;
   auto_detected_layers?: number;
 }
-
-// File validation constants
-export const MAX_FILE_SIZE_MB = 100;
-export const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
-export const ACCEPTED_FILE_EXTENSIONS = [".dwg", ".dxf", ".zip", ".rvt", ".ifc", ".xlsx", ".xlsm", ".csv"];
-export const MAX_FILES_COUNT = 30;
 
 /** A rule-based check on a DWG takeoff (no AI). */
 export interface QsCheck {

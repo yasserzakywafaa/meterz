@@ -22,7 +22,6 @@
     "subtitle": "Verwalten Sie hier Projekte, Rollen und Berechtigungen.",
     "totalCount_one": "{{count}} insgesamt",
     "totalCount_other": "{{count}} insgesamt",
-    "createProject": "Projekt erstellen",
     "columnProject": "PROJEKT",
     "columnProjectDescription": "Projektinformationen",
     "columnStatus": "STATUS",
@@ -51,33 +50,17 @@
     "collapseProjectDetailsAria": "Projektdetails einklappen",
     "saveProject": "Projekt speichern",
     "saving": "Wird gespeichert...",
-    "onboardingTitle": "Starten Sie mit Ihrem Projekt",
-    "onboardingSubtitle": "Laden Sie Ihre Pläne hoch, um Mengen automatisch zu extrahieren, und prüfen und bepreisen Sie anschließend Ihr LV.",
-    "stepUploadDrawings": "Pläne hochladen",
-    "stepReviewPriceBoq": "LV prüfen und bepreisen",
-    "stepExport": "Exportieren",
-    "uploadDrawings": "Pläne hochladen",
     "tabSettings": "Einstellungen",
     "tabQuantityTakeoff": "Mengenermittlung",
     "tabBoq": "LV",
     "workflowTabsAria": "Projekt-Workflow-Tabs",
     "unsavedChangesTitle": "Nicht gespeicherte Änderungen",
     "unsavedChangesMessage": "Sie haben nicht gespeicherte Änderungen in der LV-Tabelle. Beim Wechseln der Tabs gehen diese verloren.",
-    "discardChanges": "Änderungen verwerfen"
-  },
-  "createProject": {
-    "title": "Neues Projekt erstellen",
-    "subtitle": "Richten Sie Ihr Projekt ein und laden Sie anschließend Pläne hoch, um Mengen zu extrahieren.",
-    "projectName": "Projektname",
+    "discardChanges": "Änderungen verwerfen",
+    "name": "Projektname",
     "startDate": "Startdatum",
     "endDate": "Enddatum",
-    "description": "Beschreibung",
-    "descriptionPlaceholder": "Kurze Projektbeschreibung (optional)",
-    "projectContext": "Projektkontext",
-    "projectContextHelp": "Hilft der KI, genaue Mengen und Preise zu erstellen.",
-    "country": "Land",
-    "currency": "Währung",
-    "projectType": "Projekttyp"
+    "description": "Beschreibung"
   },
   "profile": {
     "greeting": "Hallo {{name}}",
@@ -214,11 +197,9 @@
     "userDeleted": "User deleted successfully",
     "userProfileUpdated": "User profile updated successfully",
     "projectDeleted": "Project deleted successfully",
-    "projectCreated": "Project created successfully",
     "projectUpdated": "Project updated successfully",
     "boqSaved": "BOQ erfolgreich gespeichert",
     "ratesUpdated": "Preise aus Preisquellen aktualisiert",
-    "createProjectFailed": "Failed to create project",
     "workspaceUpdated": "Arbeitsbereich aktualisiert",
     "workspaceUpdateFailed": "Arbeitsbereich konnte nicht aktualisiert werden",
     "memberRemoved": "Mitglied entfernt",
@@ -460,7 +441,7 @@
       "types": "oder klicken und wählen: PDF, DWG, DXF, Revit, IFC, Bewehrungslisten (XLSX, CSV) oder ein ZIP",
       "processing": "Wird verarbeitet…",
       "waitForProcessing": "Bitte warten Sie, bis die Verarbeitung abgeschlossen ist",
-      "fileLimits": "Bis 100 MB pro Zeichnung, 500 MB pro Modell · Max. 10 PDFs pro KI-Aufmaß"
+      "fileLimits": "Bis 50 MB pro PDF, 100 MB pro DWG, 500 MB pro Modell. Höchstens 30 Dateien, davon 10 PDF."
     },
     "staging": {
       "files_one": "{{count}} Datei",
@@ -895,7 +876,6 @@
         "laps": "Zuschläge für Übergreifung und Verschnitt oder Stäbe auf nicht hochgeladenen Blättern",
         "open": "noch offene Stabarten, nicht in unserer Stahlsumme: {{count}}"
       },
-      "recalculateFailed": "Der Auszug konnte nicht neu berechnet werden. Es wurde nichts geändert; bitte erneut versuchen.",
       "byCodeAll": "Alle {{all}} Bauteile hat die Software aus Plänen und Listen gemessen, ohne KI.",
       "byCodeSome": "{{count}} von {{all}} Bauteilen hat die Software aus Plänen und Listen gemessen, ohne KI."
     },
@@ -1040,6 +1020,54 @@
         "raft": "Bodenplatte",
         "pile": "Pfahl"
       }
+    },
+    "errors": {
+      "fileType": "{{file}} kann nicht gelesen werden. Möglich sind PDF, DWG, DXF, Revit, IFC, XLSX, CSV oder ein ZIP.",
+      "fileSize": "{{file}} ist größer als {{mb}} MB.",
+      "duplicate": "{{file}} ist schon in der Liste.",
+      "zipAlone": "Ein ZIP steht allein: andere DWG-Dateien und Modelle herausnehmen oder ins ZIP legen. PDF-Pläne können bleiben.",
+      "tooManyFiles": "Höchstens {{n}} Dateien pro Aufmaß.",
+      "tooManyPdfs": "Höchstens {{n}} PDF-Dateien pro Aufmaß.",
+      "uploadTooLarge": "Die Dateien sind zu groß: zusammen höchstens {{mb}} MB.",
+      "fileTooLarge": "Eine Datei ist zu groß: höchstens {{mb}} MB je Datei.",
+      "tooLarge": "Die Dateien sind zu groß für den Server. Senden Sie weniger oder kleinere Dateien.",
+      "noFiles": "Es sind keine Dateien angekommen. Bitte noch einmal wählen.",
+      "offline": "Keine Verbindung zu Meterz. Internet prüfen und erneut versuchen.",
+      "cadFailed": "Die DWG-Dateien oder Modelle konnten nicht gelesen werden. Aus ihnen wurde nichts gezählt; bitte erneut versuchen.",
+      "pdfFailed": "Das Aufmaß der PDF-Pläne ist nicht gestartet. Bitte erneut versuchen.",
+      "pdfUnreadable": "Aus diesen PDF-Plänen konnte nichts gelesen werden. Meterz braucht aus CAD exportierte PDFs, keine Scans.",
+      "pdfOff": "Das PDF-Aufmaß ist zurzeit abgeschaltet. DWG-Dateien und Modelle werden weiter gelesen.",
+      "jobFailed": "Das Aufmaß wurde vor dem Ende abgebrochen. Bitte noch einmal starten.",
+      "jobGone": "Dieses Aufmaß ist nicht mehr gespeichert. Bitte noch einmal starten.",
+      "lostContact": "Die Verbindung ist abgebrochen, das Aufmaß läuft aber weiter. Seite neu laden, um ihm wieder zu folgen.",
+      "resultFailed": "Das Aufmaß ist fertig, das Ergebnis ließ sich aber nicht laden. Seite neu laden und erneut versuchen.",
+      "findJobFailed": "Es ließ sich nicht prüfen, ob noch ein Aufmaß läuft. Seite neu laden und erneut versuchen.",
+      "takeoffRunning": "Ein PDF-Aufmaß von Ihnen läuft noch. Es wird hier gezeigt; starten Sie das nächste danach.",
+      "takeoffHour": "Sie haben {{n}} Aufmaße pro Stunde erreicht. Bitte später erneut versuchen.",
+      "takeoffDay": "Sie haben {{n}} Aufmaße pro Tag erreicht. Bitte morgen erneut versuchen.",
+      "tooManyRequests": "Zu viele Anfragen in kurzer Zeit. Bitte eine Minute warten.",
+      "demoOff": "Die Demo ist zurzeit geschlossen.",
+      "demoBusy": "Gerade nutzen andere Besucher die Demo. Bitte in einigen Minuten erneut versuchen.",
+      "demoHour": "Die Demo erlaubt {{n}} Aufmaße pro Stunde. Bitte später erneut versuchen oder ein Konto erstellen.",
+      "demoDay": "Die Demo hat ihr Tageslimit erreicht. Bitte morgen erneut versuchen oder ein Konto erstellen.",
+      "zipUnreadable": "Das ZIP ließ sich nicht öffnen. Dateien neu packen oder einzeln senden.",
+      "zipDamaged": "Das ZIP ist beschädigt. Dateien neu packen oder einzeln senden.",
+      "zipUnsafe": "Das ZIP enthält unsichere Dateipfade. Dateien ohne Ordner neu packen.",
+      "zipTooManyFiles": "Das ZIP enthält zu viele Dateien: höchstens {{n}}.",
+      "zipTooLarge": "Das ZIP ist entpackt zu groß. Senden Sie weniger oder kleinere Dateien.",
+      "zipNothing": "Das ZIP enthält keine lesbare Zeichnung und kein lesbares Modell. PDF-Pläne außerhalb des ZIP senden.",
+      "projectFailed": "Das Projekt konnte nicht erstellt werden. Ihre Dateien sind noch hier; bitte erneut versuchen.",
+      "saveFailed": "Die Mengen konnten nicht gespeichert werden. Sie sind noch auf dieser Seite; bitte erneut versuchen.",
+      "recalculateFailed": "Der Auszug konnte nicht neu berechnet werden. Es wurde nichts geändert; bitte erneut versuchen.",
+      "more_one": "{{count}} weitere Datei wurde nicht hinzugefügt.",
+      "more_other": "{{count}} weitere Dateien wurden nicht hinzugefügt."
+    },
+    "both": {
+      "label": "Aus welchen Dateien die Zahlen stammen",
+      "pdf": "PDF-Pläne",
+      "cad": "DWG-Dateien und Modelle",
+      "hint": "Zwei getrennte Aufmaße, die nie addiert werden: Beide können dasselbe Gebäude zeigen. Excel und Speichern nehmen das sichtbare; Speichern ersetzt das LV des Projekts.",
+      "reading": "{{files}}: werden noch gelesen. Das Ergebnis erscheint hier."
     }
   },
   "steelRules": {
@@ -1111,5 +1139,12 @@
     "history": "Bestätigungen und geänderte Standardwerte",
     "changedMeanwhile": "Die Standardwerte dieser Regel haben sich geändert, seit Sie die Seite geöffnet haben. Bitte prüfen und erneut bestätigen.",
     "fillsGap": "Diese Regel ergänzt etwas, das der Plan weglässt. Bis sie bestätigt ist, wird ihr Stahl als angenommen gezeigt und steht in keiner Summe."
+  },
+  "newTakeoff": {
+    "title": "Neues Aufmaß",
+    "subtitle": "Aus Ihren Dateien wird ein Projekt mit ihrem Namen. Sie können es jederzeit umbenennen.",
+    "withoutDrawings": "Projekt ohne Pläne beginnen",
+    "demoKept": "Ihr Demo-Aufmaß ist in diesem Projekt gespeichert.",
+    "demoNotKept": "Ihr Demo-Aufmaß konnte noch nicht gespeichert werden. Seite neu laden und erneut versuchen."
   }
 }

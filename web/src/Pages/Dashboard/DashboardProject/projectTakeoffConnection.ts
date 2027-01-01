@@ -1,51 +1,16 @@
-import axios from "src/application/shared/axiosConfig";
 import { routes } from "src/application/routes";
+import axios from "src/application/shared/axiosConfig";
 import END_POINTS from "src/application/shared/endpoints";
 import { Notify, ToastTypes } from "src/components/shared/Notification/Notification";
-import { AggregatedBoqResult, MAX_FILES_COUNT } from "src/shared/types/bulkUpload";
+import { takeFiles } from "src/Pages/Dashboard/DashboardNewTakeoff/filesOnTheWay";
+import i18n from "src/i18n/init";
 import type { QtoJobView } from "src/shared/types/pdfTakeoff";
 import type { Project } from "src/shared/types/project";
-import { jobMemory, type TakeoffConnection } from "./features/BulkUpload";
+import { boqFromTakeoff } from "./boqFromTakeoff";
+import { jobMemory, type TakeoffConnection, takeoffError } from "./features/BulkUpload";
 
-const saveBoq = async (projectId: string, result: AggregatedBoqResult): Promise<boolean> => {
-  if (!result.mergedBoq?.items?.length) {
-    Notify({ content: "No BOQ data to save. Process files first.", type: ToastTypes.Error });
-    return false;
-  }
-  try {
-    await axios.put(END_POINTS.DASHBOARD.PROJECTS.SAVE_PROJECT_BOQ(projectId), {
-      boq: {
-        items: result.mergedBoq.items,
-        qtoSummary: {
-          concrete: {
-            volume_m3: result.totalConcrete.volume_m3,
-            weight_tonnes: result.totalConcrete.weight_tonnes,
-            area_m2: result.totalConcrete.area_m2,
-          },
-          steel: {
-            length_m: result.totalSteel.length_m,
-            weight_tonnes: result.totalSteel.weight_tonnes,
-          },
-        },
-        processedAt: new Date().toISOString(),
-        sourceFiles: result.fileResults.map((f) => f.fileName),
-        ...(result.corrections?.length ? { corrections: result.corrections } : {}),
-      },
-    });
-    Notify({ content: "BOQ saved to project successfully", type: ToastTypes.Success });
-    return true;
-  } catch (error) {
-    console.error("Save BOQ to project failed:", error);
-    Notify({
-      content:
-        axios.isAxiosError(error) && error.response?.data?.message
-          ? error.response.data.message
-          : "Failed to save BOQ to project",
-      type: ToastTypes.Error,
-    });
-    return false;
-  }
-};
+/** As on the server (PDF_TAKEOFF_MAX_FILES, PDF_TAKEOFF_MAX_FILE_SIZE_MB). */
+export const PROJECT_LIMITS: TakeoffConnection["limits"] = { maxFiles: 30, maxPdfs: 10, maxPdfMB: 50 };
 
 /** The takeoff in a project: signed in, with the project's settings, saved to the project's BOQ. */
 export const projectTakeoffConnection = (
@@ -57,9 +22,10 @@ export const projectTakeoffConnection = (
   const job = jobMemory(`meterz-takeoff-job-${projectId}`, END_POINTS.DASHBOARD.QTO.JOB);
   return {
     endpoints: END_POINTS.DASHBOARD.QTO,
-    limits: { maxFiles: MAX_FILES_COUNT },
+    limits: PROJECT_LIMITS,
     project: { id: projectId, tenderInfo: project.tenderInfo, steelUpliftFactors: project.settings?.steelUpliftFactors },
     steelRulesPath: isAdmin ? routes.dashboard.steelRules : undefined,
+    incoming: () => takeFiles(projectId),
     rememberJob: job.remember,
     // the server also knows a takeoff the account started in another tab or browser, while it runs
     findJob: async () => {
@@ -67,12 +33,16 @@ export const projectTakeoffConnection = (
       return data.job ?? job.find();
     },
     save: async (result) => {
-      const saved = await saveBoq(projectId, result);
-      if (saved) {
-        job.remember(null);
-        await onSaved();
+      try {
+        await axios.put(END_POINTS.DASHBOARD.PROJECTS.SAVE_PROJECT_BOQ(projectId), { boq: boqFromTakeoff(result) });
+      } catch (error) {
+        console.error("Save BOQ to project failed:", error);
+        Notify({ content: takeoffError(error, "saveFailed"), type: ToastTypes.Error });
+        return false;
       }
-      return saved;
+      Notify({ content: i18n.t("dashboard:toasts.boqSaved"), type: ToastTypes.Success });
+      await onSaved();
+      return true;
     },
   };
 };

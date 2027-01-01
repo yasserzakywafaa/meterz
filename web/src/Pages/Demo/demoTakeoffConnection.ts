@@ -7,7 +7,7 @@ export const demoTakeoffConnection = (limitsHint: string, keep: NonNullable<Take
   return {
     endpoints: END_POINTS.DEMO.QTO,
     // as on the server (DEMO_MAX_FILES, DEMO_MAX_UPLOAD_MB)
-    limits: { maxFiles: 10, maxTotalMB: 200, hint: limitsHint },
+    limits: { maxFiles: 10, maxPdfs: 10, maxTotalMB: 200, hint: limitsHint },
     rememberJob: job.remember,
     findJob: job.find,
     keep,

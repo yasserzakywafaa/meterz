@@ -42,6 +42,8 @@ export interface AiRunRecord {
   /** calls not made because the limit was reached, by pass */
   refused: Partial<Record<AiPass, number>>;
   calls: AiCallRecord[];
+  /** answers of the lighter model that did not pass their check, so the usual model was asked */
+  escalated: { pass: AiPass; why: string }[];
   createdAt: Date;
 }
 
@@ -73,6 +75,7 @@ export class AiRun {
   readonly id = crypto.randomUUID();
   readonly calls: AiCallRecord[] = [];
   readonly refused: Partial<Record<AiPass, number>> = {};
+  readonly escalated: AiRunRecord["escalated"] = [];
   private readonly started = Date.now();
   private readonly createdAt = new Date();
   /** estimates of the calls being made now */
@@ -101,9 +104,9 @@ export class AiRun {
     return Math.min(limitUsd, limitUsdPerSheet === undefined ? Infinity : limitUsdPerSheet * Math.max(1, this.sheetCount));
   }
 
-  /** What a call of this pass costs: as billed in this run so far, else the usual price. */
-  private priceOf({ pass, estimateUsd }: AiRoute): number {
-    const billed = this.calls.filter((c) => c.pass === pass && c.usd > 0);
+  /** What a call of this pass costs: as this model billed it in this run so far, else the usual price. */
+  private priceOf({ pass, model, estimateUsd }: AiRoute): number {
+    const billed = this.calls.filter((c) => c.pass === pass && c.model === model && c.usd > 0);
     return billed.length ? billed.reduce((a, c) => a + c.usd, 0) / billed.length : estimateUsd;
   }
 
@@ -136,7 +139,7 @@ export class AiRun {
     return {
       _id: this.id, surface, kind, ...(userId ? { userId } : {}), ...(jobId ? { jobId } : {}), files, sheets: this.sheetCount,
       limitUsd: Number.isFinite(limit) ? round(limit) : null, usd: round(this.usd), ms: Date.now() - this.started,
-      refused: this.refused, calls: this.calls, createdAt: this.createdAt,
+      refused: this.refused, calls: this.calls, escalated: this.escalated, createdAt: this.createdAt,
     };
   }
 }
@@ -161,7 +164,7 @@ export const withAiRun = async <T>(options: AiRunOptions, work: () => Promise<T>
     if (r.calls.length || Object.keys(r.refused).length) {
       const stored = r.calls.filter((c) => c.stored).length;
       const refused = Object.values(r.refused).reduce((a, n) => a + n, 0);
-      console.log(`[AI] ${r.surface} ${r.kind}: $${r.usd.toFixed(3)} of ${r.limitUsd === null ? "no limit" : `$${r.limitUsd.toFixed(2)}`}, ${r.calls.length} call(s)${stored ? `, ${stored} from the store` : ""}${refused ? `, ${refused} not made (limit)` : ""}, ${r.sheets} sheet(s), ${Math.round(r.ms / 1000)} s`);
+      console.log(`[AI] ${r.surface} ${r.kind}: $${r.usd.toFixed(3)} of ${r.limitUsd === null ? "no limit" : `$${r.limitUsd.toFixed(2)}`}, ${r.calls.length} call(s)${stored ? `, ${stored} from the store` : ""}${r.escalated.length ? `, ${r.escalated.length} asked again with the stronger model` : ""}${refused ? `, ${refused} not made (limit)` : ""}, ${r.sheets} sheet(s), ${Math.round(r.ms / 1000)} s`);
       keep(r);
     }
   }
@@ -174,5 +177,5 @@ export const recordAiCall = (call: AiCallRecord) => {
     run.calls.push(call);
     return;
   }
-  if (call.ok) keep({ _id: crypto.randomUUID(), surface: "app", kind: "single", files: 0, sheets: 0, limitUsd: null, usd: round(call.usd), ms: call.ms, refused: {}, calls: [call], createdAt: new Date() });
+  if (call.ok) keep({ _id: crypto.randomUUID(), surface: "app", kind: "single", files: 0, sheets: 0, limitUsd: null, usd: round(call.usd), ms: call.ms, refused: {}, calls: [call], escalated: [], createdAt: new Date() });
 };

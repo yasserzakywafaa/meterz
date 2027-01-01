@@ -1,47 +1,26 @@
 import i18n from "i18next";
-import axios from "src/application/shared/axiosConfig";
-import {
-  Notify,
-  ToastTypes,
-} from "src/components/shared/Notification/Notification";
-import {
-  AggregatedBoqResult,
-  FileUploadStatus,
-  MAX_FILE_SIZE_BYTES,
-  QtoOverrides,
-  StagedFile,
-} from "src/shared/types/bulkUpload";
-import {
-  PdfTakeoffBlock,
-  PdfTakeoffDraft,
-  PdfTakeoffOptions,
-  PdfTakeoffResponse,
-  QtoJobView,
-} from "src/shared/types/pdfTakeoff";
-import { Correction, CorrectionInput } from "src/shared/types/steel";
 import { useRef } from "react";
-import { TakeoffConnection } from "./connection";
-import { jobProgress, resumeProgress, startProgress, uploadProgress } from "./progress";
-import { BulkUploadStore } from "./store";
+import axios from "src/application/shared/axiosConfig";
+import { Notify, ToastTypes } from "src/components/shared/Notification/Notification";
+import { type AggregatedBoqResult, DisciplineTrade, FileUploadStatus, type StagedFile } from "src/shared/types/bulkUpload";
+import type { PdfTakeoffBlock, PdfTakeoffDraft, PdfTakeoffOptions, PdfTakeoffResponse, QtoJobView } from "src/shared/types/pdfTakeoff";
+import type { Correction, CorrectionInput } from "src/shared/types/steel";
 import { trackEvent } from "src/shared/utils/ga4";
-
-const isPdf = (name: string) => name.toLowerCase().endsWith(".pdf");
-const isCad = (name: string) => /\.(dwg|dxf|zip|rvt|ifc|xlsx|xlsm|csv)$/i.test(name);
-/** Revit / IFC models: large files, read on the server without Revit. */
-const isModel = (name: string) => /\.(rvt|ifc)$/i.test(name);
-const MAX_MODEL_SIZE_MB = 500;
+import { acceptFiles, byKind, isZip, kindOf } from "../uploadRules";
+import type { TakeoffConnection } from "./connection";
+import { jobProgress, resumeProgress, startProgress, type TakeoffKind, uploadProgress } from "./progress";
+import type { TakeoffResult } from "./state";
+import type { BulkUploadStore } from "./store";
+import { errorText, takeoffError } from "./takeoffError";
 
 export interface BulkUploadManager {
-  // File handling
   handleFilesSelected: (files: FileList | File[]) => void;
-  validateFile: (file: File) => { valid: boolean; error?: string };
-  // Processing
-  startBulkProcessing: () => Promise<void>;
-  startZipProcessing: (zipFile: File) => Promise<void>;
-  // PDF + AI takeoff
-  startPdfTakeoff: () => Promise<void>;
-  resumePdfTakeoff: () => Promise<void>;
-  stopPdfPolling: () => void;
+  /** Get the quantities of the staged files. PDF drawings and DWG files or models run side by side, each with a result of its own. */
+  start: () => Promise<void>;
+  /** On opening the page: start with files brought along, else go on with the PDF takeoff that is running or just finished. */
+  open: () => Promise<void>;
+  /** The page is left: stop asking how far the takeoff is. It goes on, on the server. */
+  stopFollowing: () => void;
   /** Clear everything for a new upload. */
   startOver: () => void;
   /** Record corrections and calculate again with them. True when it worked; otherwise nothing has changed. */
@@ -50,488 +29,266 @@ export interface BulkUploadManager {
   followSteelRules: () => Promise<void>;
   /** All quantities as one Excel file, the steel with live formulas. Throws when it failed (a toast says so). */
   downloadWorkbook: () => Promise<void>;
-  // Utilities
+  /** Save the shown result to the project. False when it failed (a toast says why). */
+  save: () => Promise<boolean>;
   formatFileSize: (bytes: number) => string;
 }
 
-// Generate unique ID
-const generateId = (): string => {
-  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
+const POLL_MS = 3000;
+const PROBLEMS_SHOWN = 3;
+
+const stagedFrom = (file: File, status = FileUploadStatus.PENDING): StagedFile => ({
+  id: `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
+  file,
+  name: file.name,
+  size: file.size,
+  status,
+});
+const idsOf = (files: StagedFile[]) => files.map((f) => f.id);
+const say = (content: string, type: ToastTypes) => Notify({ content, type });
+
+const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return "0 B";
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(1024));
+  return `${parseFloat((bytes / 1024 ** i).toFixed(1))} ${sizes[i]}`;
 };
 
-export const useBulkUploadManager = (
-  store: BulkUploadStore,
-  connection: TakeoffConnection,
-): BulkUploadManager => {
-  const { endpoints: api, limits } = connection;
-
-  // Validate a single file
-  const validateFile = (file: File): { valid: boolean; error?: string } => {
-    const ext = file.name.toLowerCase().split(".").pop();
-    const validExtensions = ["dwg", "dxf", "zip", "pdf", "rvt", "ifc", "xlsx", "xlsm", "csv"];
-
-    if (!ext || !validExtensions.includes(ext)) {
-      return {
-        valid: false,
-        error: `Invalid file type: .${ext}. Accepted: .dwg, .dxf, .zip, .pdf, .rvt, .ifc, and rebar schedules (.xlsx, .csv)`,
-      };
-    }
-
-    const maxBytes = isModel(file.name) ? MAX_MODEL_SIZE_MB * 1024 * 1024 : MAX_FILE_SIZE_BYTES;
-    if (file.size > maxBytes) {
-      return {
-        valid: false,
-        error: `File too large: ${formatFileSize(file.size)}. Max: ${formatFileSize(maxBytes)}`,
-      };
-    }
-
-    return { valid: true };
-  };
-
-  // Format file size for display
-  const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return "0 B";
-    const k = 1024;
-    const sizes = ["B", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
-  };
-
-  // Handle files selected via input or drag/drop
-  const handleFilesSelected = (files: FileList | File[]) => {
-    const fileArray = Array.from(files);
-
-    if (limits.maxTotalMB) {
-      const total = [...store.state.stagedFiles, ...fileArray].reduce((sum, f) => sum + f.size, 0);
-      if (total > limits.maxTotalMB * 1024 * 1024) {
-        Notify({
-          content: `Up to ${limits.maxTotalMB} MB in total. These files are ${formatFileSize(total)}.`,
-          type: ToastTypes.Error,
-        });
-        return;
-      }
-    }
-
-    // Check if it's a ZIP file
-    const zipFile = fileArray.find((f) =>
-      f.name.toLowerCase().endsWith(".zip"),
-    );
-    if (zipFile && fileArray.length === 1) {
-      // Single ZIP file - will be handled separately
-      const validation = validateFile(zipFile);
-      if (!validation.valid) {
-        Notify({ content: validation.error!, type: ToastTypes.Error });
-        return;
-      }
-
-      // Add ZIP to staged files
-      const stagedFile: StagedFile = {
-        id: generateId(),
-        file: zipFile,
-        name: zipFile.name,
-        size: zipFile.size,
-        status: FileUploadStatus.PENDING,
-      };
-      store.addFiles([stagedFile]);
-      return;
-    }
-
-    // Filter out ZIPs if mixed with other files
-    const dwgFiles = fileArray.filter(
-      (f) => !f.name.toLowerCase().endsWith(".zip"),
-    );
-
-    if (dwgFiles.length === 0) {
-      Notify({
-        content: "No valid drawings, models or rebar schedules selected",
-        type: ToastTypes.Error,
-      });
-      return;
-    }
-
-    // PDF drawings and CAD files go through different pipelines; don't mix them.
-    const staged = store.state.stagedFiles.map((f) => f.name);
-    const all = [...staged, ...dwgFiles.map((f) => f.name)];
-    if (all.some(isPdf) && all.some(isCad)) {
-      Notify({
-        content:
-          "PDF drawings and DWG/DXF/BIM files are processed separately. Remove the files in the list to switch.",
-        type: ToastTypes.Error,
-      });
-      return;
-    }
-
-    // Check max files limit
-    const currentCount = store.state.stagedFiles.length;
-    const { maxFiles } = limits;
-    if (currentCount + dwgFiles.length > maxFiles) {
-      Notify({
-        content: `Maximum ${maxFiles} files allowed. You already added ${currentCount}.`,
-        type: ToastTypes.Error,
-      });
-      return;
-    }
-
-    // Validate and create staged files
-    const validFiles: StagedFile[] = [];
-    const errors: string[] = [];
-
-    for (const file of dwgFiles) {
-      const validation = validateFile(file);
-      if (validation.valid) {
-        // Check for duplicates
-        const isDuplicate = store.state.stagedFiles.some(
-          (sf) => sf.name === file.name && sf.size === file.size,
-        );
-        if (isDuplicate) {
-          errors.push(`${file.name}: Already added`);
-          continue;
-        }
-
-        validFiles.push({
-          id: generateId(),
-          file,
-          name: file.name,
-          size: file.size,
-          status: FileUploadStatus.PENDING,
-        });
-      } else {
-        errors.push(`${file.name}: ${validation.error}`);
-      }
-    }
-
-    if (validFiles.length > 0) {
-      store.addFiles(validFiles);
-    }
-
-    if (errors.length > 0) {
-      Notify({
-        content: `Some files were skipped:\n${errors.slice(0, 3).join("\n")}${errors.length > 3 ? `\n...and ${errors.length - 3} more` : ""}`,
-        type: ToastTypes.Warning,
-      });
-    }
-  };
-
-  // Process the aggregated result from the API response
-  const processResult = (result: AggregatedBoqResult) => {
-    const files = store.state.stagedFiles;
-    const successfulFiles = result.fileResults.filter(
-      (fileResult) => fileResult.qtoResult.success,
-    ).length;
-    const failedFiles = result.fileResults.length - successfulFiles;
-
-    // Update each file's status based on the result
-    result.fileResults.forEach((fileResult, index) => {
-      if (files[index]) {
-        if (fileResult.qtoResult.success) {
-          store.updateFileResult(files[index].id, fileResult.qtoResult);
-        } else {
-          store.updateFileError(
-            files[index].id,
-            fileResult.qtoResult.error || "Processing failed",
-          );
-        }
-      }
-    });
-
-    store.setAggregatedResult(result);
-
-    trackEvent("qto_upload", {
-      source: "bulk_upload",
-      files_total: result.fileResults.length,
-      files_success: successfulFiles,
-      files_failed: failedFiles,
-      boq_items: result.mergedBoq?.items?.length ?? 0,
-    });
-  };
-
-  /** The bar follows the upload; once everything is sent, the server reads the files. */
-  const showUploadProgress = (e: { loaded: number; total?: number }) => {
-    const sent = e.total ? e.loaded / e.total : 0;
-    if (sent >= 1) store.setAllFileStatus(FileUploadStatus.PARSING);
-    store.setProgress((p) => uploadProgress(p, sent));
-  };
-
-  // Run the takeoff: drawings, models and rebar schedules together. Layers are recognised
-  // automatically (the AI reads the drawings), so there is no mapping step.
-  const runBulkProcessing = async (): Promise<void> => {
-    const { stagedFiles, formData } = store.state;
-
-    store.setIsProcessing(true);
-    store.setAggregatedResult(null);
-
-    store.setProgress(startProgress("cad", Date.now()));
-    store.setAllFileStatus(FileUploadStatus.UPLOADING);
-
-    const formDataBody = new FormData();
-    stagedFiles.forEach((sf) => {
-      formDataBody.append("dwgFiles", sf.file);
-    });
-
-    if (formData.tenderReferenceId)
-      formDataBody.append("tenderReferenceId", formData.tenderReferenceId);
-    if (formData.submissionDeadline)
-      formDataBody.append("submissionDeadline", formData.submissionDeadline);
-    if (formData.discipline)
-      formDataBody.append("discipline", formData.discipline);
-
-    // Project-level steel uplift factors, if configured
-    const upliftMap = buildUpliftMap();
-
-    const overrides: QtoOverrides = {
-      ...(upliftMap ? { upliftMap } : {}),
-      enableTextMining: true,
-    };
-    formDataBody.append("overrides", JSON.stringify(overrides));
-
-    try {
-      const response = await axios.post<AggregatedBoqResult>(
-        api.BULK_UPLOAD,
-        formDataBody,
-        { headers: { "Content-Type": "multipart/form-data" }, onUploadProgress: showUploadProgress },
-      );
-
-      processResult(response.data);
-      store.setCurrentStep("results");
-    } catch (error) {
-      console.error("Bulk upload error:", error);
-      store.setAllFileStatus(FileUploadStatus.PENDING);
-      Notify({
-        content:
-          axios.isAxiosError(error) && error.response?.data?.message
-            ? error.response.data.message
-            : error instanceof Error
-              ? error.message
-              : "Failed to process files",
-        type: ToastTypes.Error,
-      });
-    } finally {
-      store.setIsProcessing(false);
-      store.setProgress(null);
-      store.setCurrentFileIndex(null);
-    }
-  };
-
-  // Project steel uplift factors (percent in settings) -> 0-1 factors
-  const buildUpliftMap = (): Record<string, number> | undefined => {
-    const upliftFactors = store.state.steelUpliftFactors;
-    if (!upliftFactors) return undefined;
-    const map = Object.fromEntries(
-      Object.entries(upliftFactors)
-        .filter(([, v]) => v != null)
-        .map(([k, v]) => [k, (v as number) / 100]),
-    );
-    return Object.keys(map).length ? map : undefined;
-  };
-
-  const appendTenderMetadata = (body: FormData) => {
-    const { formData } = store.state;
-    if (formData.tenderReferenceId) body.append("tenderReferenceId", formData.tenderReferenceId);
-    if (formData.submissionDeadline) body.append("submissionDeadline", formData.submissionDeadline);
-    if (formData.discipline) body.append("discipline", formData.discipline);
-  };
-
-  const errorMessage = (error: unknown, fallback: string) =>
-    axios.isAxiosError(error) && error.response?.data?.message
-      ? error.response.data.message
-      : error instanceof Error
-        ? error.message
-        : fallback;
-
-  /** Show a PDF takeoff. `first` is the first result of the takeoff: only it has the pictures, what the AI linked and what it did not read. */
-  const applyPdfTakeoffResponse = (data: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "steelImages" | "limited">) => {
-    // the preview images are not sent back with every calculation
-    const files = (data.pdfTakeoff?.files || []).map((f) => ({
-      ...f,
-      draft: {
-        ...f.draft,
-        pages: f.draft.pages.map(({ previewImage, ...rest }) => rest),
-      },
-    }));
-    const { pdfTakeoff, steelImages, ...aggregated } = data;
-    store.setSteelImages(first?.steelImages ?? steelImages ?? []);
-    if (aggregated.steel && first) aggregated.steel = { ...aggregated.steel, ai: first.steel?.ai ?? null };
-    if (first?.limited) aggregated.limited = first.limited;
-    store.setPdfTakeoff(pdfTakeoff ? { ...pdfTakeoff, files } : null);
-    processResult(aggregated);
-  };
-
-  const pdfOptions = (): PdfTakeoffOptions => {
-    const upliftMap = buildUpliftMap();
-    return upliftMap ? { upliftMap } : {};
-  };
-
-  // ── PDF AI takeoff as a background job ─────────────────────────────────
-  // The upload returns a job id at once; the job is polled every few seconds
-  // for progress and its result is fetched when done. A takeoff takes minutes,
-  // longer than the hosting proxy keeps a request open.
-  const POLL_MS = 3000;
+export const useBulkUploadManager = (store: BulkUploadStore, connection: TakeoffConnection): BulkUploadManager => {
+  const { endpoints: api, limits, project } = connection;
+  /** Goes up with every start and every clearing: an answer to an earlier one is not wanted any more. */
+  const run = useRef(0);
   const pollToken = useRef(0);
-  /** The takeoff on the screen, so that the server can keep its corrections with it. */
+  /** The PDF takeoff on the screen, so that the server can keep its corrections with it. */
   const shownJob = useRef<string | null>(null);
 
-  const stopPdfPolling = () => {
-    pollToken.current++;
+  const handleFilesSelected = (files: FileList | File[]) => {
+    const { added, problems } = acceptFiles(store.state.stagedFiles, Array.from(files), limits);
+    if (added.length) store.addFiles(added.map((f) => stagedFrom(f)));
+    if (!problems.length) return;
+    const more = problems.length - PROBLEMS_SHOWN;
+    say(
+      [...problems.slice(0, PROBLEMS_SHOWN).map((p) => errorText(p.code, p.params)), ...(more > 0 ? [errorText("more", { count: more })] : [])].join("\n"),
+      added.length ? ToastTypes.Warning : ToastTypes.Error,
+    );
   };
 
-  const startOver = () => {
-    stopPdfPolling();
-    connection.rememberJob(null);
-    shownJob.current = null;
-    store.reset();
+  // ── What goes with every request ───────────────────────────────────────
+
+  const withTender = (body: FormData) => {
+    const { referenceId, submissionDeadline, discipline = DisciplineTrade.ALL } = project?.tenderInfo ?? {};
+    if (referenceId) body.append("tenderReferenceId", referenceId);
+    if (submissionDeadline) body.append("submissionDeadline", submissionDeadline);
+    body.append("discipline", discipline);
+    return body;
   };
 
-  const failPdfJob = (idsByName: Map<string, string>, message: string, forget = true) => {
-    if (forget) connection.rememberJob(null);
-    idsByName.forEach((id) => store.updateFileError(id, message));
-    Notify({ content: message, type: ToastTypes.Error });
-    store.setProgress(null);
-    store.setIsProcessing(false);
+  /** Steel uplift of the project: percent in the settings, a share here. */
+  const uplift = (): PdfTakeoffOptions => {
+    const set = Object.entries(project?.steelUpliftFactors ?? {}).filter(([, v]) => v != null);
+    return set.length ? { upliftMap: Object.fromEntries(set.map(([k, v]) => [k, (v as number) / 100])) } : {};
   };
 
-  const pollPdfJob = async (jobId: string, idsByName: Map<string, string>): Promise<void> => {
+  // ── One takeoff, of PDF drawings or of DWG files and models ────────────
+
+  const showUpload = (kind: TakeoffKind, files: StagedFile[]) => (e: { loaded: number; total?: number }) => {
+    const sent = e.total ? e.loaded / e.total : 0;
+    if (sent >= 1) store.setFileStatus(idsOf(files), FileUploadStatus.PARSING);
+    store.setProgress(kind, (p) => uploadProgress(p, sent));
+  };
+
+  const finish = (kind: TakeoffKind, result: TakeoffResult) => {
+    store.setResult(kind, result);
+    store.setProgress(kind, null);
+    const { fileResults, mergedBoq } = result.aggregatedResult;
+    const done = fileResults.filter((f) => f.qtoResult.success).length;
+    trackEvent("qto_upload", { source: "bulk_upload", files_total: fileResults.length, files_success: done, files_failed: fileResults.length - done, boq_items: mergedBoq?.items?.length ?? 0 });
+  };
+
+  const fail = (kind: TakeoffKind, files: StagedFile[], why: string) => {
+    store.setFileStatus(idsOf(files), FileUploadStatus.ERROR, why);
+    store.setFailed(kind, why);
+    store.setProgress(kind, null);
+    say(why, ToastTypes.Error);
+  };
+
+  const begin = (kind: TakeoffKind, files: StagedFile[]) => {
+    store.setFileStatus(idsOf(files), FileUploadStatus.UPLOADING);
+    store.setProgress(kind, startProgress(kind, Date.now()));
+  };
+
+  /** DWG files, models and rebar schedules, or a ZIP of them: one request that answers when it is done. */
+  const runCad = async (files: StagedFile[]): Promise<void> => {
+    const mine = run.current;
+    begin("cad", files);
+    const body = withTender(new FormData());
+    const zip = files.find((f) => isZip(f.name));
+    if (zip) body.append("zipFile", zip.file);
+    else {
+      files.forEach((f) => body.append("dwgFiles", f.file));
+      body.append("overrides", JSON.stringify({ ...uplift(), enableTextMining: true }));
+    }
+    try {
+      const { data } = await axios.post<AggregatedBoqResult>(zip ? api.PROCESS_ZIP : api.BULK_UPLOAD, body, { ...MULTIPART, onUploadProgress: showUpload("cad", files) });
+      if (mine === run.current) finish("cad", { aggregatedResult: data, pdfTakeoff: null, steelImages: [] });
+    } catch (error) {
+      console.error("CAD takeoff error:", error);
+      if (mine === run.current) fail("cad", files, takeoffError(error, "cadFailed"));
+    }
+  };
+
+  /** `first` is the first result of the takeoff: only it has the pictures, what the AI linked and what it did not read. */
+  const pdfResult = ({ pdfTakeoff, steelImages, ...aggregated }: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "steelImages" | "limited">): TakeoffResult => ({
+    aggregatedResult: {
+      ...aggregated,
+      ...(aggregated.steel && first ? { steel: { ...aggregated.steel, ai: first.steel?.ai ?? null } } : {}),
+      ...(first?.limited ? { limited: first.limited } : {}),
+    },
+    pdfTakeoff: pdfTakeoff ? { ...pdfTakeoff, files: (pdfTakeoff.files || []).map((f) => ({ ...f, draft: withoutPictures(f.draft) })) } : null,
+    steelImages: first?.steelImages ?? steelImages ?? [],
+  });
+
+  /** PDF drawings are a job on the server: a set takes minutes, longer than the hosting proxy keeps a request open. */
+  const runPdf = async (files: StagedFile[]): Promise<void> => {
+    const mine = run.current;
+    begin("pdf", files);
+    const body = withTender(new FormData());
+    files.forEach((f) => body.append("pdfFiles", f.file));
+    body.append("options", JSON.stringify(uplift()));
+    if (project) body.append("projectId", project.id);
+    try {
+      const { data } = await axios.post<{ job: QtoJobView }>(api.PDF_TAKEOFF, body, { ...MULTIPART, onUploadProgress: showUpload("pdf", files) });
+      if (mine !== run.current) return;
+      connection.rememberJob(data.job.jobId);
+      store.setFileStatus(idsOf(files), FileUploadStatus.PARSING);
+      store.setProgress("pdf", (p) => jobProgress(p, data.job));
+      await poll(data.job.jobId, files);
+    } catch (error) {
+      if (mine !== run.current) return;
+      // a takeoff is already running for this account: follow that one
+      const running = axios.isAxiosError(error) && error.response?.status === 409 ? (error.response.data?.job as QtoJobView | undefined) : undefined;
+      if (running) {
+        say(takeoffError(error, "takeoffRunning"), ToastTypes.Info);
+        return follow(running, files);
+      }
+      console.error("PDF takeoff error:", error);
+      fail("pdf", files, takeoffError(error, "pdfFailed"));
+    }
+  };
+
+  const poll = async (jobId: string, files: StagedFile[]): Promise<void> => {
     const token = ++pollToken.current;
+    /** `forget`: the job is over. Otherwise a reload finds it again. */
+    const give = (why: string, forget: boolean) => {
+      if (forget) connection.rememberJob(null);
+      fail("pdf", files, why);
+    };
     let networkErrors = 0;
-    store.setIsProcessing(true);
     while (token === pollToken.current) {
       await new Promise((r) => setTimeout(r, POLL_MS));
       if (token !== pollToken.current) return;
       let job: QtoJobView;
       try {
-        const res = await axios.get<{ job: QtoJobView }>(api.JOB(jobId));
-        job = res.data.job;
+        job = (await axios.get<{ job: QtoJobView }>(api.JOB(jobId))).data.job;
         networkErrors = 0;
       } catch (error) {
-        if (axios.isAxiosError(error) && error.response?.status === 404) {
-          failPdfJob(idsByName, errorMessage(error, "The takeoff job was not found"));
-          return;
-        }
-        if (++networkErrors >= 5) {
-          failPdfJob(idsByName, "Lost contact with the server. Reload the page to see the takeoff's progress.", false);
-          return;
-        }
-        continue; // transient: try again on the next tick
+        if (token !== pollToken.current) return;
+        if (axios.isAxiosError(error) && error.response?.status === 404) return give(errorText("jobGone"), true);
+        if (++networkErrors >= 5) return give(errorText("lostContact"), false);
+        continue; // try again on the next tick
       }
       if (token !== pollToken.current) return;
       if (job.status === "failed") {
-        failPdfJob(idsByName, job.error || "AI takeoff failed");
-        return;
+        console.error("PDF takeoff failed:", job.error);
+        return give(errorText("jobFailed"), true);
       }
-      store.setProgress((p) => jobProgress(p, job));
+      store.setProgress("pdf", (p) => jobProgress(p, job));
       if (job.status !== "done") continue;
 
       try {
-        const res = await axios.get<PdfTakeoffResponse>(api.JOB_RESULT(jobId));
-        if (token !== pollToken.current) return;
+        const { data } = await axios.get<PdfTakeoffResponse>(api.JOB_RESULT(jobId));
+        if (!data.fileResults.some((f) => f.qtoResult.success)) {
+          if (token === pollToken.current) give(errorText("pdfUnreadable"), true);
+          return;
+        }
         shownJob.current = jobId;
-        applyPdfTakeoffResponse(res.data);
         // opened again after a reload: what was corrected since is applied again
-        if (job.corrections?.length) {
-          const again = await recalculate(res.data.pdfTakeoff, job.corrections);
-          if (token !== pollToken.current) return;
-          applyPdfTakeoffResponse(again, res.data);
-        }
-        const anySuccess = res.data.fileResults.some((f) => f.qtoResult.success);
-        if (anySuccess) {
-          store.setCurrentStep("results");
-        } else {
-          Notify({
-            content: res.data.fileResults[0]?.qtoResult.error || "AI takeoff failed for all files",
-            type: ToastTypes.Error,
-          });
-        }
+        const again = job.corrections?.length ? await recalculate(data.pdfTakeoff, job.corrections) : null;
+        if (token === pollToken.current) finish("pdf", again ? pdfResult(again, data) : pdfResult(data));
       } catch (error) {
         // kept: a reload tries again, and nothing that was corrected is lost
-        failPdfJob(idsByName, errorMessage(error, "Could not load the takeoff result"), false);
-        return;
+        if (token === pollToken.current) give(takeoffError(error, "resultFailed"), false);
       }
-      store.setProgress(null);
-      store.setIsProcessing(false);
       return;
     }
   };
 
-  // Run AI takeoff on staged PDF drawings
-  const startPdfTakeoff = async (): Promise<void> => {
-    const { stagedFiles, projectId } = store.state;
+  /** Follow a job that runs already: after a reload, or when the account started it elsewhere. `instead` of the files of this page. */
+  const follow = async (job: QtoJobView, instead: StagedFile[] = []): Promise<void> => {
+    const same = instead.length > 0 && job.fileNames.every((n) => instead.some((f) => f.name === n));
+    const files = same ? instead : job.fileNames.map((name) => stagedFrom(new File([], name, { type: "application/pdf" }), FileUploadStatus.PARSING));
+    if (!same) store.setStagedFiles((staged) => [...staged.filter((f) => kindOf(f.name) !== "pdf"), ...files]);
+    store.setProgress("pdf", resumeProgress(job, Date.now()));
+    await poll(job.jobId, files);
+  };
+
+  // ── Start, go on, clear ────────────────────────────────────────────────
+
+  const startWith = async (files: StagedFile[]): Promise<void> => {
+    run.current++;
+    store.clearResults();
+    await Promise.all(byKind(files).map((g) => (g.kind === "pdf" ? runPdf(g.files) : runCad(g.files))));
+  };
+
+  const start = async (): Promise<void> => {
+    const files = store.state.stagedFiles;
+    if (!files.length) return;
+    if (!connection.startElsewhere) return startWith(files);
     store.setIsProcessing(true);
-    store.setAggregatedResult(null);
-    store.setProgress(startProgress("pdf", Date.now()));
-    store.setAllFileStatus(FileUploadStatus.UPLOADING);
-    const idsByName = new Map(stagedFiles.map((f) => [f.name, f.id]));
-
-    const body = new FormData();
-    stagedFiles.forEach((sf) => body.append("pdfFiles", sf.file));
-    appendTenderMetadata(body);
-    body.append("options", JSON.stringify(pdfOptions()));
-    if (projectId) body.append("projectId", projectId);
-
     try {
-      const response = await axios.post<{ job: QtoJobView }>(api.PDF_TAKEOFF, body, {
-        headers: { "Content-Type": "multipart/form-data" },
-        onUploadProgress: showUploadProgress,
-      });
-      connection.rememberJob(response.data.job.jobId);
-      const { job } = response.data;
-      store.setAllFileStatus(FileUploadStatus.PARSING);
-      store.setProgress((p) => jobProgress(p, job));
-      void pollPdfJob(response.data.job.jobId, idsByName);
+      await connection.startElsewhere(files.map((f) => f.file));
     } catch (error) {
-      // a takeoff is already running for this account: follow that one
-      const running = axios.isAxiosError(error) && error.response?.status === 409
-        ? (error.response.data?.job as QtoJobView | undefined)
-        : undefined;
-      if (running) {
-        Notify({ content: errorMessage(error, "An AI takeoff is already running"), type: ToastTypes.Info });
-        await followJob(running);
-        return;
-      }
-      console.error("PDF takeoff error:", error);
-      failPdfJob(idsByName, errorMessage(error, "AI takeoff failed"));
+      say(takeoffError(error, "projectFailed"), ToastTypes.Error);
+    } finally {
+      store.setIsProcessing(false);
     }
   };
 
-  /** Show a running job's files and poll it (after a reload, or when one is already running). */
-  const followJob = async (job: QtoJobView): Promise<void> => {
-    const staged = store.state.stagedFiles;
-    const byName = new Map(staged.map((f) => [f.name, f.id]));
-    const sameFiles = job.fileNames.every((n) => byName.has(n));
-    let files = staged;
-    if (!sameFiles) {
-      files = job.fileNames.map((name) => ({
-        id: generateId(),
-        file: new File([], name, { type: "application/pdf" }),
-        name,
-        size: 0,
-        status: FileUploadStatus.PARSING,
-      }));
+  const open = async (): Promise<void> => {
+    const brought = connection.incoming?.();
+    if (brought?.length) {
+      const files = brought.map((f) => stagedFrom(f));
       store.setStagedFiles(files);
-    } else {
-      store.setAllFileStatus(FileUploadStatus.PARSING);
+      return startWith(files);
     }
-    const idsByName = new Map(files.map((f) => [f.name, f.id]));
-    store.setProgress(resumeProgress(job, Date.now()));
-    await pollPdfJob(job.jobId, idsByName);
-  };
-
-  /** On opening the page: go on with the takeoff that is running or just finished, if any. */
-  const resumePdfTakeoff = async (): Promise<void> => {
-    if (store.state.isProcessing) return;
     try {
       const job = await connection.findJob();
-      if (job) await followJob(job);
+      if (job) await follow(job);
     } catch {
-      Notify({ content: "Could not reach the server. Reload the page to pick up your takeoff.", type: ToastTypes.Error });
+      say(errorText("findJobFailed"), ToastTypes.Error);
     }
   };
 
+  const stopFollowing = () => {
+    pollToken.current++;
+  };
+
+  const startOver = () => {
+    run.current++;
+    stopFollowing();
+    connection.rememberJob(null);
+    shownJob.current = null;
+    store.reset();
+  };
+
+  // ── With a result on the screen ────────────────────────────────────────
+
   const draftsBody = (block: PdfTakeoffBlock, corrections: Correction[] = []): FormData => {
-    const drafts: PdfTakeoffDraft[] = block.files.map((f) => ({ ...f.draft, pages: f.draft.pages.map(({ previewImage, ...rest }) => rest) }));
-    const body = new FormData();
-    body.append("drafts", JSON.stringify(drafts));
+    const body = withTender(new FormData());
+    body.append("drafts", JSON.stringify(block.files.map((f) => withoutPictures(f.draft))));
     body.append("corrections", JSON.stringify(corrections));
-    appendTenderMetadata(body);
-    body.append("options", JSON.stringify(pdfOptions()));
+    body.append("options", JSON.stringify(uplift()));
     return body;
   };
 
@@ -542,10 +299,7 @@ export const useBulkUploadManager = (
     const body = pdfTakeoff ? draftsBody(pdfTakeoff, aggregatedResult.corrections) : new FormData();
     if (!pdfTakeoff) body.append("items", JSON.stringify(aggregatedResult.mergedBoq.items));
     try {
-      const { data } = await axios.post<Blob>(api.WORKBOOK, body, {
-        headers: { "Content-Type": "multipart/form-data" },
-        responseType: "blob",
-      });
+      const { data } = await axios.post<Blob>(api.WORKBOOK, body, { ...MULTIPART, responseType: "blob" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(data);
       link.download = "meterz-quantities.xlsx";
@@ -553,7 +307,7 @@ export const useBulkUploadManager = (
       URL.revokeObjectURL(link.href);
     } catch (error) {
       console.error("Workbook error:", error);
-      Notify({ content: i18n.t("dashboard:bulkUpload.quantities.excelFailed"), type: ToastTypes.Error });
+      say(i18n.t("dashboard:bulkUpload.quantities.excelFailed"), ToastTypes.Error);
       throw error;
     }
   };
@@ -563,27 +317,26 @@ export const useBulkUploadManager = (
     const body = draftsBody(block, corrections);
     body.append("changes", JSON.stringify(changes));
     if (shownJob.current) body.append("jobId", shownJob.current);
-    const { data } = await axios.post<PdfTakeoffResponse>(api.PDF_TAKEOFF_RECOMPUTE, body, { headers: { "Content-Type": "multipart/form-data" } });
-    return data;
+    return (await axios.post<PdfTakeoffResponse>(api.PDF_TAKEOFF_RECOMPUTE, body, MULTIPART)).data;
   };
 
-  const recalculateShown = async (changes: CorrectionInput[] = []): Promise<boolean> => {
+  const correct = async (changes: CorrectionInput[]): Promise<boolean> => {
     const { pdfTakeoff, aggregatedResult, steelImages } = store.state;
     if (!pdfTakeoff) return false;
+    const mine = run.current;
     store.setIsProcessing(true);
     try {
-      applyPdfTakeoffResponse(await recalculate(pdfTakeoff, aggregatedResult?.corrections, changes), { steel: aggregatedResult?.steel ?? null, steelImages, limited: aggregatedResult?.limited });
+      const data = await recalculate(pdfTakeoff, aggregatedResult?.corrections, changes);
+      if (mine === run.current) store.setResult("pdf", pdfResult(data, { steel: aggregatedResult?.steel ?? null, steelImages, limited: aggregatedResult?.limited }));
       return true;
     } catch (error) {
       console.error("PDF takeoff recompute error:", error);
-      Notify({ content: errorMessage(error, i18n.t("dashboard:bulkUpload.review.recalculateFailed")), type: ToastTypes.Error });
+      say(takeoffError(error, "recalculateFailed"), ToastTypes.Error);
       return false;
     } finally {
       store.setIsProcessing(false);
     }
   };
-
-  const correct = (changes: CorrectionInput[]) => recalculateShown(changes);
 
   const followSteelRules = async (): Promise<void> => {
     const version = store.state.aggregatedResult?.steel?.rulesVersion;
@@ -594,102 +347,20 @@ export const useBulkUploadManager = (
     } catch {
       return; // asked again when the page is next looked at
     }
-    if (await recalculateShown()) Notify({ content: i18n.t("dashboard:bulkUpload.steel.rulesChanged"), type: ToastTypes.Info });
+    if (await correct([])) say(i18n.t("dashboard:bulkUpload.steel.rulesChanged"), ToastTypes.Info);
   };
 
-  // Start processing: PDF → AI takeoff; ZIP; everything else in one upload
-  const startBulkProcessing = async (): Promise<void> => {
-    const { stagedFiles } = store.state;
-
-    if (stagedFiles.length === 0) {
-      Notify({ content: "No files to process", type: ToastTypes.Error });
-      return;
-    }
-
-    // PDF drawings: AI takeoff
-    if (stagedFiles.every((f) => isPdf(f.name))) {
-      await startPdfTakeoff();
-      return;
-    }
-
-    // ZIP: unpacked on the server
-    if (
-      stagedFiles.length === 1 &&
-      stagedFiles[0].name.toLowerCase().endsWith(".zip")
-    ) {
-      await startZipProcessing(stagedFiles[0].file);
-      return;
-    }
-
-    await runBulkProcessing();
+  const save = async (): Promise<boolean> => {
+    const { aggregatedResult, shown } = store.state;
+    if (!aggregatedResult || !connection.save) return false;
+    const saved = await connection.save(aggregatedResult);
+    // a saved PDF takeoff is not picked up again; one that was not saved still is
+    if (saved && shown === "pdf") connection.rememberJob(null);
+    return saved;
   };
 
-  // Start ZIP processing
-  const startZipProcessing = async (zipFile: File): Promise<void> => {
-    const { formData } = store.state;
-
-    store.setIsProcessing(true);
-    store.setAggregatedResult(null);
-    store.setProgress(startProgress("cad", Date.now()));
-    store.setAllFileStatus(FileUploadStatus.UPLOADING);
-
-    const formDataBody = new FormData();
-    formDataBody.append("zipFile", zipFile);
-
-    // Add metadata
-    if (formData.tenderReferenceId) {
-      formDataBody.append("tenderReferenceId", formData.tenderReferenceId);
-    }
-    if (formData.submissionDeadline) {
-      formDataBody.append("submissionDeadline", formData.submissionDeadline);
-    }
-    if (formData.discipline) {
-      formDataBody.append("discipline", formData.discipline);
-    }
-
-    try {
-      const response = await axios.post<AggregatedBoqResult>(
-        api.PROCESS_ZIP,
-        formDataBody,
-        {
-          headers: { "Content-Type": "multipart/form-data" },
-          onUploadProgress: showUploadProgress,
-        },
-      );
-
-      processResult(response.data);
-      store.setCurrentStep("results");
-    } catch (error) {
-      console.error("ZIP upload error:", error);
-      store.setAllFileStatus(FileUploadStatus.PENDING);
-      Notify({
-        content:
-          axios.isAxiosError(error) && error.response?.data?.message
-            ? error.response.data.message
-            : error instanceof Error
-              ? error.message
-              : "Failed to process ZIP archive",
-        type: ToastTypes.Error,
-      });
-    } finally {
-      store.setIsProcessing(false);
-      store.setProgress(null);
-      store.setCurrentFileIndex(null);
-    }
-  };
-
-  return {
-    handleFilesSelected,
-    validateFile,
-    startBulkProcessing,
-    startZipProcessing,
-    startPdfTakeoff,
-    resumePdfTakeoff,
-    stopPdfPolling,
-    startOver,
-    correct,
-    followSteelRules,
-    downloadWorkbook,
-    formatFileSize,
-  };
+  return { handleFilesSelected, start, open, stopFollowing, startOver, correct, followSteelRules, downloadWorkbook, save, formatFileSize };
 };
+
+/** The preview images are not sent back with every calculation. */
+const withoutPictures = (draft: PdfTakeoffDraft): PdfTakeoffDraft => ({ ...draft, pages: draft.pages.map(({ previewImage, ...rest }) => rest) });

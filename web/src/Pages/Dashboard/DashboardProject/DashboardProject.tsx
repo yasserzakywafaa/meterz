@@ -11,9 +11,6 @@ import {
   Grid,
   IconButton,
   Paper,
-  Step,
-  StepLabel,
-  Stepper,
   Tab,
   Tabs,
   TextField,
@@ -39,7 +36,6 @@ import { projectTakeoffConnection } from "./projectTakeoffConnection";
 import { useApplicationContext } from "src/application/store/Provider";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import SaveIcon from "@mui/icons-material/Save";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { getDashboardProjectInitialState } from "./store/state";
 import { routes } from "src/application/routes";
 import { useDashboardProjectContext } from "./store/Provider";
@@ -50,19 +46,25 @@ interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
   value: number;
+  /** Once opened, it stays as it is behind the other tabs. */
+  stays?: boolean;
 }
 
-const TabPanel = ({ children, value, index }: TabPanelProps) => (
-  <Box
-    role="tabpanel"
-    hidden={value !== index}
-    id={`qto-tabpanel-${index}`}
-    aria-labelledby={`qto-tab-${index}`}
-    sx={{ pt: 3, animation: "fadeIn 0.25s ease-out" }}
-  >
-    {value === index && children}
-  </Box>
-);
+const TabPanel = ({ children, value, index, stays }: TabPanelProps) => {
+  const opened = useRef(false);
+  opened.current ||= value === index;
+  return (
+    <Box
+      role="tabpanel"
+      hidden={value !== index}
+      id={`qto-tabpanel-${index}`}
+      aria-labelledby={`qto-tab-${index}`}
+      sx={{ pt: 3, animation: "fadeIn 0.25s ease-out" }}
+    >
+      {(value === index || (stays && opened.current)) && children}
+    </Box>
+  );
+};
 
 // Tab indices after reorder: Settings=0, QTO=1, BOQ=2
 const TAB_SETTINGS = 0;
@@ -215,11 +217,9 @@ const DashboardProject = () => {
   };
 
   // Derived state for tab badges
-  const hasSettings = !!project?.settings?.location?.currency;
-  const settingsComplete = hasSettings;
+  const settingsComplete = !!project?.settings?.location?.currency;
   const qtoComplete = !!project?.boq?.sourceFiles?.length;
   const boqItemCount = project?.boq?.items?.length ?? 0;
-  const showOnboarding = project?._id && boqItemCount === 0;
 
   return (
     <Container maxWidth="xl" sx={{ margin: 0 }} style={morph("card")}>
@@ -305,7 +305,7 @@ const DashboardProject = () => {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   disabled={isSaving}
-                  label={t("createProject.projectName")}
+                  label={t("project.name")}
                   name="name"
                   value={project.name}
                   onChange={handleFieldChange}
@@ -322,7 +322,7 @@ const DashboardProject = () => {
                   <TextField
                     inputRef={startDateInputRef}
                     disabled={isSaving}
-                    label={t("createProject.startDate")}
+                    label={t("project.startDate")}
                     name="startDate"
                     type="date"
                     value={
@@ -345,7 +345,7 @@ const DashboardProject = () => {
                   <TextField
                     inputRef={endDateInputRef}
                     disabled={isSaving}
-                    label={t("createProject.endDate")}
+                    label={t("project.endDate")}
                     name="endDate"
                     type="date"
                     value={
@@ -363,7 +363,7 @@ const DashboardProject = () => {
               <Grid size={{ xs: 12 }}>
                 <TextField
                   disabled={isSaving}
-                  label={t("createProject.description")}
+                  label={t("project.description")}
                   name="description"
                   multiline
                   rows={3}
@@ -390,53 +390,6 @@ const DashboardProject = () => {
           </>
         )}
       </Paper>
-      {/* Onboarding Banner — shown until BOQ has items */}
-      {showOnboarding && (
-        <Paper
-          sx={{
-            p: 2.5,
-            mb: 2,
-            border: "1px solid",
-            borderColor: "divider",
-          }}
-        >
-          <Typography variant="subtitle1" gutterBottom sx={{
-            fontWeight: 600
-          }}>
-            {t("project.onboardingTitle")}
-          </Typography>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-              mb: 2
-            }}>
-            {t("project.onboardingSubtitle")}
-          </Typography>
-          <Stepper
-            activeStep={!qtoComplete ? 0 : boqItemCount === 0 ? 1 : 2}
-            alternativeLabel
-            sx={{ mb: 2 }}
-          >
-            <Step>
-              <StepLabel>{t("project.stepUploadDrawings")}</StepLabel>
-            </Step>
-            <Step>
-              <StepLabel>{t("project.stepReviewPriceBoq")}</StepLabel>
-            </Step>
-            <Step>
-              <StepLabel>{t("project.stepExport")}</StepLabel>
-            </Step>
-          </Stepper>
-          <Button
-            variant="contained"
-            size="small"
-            onClick={() => setTabValue(TAB_QTO)}
-          >
-            {t("project.uploadDrawings")}
-          </Button>
-        </Paper>
-      )}
       {/* Tabs: Settings → Quantity Takeoff → BOQ */}
       <Box
         sx={{
@@ -455,15 +408,11 @@ const DashboardProject = () => {
             label={
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 {t("project.tabSettings")}
-                {settingsComplete ? (
+                {settingsComplete && (
                   <CheckCircleIcon
                     sx={{ fontSize: 16, color: "success.main" }}
                   />
-                ) : project?._id ? (
-                  <WarningAmberIcon
-                    sx={{ fontSize: 16, color: "warning.main" }}
-                  />
-                ) : null}
+                )}
               </Box>
             }
             id="qto-tab-0"
@@ -520,7 +469,7 @@ const DashboardProject = () => {
         </Box>
       </TabPanel>
       {/* Tab 1: Quantity Takeoff */}
-      <TabPanel value={tabValue} index={TAB_QTO}>
+      <TabPanel key={projectId} value={tabValue} index={TAB_QTO} stays>
         <BulkUploadContextProvider connection={projectTakeoffConnection(projectId ?? "", project, handleBoqSavedFromQto, hasAdminRights(application.state.auth.user))}>
           <BulkUploadFeature />
         </BulkUploadContextProvider>

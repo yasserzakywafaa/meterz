@@ -28,7 +28,7 @@ const OverviewSection = ({ publicPage = false }: { publicPage?: boolean }) => {
         <SceneHead
           scene="workflow"
           component="div"
-          labels={["projectSetup", "quantityTakeoff", "descriptions", "pricing", "analysisExport"].map((key) => t(`howItWorks.tabs.${key}`))}
+          labels={["overview.steps.0", "tabs.quantityTakeoff", "tabs.descriptions", "tabs.pricing", "tabs.analysisExport"].map((key) => t(`howItWorks.${key}`))}
         >
           <Typography variant="h1">{t("howItWorks.overview.title")}</Typography>
           <Typography sx={{ mt: 2, color: "text.secondary", fontSize: "1.125rem", maxWidth: "52ch" }}>

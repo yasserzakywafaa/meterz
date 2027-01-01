@@ -44,9 +44,11 @@ import {
   PdfViewLabels,
 } from "../../models/types/pdfTakeoff";
 import { answerKey, storeAnswer, storedAnswer } from "../ai/answers";
+import { withEscalation, type AnswerCheck } from "../ai/escalate";
 import { createAiRouter, type AiPass, type AiRoute } from "../ai/router";
 import { currentAiRun, recordAiCall } from "../ai/run";
 import { STEEL_LINK_SCHEMA, steelLinkPrompt } from "../steelTakeoff/links";
+import { issuesProblem, sheetReadingProblem } from "./answerChecks";
 import { PT_TO_MM } from "./PdfQuantityCalculator";
 import { parseScales, usBarDiameterMm } from "./units";
 
@@ -932,15 +934,16 @@ const callModelJson = async (
   throw lastError instanceof Error ? lastError : new Error("AI labelling failed");
 };
 
-/** One question of a pass. `model` only to override the router, e.g. to compare two models. */
-export type Ask = (system: string, content: ContentPart[], pass: AiPass, schema: unknown, label: string, images: string[]) => Promise<unknown>;
+/** One question of a pass. `check` says whether the answer of a lighter model can be used (services/ai/escalate.ts). */
+export type Ask = (system: string, content: ContentPart[], pass: AiPass, schema: unknown, label: string, images: string[], check?: AnswerCheck) => Promise<unknown>;
 
+/** `model` only to override the router, e.g. to compare two models. */
 export const asker = (model: string | undefined, fileKey: string): Ask => {
   const replayDir = process.env.PDF_TAKEOFF_REPLAY_DIR;
-  return (system, content, pass, schema, label, images) =>
+  return (system, content, pass, schema, label, images, check) =>
     replayDir
       ? replayCall(replayDir, `${fileKey}${label}`, system, content, schema, images)
-      : callModelJson(routeFor(pass, model), system, content, schema, label);
+      : withEscalation(routeFor(pass, model), (route) => callModelJson(route, system, content, schema, label), check);
 };
 
 export type SheetReading = Omit<PdfSheetLabels, "elements" | "meshReinforcement">;
@@ -960,6 +963,7 @@ export const readSheet = async (
     SHEET_SCHEMA,
     `sheet ${page.page_number}`,
     [page.preview_path],
+    (answer) => sheetReadingProblem(answer, page),
   );
   return sanitizeSheetPass(raw, page);
 };
@@ -1063,7 +1067,7 @@ Report only real problems a QS must fix, most important first (max 15):
 polygonId = the element id, or null for a general issue. severity "error" = the quantity is wrong; "warning" = worth checking. Do not repeat the existing warnings. If everything looks right, return an empty list. Return only JSON matching the schema.`;
 
 /** Steel: ask which printed texts, schedule rows and zones belong together. The answer is checked in steelTakeoff/links.ts. */
-export const askSteelLinks = async (imagePath: string, context: string, label: string, model?: string, fileKey = ""): Promise<unknown> =>
+export const askSteelLinks = async (imagePath: string, context: string, label: string, model?: string, fileKey = "", check?: AnswerCheck): Promise<unknown> =>
   asker(model, fileKey)(
     steelLinkPrompt(),
     [imagePart(await fs.promises.readFile(imagePath), "image/jpeg", "high"), textPart(context)],
@@ -1071,6 +1075,7 @@ export const askSteelLinks = async (imagePath: string, context: string, label: s
     STEEL_LINK_SCHEMA,
     `steel ${label}`,
     [imagePath],
+    check,
   );
 
 /** Pass 3: review the computed takeoff of one sheet. */
@@ -1091,6 +1096,7 @@ export const reviewSheet = async (
     REVIEW_SCHEMA,
     `review ${pageNumber}`,
     [imagePath],
+    (answer) => issuesProblem(answer, validIds),
   );
   return sanitizeReview(raw, validIds);
 };

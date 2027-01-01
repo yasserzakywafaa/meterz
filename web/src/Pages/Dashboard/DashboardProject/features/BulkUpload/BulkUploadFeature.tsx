@@ -2,10 +2,11 @@ import { Box, Paper, Typography } from "@mui/material";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DisciplineTrade } from "src/shared/types/bulkUpload";
 import { FileDropZone, FileList, Quantities } from "./components";
+import BothTakeoffs, { FailedTakeoffs } from "./components/BothTakeoffs";
 import TakeoffProgressPanel from "./components/TakeoffProgressPanel";
 import { useBulkUploadContext } from "./store/Provider";
+import { byKind } from "./uploadRules";
 
 /**
  * The takeoff: drop the drawings, wait, see the quantities. Nothing stands between the files and the numbers.
@@ -18,25 +19,10 @@ const BulkUploadFeature = () => {
   const { state } = store;
   const { project, limits } = connection;
 
-  // A PDF takeoff runs on the server as a job: tag it with the project and, when the page opens
-  // (e.g. after a reload), follow one still running.
   useEffect(() => {
-    store.setProjectId(project?.id);
-    manager.resumePdfTakeoff();
-    return () => manager.stopPdfPolling();
+    void manager.open();
+    return manager.stopFollowing;
   }, [project?.id]);
-
-  // Tender details and steel uplift of the project go with every request
-  useEffect(() => {
-    store.setFormData({
-      tenderReferenceId: project?.tenderInfo?.referenceId ?? "",
-      submissionDeadline: project?.tenderInfo?.submissionDeadline ?? "",
-      discipline: project?.tenderInfo?.discipline ?? DisciplineTrade.ALL,
-    });
-  }, [project?.tenderInfo]);
-  useEffect(() => {
-    store.setSteelUpliftFactors(project?.steelUpliftFactors);
-  }, [project?.steelUpliftFactors]);
 
   const result = state.aggregatedResult;
 
@@ -59,7 +45,8 @@ const BulkUploadFeature = () => {
     };
   }, [rulesVersion]);
 
-  const done = state.currentStep === "results" && !!result;
+  const done = !!result;
+  const running = byKind(state.stagedFiles).filter((g) => state.progress[g.kind]);
 
   // the quantities start at their beginning, wherever the page was scrolled to
   const top = useRef<HTMLDivElement>(null);
@@ -72,9 +59,17 @@ const BulkUploadFeature = () => {
   return (
     <Box ref={top} sx={{ scrollMarginTop: 96 }}>
       {done ? (
-        <Quantities result={result} />
-      ) : state.progress ? (
-        <TakeoffProgressPanel progress={state.progress} files={state.stagedFiles} />
+        <>
+          <BothTakeoffs />
+          <Quantities key={state.shown} result={result} />
+        </>
+      ) : running.length ? (
+        <Box sx={{ display: "grid", gap: 2 }}>
+          <FailedTakeoffs />
+          {running.map((g, i) => (
+            <TakeoffProgressPanel key={g.kind} progress={state.progress[g.kind]!} files={g.files} comesIntoView={i === 0} />
+          ))}
+        </Box>
       ) : (
         <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography variant="h5" component="h2" sx={{ fontWeight: 600, letterSpacing: "-0.02em", fontSize: { xs: 24, sm: 28 } }}>
@@ -88,7 +83,8 @@ const BulkUploadFeature = () => {
             files={state.stagedFiles}
             onRemoveFile={store.removeFile}
             onClearAll={store.clearFiles}
-            onStart={manager.startBulkProcessing}
+            onStart={manager.start}
+            disabled={state.isProcessing}
             formatFileSize={manager.formatFileSize}
           />
         </Paper>

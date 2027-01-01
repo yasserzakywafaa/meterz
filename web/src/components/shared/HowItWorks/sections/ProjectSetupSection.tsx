@@ -7,7 +7,7 @@ const ProjectSetupSection = () => {
   const { t } = useTranslation("page");
 
   return (
-    <SectionWrapper id="project-setup" background="paper" spacing="compact">
+    <SectionWrapper id="project-setup" spacing="compact">
       <SectionTitle
         title={t("howItWorks.projectSetup.title")}
         subtitle={t("howItWorks.projectSetup.subtitle")}

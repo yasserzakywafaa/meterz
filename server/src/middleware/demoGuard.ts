@@ -9,23 +9,19 @@ import multer from "multer";
 import path from "path";
 
 import CONFIG from "../config";
+import { Refusal, refuse } from "../utils/refusal";
 
 const HOUR = 60 * 60_000;
 const MB = 1024 * 1024;
 
-const OFF = "The demo is switched off at the moment.";
-const BUSY = "The demo is busy with other visitors. Please try again in a few minutes.";
+const OFF = new Refusal("demoOff", "The demo is switched off at the moment.");
+const BUSY = new Refusal("demoBusy", "The demo is busy with other visitors. Please try again in a few minutes.");
 
 export interface DemoLimits {
   perHour: number;
   perDay: number;
   concurrent: number;
 }
-
-const refuse = (response: Response, status: number, message: string, retryAfterSeconds?: number) => {
-  if (retryAfterSeconds) response.setHeader("Retry-After", String(retryAfterSeconds));
-  response.status(status).json({ message });
-};
 
 /** Request with the demo slot it holds; the controller releases it when the takeoff ends. */
 export type DemoRequest = Request & { releaseDemoSlot?: () => void; demoWorkStarted?: boolean };
@@ -59,8 +55,8 @@ export const createDemoGuard = (store: RateLimitStore, limits: DemoLimits): Requ
         response,
         429,
         mine.allowed
-          ? "The demo has reached its limit for today. Create a free account to keep going."
-          : `You can run ${limits.perHour} demo takeoffs an hour. Create a free account to keep going.`,
+          ? new Refusal("demoDay", "The demo has reached its limit for today. Create a free account to keep going.")
+          : new Refusal("demoHour", `You can run ${limits.perHour} demo takeoffs an hour. Create a free account to keep going.`, { n: limits.perHour }),
         (all ?? mine).retryAfterSeconds,
       );
     } catch (error) {
@@ -70,7 +66,7 @@ export const createDemoGuard = (store: RateLimitStore, limits: DemoLimits): Requ
   };
 };
 
-const tooLarge = () => `The files are too large for the demo (max ${CONFIG.DEMO.MAX_UPLOAD_MB} MB in total).`;
+const tooLarge = (mb = CONFIG.DEMO.MAX_UPLOAD_MB) => new Refusal("uploadTooLarge", `The files are too large (max ${mb} MB in total).`, { mb });
 
 /**
  * For the demo steps that run no AI but still take memory (recalculate, compare): the off switch, a
@@ -81,7 +77,7 @@ export const createDemoActionGuard = ({ maxMb, concurrent }: { maxMb: number; co
   return (request: DemoRequest, response, next) => {
     if (!CONFIG.DEMO.ENABLED) return refuse(response, 503, OFF);
     if (Number(request.headers["content-length"]) > maxMb * MB) {
-      return refuse(response, 413, `This is too large for the demo (max ${maxMb} MB).`);
+      return refuse(response, 413, tooLarge(maxMb));
     }
     if (running >= concurrent) return refuse(response, 503, BUSY, 30);
     running++;
@@ -133,7 +129,7 @@ const budgetedMemoryStorage = (maxBytes: number): multer.StorageEngine => {
         if (total > maxBytes) {
           over = true;
           chunks.length = 0;
-          callback(new Error(tooLarge()));
+          callback(tooLarge());
         } else {
           chunks.push(chunk);
         }
@@ -164,7 +160,7 @@ export const demoUpload = ({ field, extensions, maxFiles = CONFIG.DEMO.MAX_FILES
     limits: { files: maxFiles, fields: 10, fieldSize: MB },
     fileFilter: (_request, file, callback) => {
       if (extensions.includes(path.extname(file.originalname).toLowerCase())) callback(null, true);
-      else callback(new Error(`${file.originalname}: this file type is not accepted here (${extensions.join(", ")}).`));
+      else callback(new Refusal("fileType", `${file.originalname}: this file type is not accepted here (${extensions.join(", ")}).`, { file: file.originalname }));
     },
   }).array(field, maxFiles);
 
@@ -178,10 +174,12 @@ export const demoUpload = ({ field, extensions, maxFiles = CONFIG.DEMO.MAX_FILES
         response,
         400,
         tooMany
-          ? `The demo takes up to ${maxFiles} files at a time.`
-          : error instanceof Error
-            ? error.message
-            : "No files uploaded",
+          ? new Refusal("tooManyFiles", `The demo takes up to ${maxFiles} files at a time.`, { n: maxFiles })
+          : error instanceof Refusal
+            ? error
+            : error instanceof Error
+              ? new Refusal("failed", error.message)
+              : new Refusal("noFiles", "No files uploaded"),
       );
     });
 };

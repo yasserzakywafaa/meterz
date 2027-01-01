@@ -7,6 +7,10 @@ const feature = "../src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 const { elapsed, jobProgress, resumeProgress, startProgress, uploadProgress } = await import(`${feature}/store/progress.ts`);
 const { basisRows, byCode, concreteState, fileRole, groupOverlaps, notRead, roughDigits, roughly, steelRows } = await import(`${feature}/resultFacts.ts`);
 
+const { acceptFiles, byKind, projectNameFrom } = await import(`${feature}/uploadRules.ts`);
+const { getBulkUploadInitialState, withShown } = await import(`${feature}/store/state.ts`);
+const { keepResult, takeKeptResult } = await import("../src/Pages/Demo/keptResult.ts");
+
 const { plansOf, shownKg, STEEL_STEPS, stepOf } = await import(`${feature}/PdfReviewStep/steel/steelSteps.ts`);
 
 const sum = (v) => Number(v.reduce((a, x) => a + x, 0).toFixed(6));
@@ -180,4 +184,62 @@ it("one row the software measured can stand for several members", () => {
   const e = (x) => ({ included: true, volumeM3: 1, elementType: "column", viewId: "v", pageIndex: 0, netAreaM2: 1, ...x });
   const block = { files: [{ fileName: "a.pdf", elements: [e({ byCode: true, count: 12 }), e({ elementType: "raft" })] }] };
   assert.deepEqual(byCode(block), { code: 12, all: 13 });
+});
+
+describe("files of an upload", () => {
+  const MB = 1024 * 1024;
+  const file = (name, mb = 1) => ({ name, size: mb * MB });
+  const limits = { maxFiles: 30, maxPdfs: 2, maxPdfMB: 50 };
+  const add = (staged, files, l = limits) => {
+    const { added, problems } = acceptFiles(staged, files, l);
+    return [added.map((f) => f.name), problems.map((p) => p.code)];
+  };
+  it("takes PDF drawings and DWG files or models together", () => {
+    const { added } = acceptFiles([], [file("a.pdf"), file("b.dwg"), file("c.ifc", 400), file("bars.xlsx")], limits);
+    assert.deepEqual(byKind(added).map((g) => [g.kind, g.files.map((f) => f.name)]), [["pdf", ["a.pdf"]], ["cad", ["b.dwg", "c.ifc", "bars.xlsx"]]]);
+    assert.deepEqual(byKind([file("b.dwg")]).map((g) => g.kind), ["cad"]);
+  });
+  it("says why a file is not taken", () => {
+    assert.deepEqual(add([file("a.pdf")], [file("a.pdf"), file("x.docx"), file("big.pdf", 51), file("b.pdf"), file("c.pdf"), file("d.pdf")]), [["b.pdf"], ["duplicate", "fileType", "fileSize", "tooManyPdfs"]]);
+    assert.deepEqual(add([], [file("a.dwg", 90), file("b.dwg", 90), file("c.dwg", 30)], { maxFiles: 10, maxTotalMB: 200 }), [["a.dwg", "b.dwg"], ["uploadTooLarge"]]);
+    assert.deepEqual(add([file("a.dwg")], [file("b.dwg"), file("c.dwg")], { maxFiles: 2 }), [["b.dwg"], ["tooManyFiles"]]);
+  });
+  it("keeps a ZIP apart from other DWG files, never from PDF drawings", () => {
+    assert.deepEqual(add([file("a.pdf")], [file("set.zip")]), [["set.zip"], []]);
+    assert.deepEqual(add([file("set.zip")], [file("a.dwg"), file("b.dwg"), file("a.pdf")]), [["a.pdf"], ["zipAlone"]]);
+    assert.deepEqual(add([file("a.dwg")], [file("set.zip")]), [[], ["zipAlone"]]);
+  });
+});
+
+it("names a project after its drawings", () => {
+  const named = (...names) => projectNameFrom(names);
+  assert.equal(named("Villa_12 foundations.pdf"), "Villa 12 foundations");
+  assert.equal(named("Villa 12 - S101.pdf", "Villa 12 - S102.pdf"), "Villa 12");
+  assert.equal(named("S101.pdf", "S102.pdf", "S601.pdf"), "S101 + 2");
+  assert.equal(named("لوحة الأساسات.pdf", "لوحة الأعمدة.pdf"), "لوحة");
+  assert.equal(named(), "");
+  assert.ok(named(`${"long ".repeat(40)}.pdf`).length <= 80);
+  assert.ok(named(`${"long".repeat(40)}.pdf`, "b.pdf").length <= 80);
+});
+
+it("shows one result of an upload with two, and never adds them", () => {
+  const result = (m3) => ({ aggregatedResult: { totalConcrete: { volume_m3: m3 } }, pdfTakeoff: null, steelImages: [] });
+  const data = { ...getBulkUploadInitialState(), results: { pdf: result(10), cad: result(7) } };
+  assert.equal(withShown(data).currentStep, "stage");
+  assert.equal(withShown({ ...data, shown: "pdf" }).aggregatedResult.totalConcrete.volume_m3, 10);
+  assert.equal(withShown({ ...data, shown: "cad" }).aggregatedResult.totalConcrete.volume_m3, 7);
+});
+
+it("keeps a demo takeoff for the first project, once and for a day", () => {
+  const box = new Map();
+  globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v), removeItem: (k) => box.delete(k) };
+  const items = [{ item_no: "C-1", description: "Concrete", quantity: 3, unit: "m³", notes: "" }];
+  keepResult({ mergedBoq: { items }, totalConcrete: { volume_m3: 3, weight_tonnes: 7.2, area_m2: 0 }, totalSteel: { length_m: 0, weight_tonnes: 0 }, fileResults: [{ fileName: "Villa 12.pdf" }] });
+  const { kept, back } = takeKeptResult();
+  assert.deepEqual([kept.name, kept.boq.items, kept.boq.sourceFiles], ["Villa 12", items, ["Villa 12.pdf"]]);
+  assert.equal(takeKeptResult(), null);
+  back();
+  assert.equal(takeKeptResult().kept.name, "Villa 12");
+  box.set("meterz-demo-result", JSON.stringify({ ...kept, at: Date.now() - 25 * 3600e3 }));
+  assert.equal(takeKeptResult(), null);
 });
