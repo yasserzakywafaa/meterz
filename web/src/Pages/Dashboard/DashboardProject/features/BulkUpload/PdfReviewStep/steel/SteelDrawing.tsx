@@ -28,18 +28,24 @@ interface SteelDrawingProps {
 const SteelDrawing = ({ image, groups, selected, onSelect }: SteelDrawingProps) => {
   const { t } = useTranslation("dashboard");
   const frame = useRef<HTMLDivElement>(null);
+  /** width of the whole drawing at 100%: as large as fits, in both directions */
   const [width, setWidth] = useState(0);
   const [zoom, setZoom] = useState(1);
 
+  const [x0, y0, x1, y1] = image?.clip ?? [0, 0, 1, 1];
   useLayoutEffect(() => {
     const el = frame.current;
     if (!el) return;
-    const watch = new ResizeObserver(() => setWidth(el.clientWidth));
+    const fit = () => setWidth(Math.min(el.clientWidth, (parseFloat(getComputedStyle(el).maxHeight) - 2 || Infinity) * ((x1 - x0) / (y1 - y0))));
+    const watch = new ResizeObserver(fit);
     watch.observe(el);
-    return () => watch.disconnect();
+    window.addEventListener("resize", fit);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("resize", fit);
+    };
   }, [image]);
 
-  const [x0, y0, x1, y1] = image?.clip ?? [0, 0, 1, 1];
   const perPt = (width * zoom) / (x1 - x0);
 
   // bring the chosen number into view, close enough to read the bars beside it
@@ -68,7 +74,8 @@ const SteelDrawing = ({ image, groups, selected, onSelect }: SteelDrawingProps) 
   const px = 1 / (perPt || 1);
   const size = 15 * px;
   return (
-    <Box>
+    // it stays in view while the list beside it (on a phone: under it) scrolls with the page
+    <Box sx={{ position: "sticky", top: { xs: 56, md: 72 }, zIndex: 2, bgcolor: "background.paper", py: 1, my: -1 }} data-steel-drawing>
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, mb: 1 }}>
         <Typography variant="body2" color="textSecondary" dir="auto">
           {image.sheet} · {image.title}
@@ -100,9 +107,9 @@ const SteelDrawing = ({ image, groups, selected, onSelect }: SteelDrawingProps) 
         tabIndex={0}
         role="group"
         aria-label={t("bulkUpload.steel.drawing")}
-        sx={{ overflow: "auto", maxHeight: { xs: 380, md: 620 }, border: "1px solid", borderColor: "divider", bgcolor: "common.white" }}
+        sx={{ overflow: "auto", maxHeight: { xs: "44vh", md: "calc(100vh - 190px)" }, minHeight: { md: 320 }, border: "1px solid", borderColor: "divider", bgcolor: "common.white" }}
       >
-        <Box sx={{ position: "relative", width: `${zoom * 100}%` }}>
+        <Box sx={{ position: "relative", mx: "auto" }} style={{ width: width ? width * zoom : "100%" }}>
           <Box component="img" src={image.src} alt="" sx={{ display: "block", width: "100%" }} />
           <Box
             component="svg"

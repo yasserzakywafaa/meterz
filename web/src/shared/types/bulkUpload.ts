@@ -1,6 +1,7 @@
 // Bulk Upload Types for QTO Processing
 
 import { BoqItem } from "./boq";
+import type { PdfElementType } from "./pdfTakeoff";
 import { Correction, SteelTakeoff } from "./steel";
 
 export enum FileUploadStatus {
@@ -49,9 +50,6 @@ export interface StagedFile {
   name: string;
   size: number;
   status: FileUploadStatus;
-  progress: number;
-  /** What the server is doing now (AI takeoff), shown under the progress bar. */
-  progressMessage?: string;
   error?: string;
   qtoResult?: QtoResult;
 }
@@ -260,6 +258,8 @@ export interface QtoConfidenceMeta {
   reclassified_elements?: Array<{ layer: string; type: string; length_m: number; reason: string }>;
   deductions_applied?: number;
   overlap_warnings?: string[];
+  /** PDF drawings: measured shapes of different elements on top of each other */
+  overlaps?: { page: number; view: string | null; types: [PdfElementType, PdfElementType]; marks: [string | null, string | null] }[];
   text_steel_pending_review?: { weight_kg: number; annotation_count: number } | null;
   annotation_steel?: { weight_kg: number; callouts: number; by_kind_kg?: Record<string, number>; notes?: string[] } | null;
   qs_checks?: QsCheck[];

@@ -21,6 +21,7 @@ import {
 import { Correction, CorrectionInput } from "src/shared/types/steel";
 import { useRef } from "react";
 import { TakeoffConnection } from "./connection";
+import { jobProgress, resumeProgress, startProgress, uploadProgress } from "./progress";
 import { BulkUploadStore } from "./store";
 import { trackEvent } from "src/shared/utils/ga4";
 
@@ -131,7 +132,6 @@ export const useBulkUploadManager = (
         name: zipFile.name,
         size: zipFile.size,
         status: FileUploadStatus.PENDING,
-        progress: 0,
       };
       store.addFiles([stagedFile]);
       return;
@@ -195,7 +195,6 @@ export const useBulkUploadManager = (
           name: file.name,
           size: file.size,
           status: FileUploadStatus.PENDING,
-          progress: 0,
         });
       } else {
         errors.push(`${file.name}: ${validation.error}`);
@@ -247,13 +246,11 @@ export const useBulkUploadManager = (
     });
   };
 
-  /** Drawings and models: the bar follows the upload, then the server reads the files. */
+  /** The bar follows the upload; once everything is sent, the server reads the files. */
   const showUploadProgress = (e: { loaded: number; total?: number }) => {
-    const pct = e.total ? Math.round((100 * e.loaded) / e.total) : 0;
-    store.state.stagedFiles.forEach((f) => {
-      if (pct >= 100) store.updateFileStatus(f.id, FileUploadStatus.PARSING);
-      else store.updateFileProgress(f.id, pct);
-    });
+    const sent = e.total ? e.loaded / e.total : 0;
+    if (sent >= 1) store.setAllFileStatus(FileUploadStatus.PARSING);
+    store.setProgress((p) => uploadProgress(p, sent));
   };
 
   // Run the takeoff: drawings, models and rebar schedules together. Layers are recognised
@@ -264,9 +261,8 @@ export const useBulkUploadManager = (
     store.setIsProcessing(true);
     store.setAggregatedResult(null);
 
-    stagedFiles.forEach((f) => {
-      store.updateFileStatus(f.id, FileUploadStatus.UPLOADING);
-    });
+    store.setProgress(startProgress("cad", Date.now()));
+    store.setAllFileStatus(FileUploadStatus.UPLOADING);
 
     const formDataBody = new FormData();
     stagedFiles.forEach((sf) => {
@@ -300,7 +296,7 @@ export const useBulkUploadManager = (
       store.setCurrentStep("review-cad");
     } catch (error) {
       console.error("Bulk upload error:", error);
-      store.state.stagedFiles.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.PENDING));
+      store.setAllFileStatus(FileUploadStatus.PENDING);
       Notify({
         content:
           axios.isAxiosError(error) && error.response?.data?.message
@@ -312,6 +308,7 @@ export const useBulkUploadManager = (
       });
     } finally {
       store.setIsProcessing(false);
+      store.setProgress(null);
       store.setCurrentFileIndex(null);
     }
   };
@@ -369,7 +366,6 @@ export const useBulkUploadManager = (
   // for progress and its result is fetched when done. A takeoff takes minutes,
   // longer than the hosting proxy keeps a request open.
   const POLL_MS = 3000;
-  const UPLOAD_SHARE = 5; // % of the bar used by the upload itself
   const pollToken = useRef(0);
   /** The takeoff on the screen, so that the server can keep its corrections with it. */
   const shownJob = useRef<string | null>(null);
@@ -385,20 +381,11 @@ export const useBulkUploadManager = (
     store.reset();
   };
 
-  const showJobProgress = (job: QtoJobView, idsByName: Map<string, string>) => {
-    for (const f of job.progress.files) {
-      const id = idsByName.get(f.fileName);
-      if (id) {
-        const pct = Math.round(UPLOAD_SHARE + ((100 - UPLOAD_SHARE) * f.percent) / 100);
-        store.updateFileProgress(id, Math.min(99, pct), job.progress.message);
-      }
-    }
-  };
-
   const failPdfJob = (idsByName: Map<string, string>, message: string, forget = true) => {
     if (forget) connection.rememberJob(null);
     idsByName.forEach((id) => store.updateFileError(id, message));
     Notify({ content: message, type: ToastTypes.Error });
+    store.setProgress(null);
     store.setIsProcessing(false);
   };
 
@@ -430,7 +417,7 @@ export const useBulkUploadManager = (
         failPdfJob(idsByName, job.error || "AI takeoff failed");
         return;
       }
-      showJobProgress(job, idsByName);
+      store.setProgress((p) => jobProgress(p, job));
       if (job.status !== "done") continue;
 
       try {
@@ -458,6 +445,7 @@ export const useBulkUploadManager = (
         failPdfJob(idsByName, errorMessage(error, "Could not load the takeoff result"), false);
         return;
       }
+      store.setProgress(null);
       store.setIsProcessing(false);
       return;
     }
@@ -468,10 +456,8 @@ export const useBulkUploadManager = (
     const { stagedFiles, projectId } = store.state;
     store.setIsProcessing(true);
     store.setAggregatedResult(null);
-    stagedFiles.forEach((f) => {
-      store.updateFileStatus(f.id, FileUploadStatus.UPLOADING);
-      store.updateFileProgress(f.id, 0, "Uploading");
-    });
+    store.setProgress(startProgress("pdf", Date.now()));
+    store.setAllFileStatus(FileUploadStatus.UPLOADING);
     const idsByName = new Map(stagedFiles.map((f) => [f.name, f.id]));
 
     const body = new FormData();
@@ -483,13 +469,12 @@ export const useBulkUploadManager = (
     try {
       const response = await axios.post<{ job: QtoJobView }>(api.PDF_TAKEOFF, body, {
         headers: { "Content-Type": "multipart/form-data" },
-        onUploadProgress: (e) => {
-          const pct = e.total ? Math.round((UPLOAD_SHARE * e.loaded) / e.total) : 0;
-          stagedFiles.forEach((f) => store.updateFileProgress(f.id, pct, "Uploading"));
-        },
+        onUploadProgress: showUploadProgress,
       });
       connection.rememberJob(response.data.job.jobId);
-      showJobProgress(response.data.job, idsByName);
+      const { job } = response.data;
+      store.setAllFileStatus(FileUploadStatus.PARSING);
+      store.setProgress((p) => jobProgress(p, job));
       void pollPdfJob(response.data.job.jobId, idsByName);
     } catch (error) {
       // a takeoff is already running for this account: follow that one
@@ -518,16 +503,14 @@ export const useBulkUploadManager = (
         file: new File([], name, { type: "application/pdf" }),
         name,
         size: 0,
-        status: FileUploadStatus.UPLOADING,
-        progress: UPLOAD_SHARE,
-        progressMessage: "Resuming AI takeoff…",
+        status: FileUploadStatus.PARSING,
       }));
       store.setStagedFiles(files);
     } else {
-      files.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.UPLOADING));
+      store.setAllFileStatus(FileUploadStatus.PARSING);
     }
     const idsByName = new Map(files.map((f) => [f.name, f.id]));
-    showJobProgress(job, idsByName);
+    store.setProgress(resumeProgress(job, Date.now()));
     await pollPdfJob(job.jobId, idsByName);
   };
 
@@ -647,7 +630,8 @@ export const useBulkUploadManager = (
 
     store.setIsProcessing(true);
     store.setAggregatedResult(null);
-    store.state.stagedFiles.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.UPLOADING));
+    store.setProgress(startProgress("cad", Date.now()));
+    store.setAllFileStatus(FileUploadStatus.UPLOADING);
 
     const formDataBody = new FormData();
     formDataBody.append("zipFile", zipFile);
@@ -677,7 +661,7 @@ export const useBulkUploadManager = (
       store.setCurrentStep("review-cad");
     } catch (error) {
       console.error("ZIP upload error:", error);
-      store.state.stagedFiles.forEach((f) => store.updateFileStatus(f.id, FileUploadStatus.PENDING));
+      store.setAllFileStatus(FileUploadStatus.PENDING);
       Notify({
         content:
           axios.isAxiosError(error) && error.response?.data?.message
@@ -689,6 +673,7 @@ export const useBulkUploadManager = (
       });
     } finally {
       store.setIsProcessing(false);
+      store.setProgress(null);
       store.setCurrentFileIndex(null);
     }
   };

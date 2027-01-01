@@ -55,7 +55,7 @@ export const concreteBreakdown = (block: PdfTakeoffBlock): BreakdownRow[] => {
     return {
       label: g.label,
       count: rows.reduce((n, e) => n + (e.repeat || 1), 0),
-      volumeM3: Math.round(rows.reduce((v, e) => v + e.volumeM3, 0) * 100) / 100,
+      volumeM3: rows.reduce((v, e) => v + e.volumeM3, 0),
     };
   }).filter((r) => r.count > 0);
 };

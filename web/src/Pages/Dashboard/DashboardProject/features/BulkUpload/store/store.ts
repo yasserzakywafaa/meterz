@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { TakeoffProgress } from "./progress";
 import { BulkUploadState, BulkUploadStep, getBulkUploadInitialState } from "./state";
 import {
   AggregatedBoqResult,
@@ -17,7 +18,8 @@ export interface BulkUploadStore {
   addFiles: (files: StagedFile[]) => void;
   removeFile: (fileId: string) => void;
   updateFileStatus: (fileId: string, status: FileUploadStatus) => void;
-  updateFileProgress: (fileId: string, progress: number, message?: string) => void;
+  /** The same status for every staged file. */
+  setAllFileStatus: (status: FileUploadStatus) => void;
   /** Replace the staged files (resuming a takeoff after a page reload). */
   setStagedFiles: (files: StagedFile[]) => void;
   setProjectId: (projectId: string | undefined) => void;
@@ -28,6 +30,8 @@ export interface BulkUploadStore {
   setFormData: (formData: TenderFormData) => void;
   // Processing state
   setIsProcessing: (isProcessing: boolean) => void;
+  /** Changes the progress of the running takeoff; null when it is over. */
+  setProgress: (change: TakeoffProgress | null | ((progress: TakeoffProgress) => TakeoffProgress)) => void;
   setCurrentFileIndex: (index: number | null) => void;
   // Results
   setAggregatedResult: (result: AggregatedBoqResult | null) => void;
@@ -70,14 +74,10 @@ const useBulkUploadStore = (): BulkUploadStore => {
     }));
   };
 
-  const updateFileProgress = (fileId: string, progress: number, message?: string) => {
+  const setAllFileStatus = (status: FileUploadStatus) => {
     setState((prev) => ({
       ...prev,
-      stagedFiles: prev.stagedFiles.map((f) =>
-        f.id === fileId
-          ? { ...f, progress, progressMessage: message ?? f.progressMessage }
-          : f,
-      ),
+      stagedFiles: prev.stagedFiles.map((f) => (f.status === status ? f : { ...f, status })),
     }));
   };
 
@@ -94,7 +94,7 @@ const useBulkUploadStore = (): BulkUploadStore => {
       ...prev,
       stagedFiles: prev.stagedFiles.map((f) =>
         f.id === fileId
-          ? { ...f, qtoResult: result, status: FileUploadStatus.PARSED, progress: 100 }
+          ? { ...f, qtoResult: result, status: FileUploadStatus.PARSED }
           : f,
       ),
     }));
@@ -131,6 +131,13 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setState((prev) => ({
       ...prev,
       isProcessing,
+    }));
+  };
+
+  const setProgress: BulkUploadStore["setProgress"] = (change) => {
+    setState((prev) => ({
+      ...prev,
+      progress: typeof change !== "function" ? change : prev.progress && change(prev.progress),
     }));
   };
 
@@ -181,7 +188,7 @@ const useBulkUploadStore = (): BulkUploadStore => {
     addFiles,
     removeFile,
     updateFileStatus,
-    updateFileProgress,
+    setAllFileStatus,
     setStagedFiles,
     setProjectId,
     updateFileResult,
@@ -189,6 +196,7 @@ const useBulkUploadStore = (): BulkUploadStore => {
     clearFiles,
     setFormData,
     setIsProcessing,
+    setProgress,
     setCurrentFileIndex,
     setAggregatedResult,
     setCurrentStep,

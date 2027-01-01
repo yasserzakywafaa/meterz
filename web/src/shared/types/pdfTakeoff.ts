@@ -263,6 +263,8 @@ export interface QtoJobView {
     stage: string;
     percent: number;
     message: string;
+    /** sheets done in this stage, and how many there are */
+    step?: { done: number; total: number };
     files: Array<{ fileName: string; percent: number }>;
   };
   error: string | null;

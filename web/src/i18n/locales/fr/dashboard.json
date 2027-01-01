@@ -467,21 +467,18 @@
       "totalSize": "Taille totale : {{size}}",
       "zipArchive": " (archive ZIP)",
       "clearAll": "Tout effacer",
-      "processing": "Traitement en cours...",
       "processZip": "Traiter l'archive ZIP",
       "processFiles_one": "Traiter {{count}} fichier",
       "processFiles_other": "Traiter {{count}} fichiers",
-      "aiReading": "L'IA lit les plans…",
       "runAiTakeoff_one": "Lancer le métré IA sur {{count}} PDF",
       "runAiTakeoff_other": "Lancer le métré IA sur {{count}} PDF"
     },
     "fileStatus": {
-      "pending": "En attente",
-      "uploading": "Téléchargement",
-      "parsing": "Analyse",
-      "parsed": "Analysé",
+      "pending": "Prêt",
+      "uploading": "Envoi",
+      "parsing": "Lecture",
+      "parsed": "Lu",
       "error": "Erreur",
-      "unknown": "Inconnu",
       "cannotRemoveWhileProcessing": "Impossible de supprimer pendant le traitement",
       "removeFile": "Supprimer le fichier"
     },
@@ -511,16 +508,15 @@
       "steelT": "Acier (t)",
       "steelM": "Acier (m)",
       "status": "Statut",
-      "success": "Succès",
       "failed": "Échoué",
-      "total": "TOTAL"
+      "total": "TOTAL",
+      "filesRead": "{{done}} sur {{count}} lus"
     },
     "steps": {
       "upload": "Importez vos fichiers",
       "review": "Vérifiez",
       "results": "Voyez les résultats"
     },
-    "wait": "Cela peut prendre quelques minutes. Gardez cette page ouverte.",
     "cadReview": {
       "title": "Vérifiez ce qui a été lu",
       "subtitle": "Meterz a lu et mesuré vos fichiers. Parcourez ce qu'il a trouvé avant d'ouvrir les résultats.",
@@ -558,7 +554,8 @@
       "drawings": "Plans",
       "variance": "Écart",
       "modelOnly": "maquette seule",
-      "excluded": "{{count}} élément(s) non métré(s) :",
+      "excluded_one": "{{count}} élément non métré :",
+      "excluded_other": "{{count}} éléments non métrés :",
       "failed": "La maquette BIM n'a pas pu être lue : {{error}}"
     },
     "steel": {
@@ -604,7 +601,7 @@
         "columns": "Aucun poteau ni semelle lu sur ces plans."
       },
       "stepTotal": "Ce plan : {{kg}} kg",
-      "onlyOpen": "Ouverts seulement ({{count}})",
+      "onlyOpen": "Afficher seulement ce qui est ouvert ({{count}})",
       "openCount_one": "{{count}} ouvert",
       "openCount_other": "{{count}} ouverts",
       "status": {
@@ -718,8 +715,6 @@
         "byElement": "Par élément",
         "byFloor": "Par étage",
         "byDia": "Par diamètre",
-        "estimated": "Dont {{kg}} kg d'après des longueurs ou surfaces mesurées sur le plan, ou une valeur par défaut.",
-        "unconfirmed": "{{kg}} kg suivent des règles en attente de confirmation : {{rules}}.",
         "notIncluded": "Non compris : recouvrements, crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines, distanciers et chutes.",
         "notIncludedExtra": "Les recouvrements et les chutes sont ajoutés en pourcentage. Non compris : crochets et façonnage, barres en attente, barres des poteaux sous le dessus des longrines et distanciers.",
         "openTitle": "Pas encore dans le total :",
@@ -747,15 +742,12 @@
         "checked": "Comparé à un total de référence."
       },
       "decide": {
-        "count_one": "{{count}} à prendre",
-        "count_other": "{{count}} à prendre",
-        "stillOpen": "Encore ouvert",
         "openIn_one": "{{step}} : {{count}} ligne",
         "openIn_other": "{{step}} : {{count}} lignes",
-        "openSections_one": "Coupes à comparer : {{count}} feuille",
-        "openSections_other": "Coupes à comparer : {{count}} feuilles",
-        "openRules_one": "{{count}} règle en attente de confirmation",
-        "openRules_other": "{{count}} règles en attente de confirmation",
+        "openSections_one": "feuille de coupes à comparer avec les plans",
+        "openSections_other": "feuilles de coupes à comparer avec les plans",
+        "openRules_one": "règle en attente de confirmation",
+        "openRules_other": "règles en attente de confirmation",
         "nothingOpen": "Rien n'est ouvert.",
         "title": "Décisions à prendre",
         "order": "Classées par poids, le plus grand d'abord. « Environ » est une indication tirée de barres semblables et n'est pas dans le total.",
@@ -775,7 +767,13 @@
         "notIn": "pas dans le total",
         "all": "Afficher les {{count}} décisions",
         "allUnknown": "(poids inconnu pour {{count}})",
-        "fewer": "Afficher moins"
+        "fewer": "Afficher moins",
+        "count": "{{open}} ouverts, {{rules}} à confirmer",
+        "stillOpen_one": "Encore ouvert : {{count}} décision",
+        "stillOpen_other": "Encore ouvert : {{count}} décisions",
+        "bars_one": "type de barres à compléter",
+        "bars_other": "types de barres à compléter",
+        "reconcile": "La mention « partiel » compte les deux premiers ensemble : {{bars}} + {{sections}} = {{count}} types de barres hors du total. Un type peut avoir plusieurs lignes."
       },
       "record": {
         "title": "Corrections",
@@ -801,6 +799,16 @@
           "placed": "Élément placé par l'IA vérifié"
         },
         "wasOpen": "Était ouvert : {{reason}}"
+      },
+      "basis": {
+        "title": "Sur quoi repose le total",
+        "once": "Chaque kilogramme figure dans une seule ligne ; les lignes donnent le total.",
+        "printed": "Écrit sur les plans, règles confirmées",
+        "measured": "Mesuré sur les plans ou valeur par défaut, règles confirmées",
+        "printed_unconfirmed": "Écrit sur les plans, règle en attente de confirmation",
+        "measured_unconfirmed": "Mesuré sur les plans ou valeur par défaut, règle en attente de confirmation",
+        "rules": "Règles en attente de confirmation : {{rules}}.",
+        "overlap": "{{measured}} kg viennent de longueurs ou surfaces mesurées, ou d'une valeur par défaut, et {{awaiting}} kg de règles en attente de confirmation. Les deux se recoupent, car une même barre peut être dans les deux : ne les additionnez pas."
       }
     },
     "review": {
@@ -810,7 +818,6 @@
       "failed": "Échec du traitement",
       "back": "Retour",
       "next": "Suivant : {{step}}",
-      "confirm": "Confirmer et voir le DQE",
       "level": {
         "high": "Confiance élevée",
         "medium": "Confiance moyenne",
@@ -830,7 +837,8 @@
         "Beams": "Poutres",
         "Columns": "Poteaux",
         "Walls": "Voiles",
-        "Foundations": "Fondations"
+        "Foundations": "Fondations",
+        "Stairs": "Escaliers"
       },
       "needs": "À compléter",
       "nothing": "Rien à compléter.",
@@ -845,13 +853,17 @@
       "heightField": "Hauteur ({{unit}})",
       "widthField": "Largeur ({{unit}})",
       "lengthField": "Longueur ({{unit}})",
-      "placed": "{{count}} élément(s) ajouté(s) par l'IA là où le plan n'avait pas de contour. Ils sont comptés : acceptez-les ou retirez-les.",
+      "placed_one": "{{count}} élément ajouté par l'IA là où le plan n'avait pas de contour. Il est compté : acceptez-le ou retirez-le.",
+      "placed_other": "{{count}} éléments ajoutés par l'IA là où le plan n'avait pas de contour. Ils sont comptés : acceptez-les ou retirez-les.",
       "acceptAll": "Tout accepter",
       "rejectAll": "Tout refuser",
-      "size": "{{count}} élément(s) ont besoin d'une largeur et d'une longueur pour être comptés.",
+      "size_one": "{{count}} élément a besoin d'une largeur et d'une longueur pour être compté.",
+      "size_other": "{{count}} éléments ont besoin d'une largeur et d'une longueur pour être comptés.",
       "sizeMore": "{{count}} de plus une fois ceux-ci remplis.",
-      "aiPoints": "Le contrôle par l'IA du métré terminé a relevé {{count}} point(s).",
-      "sheetNotes": "{{count}} feuille(s) ont des notes qui peuvent changer les quantités.",
+      "aiPoints_one": "Le contrôle par l'IA du métré terminé a relevé {{count}} point.",
+      "aiPoints_other": "Le contrôle par l'IA du métré terminé a relevé {{count}} points.",
+      "sheetNotes_one": "{{count}} feuille a des notes qui peuvent changer les quantités.",
+      "sheetNotes_other": "{{count}} feuilles ont des notes qui peuvent changer les quantités.",
       "compare": "Comparer avec un autre total",
       "compareHint": "Facultatif. Saisissez les totaux reçus pour voir l'écart avec ce métré.",
       "steelField": "Acier (t)",
@@ -876,7 +888,8 @@
         "open": "types de barres encore ouverts, hors de notre total d'acier : {{count}}"
       },
       "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez.",
-      "alsoCheck": "À vérifier aussi"
+      "alsoCheck": "À vérifier aussi",
+      "seePartial": "Voir les résultats partiels"
     },
     "steelResults": {
       "fromSchedules": "D'après les nomenclatures là où elles couvrent un élément",
@@ -921,7 +934,104 @@
         "Other": "autres"
       },
       "backToReview": "Retour au contrôle",
-      "howMeasured": "Comment c'est mesuré"
+      "howMeasured": "Comment c'est mesuré",
+      "ratioPartial": "L'acier ou le béton est incomplet : pas encore un contrôle"
+    },
+    "progress": {
+      "title": {
+        "pdf": "Lecture de vos plans",
+        "cad": "Lecture de vos fichiers"
+      },
+      "elapsed": "{{minutes}} min {{seconds}} s écoulées",
+      "percent": "{{percent}} %",
+      "sheets": "{{done}} feuilles sur {{total}} terminées",
+      "stage": {
+        "upload": "Envoi des fichiers",
+        "extract": "Lecture des traits et des textes",
+        "sheets": "Compréhension de chaque feuille",
+        "views": "Lecture des vues en plan",
+        "links": "Liaison des barres avec leurs tableaux",
+        "review": "Contrôle du métré",
+        "compute": "Calcul",
+        "measure": "Lecture et mesure"
+      },
+      "expect": {
+        "pdf": "Trois feuilles prennent en général cinq à six minutes, un jeu plus grand davantage. La barre peut rester immobile pendant que l'IA lit une feuille. Gardez cet onglet ouvert ; après un rechargement, le travail continue ici.",
+        "cad": "La plupart des fichiers prennent quelques minutes, les grands jeux davantage. Pour ces fichiers, le serveur ne peut pas dire où il en est. Gardez cette page ouverte jusqu'à la fin."
+      }
+    },
+    "concrete": {
+      "partial": "Partiel, manquants ou incomplets : {{what}}",
+      "partialLow": "Partiel, confiance faible ; manquants ou incomplets : {{what}}",
+      "none": "Non mesurés : {{what}}",
+      "parts_one": "{{count}} partie des plans",
+      "parts_other": "{{count}} parties des plans"
+    },
+    "fileRole": {
+      "tables": "Lu pour les autres feuilles : {{what}}. Pas de quantités propres.",
+      "schedules": "tableaux ({{elements}})",
+      "sections": "coupes",
+      "nothing": "Lu, mais rien à mesurer n'a été trouvé."
+    },
+    "confidence": {
+      "title": "Fiabilité de la mesure",
+      "toCheck_one": "{{count}} point à vérifier",
+      "toCheck_other": "{{count}} points à vérifier",
+      "nothingToCheck": "Rien à vérifier",
+      "label": {
+        "scale": "Échelle",
+        "units": "Unités",
+        "elements": "Éléments",
+        "layers": "Calques",
+        "thickness": "Épaisseur du béton",
+        "diameter": "Diamètre des barres",
+        "moved": "Traits comptés comme acier",
+        "overlaps": "Éléments superposés",
+        "openings": "Ouvertures",
+        "callouts": "Notes d'armature sur le plan"
+      },
+      "scaleText": {
+        "high": "Conforme aux cotes écrites, ou confirmée par vous.",
+        "medium": "Lue sur la feuille, mais pas partout comparée à une cote.",
+        "low": "Non confirmée sur au moins une feuille. Les surfaces peuvent y être fausses."
+      },
+      "unitsText": {
+        "high": "Indiquées dans le fichier.",
+        "medium": "Déduites de la taille du dessin. Vérifiez une cote.",
+        "low": "Pas claires dans le fichier. Vérifiez une cote."
+      },
+      "elementsAi_one": "{{count}} élément reconnu par l'IA et mesuré par le code.",
+      "elementsAi_other": "{{count}} éléments reconnus par l'IA et mesurés par le code.",
+      "elementsHand_one": "{{count}} a été saisi ou modifié à la main.",
+      "elementsHand_other": "{{count}} ont été saisis ou modifiés à la main.",
+      "elementsUntouched": "Aucun n'a été modifié à la main.",
+      "elementsNone": "Aucun élément en béton mesuré.",
+      "layersText": "Reconnus automatiquement : {{auto}}. Attribués par vous : {{user}}.",
+      "thicknessPdf": "D'après les plans : {{printed}}. Saisies par vous : {{entered}}. Valeur par défaut : {{assumed}}.",
+      "thicknessCad": "D'après les noms de calques : {{printed}}. Saisies par vous : {{entered}}. Valeur par défaut : {{assumed}}.",
+      "thicknessNone": "Aucune épaisseur nécessaire.",
+      "diameterText": "D'après les noms de calques : {{named}}. Saisis par vous : {{entered}}. 16 mm supposé : {{assumed}}.",
+      "movedText": "Traits d'autres calques ayant la longueur d'une barre : {{count}}.",
+      "overlapsText_one": "À {{count}} endroit, deux éléments se superposent ; du béton peut y être compté deux fois :",
+      "overlapsText_other": "À {{count}} endroits, deux éléments se superposent ; du béton peut y être compté deux fois :",
+      "overlapsNone": "Aucun trouvé.",
+      "pair": "{{a}} et {{b}} : {{count}}",
+      "unmarked": "sans repère sur le plan : {{count}}",
+      "openingsText": "Déduites du béton : {{count}}.",
+      "openingsNone": "Aucune déduite.",
+      "calloutsText": "{{t}} t mesurées d'après {{count}} notes, dans le total.",
+      "calloutsUnsure": "Notes sans longueur, pas dans le total : {{count}}.",
+      "calloutsNone": "Aucune lue.",
+      "element": {
+        "slab": "dalle",
+        "beam": "poutre",
+        "column": "poteau",
+        "wall": "voile",
+        "foundation": "fondation",
+        "footing": "semelle",
+        "raft": "radier",
+        "pile": "pieu"
+      }
     }
   },
   "steelRules": {

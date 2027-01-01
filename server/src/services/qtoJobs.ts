@@ -28,6 +28,8 @@ export interface QtoJobProgress {
   stage: string;
   percent: number;
   message: string;
+  /** of this stage: done and total (sheets or files) */
+  step?: { done: number; total: number };
   files: Array<{ fileName: string; percent: number }>;
 }
 

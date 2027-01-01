@@ -20,6 +20,8 @@ import {
   takeoffConfidence,
   takeoffFacts,
 } from "./reviewSummary";
+import ConcreteLabel from "../components/ConcreteLabel";
+import { roundToTotal } from "src/shared/utils/roundToTotal";
 import PartialLabel from "./steel/PartialLabel";
 
 interface PdfReviewSummaryProps {
@@ -63,6 +65,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
   const steel = aggregatedResult?.steel;
   const openSteel = steel?.partial ? steel.open.length : 0;
   const confidence = takeoffConfidence(facts, openSteel);
+  const volumes = roundToTotal(breakdown.map((r) => r.volumeM3), concreteM3);
   const reasonOf = (r: ReviewReason) => t(`bulkUpload.review.reason.${r.key}`, { count: r.count, floors: r.floors });
   const imperial = unitSystem === "imperial";
 
@@ -90,7 +93,12 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
             label={t("bulkUpload.review.concrete")}
             value={fmt(concreteM3)}
             unit="m³"
-            sub={imperial ? `${fmt1(toVolume(concreteM3, "imperial"))} CY` : undefined}
+            sub={
+              <>
+                {imperial && <div>{`${fmt1(toVolume(concreteM3, "imperial"))} CY`}</div>}
+                <ConcreteLabel />
+              </>
+            }
           />
           <BigNumber label={t("bulkUpload.review.steel")} value={fmt(steelT)} unit="t" sub={steel?.partial ? <PartialLabel steel={steel} /> : undefined} />
         </Box>
@@ -105,14 +113,14 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
               fontVariantNumeric: "tabular-nums",
             }}
           >
-            {breakdown.map((r) => (
+            {breakdown.map((r, i) => (
               <Box key={r.label} sx={{ display: "contents" }}>
                 <Typography variant="body2">{t(`bulkUpload.review.group.${r.label}`)}</Typography>
                 <Typography variant="body2" color="textSecondary" sx={{ textAlign: "end" }}>
                   {r.count}
                 </Typography>
                 <Typography variant="body2" sx={{ textAlign: "end" }}>
-                  {fmt1(r.volumeM3)} m³
+                  {fmt(volumes[i])} m³
                 </Typography>
               </Box>
             ))}
@@ -122,7 +130,7 @@ const PdfReviewSummary = ({ unitSystem }: PdfReviewSummaryProps) => {
           {t(`bulkUpload.review.levelText.${confidence.level}`)}{" "}
           {confidence.level !== "high" &&
             t("bulkUpload.review.why", {
-              reasons: `${confidence.reasons.slice(0, 3).map(reasonOf).join("; ")}${confidence.reasons.length > 3 ? "; …" : ""}`,
+              reasons: confidence.reasons.map(reasonOf).join("; "),
             })}
         </Typography>
       </Paper>

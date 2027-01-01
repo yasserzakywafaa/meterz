@@ -5,6 +5,7 @@ import { spawn } from "child_process";
 import { isSafeZipEntry, UNSAFE_ZIP_MESSAGE } from "./zipSafety";
 import AdmZip from "adm-zip";
 import CONFIG from "../config";
+import { orderBoq, roundSteelToTotal } from "./boq/boqOrder";
 import { reviewDwgViews } from "./dwgReview";
 import { loadPackage, runHybridTakeoff, type HybridTakeoff } from "./dwgHybrid";
 import { beamTagsOf, boqGroup } from "./dwgHybrid/calculator";
@@ -235,9 +236,10 @@ const runParser = (
 };
 
 /**
- * Merge BOQ items from multiple file results: same description + unit → sum quantities; renumber item_no.
+ * Merge BOQ items from multiple file results: same description + unit → sum quantities. Ordered by
+ * element, and the steel rounded so that its lines add up to the steel total.
  */
-function mergeBoqItems(fileResults: FileResult[]): BoqItem[] {
+function mergeBoqItems(fileResults: FileResult[], steelT: number): BoqItem[] {
   const map = new Map<string, { quantity: number; notes: string }>();
   for (const fr of fileResults) {
     if (!fr.qtoResult.success || !fr.qtoResult.boq?.items?.length) continue;
@@ -256,19 +258,11 @@ function mergeBoqItems(fileResults: FileResult[]): BoqItem[] {
       }
     }
   }
-  const merged: BoqItem[] = [];
-  let idx = 1;
-  for (const [key, val] of map) {
+  const merged = [...map].map(([key, val]): BoqItem => {
     const [description, unit] = key.split("\t");
-    merged.push({
-      item_no: String(idx++),
-      description,
-      quantity: Math.round(val.quantity * 100) / 100,
-      unit,
-      notes: val.notes,
-    });
-  }
-  return merged;
+    return { item_no: "", description, quantity: val.quantity, unit, notes: val.notes };
+  });
+  return orderBoq(roundSteelToTotal(merged, steelT));
 }
 
 /**
@@ -294,7 +288,7 @@ export const aggregateResults = (
       tenderReferenceId: metadata.tenderReferenceId,
       discipline: metadata.discipline,
     },
-    mergedBoq: { items: mergeBoqItems(fileResults) },
+    mergedBoq: { items: [] },
   };
 
   for (const result of fileResults) {
@@ -317,6 +311,8 @@ export const aggregateResults = (
   aggregated.totalConcrete.area_m2 = Math.round(aggregated.totalConcrete.area_m2 * 100) / 100;
   aggregated.totalSteel.length_m = Math.round(aggregated.totalSteel.length_m * 100) / 100;
   aggregated.totalSteel.weight_tonnes = Math.round(aggregated.totalSteel.weight_tonnes * 100) / 100;
+
+  aggregated.mergedBoq = { items: mergeBoqItems(fileResults, aggregated.totalSteel.weight_tonnes) };
 
   return aggregated;
 };
@@ -596,7 +592,7 @@ export const applyHybrid = async (aggregated: AggregatedBoqResult, key: string):
         ...(useConcrete ? hybridBoqItems(hybrid).filter((i) => !isSteel(i)) : codeItems.filter((i) => !isSteel(i))),
         ...(useSteel ? hybridBoqItems(hybrid).filter(isSteel) : codeItems.filter(isSteel)),
       ];
-      aggregated.mergedBoq = { items: items.map((i, k) => ({ ...i, item_no: String(k + 1) })) };
+      aggregated.mergedBoq = { items: orderBoq(items) };
     }
   } catch (err) {
     aggregated.hybrid = null;
@@ -651,7 +647,7 @@ export const applyBim = async (
     const concrete = takeoffs.reduce((s, t) => s + t.totals.concrete_m3, 0);
     aggregated.totalConcrete = { volume_m3: round(concrete), weight_tonnes: round(concrete * 2.4), area_m2: 0 };
     aggregated.totalSteel = { length_m: 0, weight_tonnes: round(takeoffs.reduce((s, t) => s + t.totals.steel_t, 0)) };
-    aggregated.mergedBoq = { items: hybridBoqItems({ lines: modelLines }).map((i, k) => ({ ...i, item_no: String(k + 1) })) };
+    aggregated.mergedBoq = { items: orderBoq(hybridBoqItems({ lines: modelLines })) };
   } else {
     const drawingLines = aggregated.hybrid?.lines || [];
     aggregated.crossCheck = crossCheck(modelLines, drawingLines);
@@ -667,7 +663,7 @@ export const applyBim = async (
           .filter((i) => !/^t(onnes)?$/i.test(i.unit || ""))
           .map((i) => ({ ...i, notes: `From the BIM model (not found on the drawings). ${i.notes}`.slice(0, 400) }));
         const items = [...aggregated.mergedBoq.items, ...extra];
-        aggregated.mergedBoq = { items: items.map((i, k) => ({ ...i, item_no: String(k + 1) })) };
+        aggregated.mergedBoq = { items: orderBoq(items) };
         const add = onlyModel.filter((l) => !l.plain && l.type !== "slab_on_grade").reduce((s, l) => s + l.concrete_m3, 0);
         aggregated.totalConcrete = {
           ...aggregated.totalConcrete,
@@ -740,7 +736,7 @@ export const applySchedules = async (
   const keptSteelT = kept.filter(isTonnes).reduce((t, i) => t + (i.quantity || 0), 0);
   const usedKg = s.lines.filter((l) => replaced.has(l.group.toLowerCase())).reduce((t, l) => t + l.kg, 0);
   const items = [...kept.filter((i) => !isTonnes(i)), ...scheduleBoqItems(s, replaced), ...kept.filter(isTonnes)];
-  aggregated.mergedBoq = { items: items.map((i, k) => ({ ...i, item_no: String(k + 1) })) };
+  aggregated.mergedBoq = { items: orderBoq(items) };
   aggregated.totalSteel = { ...aggregated.totalSteel, weight_tonnes: Math.round((keptSteelT + usedKg / 1000) * 100) / 100 };
   s.kept = notes;
   s.used_kg = Math.round(usedKg * 10) / 10;

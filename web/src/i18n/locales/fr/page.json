@@ -502,7 +502,7 @@
     "fileLimits": "Jusqu'à 10 fichiers et 200 Mo au total",
     "cta": {
       "title": "Vous voulez garder ce métré ?",
-      "body": "Créez un compte gratuit pour enregistrer vos métrés dans des projets, ajouter les prix et exporter le DQE en Excel ou PDF.",
+      "body": "Le fichier Excel de l'acier est gratuit et sans compte. Avec un compte gratuit, vous enregistrez vos métrés dans des projets, ajoutez les prix et exportez le DQE chiffré en Excel ou PDF.",
       "button": "Créer un compte gratuit",
       "dashboard": "Aller à mes projets"
     }

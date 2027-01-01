@@ -104,7 +104,10 @@ const jobFlow = async (dir: string) => {
   assert.ok(percents.every((p, i) => i === 0 || p >= percents[i - 1]), `progress never goes back: ${percents.join(",")}`);
   assert.strictEqual(percents[percents.length - 1], 100);
   const stages = [...new Set(seen.map((p) => p.stage))];
-  assert.deepStrictEqual(stages, ["extract", "sheets", "views", "review", "compute", "done"]);
+  // "links" only comes up when a plan has reinforcement to join
+  assert.deepStrictEqual(stages.filter((x) => x !== "links"), ["extract", "sheets", "views", "review", "compute", "done"]);
+  const sheetSteps = seen.filter((p) => p.stage === "sheets").map((p) => `${p.step.done}/${p.step.total}`);
+  assert.deepStrictEqual([sheetSteps[0], sheetSteps[sheetSteps.length - 1]], ["0/2", "2/2"], "says which sheet of how many");
   assert.ok(seen.some((p) => /Read sheet 1 of 2/.test(p.message)), "per-sheet messages");
   assert.deepStrictEqual(seen[seen.length - 1].files.map((f) => f.percent), [100, 100]);
   assert.ok(seen.some((p) => p.files[0].percent > 0 && p.files[0].percent < 100), "per-file progress moves");

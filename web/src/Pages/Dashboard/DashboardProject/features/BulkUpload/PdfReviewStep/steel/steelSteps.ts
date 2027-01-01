@@ -1,5 +1,6 @@
 /** The steel review without React: which line belongs to which step and plan, its number on the drawing. */
 
+import { roundToTotal } from "src/shared/utils/roundToTotal";
 import type { SteelBox, SteelField, SteelKind, SteelLine, SteelTakeoff } from "src/shared/types/steel";
 
 export type SteelStep = "mesh" | "additional" | "beams" | "columns";
@@ -43,7 +44,37 @@ export interface SteelPlan {
   open: number;
 }
 
+/**
+ * The weights as they are shown, to the cent of a kilogram: the total is shared out to the steps and
+ * elements, then to the plans, the numbers on the drawing and the lines, so that the rows of every table
+ * add up to the figure above them. Only what is shown is rounded; the calculation is not.
+ */
+export const shownKg = (steel: Pick<SteelTakeoff, "lines" | "total_kg">) => {
+  const shown = new Map<string, number>();
+  const levels: ((l: SteelLine) => string)[] = [(l) => `${stepOf(l)}|${l.element}`, planKey, groupKey, (l) => l.id];
+  const share = (lines: SteelLine[], total: number, level: number) => {
+    const parts = new Map<string, SteelLine[]>();
+    for (const l of lines) {
+      const key = levels[level](l);
+      parts.set(key, [...(parts.get(key) ?? []), l]);
+    }
+    const lists = [...parts.values()];
+    const kg = roundToTotal(lists.map((list) => list.reduce((a, l) => a + l.kg, 0)), total);
+    lists.forEach((list, i) => (level === levels.length - 1 ? shown.set(list[0].id, kg[i]) : share(list, kg[i], level + 1)));
+  };
+  share(steel.lines, steel.total_kg, 0);
+  /** of any set of lines */
+  const of = (lines: Pick<SteelLine, "id">[]) => Math.round(100 * lines.reduce((a, l) => a + (shown.get(l.id) ?? 0), 0)) / 100;
+  return {
+    total: Math.round(100 * steel.total_kg) / 100,
+    of,
+    step: (step: SteelStep) => of(steel.lines.filter((l) => stepOf(l) === step)),
+    element: (element: string) => of(steel.lines.filter((l) => l.element === element)),
+  };
+};
+
 const planKey = (l: SteelLine) => `${l.sheet}|${l.page}|${l.view}`;
+const groupKey = (l: SteelLine) => `${planKey(l)}|${l.at ? l.at.join() : l.id}|${l.mark}`;
 /** What comes before the bars: "B2 (250X600), 4.15 m: 2T16" → "B2 (250X600), 4.15 m". */
 const headOf = (l: SteelLine) => (l.evidence.includes(": ") ? l.evidence.slice(0, l.evidence.indexOf(": ")) : "");
 export const barsOf = (l: SteelLine) =>
@@ -59,7 +90,7 @@ export const plansOf = (steel: SteelTakeoff, step: SteelStep): SteelPlan[] => {
       plan = { key: planKey(l), sheet: l.sheet, page: l.page, view: l.view, floor: l.floor, groups: [], kg: 0, open: 0 };
       plans.set(plan.key, plan);
     }
-    const key = `${plan.key}|${l.at ? l.at.join() : l.id}|${l.mark}`;
+    const key = groupKey(l);
     let g = groups.get(key);
     if (!g) {
       g = { key, no: plan.groups.length + 1, title: "", lines: [], kg: 0, open: 0, places: l.at ? [l.at, ...(l.also ?? [])] : [] };

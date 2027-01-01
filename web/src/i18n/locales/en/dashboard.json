@@ -467,21 +467,18 @@
       "totalSize": "Total size: {{size}}",
       "zipArchive": " (ZIP archive)",
       "clearAll": "Clear All",
-      "processing": "Processing...",
       "processZip": "Process ZIP Archive",
       "processFiles_one": "Process {{count}} File",
       "processFiles_other": "Process {{count}} Files",
-      "aiReading": "AI is reading the drawings…",
       "runAiTakeoff_one": "Run AI Takeoff on {{count}} PDF",
       "runAiTakeoff_other": "Run AI Takeoff on {{count}} PDFs"
     },
     "fileStatus": {
-      "pending": "Pending",
+      "pending": "Ready",
       "uploading": "Uploading",
-      "parsing": "Parsing",
-      "parsed": "Parsed",
+      "parsing": "Reading",
+      "parsed": "Read",
       "error": "Error",
-      "unknown": "Unknown",
       "cannotRemoveWhileProcessing": "Cannot remove while processing",
       "removeFile": "Remove file"
     },
@@ -511,16 +508,15 @@
       "steelT": "Steel (t)",
       "steelM": "Steel (m)",
       "status": "Status",
-      "success": "Success",
       "failed": "Failed",
-      "total": "TOTAL"
+      "total": "TOTAL",
+      "filesRead": "{{done}} of {{count}} read"
     },
     "steps": {
       "upload": "Upload your files",
       "review": "Review",
       "results": "See the results"
     },
-    "wait": "This can take a few minutes. Keep this page open.",
     "cadReview": {
       "title": "Check what was read",
       "subtitle": "Meterz read your files and measured them. Look through what it found before you open the results.",
@@ -558,7 +554,8 @@
       "drawings": "Drawings",
       "variance": "Variance",
       "modelOnly": "model only",
-      "excluded": "{{count}} element(s) not measured:",
+      "excluded_one": "{{count}} element not measured:",
+      "excluded_other": "{{count}} elements not measured:",
       "failed": "The BIM model could not be read: {{error}}"
     },
     "steel": {
@@ -604,7 +601,7 @@
         "columns": "No columns or footings were read on these drawings."
       },
       "stepTotal": "This plan: {{kg}} kg",
-      "onlyOpen": "Only open ({{count}})",
+      "onlyOpen": "Show only what is open ({{count}})",
       "openCount": "{{count}} open",
       "status": {
         "read": "Read",
@@ -717,8 +714,6 @@
         "byElement": "By element",
         "byFloor": "By floor",
         "byDia": "By bar size",
-        "estimated": "{{kg}} kg of it uses lengths or areas measured on the drawing, or a default.",
-        "unconfirmed": "{{kg}} kg uses rules awaiting confirmation: {{rules}}.",
         "notIncluded": "Not included: laps, hooks and bends, starter bars, column bars below the top of the tie beams, chairs and waste.",
         "notIncludedExtra": "Laps and waste are added as an extra percentage. Not included: hooks and bends, starter bars, column bars below the top of the tie beams, and chairs.",
         "openTitle": "Not in the total yet:",
@@ -746,15 +741,12 @@
         "checked": "Checked against a reference total."
       },
       "decide": {
-        "count_one": "{{count}} to make",
-        "count_other": "{{count}} to make",
-        "stillOpen": "Still open",
         "openIn_one": "{{step}}: {{count}} line",
         "openIn_other": "{{step}}: {{count}} lines",
-        "openSections_one": "Sections to compare: {{count}} sheet",
-        "openSections_other": "Sections to compare: {{count}} sheets",
-        "openRules_one": "{{count}} rule awaiting confirmation",
-        "openRules_other": "{{count}} rules awaiting confirmation",
+        "openSections_one": "sheet of sections to compare with the plans",
+        "openSections_other": "sheets of sections to compare with the plans",
+        "openRules_one": "rule awaiting confirmation",
+        "openRules_other": "rules awaiting confirmation",
         "nothingOpen": "Nothing is open.",
         "title": "Decisions needed",
         "order": "Ordered by weight, the largest first. “About” is an indication from similar bars and is not in the total.",
@@ -774,7 +766,13 @@
         "notIn": "not in the total",
         "all": "Show all {{count}} decisions",
         "allUnknown": "(weight not known for {{count}})",
-        "fewer": "Show fewer"
+        "fewer": "Show fewer",
+        "count": "{{open}} open, {{rules}} to confirm",
+        "stillOpen_one": "Still open: {{count}} decision",
+        "stillOpen_other": "Still open: {{count}} decisions",
+        "bars_one": "kind of bars to fill in",
+        "bars_other": "kinds of bars to fill in",
+        "reconcile": "The “partial” label counts the first two together: {{bars}} + {{sections}} = {{count}} kinds of bars not in the total. One kind can have several lines."
       },
       "record": {
         "title": "Corrections",
@@ -800,6 +798,16 @@
           "placed": "Element placed by the AI checked"
         },
         "wasOpen": "Was open: {{reason}}"
+      },
+      "basis": {
+        "title": "What the total rests on",
+        "once": "Each kilogram is in one row only; the rows add up to the total.",
+        "printed": "Printed on the drawings, confirmed rules",
+        "measured": "Measured on the drawings or a default, confirmed rules",
+        "printed_unconfirmed": "Printed on the drawings, rule awaiting confirmation",
+        "measured_unconfirmed": "Measured on the drawings or a default, rule awaiting confirmation",
+        "rules": "Rules awaiting confirmation: {{rules}}.",
+        "overlap": "{{measured}} kg uses measured lengths or areas, or a default. {{awaiting}} kg uses rules awaiting confirmation. These two overlap, because the same bar can be in both, so do not add them."
       }
     },
     "review": {
@@ -809,7 +817,6 @@
       "failed": "Processing failed",
       "back": "Back",
       "next": "Next: {{step}}",
-      "confirm": "Confirm & view BOQ",
       "level": {
         "high": "High confidence",
         "medium": "Medium confidence",
@@ -829,7 +836,8 @@
         "Beams": "Beams",
         "Columns": "Columns",
         "Walls": "Walls",
-        "Foundations": "Foundations"
+        "Foundations": "Foundations",
+        "Stairs": "Stairs"
       },
       "needs": "Needs your input",
       "nothing": "Nothing needs your input.",
@@ -844,13 +852,17 @@
       "heightField": "Height ({{unit}})",
       "widthField": "Width ({{unit}})",
       "lengthField": "Length ({{unit}})",
-      "placed": "{{count}} element(s) were added by the AI where the drawing had no outline. They are counted; accept them or take them out.",
+      "placed_one": "{{count}} element was added by the AI where the drawing had no outline. It is counted; accept it or take it out.",
+      "placed_other": "{{count}} elements were added by the AI where the drawing had no outline. They are counted; accept them or take them out.",
       "acceptAll": "Accept all",
       "rejectAll": "Reject all",
-      "size": "{{count}} element(s) need a width and length before they can be counted.",
+      "size_one": "{{count}} element needs a width and length before it can be counted.",
+      "size_other": "{{count}} elements need a width and length before they can be counted.",
       "sizeMore": "{{count}} more after these are filled in.",
-      "aiPoints": "The AI check of the finished takeoff raised {{count}} point(s).",
-      "sheetNotes": "{{count}} sheet(s) have notes that may affect the quantities.",
+      "aiPoints_one": "The AI check of the finished takeoff raised {{count}} point.",
+      "aiPoints_other": "The AI check of the finished takeoff raised {{count}} points.",
+      "sheetNotes_one": "{{count}} sheet has notes that may affect the quantities.",
+      "sheetNotes_other": "{{count}} sheets have notes that may affect the quantities.",
       "compare": "Compare with another total",
       "compareHint": "Optional. Type in the totals you were given to see how close this takeoff is.",
       "steelField": "Steel (t)",
@@ -875,7 +887,8 @@
         "open": "kinds of bars still open, not in our steel total: {{count}}"
       },
       "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again.",
-      "alsoCheck": "Also to check"
+      "alsoCheck": "Also to check",
+      "seePartial": "See the partial results"
     },
     "steelResults": {
       "fromSchedules": "From the rebar schedules where they cover an element",
@@ -920,7 +933,104 @@
         "Other": "other"
       },
       "backToReview": "Back to review",
-      "howMeasured": "How it was measured"
+      "howMeasured": "How it was measured",
+      "ratioPartial": "Steel and concrete are not both complete, so this is not a check yet"
+    },
+    "progress": {
+      "title": {
+        "pdf": "Reading your drawings",
+        "cad": "Reading your files"
+      },
+      "elapsed": "{{minutes}} min {{seconds}} s so far",
+      "percent": "{{percent}}%",
+      "sheets": "{{done}} of {{total}} sheets done",
+      "stage": {
+        "upload": "Sending the files",
+        "extract": "Reading lines and text",
+        "sheets": "Understanding each sheet",
+        "views": "Reading the plans",
+        "links": "Joining bars with their schedules",
+        "review": "Checking the takeoff",
+        "compute": "Calculating",
+        "measure": "Reading and measuring"
+      },
+      "expect": {
+        "pdf": "Three sheets usually take five to six minutes, a larger set takes longer. The bar can stand still while the AI reads a sheet. Keep this tab open; after a reload it carries on here.",
+        "cad": "Most files take a few minutes, large sets longer. For these files the server cannot say how far it is. Keep this page open until it is done."
+      }
+    },
+    "concrete": {
+      "partial": "Partial: {{what}} missing or incomplete",
+      "partialLow": "Partial, low confidence: {{what}} missing or incomplete",
+      "none": "Not measured: {{what}}",
+      "parts_one": "{{count}} part of the drawings",
+      "parts_other": "{{count}} parts of the drawings"
+    },
+    "fileRole": {
+      "tables": "Read for the other sheets: {{what}}. It has no quantities of its own.",
+      "schedules": "schedules ({{elements}})",
+      "sections": "sections",
+      "nothing": "Read, but nothing to measure was found."
+    },
+    "confidence": {
+      "title": "How sure the measurement is",
+      "toCheck_one": "{{count}} point to check",
+      "toCheck_other": "{{count}} points to check",
+      "nothingToCheck": "Nothing to check",
+      "label": {
+        "scale": "Scale",
+        "units": "Units",
+        "elements": "Elements",
+        "layers": "Layers",
+        "thickness": "Concrete thickness",
+        "diameter": "Bar size",
+        "moved": "Lines taken as steel",
+        "overlaps": "Elements on top of each other",
+        "openings": "Openings",
+        "callouts": "Bar notes on the drawing"
+      },
+      "scaleText": {
+        "high": "Agrees with the written dimensions, or was confirmed by you.",
+        "medium": "Read on the sheet, but not checked against a written dimension everywhere.",
+        "low": "Could not be confirmed on at least one sheet. Areas there may be wrong."
+      },
+      "unitsText": {
+        "high": "Given in the file.",
+        "medium": "Worked out from the size of the drawing. Please check one dimension.",
+        "low": "Not clear from the file. Please check one dimension."
+      },
+      "elementsAi_one": "{{count}} element recognised by the AI and measured by code.",
+      "elementsAi_other": "{{count}} elements recognised by the AI and measured by code.",
+      "elementsHand_one": "{{count}} was entered or changed by hand.",
+      "elementsHand_other": "{{count}} were entered or changed by hand.",
+      "elementsUntouched": "None was changed by hand.",
+      "elementsNone": "No concrete element was measured.",
+      "layersText": "Recognised automatically: {{auto}}. Assigned by you: {{user}}.",
+      "thicknessPdf": "From the drawings: {{printed}}. Entered by you: {{entered}}. Default used: {{assumed}}.",
+      "thicknessCad": "From the layer names: {{printed}}. Entered by you: {{entered}}. Default used: {{assumed}}.",
+      "thicknessNone": "No thickness was needed.",
+      "diameterText": "From the layer names: {{named}}. Entered by you: {{entered}}. 16 mm assumed: {{assumed}}.",
+      "movedText": "Lines on other layers that have the length of a bar: {{count}}.",
+      "overlapsText_one": "In {{count}} place two elements lie on top of each other, so concrete may be counted twice there:",
+      "overlapsText_other": "In {{count}} places two elements lie on top of each other, so concrete may be counted twice there:",
+      "overlapsNone": "None found.",
+      "pair": "{{a}} and {{b}}: {{count}}",
+      "unmarked": "without a mark on the drawing: {{count}}",
+      "openingsText": "Taken out of the concrete: {{count}}.",
+      "openingsNone": "None was taken out.",
+      "calloutsText": "{{t}} t measured from {{count}} notes, in the total.",
+      "calloutsUnsure": "Notes without a length, not in the total: {{count}}.",
+      "calloutsNone": "None read.",
+      "element": {
+        "slab": "slab",
+        "beam": "beam",
+        "column": "column",
+        "wall": "wall",
+        "foundation": "foundation",
+        "footing": "footing",
+        "raft": "raft",
+        "pile": "pile"
+      }
     }
   },
   "steelRules": {

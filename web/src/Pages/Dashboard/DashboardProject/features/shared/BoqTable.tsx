@@ -56,10 +56,10 @@ const BoqTable = ({ items, showRateAmount = false }: BoqTableProps) => {
                 {item.item_no}
               </TableCell>
               <TableCell sx={{ width: { md: "32%" }, fontWeight: 500 }}>
-                {item.description}
+                <bdi>{item.description}</bdi>
                 {item.notes && (
                   <Typography variant="body2" sx={{ display: { md: "none" }, color: "text.secondary", overflowWrap: "anywhere" }}>
-                    {item.notes}
+                    <bdi>{item.notes}</bdi>
                   </Typography>
                 )}
               </TableCell>
@@ -77,7 +77,7 @@ const BoqTable = ({ items, showRateAmount = false }: BoqTableProps) => {
                   </TableCell>
                 </>
               )}
-              <TableCell sx={{ ...fromMd, color: "text.secondary" }}>{item.notes}</TableCell>
+              <TableCell sx={{ ...fromMd, color: "text.secondary" }}><bdi>{item.notes}</bdi></TableCell>
             </TableRow>
           ))}
         </TableBody>

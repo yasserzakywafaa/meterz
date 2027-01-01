@@ -34,6 +34,14 @@ export interface SteelClaim {
   unconfirmedRules: RuleId[];
 }
 
+/** Where the weight comes from (printed, or measured and defaults) by which rules (confirmed, or awaiting it). */
+export interface SteelBasis {
+  printed: number;
+  measured: number;
+  printed_unconfirmed: number;
+  measured_unconfirmed: number;
+}
+
 export interface SteelResult {
   lines: SteelLine[];
   total_kg: number;
@@ -41,6 +49,8 @@ export interface SteelResult {
   estimated_kg: number;
   /** part of the total that uses a rule that is awaiting confirmation */
   unconfirmed_kg: number;
+  /** the whole total in four parts that do not overlap, unlike the two figures above */
+  basis_kg: SteelBasis;
   by_dia: Record<string, number>;
   by_element: Partial<Record<SteelElement, number>>;
   by_floor: Record<string, number>;
@@ -182,6 +192,7 @@ export const computeSteel = (
   const total_kg = sum(counted);
   const open = groupOpen(lines);
   const partial = open.length > 0;
+  const basis = (estimated: boolean, unconfirmed: boolean) => sum(counted.filter((l) => (l.status === "estimated") === estimated && isUnconfirmed(l, opts.rules) === unconfirmed));
   const by_element = sumBy(lines, (l) => l.element) as SteelResult["by_element"];
 
   const kg_per_m3: SteelResult["kg_per_m3"] = {};
@@ -195,6 +206,12 @@ export const computeSteel = (
     total_kg,
     estimated_kg: sum(counted.filter((l) => l.status === "estimated")),
     unconfirmed_kg: sum(counted.filter((l) => isUnconfirmed(l, opts.rules))),
+    basis_kg: {
+      printed: basis(false, false),
+      measured: basis(true, false),
+      printed_unconfirmed: basis(false, true),
+      measured_unconfirmed: basis(true, true),
+    },
     by_dia: sumBy(lines, (l) => String(l.dia_mm)),
     by_element,
     by_floor: sumBy(lines, (l) => l.floor || "-"),

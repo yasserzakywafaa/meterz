@@ -41,13 +41,13 @@ const MESH_T = (100 * 10 * (0.617 + 0.888)) / 1000;
 describe("steel in the BOQ", () => {
   it("is the rate without the steel rules, and the bars with it, never both", () => {
     const before = steelItems(recomputeFromDrafts([draft("a.pdf")], {}));
-    expect(before.map((i) => i.description)).toEqual(["Reinforcement in slabs — PROVISIONAL", "Reinforcement in foundations — PROVISIONAL"]);
+    expect(before.map((i) => i.description)).toEqual(["Reinforcement in foundations — PROVISIONAL", "Reinforcement in slabs — PROVISIONAL"]);
     const r = recomputeFromDrafts([draft("a.pdf", rebar([view()]))], {});
     const after = steelItems(r);
-    expect(after.map((i) => i.description)).toEqual(["Reinforcement steel: slabs", "Reinforcement in foundations — PROVISIONAL"]);
-    expect(after[0].quantity).toBeCloseTo(MESH_T, 1);
+    expect(after.map((i) => i.description)).toEqual(["Reinforcement in foundations — PROVISIONAL", "Reinforcement steel: slabs"]);
+    expect(after[1].quantity).toBeCloseTo(MESH_T, 1);
     // the raft has no bars read, so it keeps its rate
-    expect(after[1].quantity).toBe(before[1].quantity);
+    expect(after[0].quantity).toBe(before[0].quantity);
     expect(r.totalSteel.weight_tonnes).toBeCloseTo(MESH_T, 1);
   });
   it("does not add a bar list for the same elements", () => {
@@ -58,13 +58,13 @@ describe("steel in the BOQ", () => {
     expect(recomputeFromDrafts([draft("a.pdf", undefined, list)], {}).totalSteel.weight_tonnes).toBeGreaterThan(9);
   });
   it("says partial in the BOQ while bars of that element are open", () => {
-    const [slab] = steelItems(recomputeFromDrafts([draft("a.pdf", rebar([view({ sets: [openSet] })]))], {}));
+    const [, slab] = steelItems(recomputeFromDrafts([draft("a.pdf", rebar([view({ sets: [openSet] })]))], {}));
     expect(slab.description).toBe("Reinforcement steel: slabs (partial)");
     expect(slab.notes).toMatch(/^Partial, still open: 1 ×/);
   });
   it("keeps the rate when the main bars were not read, and says so", () => {
     const r = recomputeFromDrafts([draft("a.pdf", rebar([view({ mesh: [], sets: [{ ...openSet, length_mm: 2400, width_mm: 3000 }] })]))], {});
-    expect(steelItems(r)[0].description).toContain("PROVISIONAL");
+    expect(steelItems(r).map((i) => i.description)).toContain("Reinforcement in slabs — PROVISIONAL");
     expect(r.steel).toMatchObject({ partial: true, notInBoq: ["slab"] });
     expect(r.steel!.remarks.join()).toContain("keeps its provisional rate");
   });
@@ -87,6 +87,26 @@ describe("a drawing set", () => {
     expect(recomputeFromDrafts(drafts, {}, {}, { added: [{ kind: "steel", line: line.id, set: { area_m2: 50 } }] }).steel!.total_kg).toBeCloseTo(2 * MESH_T * 1000 - 50 * 10 * 0.888, 6);
   });
   it("without steel is as before", () => expect(recomputeFromDrafts([draft("a.pdf")], {}).steel).toBeNull());
+  it("says what each file gives the others: schedules and sections, not only quantities", () => {
+    const tables: SheetRebar = {
+      ...rebar([]),
+      schedules: [{ kind: "column", title: "", table_id: "t", bbox: box, rows: [{ mark: "C1", unread: [] }] }, { kind: "beam", title: "", table_id: "u", bbox: box, rows: [] }],
+      section_bars: { sections: ["1-1", "2-2"], bars: ["T12"], notes: 3, bbox: box },
+    };
+    const r = recomputeFromDrafts([draft("plans.pdf", rebar([view()])), draft("tables.pdf", tables)], {});
+    expect(r.steel!.sheets).toEqual([
+      { sheet: "plans", fileName: "plans.pdf", schedules: [], sections: 0 },
+      // a table without a row that could be read gives nothing
+      { sheet: "tables", fileName: "tables.pdf", schedules: ["column"], sections: 2 },
+    ]);
+  });
+  it("names two shapes on top of each other by element and mark, never by an internal number", () => {
+    const d = draft("a.pdf");
+    d.pages[0].polygons[1] = { ...d.pages[0].polygons[0], id: "P1" };
+    const meta = recomputeFromDrafts([d], {}).fileResults[0].qtoResult.metadata as { overlaps: unknown; overlap_warnings: string[] };
+    expect(meta.overlaps).toEqual([{ page: 1, view: "FIRST FLOOR PLAN", types: ["raft", "slab"], marks: [null, null] }]);
+    expect(meta.overlap_warnings.join()).not.toMatch(/P0|P1/);
+  });
   it("refuses drafts it did not make", () => {
     const broken = draft("a.pdf", { schedules: [], shape_codes: [], notes: {}, views: [{ title: "x" }] } as unknown as SheetRebar);
     expect(() => recomputeFromDrafts([broken], {})).toThrow(MalformedDraftError);

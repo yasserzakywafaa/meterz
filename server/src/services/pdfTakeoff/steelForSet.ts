@@ -10,7 +10,7 @@ import path from "path";
 import type { PdfDraftPage, PdfElementType, PdfPageExtraction, PdfSetContext, PdfTakeoffDraft } from "../../models/types/pdfTakeoff";
 import {
   applyLinks, linkContext, linkTask, readLinkAnswer, ruleOf, rulesOfLine, STANDARD_RULEBOOK, steelFromSheets,
-  type Box, type ReadView, type Rulebook, type RuleId, type SectionCheck, type SheetFacts, type SteelEdits, type SheetRebar, type SteelElement, type SteelTakeoff,
+  type Box, type ReadSchedule, type ReadView, type Rulebook, type RuleId, type SectionCheck, type SheetFacts, type SteelEdits, type SheetRebar, type SteelElement, type SteelTakeoff,
 } from "../steelTakeoff";
 import { rulebookVersion } from "../steelTakeoff/rulebookEdits";
 import { RULEBOOK_LANGUAGES, rulebookText, type RulebookLanguage } from "../steelTakeoff/rulebookText";
@@ -19,8 +19,8 @@ import { RULEBOOK_LANGUAGES, rulebookText, type RulebookLanguage } from "../stee
 export class MalformedDraftError extends Error {}
 
 export interface SteelForSet extends SteelTakeoff {
-  /** which uploaded file a sheet name belongs to (edits are kept in that file's draft) */
-  sheets: { sheet: string; fileName: string }[];
+  /** which uploaded file a sheet name belongs to (edits are kept in that file's draft), and what it gives the others */
+  sheets: { sheet: string; fileName: string; schedules: ReadSchedule["kind"][]; sections: number }[];
   /** what the AI linked, and what was refused */
   ai: { applied: number; refused: string[] } | null;
   /** elements with so few bars read that the BOQ keeps its rate for them */
@@ -130,7 +130,15 @@ export const steelOfDrafts = (
       return { id, title: Object.fromEntries(RULEBOOK_LANGUAGES.map((l) => [l, rulebookText(title, l)])) as Record<RulebookLanguage, string>, confirmed, ...(at ? { at } : {}), kg };
     }),
     remarks: [...t.remarks, ...notInBoq.map((e) => `The main bars of the ${BOQ_NAME[e]} could not be read, so the BOQ keeps its provisional rate for them; their other bars are only in this table.`)],
-    sheets: names.map((sheet, i) => ({ sheet, fileName: drafts[i].fileName })),
+    sheets: names.map((sheet, i) => {
+      const read = drafts[i].pages.flatMap((p) => (p.rebar ? [p.rebar] : []));
+      return {
+        sheet,
+        fileName: drafts[i].fileName,
+        schedules: [...new Set(read.flatMap((r) => r.schedules.filter((x) => x.rows.length).map((x) => x.kind)))],
+        sections: new Set(read.flatMap((r) => r.section_bars?.sections ?? [])).size,
+      };
+    }),
     ai: opts.ai ?? null,
     notInBoq,
   };

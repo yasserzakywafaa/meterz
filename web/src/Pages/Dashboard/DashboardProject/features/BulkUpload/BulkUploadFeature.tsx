@@ -1,9 +1,10 @@
-import { Alert, Box, Step, StepLabel, Stepper, Typography } from "@mui/material";
+import { Box, Step, StepLabel, Stepper, Typography } from "@mui/material";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DisciplineTrade } from "src/shared/types/bulkUpload";
 import { AggregatedResults, FileDropZone, FileStagingArea } from "./components";
+import TakeoffProgressPanel from "./components/TakeoffProgressPanel";
 import CadReviewStep from "./components/CadReviewStep";
 import PdfReviewStep from "./PdfReviewStep/PdfReviewStep";
 import { useBulkUploadContext } from "./store/Provider";
@@ -66,8 +67,16 @@ const BulkUploadFeature = () => {
     : (state.currentStep === "review-pdf" && state.pdfTakeoff) || (state.currentStep === "review-cad" && result) ? 1
     : 0;
 
+  // the next step starts at its beginning, wherever the page was scrolled to
+  const top = useRef<HTMLDivElement>(null);
+  const before = useRef(step);
+  useEffect(() => {
+    if (before.current !== step) top.current?.scrollIntoView({ block: "start" });
+    before.current = step;
+  }, [step]);
+
   return (
-    <Box>
+    <Box ref={top} sx={{ scrollMarginTop: 96 }}>
       <Stepper activeStep={step} sx={{ mb: 3 }}>
         {STEP_KEYS.map((key) => (
           <Step key={key}>
@@ -90,15 +99,19 @@ const BulkUploadFeature = () => {
 
       {step === 0 && (
         <>
-          <Box sx={{ mb: 3, p: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}>
-            <Typography variant="h5" component="h2" gutterBottom sx={{ fontWeight: 600, letterSpacing: "-0.01em" }}>
-              {t("bulkUpload.title")}
-            </Typography>
-            <Typography variant="body2" color="textSecondary" sx={{ maxWidth: 560, mb: 3 }}>
-              {t("bulkUpload.subtitle")}
-            </Typography>
-            <FileDropZone onFilesSelected={manager.handleFilesSelected} disabled={state.isProcessing} limits={limits.hint} />
-          </Box>
+          {state.progress ? (
+            <TakeoffProgressPanel progress={state.progress} />
+          ) : (
+            <Box sx={{ mb: 3, p: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}>
+              <Typography variant="h5" component="h2" gutterBottom sx={{ fontWeight: 600, letterSpacing: "-0.01em" }}>
+                {t("bulkUpload.title")}
+              </Typography>
+              <Typography variant="body2" color="textSecondary" sx={{ maxWidth: 560, mb: 3 }}>
+                {t("bulkUpload.subtitle")}
+              </Typography>
+              <FileDropZone onFilesSelected={manager.handleFilesSelected} disabled={state.isProcessing} limits={limits.hint} />
+            </Box>
+          )}
           <FileStagingArea
             files={state.stagedFiles}
             isProcessing={state.isProcessing}
@@ -107,11 +120,6 @@ const BulkUploadFeature = () => {
             onStartProcessing={manager.startBulkProcessing}
             formatFileSize={manager.formatFileSize}
           />
-          {state.isProcessing && (
-            <Alert severity="info" role="status" sx={{ mt: 3 }}>
-              {t("bulkUpload.wait")}
-            </Alert>
-          )}
         </>
       )}
     </Box>

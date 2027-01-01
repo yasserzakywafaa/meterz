@@ -1,16 +1,22 @@
 import { Alert, Box, Paper, Table, TableBody, TableCell, TableRow, Typography } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
 import { ActionButton } from "@yasserzakywafaa/client-core/web/motion";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { SteelElement, SteelTakeoff } from "src/shared/types/steel";
+import { roundToTotal } from "src/shared/utils/roundToTotal";
+import { basisRows } from "../../resultFacts";
 import { useBulkUploadContext } from "../../store/Provider";
 import PartialLabel from "./PartialLabel";
+import { shownKg } from "./steelSteps";
 import { claimKey, floorText, reasonText, remarkText, ruleTitle } from "./steelText";
 
-const Split = ({ title, rows, part }: { title: string; rows: [string, number][]; part: boolean }) => {
+/** Rows that add up to the total. */
+const Split = ({ title, rows, total, part }: { title: string; rows: [string, number][]; total: number; part: boolean }) => {
   const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat();
+  const shown = roundToTotal(rows.map(([, kg]) => kg), total);
   return (
     <Box sx={{ flex: "1 1 220px", minWidth: 0 }}>
       <Typography variant="subtitle2" component="h4" sx={{ mb: 0.5 }}>
@@ -19,10 +25,10 @@ const Split = ({ title, rows, part }: { title: string; rows: [string, number][];
       </Typography>
       <Table size="small">
         <TableBody>
-          {rows.map(([name, kg]) => (
+          {rows.map(([name], i) => (
             <TableRow key={name}>
               <TableCell sx={{ px: 0, textAlign: "start" }}>{name}</TableCell>
-              <TableCell sx={{ px: 0, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "end" }}>{t("bulkUpload.steel.kg", { v: fmt(kg) })}</TableCell>
+              <TableCell sx={{ px: 0, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "end" }}>{t("bulkUpload.steel.kg", { v: fmt(shown[i]) })}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -31,11 +37,60 @@ const Split = ({ title, rows, part }: { title: string; rows: [string, number][];
   );
 };
 
-/** The last step: the total with its label, where it goes, and everything that is not in it. */
-const SteelTotal = ({ steel }: { steel: SteelTakeoff }) => {
+/** What the total rests on: every kilogram is in exactly one row, and the rows add up to the total. */
+const Basis = ({ steel }: { steel: SteelTakeoff }) => {
   const { t, i18n } = useTranslation("dashboard");
   const fmt = useNumberFormat();
+  const rules = steel.claim.unconfirmedRules.map((id) => ruleTitle(steel, id, i18n.language)).join(i18n.language.startsWith("ar") ? "؛ " : "; ");
+  const rows = basisRows(steel);
+  // results calculated before the parts were kept know only two sums that overlap
+  if (!rows)
+    return (
+      <Typography variant="body2" color="textSecondary">
+        {t("bulkUpload.steel.basis.overlap", { measured: fmt(steel.estimated_kg), awaiting: fmt(steel.unconfirmed_kg) })} {rules && t("bulkUpload.steel.basis.rules", { rules })}
+      </Typography>
+    );
+  const shown = roundToTotal(rows.map((r) => r.kg), steel.total_kg);
+  return (
+    <Box sx={{ maxWidth: 720 }} data-steel-basis>
+      <Typography variant="subtitle2" component="h4">
+        {t("bulkUpload.steel.basis.title")}
+      </Typography>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>
+        {t("bulkUpload.steel.basis.once")}
+      </Typography>
+      <Table size="small">
+        <TableBody>
+          {rows.map((r, i) => (
+            <TableRow key={r.key}>
+              <TableCell sx={{ px: 0, textAlign: "start" }}>{t(`bulkUpload.steel.basis.${r.key}`)}</TableCell>
+              <TableCell sx={{ px: 0, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "end" }}>{t("bulkUpload.steel.kg", { v: fmt(shown[i]) })}</TableCell>
+            </TableRow>
+          ))}
+          <TableRow sx={{ "& td": { fontWeight: 700, borderBottom: 0 } }}>
+            <TableCell sx={{ px: 0, textAlign: "start" }}>
+              {t("bulkUpload.steel.step.total")}
+              {steel.partial && ` (${t("bulkUpload.steel.partialShort")})`}
+            </TableCell>
+            <TableCell sx={{ px: 0, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "end" }}>{t("bulkUpload.steel.kg", { v: fmt(steel.total_kg) })}</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+      {rules && (
+        <Typography variant="body2" color="textSecondary">
+          {t("bulkUpload.steel.basis.rules", { rules })}
+        </Typography>
+      )}
+    </Box>
+  );
+};
+
+/** The last step: the total with its label, where it goes, and everything that is not in it. */
+const SteelTotal = ({ steel }: { steel: SteelTakeoff }) => {
+  const { t } = useTranslation("dashboard");
+  const fmt = useNumberFormat();
   const { manager } = useBulkUploadContext();
+  const shown = useMemo(() => shownKg(steel), [steel]);
   const dias = Object.entries(steel.by_dia).sort(([a], [b]) => Number(a) - Number(b));
   return (
     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
@@ -59,15 +114,16 @@ const SteelTotal = ({ steel }: { steel: SteelTakeoff }) => {
         </ActionButton>
       </Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 4, mb: 2 }}>
-        <Split part={steel.partial} title={t("bulkUpload.steel.total.byElement")} rows={Object.entries(steel.by_element).map(([e, kg]) => [t(`bulkUpload.steel.element.${e as SteelElement}`), kg ?? 0])} />
-        <Split part={steel.partial} title={t("bulkUpload.steel.total.byFloor")} rows={Object.entries(steel.by_floor).map(([f, kg]) => [floorText(f, t), kg])} />
-        <Split part={steel.partial} title={t("bulkUpload.steel.total.byDia")} rows={dias.map(([d, kg]) => [`Ø${d}`, kg])} />
+        <Split part={steel.partial} title={t("bulkUpload.steel.total.byElement")} total={steel.total_kg} rows={Object.keys(steel.by_element).map((e) => [t(`bulkUpload.steel.element.${e as SteelElement}`), shown.element(e)])} />
+        <Split part={steel.partial} total={steel.total_kg} title={t("bulkUpload.steel.total.byFloor")} rows={Object.entries(steel.by_floor).map(([f, kg]) => [floorText(f, t), kg])} />
+        <Split part={steel.partial} total={steel.total_kg} title={t("bulkUpload.steel.total.byDia")} rows={dias.map(([d, kg]) => [`Ø${d}`, kg])} />
       </Box>
-      <Typography variant="body2" color="textSecondary">
-        {t("bulkUpload.steel.total.estimated", { kg: fmt(steel.estimated_kg) })}{" "}
-        {steel.unconfirmed_kg > 0 && t("bulkUpload.steel.total.unconfirmed", { kg: fmt(steel.unconfirmed_kg), rules: steel.claim.unconfirmedRules.map((id) => ruleTitle(steel, id, i18n.language)).join(", ") })}{" "}
-        {steel.notIncluded.length > 0 && t(steel.notIncluded.includes("laps") ? "bulkUpload.steel.total.notIncluded" : "bulkUpload.steel.total.notIncludedExtra")}
-      </Typography>
+      <Basis steel={steel} />
+      {steel.notIncluded.length > 0 && (
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
+          {t(steel.notIncluded.includes("laps") ? "bulkUpload.steel.total.notIncluded" : "bulkUpload.steel.total.notIncludedExtra")}
+        </Typography>
+      )}
 
       {steel.open.length > 0 && (
         <Alert severity="warning" sx={{ mt: 2 }}>
