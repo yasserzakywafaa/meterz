@@ -165,6 +165,9 @@ export interface ReadView {
   marks: { footing: ReadMark[]; column: ReadMark[]; slab: ReadMark[]; wall?: ReadMark[] };
   /** of a foundation plan without marks: reinforced concrete inside plain concrete, and how far that reaches past it */
   footprints?: { size_mm: [number, number]; plain_mm: number; corners: number; bbox: Box }[];
+  /** outlines of the footings beside their marks, and of the stairs: for the picture of the drawing, never for a quantity */
+  pads?: { bbox: Box }[];
+  stairs?: Box[];
   /** of a foundation plan whose tie beams have no mark: pairs of parallel lines */
   strips?: { width_mm: number; length_mm: number; bbox: Box }[];
   levels: number[];

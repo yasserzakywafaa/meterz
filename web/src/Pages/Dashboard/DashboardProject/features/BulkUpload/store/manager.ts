@@ -131,7 +131,10 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
     }
     try {
       const { data } = await axios.post<AggregatedBoqResult>(zip ? api.PROCESS_ZIP : api.BULK_UPLOAD, body, { ...MULTIPART, onUploadProgress: showUpload("cad", files) });
-      if (mine === run.current) finish("cad", { aggregatedResult: data, pdfTakeoff: null, steelImages: [] });
+      if (mine === run.current) {
+        const { drawings = [], ...aggregatedResult } = data;
+        finish("cad", { aggregatedResult, pdfTakeoff: null, drawings });
+      }
     } catch (error) {
       console.error("CAD takeoff error:", error);
       if (mine === run.current) fail("cad", files, takeoffError(error, "cadFailed"));
@@ -139,7 +142,7 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
   };
 
   /** `first` is the first result of the takeoff: only it has the pictures, what the AI linked, what it did not read and where its answers came from. */
-  const pdfResult = ({ pdfTakeoff, steelImages, ...aggregated }: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "steelImages" | "limited" | "aiAnswers">): TakeoffResult => ({
+  const pdfResult = ({ pdfTakeoff, drawings, ...aggregated }: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "drawings" | "limited" | "aiAnswers">): TakeoffResult => ({
     aggregatedResult: {
       ...aggregated,
       ...(aggregated.steel && first ? { steel: { ...aggregated.steel, ai: first.steel?.ai ?? null } } : {}),
@@ -147,7 +150,7 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
       ...(first?.aiAnswers ? { aiAnswers: first.aiAnswers } : {}),
     },
     pdfTakeoff: pdfTakeoff ? { ...pdfTakeoff, files: (pdfTakeoff.files || []).map((f) => ({ ...f, draft: withoutPictures(f.draft) })) } : null,
-    steelImages: first?.steelImages ?? steelImages ?? [],
+    drawings: first?.drawings ?? drawings ?? [],
   });
 
   /** PDF drawings are a job on the server: a set takes minutes, longer than the hosting proxy keeps a request open. */
@@ -308,7 +311,7 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
       URL.revokeObjectURL(link.href);
     } catch (error) {
       console.error("Workbook error:", error);
-      say(i18n.t("dashboard:bulkUpload.quantities.excelFailed"), ToastTypes.Error);
+      say(i18n.t("dashboard:bulkUpload.quantities.fileFailed"), ToastTypes.Error);
       throw error;
     }
   };
@@ -322,13 +325,13 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
   };
 
   const correct = async (changes: CorrectionInput[]): Promise<boolean> => {
-    const { pdfTakeoff, aggregatedResult, steelImages } = store.state;
+    const { pdfTakeoff, aggregatedResult, drawings } = store.state;
     if (!pdfTakeoff) return false;
     const mine = run.current;
     store.setIsProcessing(true);
     try {
       const data = await recalculate(pdfTakeoff, aggregatedResult?.corrections, changes);
-      if (mine === run.current) store.setResult("pdf", pdfResult(data, { steel: aggregatedResult?.steel ?? null, steelImages, limited: aggregatedResult?.limited, aiAnswers: aggregatedResult?.aiAnswers }));
+      if (mine === run.current) store.setResult("pdf", pdfResult(data, { steel: aggregatedResult?.steel ?? null, drawings, limited: aggregatedResult?.limited, aiAnswers: aggregatedResult?.aiAnswers }));
       return true;
     } catch (error) {
       console.error("PDF takeoff recompute error:", error);

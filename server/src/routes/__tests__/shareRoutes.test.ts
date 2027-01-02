@@ -40,7 +40,7 @@ const result = () => ({
   concrete: { partial: true, missing: ["Slabs"], unread: 0, low: false },
   rules: [{ id: "STAIR", counted: 0, assumed: 700, lines: 3 }, { id: "FOOTING", counted: 4000, assumed: 0, lines: 8 }],
   files: [],
-  drafts: [{ fileName: "secret-plan.pdf" }], steelImages: ["data:image/png;base64,AAAA"],
+  drafts: [{ fileName: "secret-plan.pdf" }], drawings: ["data:image/png;base64,AAAA"],
 });
 const request = async (more: object = {}) => ({ label: "Villa", days: 30, open: true, withRules: true, rulesVersion: rulebookVersion(await currentRulebook()), result: result(), ...more });
 const share = async (role = "admin", more: object = {}) => (await call("POST", MINE, role, await request(more))).body.id as string;

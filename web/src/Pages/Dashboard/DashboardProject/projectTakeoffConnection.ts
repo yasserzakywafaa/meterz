@@ -1,4 +1,3 @@
-import { routes } from "src/application/routes";
 import axios from "src/application/shared/axiosConfig";
 import END_POINTS from "src/application/shared/endpoints";
 import { Notify, ToastTypes } from "src/components/shared/Notification/Notification";
@@ -24,7 +23,6 @@ export const projectTakeoffConnection = (
     endpoints: END_POINTS.DASHBOARD.QTO,
     limits: PROJECT_LIMITS,
     project: { id: projectId, tenderInfo: project.tenderInfo, steelUpliftFactors: project.settings?.steelUpliftFactors },
-    steelRulesPath: isAdmin ? routes.dashboard.steelRules : undefined,
     share: { rules: isAdmin },
     incoming: () => takeFiles(projectId),
     rememberJob: job.remember,

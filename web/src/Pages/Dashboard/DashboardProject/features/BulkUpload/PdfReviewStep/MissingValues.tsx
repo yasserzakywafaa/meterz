@@ -6,7 +6,7 @@ import { useBulkUploadContext } from "../store/Provider";
 import { formatLength, parseLength, UnitSystem } from "./lengths";
 import { type ElementRef, type SheetRef, takeoffFacts } from "./reviewSummary";
 
-const NeedRow = ({ text, children }: { text: string; children?: React.ReactNode }) => (
+const ValueRow = ({ text, children }: { text: string; children?: React.ReactNode }) => (
   <Box
     sx={{
       display: "flex",
@@ -25,14 +25,8 @@ const NeedRow = ({ text, children }: { text: string; children?: React.ReactNode 
   </Box>
 );
 
-interface ReviewNeedsProps {
-  unitSystem: UnitSystem;
-  /** Shows nothing when there is nothing to enter or check. */
-  hideWhenEmpty?: boolean;
-}
-
-/** What the takeoff of the concrete needs from a person: scales, heights, sizes, and elements the AI placed. */
-const ReviewNeeds = ({ unitSystem, hideWhenEmpty }: ReviewNeedsProps) => {
+/** Concrete values the drawings leave out, as facts, each with a field for a reader who knows better. Nobody has to fill them in. */
+const MissingValues = ({ unitSystem }: { unitSystem: UnitSystem }) => {
   const { t } = useTranslation("dashboard");
   const { store, manager } = useBulkUploadContext();
   const { pdfTakeoff, isProcessing } = store.state;
@@ -57,12 +51,11 @@ const ReviewNeeds = ({ unitSystem, hideWhenEmpty }: ReviewNeedsProps) => {
   const correct = (kind: CorrectionInput["kind"], refs: ElementRef[], set: CorrectionInput["set"]) =>
     manager.correct(refs.map(({ fileName, pageIndex, polygonId }) => ({ kind, place: { fileName, pageIndex, polygonId }, set })));
 
-  // The few things that need the user, most important first (max 5)
-  const needs: React.ReactNode[] = [];
+  const rows: React.ReactNode[] = [];
   if (facts.scaleProblems.length) {
     const s = facts.scaleProblems;
-    needs.push(
-      <NeedRow
+    rows.push(
+      <ValueRow
         key="scale"
         text={t("bulkUpload.review.scale", {
           sheets: `${s.slice(0, 3).map(sheetName).join(", ")}${s.length > 3 ? ` ${t("bulkUpload.review.andMore", { count: s.length - 3 })}` : ""}`,
@@ -101,12 +94,12 @@ const ReviewNeeds = ({ unitSystem, hideWhenEmpty }: ReviewNeedsProps) => {
             );
           })}
         </Stack>
-      </NeedRow>,
+      </ValueRow>,
     );
   }
   if (facts.needsHeight.length) {
-    needs.push(
-      <NeedRow
+    rows.push(
+      <ValueRow
         key="height"
         text={t("bulkUpload.review.height", { count: facts.needsHeight.length })}
       >
@@ -127,38 +120,21 @@ const ReviewNeeds = ({ unitSystem, hideWhenEmpty }: ReviewNeedsProps) => {
         >
           {t("bulkUpload.review.applyAll")}
         </Button>
-      </NeedRow>,
+      </ValueRow>,
     );
   }
   if (facts.aiPlaced.length) {
-    needs.push(
-      <NeedRow
-        key="placed"
-        text={t("bulkUpload.review.placed", { count: facts.aiPlaced.length })}
-      >
-        <Button
-          size="small"
-          variant="contained"
-          disabled={isProcessing}
-          onClick={() => correct("placed", facts.aiPlaced, { include: true })}
-        >
-          {t("bulkUpload.review.acceptAll")}
-        </Button>
-        <Button
-          size="small"
-          variant="outlined"
-          color="error"
-          disabled={isProcessing}
-          onClick={() => correct("placed", facts.aiPlaced, { include: false })}
-        >
+    rows.push(
+      <ValueRow key="placed" text={t("bulkUpload.review.placed", { count: facts.aiPlaced.length })}>
+        <Button size="small" variant="outlined" disabled={isProcessing} onClick={() => correct("placed", facts.aiPlaced, { include: false })}>
           {t("bulkUpload.review.rejectAll")}
         </Button>
-      </NeedRow>,
+      </ValueRow>,
     );
   }
   if (facts.needsSize.length) {
-    needs.push(
-      <NeedRow key="size" text={t("bulkUpload.review.size", { count: facts.needsSize.length })}>
+    rows.push(
+      <ValueRow key="size" text={t("bulkUpload.review.size", { count: facts.needsSize.length })}>
         <Stack spacing={1} sx={{ width: "100%" }}>
           {facts.needsSizeLabelled.slice(0, 8).map((r) => {
             const key = `${r.fileName}#${r.pageIndex}#${r.polygonId}`;
@@ -201,36 +177,10 @@ const ReviewNeeds = ({ unitSystem, hideWhenEmpty }: ReviewNeedsProps) => {
             </Typography>
           )}
         </Stack>
-      </NeedRow>,
+      </ValueRow>,
     );
   }
-  if (facts.aiErrors + facts.aiWarnings > 0) {
-    needs.push(
-      <NeedRow key="ai" text={t("bulkUpload.review.aiPoints", { count: facts.aiErrors + facts.aiWarnings })} />,
-    );
-  }
-  if (needs.length < 5 && facts.actionWarningSheets.length) {
-    const s = facts.actionWarningSheets;
-    needs.push(
-      <NeedRow key="warn" text={t("bulkUpload.review.sheetNotes", { count: s.length })} />,
-    );
-  }
-
-  if (hideWhenEmpty && !needs.length) return null;
-  return (
-    <Box data-review-needs>
-      <Typography variant="h6" component="h3" sx={{ fontWeight: 600, mb: 1 }}>
-        {t("bulkUpload.review.needs")}
-      </Typography>
-      {needs.length ? (
-        needs.slice(0, 5)
-      ) : (
-        <Typography variant="body2" color="textSecondary">
-          {t("bulkUpload.review.nothing")}
-        </Typography>
-      )}
-    </Box>
-  );
+  return rows.length ? <Box data-missing-values={rows.length}>{rows}</Box> : null;
 };
 
-export default ReviewNeeds;
+export default MissingValues;

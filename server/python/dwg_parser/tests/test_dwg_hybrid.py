@@ -91,6 +91,20 @@ class HybridPackageTest(unittest.TestCase):
         self.assertGreaterEqual(summary["tiles"], 1)
         self.assertTrue(exist)
 
+    def test_the_picture_says_where_each_layer_and_tag_is(self):
+        doc = new_doc()
+        plan(doc.modelspace(), 0)
+        add_text(doc.modelspace(), "C3", 1000, 1000)
+        _, pkg, _ = package(doc, render=True)
+        v = pkg["views"][0]
+        self.assertTrue(v["pictures"])
+        w, h = v["size_m"]
+        for s in v["shapes"].values():
+            for p in [p for o in s["outlines"] for p in o["points"]] + [p for l in s["lines"] for p in l]:
+                self.assertTrue(-5 <= p[0] <= 2000 * min(1, w / h) + 5 and -5 <= p[1] <= 2000 * min(1, h / w) + 5)
+        self.assertTrue(any(s["outlines"] for s in v["shapes"].values()))
+        self.assertIn("C3", [t["tag"] for t in v["tag_places"]])
+
     def test_parser_flag_writes_package(self):
         doc = new_doc()
         plan(doc.modelspace(), 0)

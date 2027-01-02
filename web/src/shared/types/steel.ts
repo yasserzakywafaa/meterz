@@ -146,12 +146,3 @@ export interface Correction extends CorrectionTarget {
   reason?: string;
   kg?: { from: number; to: number };
 }
-
-export interface SteelImage {
-  sheet: string;
-  page: number;
-  view: string;
-  title: string;
-  clip: SteelBox;
-  src: string;
-}

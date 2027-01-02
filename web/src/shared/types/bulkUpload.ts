@@ -1,6 +1,7 @@
 // Bulk Upload Types for QTO Processing
 
 import { BoqItem } from "./boq";
+import type { Drawing } from "./drawing";
 import type { PdfElementType } from "./pdfTakeoff";
 import { Correction, SteelTakeoff } from "./steel";
 
@@ -69,6 +70,8 @@ export interface AggregatedBoqResult {
     weight_tonnes: number;
   };
   fileResults: FileResult[];
+  /** as the server sends them: the store keeps them beside the result */
+  drawings?: Drawing[];
   metadata: {
     filesProcessed: number;
     tenderReferenceId?: string;

@@ -34,6 +34,10 @@ export interface HybridPackageView {
   /** bars the software measured from callouts in this view (kg, before laps) */
   callout_kg?: number;
   callout_n?: number;
+  /** for the picture beside the quantities only (services/drawings/cad.ts): never sent to the AI, never measured */
+  pictures?: Array<{ path: string; clip: [number, number, number, number] }>;
+  shapes?: Record<string, { outlines: Array<{ points: number[][]; holes: number[][][] }>; lines: number[][][] }>;
+  tag_places?: Array<{ tag: string; at: [number, number, number, number] }>;
 }
 
 export interface HybridPackage {

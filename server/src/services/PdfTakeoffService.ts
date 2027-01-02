@@ -35,7 +35,8 @@ import type { ReadSchedule } from "./steelTakeoff";
 import { reviewReasons } from "./pdfTakeoff/reviewChoice";
 import { buildSetContext, setContextFromDrafts } from "./pdfTakeoff/setContext";
 import { countViewTags, placeElements } from "./pdfTakeoff/placement";
-import { draftRebar, linkPage, sheetNames, steelOfDrafts, steelPerFile, steelPreview, type SteelForSet, type SteelImage, type SteelPreview } from "./pdfTakeoff/steelForSet";
+import { draftRebar, linkPage, sheetNames, steelOfDrafts, steelPerFile, steelPreview, type SteelForSet, type SteelPreview } from "./pdfTakeoff/steelForSet";
+import { drawPage, lightEnough, MAX_DRAWINGS, pictureOf, picturesFor, shapesForPicture, type Drawing, type Picture } from "./drawings";
 import { applyCorrections, type Correction, type CorrectionInput } from "./pdfTakeoff/corrections";
 import type { AnswerCheck } from "./ai/escalate";
 import { AiLimitError, aiAnswers, currentAiRun } from "./ai/run";
@@ -72,8 +73,8 @@ export interface PdfTakeoffResponse extends AggregatedBoqResult {
   steel: SteelForSet | null;
   /** Everything corrected in the review so far, the newest last (see pdfTakeoff/corrections.ts). */
   corrections?: Correction[];
-  /** Pictures of the plans for the steel steps (first result only, not on a recompute). */
-  steelImages?: SteelImage[];
+  /** The uploaded drawings with the place of every element (first result only, not on a recompute). */
+  drawings?: Drawing[];
   /** What the AI did not read because the takeoff reached its limit (first result only). */
   limited?: PdfTakeoffLimited;
 }
@@ -94,6 +95,35 @@ export interface PdfAiSteps {
   /** Steel: point at the ids that belong together (see steelTakeoff/links.ts). */
   linkSteel?: (imagePath: string, context: string, label: string, fileName: string, check?: AnswerCheck) => Promise<unknown>;
 }
+
+/**
+ * A picture of every drawing with the place of each element. The plans with bars have one already; the rest is
+ * pictured here. A picture that fails is left out: the quantities do not need it.
+ */
+const drawingsOf = async <J extends { name: string; pdfPath: string; outDir: string; extraction?: PdfExtractionResult }>(
+  jobs: J[], drafts: Array<PdfTakeoffDraft | null>, nameOf: (job: J) => string, plansOf: (page: PdfPageExtraction) => Picture[],
+): Promise<Drawing[]> => {
+  const sheets = jobs.flatMap((job, k) => (job.extraction?.pages ?? []).map((page) => ({ job, page, draft: drafts[k]?.pages.find((p) => p.pageIndex === page.index), have: plansOf(page) })));
+  let room = MAX_DRAWINGS - sheets.reduce((n, s) => n + s.have.length, 0);
+  const made = await mapLimit(sheets, CONFIG.PDF_TAKEOFF.CONCURRENCY, async ({ job, page, draft, have }) => {
+    const wanted = picturesFor(page, draft, have).slice(0, Math.max(0, room));
+    room -= wanted.length;
+    const more: Picture[] = [];
+    for (const { view, title, clip } of wanted) {
+      const file = path.join(job.outDir, `sheet_p${page.page_number}_${view || "all"}.jpg`);
+      try {
+        await drawPage(job.pdfPath, page.index, { clip, items: [], long_side: 2200, quality: 65 }, file);
+        more.push({ sheet: nameOf(job), page: page.page_number, view, title, ...(await pictureOf(file, clip)) });
+      } catch (err) {
+        console.warn(`[PDF takeoff] no picture of ${job.name}, page ${page.page_number}: ${errText(err)}`);
+      }
+    }
+    return [...have, ...more]
+      .sort((a, b) => a.view.localeCompare(b.view, "en", { numeric: true }))
+      .map((p): Drawing => ({ ...p, title: p.title || draft?.title || "", file: job.name, shapes: shapesForPicture(draft, p) }));
+  });
+  return lightEnough(made.flat());
+};
 
 /** Run async tasks with a concurrency limit, preserving order. */
 const mapLimit = async <T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> => {
@@ -579,7 +609,7 @@ export const processPdfFiles = async (
     // 2a. Steel: pictures of the plans, and the AI's links where the code could not join everything.
     //     It needs nothing of the other passes, so it runs beside them.
     const facts = pages.flatMap(({ j, p }) => (p.rebar ? [{ sheet: nameOf.get(j)!, page: p.page_number, rebar: p.rebar }] : []));
-    const steelImages: SteelImage[] = [];
+    const plans = new Map<PdfPageExtraction, Picture[]>();
     const linkWarnings = new Map<number, string[]>();
     const ai = { applied: 0, refused: [] as string[], codeKg: codeSteel?.total_kg ?? 0 };
     let asked = 0;
@@ -589,7 +619,7 @@ export const processPdfFiles = async (
       const r = await linkPage(p, facts, { pdfPath: j.pdfPath, outDir: j.outDir, sheet: nameOf.get(j)! }, link && ((img, context, label, check) => link(img, context, label, j.name, check)), options.steelRulebook);
       j.extraction!.pages = j.extraction!.pages.map((x) => (x === p ? r.page : x));
       linkWarnings.set(i, r.warnings);
-      steelImages.push(...r.images);
+      plans.set(r.page, r.images);
       ai.applied += r.applied;
       ai.refused.push(...r.refused);
       asked += r.asked;
@@ -714,6 +744,7 @@ export const processPdfFiles = async (
     }
     progress.finish("review");
     progress.start("compute", "Building the bill of quantities");
+    const drawings = await drawingsOf(jobs, drafts, (job) => nameOf.get(job)!, (p) => plans.get(p) ?? []);
 
     const fileResults: FileResult[] = [];
     const details: PdfTakeoffFileDetail[] = [];
@@ -738,7 +769,7 @@ export const processPdfFiles = async (
       ...withSteelAllowance(aggregateResults(fileResults, metadata), steel),
       pdfTakeoff: { model, files: details },
       steel,
-      steelImages,
+      drawings,
       ...(limited.sheets || limited.plans ? { limited } : {}),
       ...aiAnswers(),
     };

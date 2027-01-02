@@ -26,6 +26,7 @@ import collections
 import json
 import math
 import os
+import re
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from dwg_review import _content_box, _in_box, _record, _render_tile_pdf, _split_by_gaps, _text_of, _viewport_views
@@ -154,11 +155,11 @@ def collect_texts(msp) -> List[Tuple[float, float, str, float]]:
     return out
 
 
-def layer_measures(box, closed, open_, unit_m: float) -> List[Dict]:
+def layer_measures(box, closed, open_, unit_m: float, shapes: Optional[Dict] = None) -> List[Dict]:
     """Per layer inside the box: closed outlines (m2), open linework (m), the outlines its loose
     lines form once gaps hidden under crossing members are bridged, and how much of each layer's
     linework lies outside the outlines of the other layers (a tie beam between footings, a beam
-    between columns)."""
+    between columns). `shapes` is filled with the outlines and lines themselves, per layer."""
     a2 = unit_m * unit_m
     rows: Dict[str, Dict] = collections.defaultdict(lambda: {"closed_n": 0, "closed_m2": 0.0, "areas": [], "open_m": 0.0})
     rings: Dict[str, List] = collections.defaultdict(list)
@@ -190,7 +191,7 @@ def layer_measures(box, closed, open_, unit_m: float) -> List[Dict]:
     out.sort(key=lambda r: -(r["closed_m2"] + r["open_m"]))
     out = out[:MAX_LAYERS]
     try:
-        _add_outlines(out, segs, rings, unit_m)
+        _add_outlines(out, segs, rings, unit_m, shapes)
     except Exception as exc:  # pragma: no cover - extra measures never block the package
         print(f"   ⚠ hybrid outlines skipped: {exc}", flush=True)
     return out
@@ -337,7 +338,7 @@ def outline_faces(paths, rings, unit_m: float):
     return unary_union(faces), unary_union(inner or faces), len(faces)
 
 
-def _add_outlines(rows: List[Dict], segs: Dict[str, List], rings: Dict[str, List], unit_m: float) -> None:
+def _add_outlines(rows: List[Dict], segs: Dict[str, List], rings: Dict[str, List], unit_m: float, seen: Optional[Dict] = None) -> None:
     """Adds outline_n / outline_m2 / inner_m2 to layers whose lines form outlines, and outside
     (linework length outside other layers' outlines) to linework layers."""
     from shapely.geometry import LineString
@@ -350,6 +351,8 @@ def _add_outlines(rows: List[Dict], segs: Dict[str, List], rings: Dict[str, List
         if not segs.get(layer) and not rings.get(layer):
             continue
         outer, inner, n = outline_faces(segs.get(layer, []), rings.get(layer, []), unit_m)
+        if seen is not None:
+            seen[layer] = (outer, segs.get(layer, []))
         if outer is None or n < 1:
             continue
         parts = len(getattr(outer, "geoms", [outer]))
@@ -379,6 +382,38 @@ def _add_outlines(rows: List[Dict], segs: Dict[str, List], rings: Dict[str, List
                 outside.append({"layer": layer, "outer_m": round(lines.difference(outer).length * unit_m, 1), "inner_m": round(o_in * unit_m, 1)})
         if outside:
             r["outside"] = outside
+
+
+def view_shapes(box, shapes: Dict, unit_m: float) -> Dict[str, Dict]:
+    """Where each layer is in the picture of the view, to show it there: outlines and lines from the top left
+    corner, in units of 1/2000 of the longer side. Only for looking at: nothing is measured from it."""
+    x0, y0, x1, y1 = box
+    k = 2000.0 / max(x1 - x0, y1 - y0)
+    at = lambda pts: [[round((p[0] - x0) * k, 1), round((y1 - p[1]) * k, 1)] for p in pts]
+    out = {}
+    for layer, (outer, paths) in shapes.items():
+        rings = []
+        for g in sorted(getattr(outer, "geoms", [outer]) if outer is not None else [], key=lambda g: -g.area)[:300]:
+            g = g.simplify(1.0 / k)
+            rings.append({"points": at(list(g.exterior.coords)[:200]), "holes": [at(list(h.coords)[:100]) for h in list(g.interiors)[:40] if h.length * k > 12]})
+        lines = sorted(_segments(paths, SNAP_M / unit_m), key=lambda s: -math.dist(*s))[:600]
+        out[layer] = {"outlines": rings, "lines": [at(s) for s in lines if math.dist(*s) * k >= 4]}
+    return out
+
+
+TAG_RE = re.compile(r"^(?=.{1,40}$)[A-Z]{1,4}-?\d{1,3}[A-Z]?\b", re.I)
+
+
+def view_tag_places(box, texts) -> List[Dict]:
+    """Member tags with their place in the picture of the view, in the same units."""
+    x0, y0, x1, y1 = box
+    k = 2000.0 / max(x1 - x0, y1 - y0)
+    out = []
+    for x, y, s, h in _inside(box, texts):
+        if TAG_RE.match(s):
+            h = max(h * k, 8.0)
+            out.append({"tag": s, "at": [round((x - x0) * k - 3, 1), round((y1 - y) * k - h - 3, 1), round((x - x0) * k + 0.75 * h * len(s) + 3, 1), round((y1 - y) * k + 3, 1)]})
+    return out[:400]
 
 
 def view_tag_counts(box, texts) -> List[str]:
@@ -431,6 +466,13 @@ def tile_boxes(box, unit_m: float, text_h: float = 0.0) -> List[Tuple[float, flo
     return out[:MAX_TILES_PER_VIEW]
 
 
+SMALL_SIDE_PX = 1800       # the picture people look at; the AI reads the large one
+
+
+def small_path(p: str) -> str:
+    return p[: -len(".jpg")] + "_small.jpg"
+
+
 def render_plain(recorder, box, out_path: str) -> None:
     try:
         import pymupdf as fitz
@@ -443,7 +485,12 @@ def render_plain(recorder, box, out_path: str) -> None:
     page = fitz.open("pdf", pdf)[0]
     zoom = LONG_SIDE_PX / max(page.rect.width, page.rect.height)
     pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
-    pix.save(out_path, jpg_quality=82) if out_path.endswith(".jpg") else pix.save(out_path)
+    if not out_path.endswith(".jpg"):
+        pix.save(out_path)
+        return
+    pix.save(out_path, jpg_quality=82)
+    f = min(1.0, SMALL_SIDE_PX / max(pix.width, pix.height))
+    fitz.Pixmap(pix, max(1, round(pix.width * f)), max(1, round(pix.height * f)), None).save(small_path(out_path), jpg_quality=65)
 
 
 def _drop_missing_blocks(doc) -> None:
@@ -524,22 +571,25 @@ def build_hybrid_package(extractor, out_dir: str, max_tiles: int = DEFAULT_MAX_T
     rows = []
     for v in views:
         box = v["box"]
-        tiles = []
-        if not view_texts(box, texts) and not layer_measures(box, closed, open_, unit_m):
+        tiles, pictures, shapes = [], [], {}
+        layers = layer_measures(box, closed, open_, unit_m, shapes)
+        if not view_texts(box, texts) and not layers:
             continue
         if render and tiles_left > 0:
             if recorder is None:
                 _drop_missing_blocks(doc)
                 recorder = _record(doc, msp)
             hs = sorted(t[3] for t in _inside(box, texts) if t[3] > 0)
-            for k, tb in enumerate(tile_boxes(box, unit_m, hs[len(hs) // 2] if hs else 0.0)[:tiles_left]):
-                p = os.path.join(out_dir, f"{v['id']}_h{k + 1}.jpg")
+            for n, tb in enumerate(tile_boxes(box, unit_m, hs[len(hs) // 2] if hs else 0.0)[:tiles_left]):
+                p = os.path.join(out_dir, f"{v['id']}_h{n + 1}.jpg")
                 try:
                     render_plain(recorder, tb, p)
                     tiles.append(p)
+                    k = 2000.0 / max(box[2] - box[0], box[3] - box[1])
+                    pictures.append({"path": small_path(p), "clip": [round(v, 1) for v in ((tb[0] - box[0]) * k, (box[3] - tb[3]) * k, (tb[2] - box[0]) * k, (box[3] - tb[1]) * k)]})
                     tiles_left -= 1
                 except Exception as exc:  # a tile that fails to render is skipped
-                    print(f"   ⚠ hybrid tile {v['id']}#{k + 1}: {exc}", flush=True)
+                    print(f"   ⚠ hybrid tile {v['id']}#{n + 1}: {exc}", flush=True)
         rows.append({
             "id": v["id"],
             "title": v["title"],
@@ -547,7 +597,10 @@ def build_hybrid_package(extractor, out_dir: str, max_tiles: int = DEFAULT_MAX_T
             "tiles": tiles,
             "tags": view_tag_counts(box, texts),
             "texts": view_text_rows(box, texts),
-            "layers": layer_measures(box, closed, open_, unit_m),
+            "layers": layers,
+            "pictures": pictures,
+            "shapes": view_shapes(box, shapes, unit_m),
+            "tag_places": view_tag_places(box, texts),
             "callout_kg": round(sum(m["weight_kg"] for m in measured if _in_box(m["x"], m["y"], box)), 1),
             "callout_n": sum(1 for m in measured if _in_box(m["x"], m["y"], box)),
         })

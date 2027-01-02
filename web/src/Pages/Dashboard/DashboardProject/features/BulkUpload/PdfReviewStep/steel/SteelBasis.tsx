@@ -1,11 +1,10 @@
-import { Box, Link, Table, TableBody, TableCell, TableRow, Typography } from "@mui/material";
+import { Box, Table, TableBody, TableCell, TableRow, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { SteelTakeoff } from "src/shared/types/steel";
 import { roundToTotal } from "src/shared/utils/roundToTotal";
 import { basisRows } from "../../resultFacts";
-import { useBulkUploadContext } from "../../store/Provider";
-import { ruleTitle } from "./steelText";
+import { floorText, remarkText, unreadText } from "./steelText";
 
 /** What the total rests on: every kilogram is in exactly one row, and the rows add up to the total. */
 const Basis = ({ steel }: { steel: SteelTakeoff }) => {
@@ -49,40 +48,44 @@ const Basis = ({ steel }: { steel: SteelTakeoff }) => {
   );
 };
 
-/** The rules behind this steel that Meterz has not confirmed yet, and how much of the total each covers. */
-const Verifying = ({ steel }: { steel: SteelTakeoff }) => {
-  const { t, i18n } = useTranslation("dashboard");
+/** Where the total is: rows that add up to it. */
+const ByFloor = ({ steel }: { steel: SteelTakeoff }) => {
+  const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat();
-  const { steelRulesPath } = useBulkUploadContext().connection;
-  const rules = steel.rulesUsed.filter((r) => !r.confirmed).sort((a, b) => b.kg - a.kg);
-  if (!rules.length) return null;
-  const shown = roundToTotal(rules.map((r) => r.kg), steel.unconfirmed_kg);
+  const floors = Object.entries(steel.by_floor);
+  const shown = roundToTotal(floors.map(([, kg]) => kg), steel.total_kg);
   return (
-    <Box sx={{ maxWidth: 720 }} data-rules-verifying={rules.length}>
+    <Box sx={{ maxWidth: 720 }}>
       <Typography variant="subtitle2" component="h5">
-        {t("bulkUpload.quantities.rulesTitle")}
-      </Typography>
-      <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>
-        {t("bulkUpload.quantities.rulesText")}
+        {t("bulkUpload.steel.total.byFloor")}
+        {steel.partial && ` (${t("bulkUpload.steel.partialShort")})`}
       </Typography>
       <Table size="small">
         <TableBody>
-          {rules.map((r, i) => (
-            <TableRow key={r.id}>
-              <TableCell sx={{ px: 0, textAlign: "start" }}>
-                {steelRulesPath ? (
-                  <Link href={`${steelRulesPath}?rule=${r.id}`} target="_blank">
-                    {ruleTitle(steel, r.id, i18n.language)}
-                  </Link>
-                ) : (
-                  ruleTitle(steel, r.id, i18n.language)
-                )}
-              </TableCell>
+          {floors.map(([f], i) => (
+            <TableRow key={f}>
+              <TableCell sx={{ px: 0, textAlign: "start" }}>{floorText(f, t)}</TableCell>
               <TableCell sx={{ px: 0, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "end" }}>{t("bulkUpload.steel.kg", { v: fmt(shown[i]) })}</TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
+    </Box>
+  );
+};
+
+/** What the drawings' own notes change, and what could not be read. */
+const Notes = ({ steel }: { steel: SteelTakeoff }) => {
+  const { t } = useTranslation("dashboard");
+  const notes = [...steel.remarks.map((r) => remarkText(r, t)), ...steel.unread.map((u) => unreadText(u, t))];
+  if (!notes.length) return null;
+  return (
+    <Box component="ul" sx={{ m: 0, paddingInlineStart: 2.5, maxWidth: "75ch" }}>
+      {[...new Set(notes)].map((n) => (
+        <Typography key={n} component="li" variant="body2" dir="auto">
+          {n}
+        </Typography>
+      ))}
     </Box>
   );
 };
@@ -96,7 +99,8 @@ const SteelBasis = ({ steel }: { steel: SteelTakeoff }) => {
         {t("bulkUpload.review.steel")}
       </Typography>
       <Basis steel={steel} />
-      <Verifying steel={steel} />
+      <ByFloor steel={steel} />
+      <Notes steel={steel} />
       {steel.ai && (
         <Typography variant="caption" color="textSecondary" component="p">
           {t("bulkUpload.steel.total.ai", { applied: steel.ai.applied, refused: steel.ai.refused.length })}

@@ -8,7 +8,9 @@ import AdmZip from "adm-zip";
 import CONFIG from "../config";
 import { orderBoq, roundSteelToTotal } from "./boq/boqOrder";
 import { reviewDwgViews } from "./dwgReview";
-import { loadPackage, runHybridTakeoff, type HybridTakeoff } from "./dwgHybrid";
+import { loadPackage, runHybridTakeoff, type HybridPackage, type HybridTakeoff } from "./dwgHybrid";
+import { lightEnough, type Drawing } from "./drawings";
+import { drawingsOfPackages } from "./drawings/cad";
 import { beamTagsOf, boqGroup } from "./dwgHybrid/calculator";
 import { crossCheck, isModelFile, runBimTakeoff, type BimTakeoff, type CrossCheckRow } from "./bimTakeoff";
 import { scheduleCoverage, steelGroupOf, isScheduleFile, readSchedules, scheduleBoqItems, summaryGaps, type RebarSchedules } from "./bimTakeoff/rebarSchedule";
@@ -70,6 +72,8 @@ export interface AggregatedBoqResult {
     discipline?: string;
   };
   mergedBoq: { items: BoqItem[] };
+  /** The uploaded drawings with the place of every element, and a plan per floor of a model. */
+  drawings?: Drawing[];
   /** Hybrid takeoff (AI reads, code measures); when present its totals and BOQ replace the code-only ones. */
   hybrid?: HybridTakeoff | null;
   hybridError?: string;
@@ -566,9 +570,10 @@ export const applyHybrid = async (aggregated: AggregatedBoqResult, key: string):
     if (meta) delete meta.hybrid_package; // local paths only
   }
   if (!found.length) return aggregated;
+  let pkgs: HybridPackage[] = [];
   try {
     // name views after the uploaded file, not the temp copy
-    const pkgs = await Promise.all(found.map(async (f) => ({ ...(await loadPackage(f.path)), file: path.basename(f.name) })));
+    pkgs = await Promise.all(found.map(async (f) => ({ ...(await loadPackage(f.path)), file: path.basename(f.name) })));
     const hybrid = await runHybridTakeoff(pkgs, { key });
     aggregated.hybrid = hybrid;
     const code = { concrete: aggregated.totalConcrete.volume_m3, steel: aggregated.totalSteel.weight_tonnes };
@@ -605,6 +610,11 @@ export const applyHybrid = async (aggregated: AggregatedBoqResult, key: string):
     aggregated.hybridError = err instanceof Error ? err.message : "Hybrid takeoff failed";
     console.warn(`[DWG hybrid] ${aggregated.hybridError}`);
   }
+  // the quantities do not need the pictures
+  aggregated.drawings = await drawingsOfPackages(pkgs, aggregated.hybrid).catch((err) => {
+    console.warn("[DWG hybrid] no pictures of the drawings:", err);
+    return [];
+  });
   return aggregated;
 };
 
@@ -645,7 +655,8 @@ export const applyBim = async (
   }
   if (errors.length) aggregated.bimError = errors.join("; ");
   if (!takeoffs.length) return aggregated;
-  aggregated.bim = takeoffs;
+  aggregated.drawings = lightEnough([...(aggregated.drawings ?? []), ...takeoffs.flatMap((t) => t.drawings ?? [])]);
+  aggregated.bim = takeoffs.map(({ drawings: _moved, ...t }) => t);
   const modelLines = takeoffs.flatMap((t) => t.lines);
   const round = (v: number) => Math.round(v * 100) / 100;
   const hasDrawings = aggregated.fileResults.length > 0;

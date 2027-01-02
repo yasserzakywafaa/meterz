@@ -26,6 +26,8 @@ import {
   type ViewMeasures,
 } from "../dwgHybrid/calculator";
 import type { ElementType } from "../dwgHybrid/schema";
+import { plansOfModel } from "../drawings/cad";
+import type { Drawing } from "../drawings";
 
 const SCRIPT = path.join(__dirname, "../../../python/bim_takeoff/bim_reader.py");
 const TIMEOUT_MS = Number(process.env.BIM_TAKEOFF_TIMEOUT_MS) || 10 * 60 * 1000;
@@ -101,6 +103,8 @@ export interface BimTakeoff {
   warnings: string[];
   /** sets of bars modelled in a Revit file whose sizes cannot be read */
   modelBars?: number;
+  /** a plan of every floor, drawn from the place and size of its elements (moved to the result by QtoService) */
+  drawings?: Drawing[];
 }
 
 export interface CrossCheckRow {
@@ -269,7 +273,8 @@ export const modelToElements = (model: BimModel) => {
 export const runBimTakeoff = async (filePath: string, fileName = path.basename(filePath)): Promise<BimTakeoff> => {
   const model = await readModel(filePath);
   model.file = fileName;
-  return takeoffFromModel(model);
+  const takeoff = takeoffFromModel(model);
+  return { ...takeoff, drawings: plansOfModel(model.file, model.elements, takeoff.lines) };
 };
 
 export const takeoffFromModel = (model: BimModel): BimTakeoff => {

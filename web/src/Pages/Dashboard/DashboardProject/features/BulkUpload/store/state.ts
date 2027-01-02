@@ -1,6 +1,6 @@
 import type { AggregatedBoqResult, StagedFile } from "src/shared/types/bulkUpload";
 import type { PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
-import type { SteelImage } from "src/shared/types/steel";
+import type { Drawing } from "src/shared/types/drawing";
 import type { TakeoffKind, TakeoffProgress } from "./progress";
 
 export type BulkUploadStep = "stage" | "results";
@@ -10,8 +10,8 @@ export interface TakeoffResult {
   aggregatedResult: AggregatedBoqResult;
   /** PDF drawings: what the quantities are calculated from */
   pdfTakeoff: PdfTakeoffBlock | null;
-  /** Pictures of the plans for the steel steps (kept over a recompute). */
-  steelImages: SteelImage[];
+  /** The drawings with the place of every element (kept over a recompute). */
+  drawings: Drawing[];
 }
 
 export interface BulkUploadData {
@@ -32,7 +32,7 @@ export interface BulkUploadState extends BulkUploadData {
   currentStep: BulkUploadStep;
   aggregatedResult: AggregatedBoqResult | null;
   pdfTakeoff: PdfTakeoffBlock | null;
-  steelImages: SteelImage[];
+  drawings: Drawing[];
 }
 
 export const getBulkUploadInitialState = (): BulkUploadData => ({
@@ -51,6 +51,6 @@ export const withShown = (data: BulkUploadData): BulkUploadState => {
     currentStep: result ? "results" : "stage",
     aggregatedResult: result?.aggregatedResult ?? null,
     pdfTakeoff: result?.pdfTakeoff ?? null,
-    steelImages: result?.steelImages ?? [],
+    drawings: result?.drawings ?? [],
   };
 };

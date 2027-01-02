@@ -83,6 +83,8 @@ export interface HybridLine {
   basis: string;
   evidence: string;
   warnings: string[];
+  /** the view and layer it was measured on, to show it there */
+  on?: { ref: string; layer: string };
 }
 
 export interface HybridTotals {
@@ -382,6 +384,7 @@ export const computeElement = (el: HybridElement, measures: Map<string, ViewMeas
     basis: parts.length ? `${basis}; ${parts.join(", ")}` : basis,
     evidence: el.evidence,
     warnings,
+    ...(el.measure !== "none" && measured != null ? { on: { ref: el.measure_ref, layer: el.measure_layer } } : {}),
   };
 };
 
