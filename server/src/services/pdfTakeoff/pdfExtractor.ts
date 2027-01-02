@@ -7,7 +7,6 @@ import CONFIG from "../../config";
 import type { PdfExtractionResult } from "../../models/types/pdfTakeoff";
 
 const SCRIPT_PATH = path.resolve(__dirname, "../../../python/pdf_takeoff/pdf_extractor.py");
-const READER_PATH = path.join(path.dirname(SCRIPT_PATH), "rebar_reader.py");
 const CACHE_DIR = path.join(os.tmpdir(), "pdf_takeoff_cache");
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -52,7 +51,9 @@ const extractorArgs = () => [
 
 /** Cache folder keyed by file content, settings and extractor version. */
 const cacheDirFor = async (filePath: string, args: string[]) => {
-  const scripts = await Promise.all([SCRIPT_PATH, READER_PATH].map((p) => fs.promises.stat(p)));
+  const folder = path.dirname(SCRIPT_PATH);
+  const names = (await fs.promises.readdir(folder)).filter((n) => n.endsWith(".py")).sort();
+  const scripts = await Promise.all(names.map((n) => fs.promises.stat(path.join(folder, n))));
   const hash = crypto.createHash("sha1");
   hash.update(await fs.promises.readFile(filePath));
   hash.update(JSON.stringify(args));

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createAiRouter } from "../router";
-import { AiLimitError, AiRun, aiAnswers, currentAiRun, recordAiCall, saveAiRunsWith, withAiRun, type AiRunOptions, type AiRunRecord } from "../run";
+import { demoMoneyLeft, readDemoCostWith, AiLimitError, AiRun, aiAnswers, currentAiRun, recordAiCall, saveAiRunsWith, withAiRun, type AiRunOptions, type AiRunRecord } from "../run";
 
 const route = createAiRouter("default/model");
 const call = (pass: string, usd: number) => ({ pass, model: "default/model", tokensIn: 1, tokensOut: 1, tokensThinking: 0, usd, ms: 1, stored: false, ok: true });
@@ -101,6 +101,18 @@ describe("the limit of a run", () => {
     const r = run({ limitUsd: 1 });
     r.calls.push(call("view_labels", 0.6));
     expect(() => r.begin(route("view_labels"))).toThrow(AiLimitError);
+  });
+});
+
+describe("the demo's money of one day", () => {
+  afterEach(() => readDemoCostWith(async () => 0));
+  it("gives each takeoff its own limit until the day is spent, then nothing", async () => {
+    const left = (spent: number) => (readDemoCostWith(async () => spent), demoMoneyLeft(4, 60));
+    expect([await left(0), await left(57), await left(61)]).toEqual([4, 3, 0]);
+  });
+  it("does not stop the demo when the record cannot be read", async () => {
+    readDemoCostWith(async () => { throw new Error("no database"); });
+    expect(await demoMoneyLeft(4, 60)).toBe(4);
   });
 });
 

@@ -130,13 +130,20 @@ of all sheets (`rebar_reader.py` → `steelTakeoff/assemble.ts`, which returns `
 
 - A plan the software covers completely is not sent to the AI (`pdfTakeoff/codeReading.ts`, `notCovered`). It is covered when it has a
   scale from written dimensions and a title, every kind of element drawn on it was measured, every drawn column has a mark, and nothing
-  else is on it: walls, rafts, piles, ramps, ribbed or post-tensioned slabs, a plan for several floors. One missing thing sends the whole plan to
+  else is on it: walls without a schedule, rafts, piles, ramps, ribbed or post-tensioned slabs, a plan for several floors. One missing thing sends the whole plan to
   the AI as before. A sheet is skipped when all its plans are covered and no other part of it could be a plan.
   `PDF_TAKEOFF_CODE_FIRST=false` turns this off.
+- **The money follows the plans, not the pages** (`chooseSheets`): a 20-page PDF may have four plans. Each plan is counted once, also when
+  its name is repeated in the title block. Sheets with open plans are read first; notes, details and schedules are read only to help with
+  such plans and never count as "not read". What had to be left out is in `limited`, with file and page (`where`).
+- **Schedules nobody recognised** (`scheduleReading.ts`): when marks on the plans have no row in any schedule, their steel would be zero. Only then the AI copies
+  the cells of the table (pass `schedule_copy`, at most three sheets). Code leaves out every cell that is not printed on that sheet, reads
+  the bars with `schedules.py` like any other table and calculates; the lines say that their row came from the AI.
 - **Concrete from code** (`PdfQuantityCalculator.ts`, `codeConcrete`): footings and the plain concrete under them from the footing schedule, tie
-  beams, columns (section × storey height from the printed levels), beams below the slab, slabs by thickness, and their formwork. In a plan where the code measured an
-  element, its figure replaces the shapes the AI labelled for that element. An element with one member of unknown size is left to the
-  AI as a whole (`concreteGaps`), so a partial figure never looks complete. Result rows have `byCode: true` and `count`.
+  beams, columns and walls (section × storey height from the printed levels), beams below the slab, slabs by thickness, and their formwork. In a plan where the code measured an
+  element, its figure replaces the shapes the AI labelled for that element. When only a few members of an element could not be
+  measured, the figure is used and they are named (`concreteMissing`, the total is labelled partial); when more are missing, the element is left to the
+  AI as a whole (`concreteGaps`). Result rows have `byCode: true` and `count`.
 - Stairs are not measured in concrete when their thickness is not printed; the concrete total then has its label.
 
 ## Steel by the Meterz method
@@ -163,8 +170,8 @@ PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar) 
   awaiting confirmation (the weight that uses it, in the total), bars that are open (an indication from similar counted bars,
   shown as "about", never added to the total; null when there is nothing similar), and sections to compare. The command and
   the workbook lead with this list.
-- **Assumed steel**: eleven rules fill a gap the drawing leaves (`fillsGap` in `rulebook.ts`): the length of a bar without an L, top bars
-  of marked slabs, common top bars, stirrups and side bars of stepped beams, inner column links, stairs, starters, short beam pieces. Until such a rule is confirmed its lines
+- **Assumed steel**: fifteen rules fill a gap the drawing leaves (`fillsGap` in `rulebook.ts`): the length of a bar without an L, top bars
+  of marked slabs, common top bars, stirrups and side bars of stepped beams, inner column links, stairs, starters, short beam pieces, top bars near supports given without a length, ties through walls, a storey whose level is not printed (equal storeys between two printed levels). A line can also *rest* on such a rule (`rests`): a column bar whose storey height is assumed is itself assumed. Until such a rule is confirmed its lines
   have the status **assumed**: they have a weight, but in a sum of their own (`assumed_kg`, `assumed` by rule), never in `total_kg`. A
   total with assumed steel is labelled "partial". Confirming the rule on the steel rules page moves its steel into the total of every new or
   recalculated takeoff; a value typed by a person counts at once, for that takeoff. In the BOQ it is a line before the allowance, treated like it.
@@ -185,7 +192,8 @@ PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar) 
   confirmation does not apply any more.
 - **No double counting**: a part of a slab with its own bars has no general mesh (its bars are open when their direction is not
   printed). In the BOQ, an element whose main bars were read by this method has no provisional or mesh steel besides it. An
-  element with only secondary bars read keeps the provisional rate, with a remark.
+  element with only secondary bars read keeps the provisional rate for the rest (`rateKept`, with a remark); the bars that were read are always
+  counted, so the headline, the elements and the bar sizes are one total.
 
 - `steelTakeoff/rulebook.ts` is the single source of the formulas, notation and defaults. `yarn steel:rules`
   writes them into the Claude skill (`.claude/skills/steel-takeoff/references/rules.md`); a test fails if they differ.
@@ -322,11 +330,12 @@ The result also carries `steel` (every line with formula, status, reason and pla
 | `PDF_TAKEOFF_CONCURRENCY` | `3` | Sheets processed in parallel |
 | `PDF_TAKEOFF_MAX_TEXT_CHARS` | `24000` | Drawing text sent per sheet |
 | `PDF_TAKEOFF_REVIEW_PASS` | `flagged` | AI checks the computed takeoff drawn over the sheet: `flagged` sheets only, `all`, or `false` |
-| `PDF_TAKEOFF_MAX_SHEETS` | `60` | Sheets of one takeoff the AI reads, plans first (demo: `DEMO_MAX_SHEETS`, `12`). The steel reader reads every sheet |
-| `AI_DEMO_LIMIT_USD` | `1.5` | What the AI of one demo takeoff may cost at most |
-| `AI_DEMO_LIMIT_USD_PER_SHEET` | `0.5` | The same for each PDF sheet of a demo, up to the limit above |
+| `PDF_TAKEOFF_MAX_SHEETS` | `60` | Sheets of one takeoff the AI reads, plans first (demo: `DEMO_MAX_SHEETS`, `20`). The steel reader reads every sheet |
+| `AI_DEMO_LIMIT_USD` / `AI_DEMO_LIMIT_USD_CAD` | `4` / `1.5` | What the AI of one demo takeoff may cost at most: a PDF set / a DWG or a model |
+| `AI_DEMO_LIMIT_USD_PER_SHEET` | `0.5` | A PDF demo gets this much for each plan the AI has to read, up to the limit above |
+| `AI_DEMO_LIMIT_USD_PER_DAY` | `60` | All demo takeoffs of the last 24 hours together. After that they carry on with what the software reads |
 | `PDF_TAKEOFF_CODE_FIRST` | `true` | A plan the software reads completely is not sent to the AI |
-| `AI_LIMIT_USD_PER_SHEET` | `0.35` | The same for a signed-in user, for each sheet the AI has to read (DWG: each view) |
+| `AI_LIMIT_USD` / `AI_LIMIT_USD_PER_SHEET` | `15` / `0.5` | A signed-in user: a whole takeoff at most / for each plan the AI has to read (DWG: each view) |
 | `AI_MODEL_<PASS>` / `AI_EFFORT_<PASS>` | – | Another model or thinking level for one pass; names in `services/ai/router.ts` |
 | `AI_LIGHT_MODEL` | – | A cheaper model that answers sheet reading, steel links and the two checking passes first. Code checks its answer; only when that fails is the usual model asked. Empty: one model for everything |
 | `AI_STORE_ANSWERS` / `AI_KEEP_ANSWERS_DAYS` | `true` / `30` | Same sheet and same question: the stored answer is used |

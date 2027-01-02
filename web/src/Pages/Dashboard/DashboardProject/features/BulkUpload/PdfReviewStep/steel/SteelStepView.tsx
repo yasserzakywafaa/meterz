@@ -15,7 +15,7 @@ import { floorText, reasonText } from "./steelText";
 type ShownKg = ReturnType<typeof shownKg>;
 
 const STATUS_COLOR = { read: "success", estimated: "default", assumed: "info", open: "warning" } as const;
-const ELEMENT_COLOR = { slab: elementColors.slab, stair: elementColors.slab, other: elementColors.slab, beam: elementColors.beam, tie_beam: elementColors.beam, column: elementColors.column, footing: elementColors.footing };
+const ELEMENT_COLOR = { slab: elementColors.slab, stair: elementColors.slab, other: elementColors.slab, beam: elementColors.beam, tie_beam: elementColors.beam, column: elementColors.column, wall: elementColors.slab, footing: elementColors.footing };
 
 const LineRow = ({ line, steel, single, kg }: { line: SteelLine; steel: SteelTakeoff; single: boolean; kg: ShownKg }) => {
   const { t } = useTranslation("dashboard");

@@ -446,6 +446,7 @@ const codeConcrete = (
       slab: areaM2 * clearOfBeams + (m.edge_m ?? 0) * d * m.count,
       beam: l * (2 * d + (m.element === "tie_beam" ? 0 : w)) * m.count,
       column: 2 * (l + w) * d * m.count,
+      wall: 2 * Math.max(l, w) * d * m.count,
       footing: 2 * (l + w) * d * m.count,
     }[elementType];
     const kind = m.element === "footing" ? FAMILY.footing : m.element;
@@ -485,6 +486,9 @@ export const computePdfTakeoff = (
   steelByRules?: PdfSteelForFile,
 ): PdfComputation => {
   const replaced = new Set<string>(steelByRules?.replaces ?? []);
+  const countedByRules = new Set<string>([...replaced, ...(steelByRules?.counted ?? [])]);
+  const knownKg = new Map<string, number>();
+  for (const [type, kg] of Object.entries(steelByRules?.known ?? {})) knownKg.set(FAMILY[type] || type, (knownKg.get(FAMILY[type] || type) ?? 0) + (kg ?? 0));
   let barListsNotUsedKg = 0;
   const defaults: PdfTakeoffDefaults = { ...DEFAULT_PDF_TAKEOFF_DEFAULTS, ...(options.defaults || {}) };
   const warnings: string[] = [...(draft.warnings || [])];
@@ -558,7 +562,7 @@ export const computePdfTakeoff = (
       const kg = lengthM * barKgPerM(row.diameterMm);
       const typed = row.elementType && row.elementType !== "other";
       // a bar list for elements already taken off bar by bar, or for no element in particular
-      if (replaced.size && (!typed || replaced.has(row.elementType!))) {
+      if (countedByRules.size && (!typed || countedByRules.has(row.elementType!))) {
         barListsNotUsedKg += kg;
         continue;
       }
@@ -1246,13 +1250,16 @@ export const computePdfTakeoff = (
         if (v <= 0) continue;
         if (scheduleTypes.has(type) || Object.keys(meshSteel).some((t) => (FAMILY[t] || t) === type)) continue;
         const rate = rates[type] ?? rates.foundation ?? 100;
-        const st = steel((v * rate) / 1000);
+        // the rate covers all bars of the element: what is counted or assumed already is not in the line
+        const known = knownKg.get(type) ?? 0;
+        if (v * rate <= known) continue;
+        const st = steel((v * rate - known) / 1000);
         extraItems.push({
           item_no: `P-${n++}`,
           description: `Reinforcement in ${type}s — PROVISIONAL`,
           quantity: st.q,
           unit: st.u,
-          notes: `${rate} kg/m³, not from the drawings`,
+          notes: `${rate} kg/m³, not from the drawings${known ? `; less ${round(known / 1000, 2)} t taken off` : ""}`,
         });
       }
     }

@@ -727,6 +727,7 @@ const userRun = (request: Request, kind: AiRunOptions["kind"], files: number): A
   kind,
   files,
   userId: jobUserId(request),
+  limitUsd: CONFIG.AI.LIMIT_USD,
   limitUsdPerSheet: CONFIG.AI.LIMIT_USD_PER_SHEET,
   lastPlanMayGoOver: true,
   maxSheets: CONFIG.PDF_TAKEOFF.MAX_SHEETS,

@@ -6,6 +6,7 @@ import HistoryIcon from "@mui/icons-material/History";
 import SaveIcon from "@mui/icons-material/Save";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isolate } from "src/shared/utils/isolate";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { AggregatedBoqResult, QtoConfidenceMeta } from "src/shared/types/bulkUpload";
 import { BoqTable } from "../../shared";
@@ -13,7 +14,7 @@ import CheckNumbers, { type OpenAt } from "../PdfReviewStep/CheckNumbers";
 import { needsInput, takeoffConfidence, takeoffFacts } from "../PdfReviewStep/reviewSummary";
 import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
 import { claimKey } from "../PdfReviewStep/steel/steelText";
-import { concreteState, countedKg, notRead, roughDigits, roughly } from "../resultFacts";
+import { concreteState, countedKg, notRead, notReadWhere, provisionalT, roughDigits, roughly } from "../resultFacts";
 import { useBulkUploadContext } from "../store/Provider";
 import AllowanceList from "./AllowanceList";
 import AssumedList from "./AssumedList";
@@ -112,6 +113,8 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
 
   const failed = result.fileResults.filter((f) => !f.qtoResult.success);
   const unread = notRead(result);
+  const unreadPages = notReadWhere(result);
+  const rateT = provisionalT(result);
   const read = result.fileResults.length - failed.length || result.metadata.filesProcessed;
   const steelStands = !!steelT && !steel?.partial;
 
@@ -183,7 +186,13 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
       )}
       {unread > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }} data-not-read={unread}>
-          {t("bulkUpload.quantities.notRead", { count: unread })}
+          {t("bulkUpload.quantities.notRead", { count: unread })}{" "}
+          {unreadPages && t("bulkUpload.quantities.notReadPages", { pages: isolate(unreadPages) })}
+        </Alert>
+      )}
+      {rateT > steelT && (
+        <Alert severity="warning" sx={{ mb: 2 }} data-provisional={rateT}>
+          {t(steelT ? "bulkUpload.quantities.provisionalWarning" : "bulkUpload.quantities.provisionalOnly", { counted: fmt(steelT), t: fmt(rateT) })}
         </Alert>
       )}
       {floorsOpen && (

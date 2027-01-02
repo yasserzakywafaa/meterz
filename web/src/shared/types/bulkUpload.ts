@@ -92,7 +92,7 @@ export interface AggregatedBoqResult {
   /** PDF drawings: everything corrected in the review, the newest last. */
   corrections?: Correction[];
   /** PDF drawings: sheets and plans the AI did not read, because one takeoff has a limit. */
-  limited?: { sheets: number; plans: number };
+  limited?: { sheets: number; plans: number; where?: { fileName: string; page: number }[] };
   /** Answers of the AI behind this result, and how many of them were stored from an earlier reading. */
   aiAnswers?: { total: number; stored: number };
 }

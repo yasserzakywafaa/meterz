@@ -25,6 +25,7 @@ export type RuleId =
   | "BEAM-LINK"
   | "BEAM-SIDE"
   | "BEAM-COMMON"
+  | "BEAM-SUPPORT"
   | "STEP-LINK"
   | "STEP-SIDE"
   | "SIDE-SLAB"
@@ -33,6 +34,9 @@ export type RuleId =
   | "COLUMN-BAR"
   | "COLUMN-LINK"
   | "COLUMN-INNER"
+  | "STOREY-EVEN"
+  | "WALL"
+  | "WALL-TIE"
   | "FOOTING"
   | "COPIES"
   | "TOTAL";
@@ -308,6 +312,21 @@ export const RULES: readonly SteelRule[] = [
     fillsGap: true,
   },
   {
+    id: "BEAM-SUPPORT",
+    topic: "beams",
+    title: "Top bars near the supports",
+    formula: "count × share of the span × beam length × kg/m, for each end they belong to",
+    inputs: [
+      { key: "count", name: "Count", unit: "", from: "the beam schedule" },
+      { key: "length", name: "Beam length", unit: "m", from: "measured on the drawing" },
+    ],
+    uses: ["supportShare", "beamLength"],
+    note: "For schedules that give the continuous top bars and the extra ones apart. Bars over an inner support belong to each end where the beam carries on, bars at an outer end to the others.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
     id: "STEP-LINK",
     topic: "beams",
     title: "Stirrups of stepped beams",
@@ -366,8 +385,8 @@ export const RULES: readonly SteelRule[] = [
       { key: "count", name: "Top + bottom count", unit: "", from: "the tie beam schedule" },
       { key: "length", name: "Length", unit: "m", from: "measured on the drawing" },
     ],
-    uses: ["beamLength", "linkCount", "linkSize", "cover_mm", "linkHooks_mm", "fourBranchesFrom_mm"],
-    note: "From the tie beam schedule.",
+    uses: ["beamLength", "closeZonePercent", "linkCount", "linkSize", "cover_mm", "linkHooks_mm", "fourBranchesFrom_mm"],
+    note: "From the tie beam schedule. A tie beam without a number is the type a written note names, or the only type of its size.",
     source: "standard practice",
     confirmed: false,
   },
@@ -435,6 +454,56 @@ export const RULES: readonly SteelRule[] = [
     fillsGap: true,
   },
   {
+    id: "STOREY-EVEN",
+    topic: "columns",
+    title: "Height of a storey without a printed level",
+    formula: "(level above − level below) / number of storeys between them",
+    inputs: [
+      { key: "above", name: "Level above", unit: "m", from: "the printed levels" },
+      { key: "below", name: "Level below", unit: "m", from: "the printed levels" },
+      { key: "storeys", name: "Storeys between them", unit: "", from: "the names of the floors" },
+      { key: "count", name: "Count", unit: "", from: "the column schedule" },
+    ],
+    uses: [],
+    note: "Only between two floors with a printed level, and only when the storeys come out between 2.60 and 5.50 m high.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
+    id: "WALL",
+    topic: "columns",
+    title: "Wall bars",
+    formula: "both faces: (length / spacing) × storey height up, (height / spacing) × length along; the bars at each end × 2 × height",
+    inputs: [
+      { key: "length", name: "Length", unit: "mm", from: "the wall schedule" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the wall schedule" },
+      { key: "height", name: "Storey height", unit: "m", from: "the printed levels" },
+    ],
+    uses: ["barCount"],
+    note: "The spaced bars stand in both faces of the wall, and the counted bars at both ends.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
+    id: "WALL-TIE",
+    topic: "columns",
+    title: "Ties through a wall",
+    formula: "(length / spacing) × (height / spacing) × 2 × thickness × kg/m",
+    inputs: [
+      { key: "length", name: "Length", unit: "mm", from: "the wall schedule" },
+      { key: "height", name: "Storey height", unit: "m", from: "the printed levels" },
+      { key: "thickness", name: "Thickness", unit: "mm", from: "the wall schedule" },
+      { key: "spacing", name: "Spacing", unit: "mm", from: "the wall schedule" },
+    ],
+    uses: [],
+    note: "The printed spacing is used along the wall and up it. One tie is twice as long as the wall is thick.",
+    source: "standard practice",
+    confirmed: false,
+    fillsGap: true,
+  },
+  {
     id: "FOOTING",
     topic: "footings",
     title: "Footing mesh",
@@ -445,7 +514,7 @@ export const RULES: readonly SteelRule[] = [
       { key: "other", name: "Other side", unit: "mm", from: "the footing schedule" },
     ],
     uses: ["barCount"],
-    note: "Sizes of the reinforced concrete, not the plain concrete under it.",
+    note: "Sizes of the reinforced concrete, not the plain concrete under it. A footing without a mark is the only type of the schedule with its drawn size.",
     source: "standard practice",
     confirmed: false,
   },
@@ -527,6 +596,8 @@ export interface SteelSettings {
   sideBars: { count: number; dia_mm: number; spacing_mm: number; over_depth_mm: number };
   /** how far top bars over a support reach to each side of it, when the drawing does not say (m) */
   supportReach_m: number;
+  /** length of the extra top bars near a support, in percent of the beam length */
+  supportShare: { inner: number; outer: number; cantilever: number };
   /** added to the plan area of a stair for the slope of its flights, in percent */
   stairSlopePercent: number;
   /** length of a stair starter bar, in bar diameters */
@@ -555,6 +626,7 @@ export const DEFAULT_SETTINGS: Readonly<SteelSettings> = {
   hangerDefault: { count: 2, dia_mm: 10 },
   sideBars: { count: 2, dia_mm: 10, spacing_mm: 300, over_depth_mm: 600 },
   supportReach_m: 1,
+  supportShare: { inner: 30, outer: 25, cantilever: 250 },
   stairSlopePercent: 15,
   starterDiameters: 100,
   lapsAndWastePercent: 0,
@@ -608,6 +680,11 @@ export const SETTING_SPECS: readonly SettingSpec[] = [
     { key: "over_depth_mm", label: "Deeper below the slab than", unit: "mm", min: 100, max: 3000 },
   ] },
   { key: "supportReach_m", label: "Top bars past each side of a support", question: "How far do common top bars and the top bars of slab marks reach past the support?", kind: "number", field: { key: "supportReach_m", label: "", unit: "m", min: 0.1, max: 5 } },
+  { key: "supportShare", label: "Top bars near a support, part of the beam length", question: "How long are the extra top bars near the supports?", kind: "group", fields: [
+    { key: "inner", label: "At an inner support, to each side", unit: "%", min: 5, max: 100 },
+    { key: "outer", label: "At an outer end", unit: "%", min: 5, max: 100 },
+    { key: "cantilever", label: "Of a cantilever, with the part behind its support", unit: "%", min: 100, max: 500 },
+  ] },
   { key: "stairSlopePercent", label: "Slope of a stair, added to its area on the plan", kind: "number", field: { key: "stairSlopePercent", label: "", unit: "%", min: 0, max: 60 } },
   { key: "starterDiameters", label: "Length of a stair starter, in bar diameters", question: "How long is a stair starter bar?", kind: "number", field: { key: "starterDiameters", label: "", unit: "Ø", min: 20, max: 200, whole: true } },
   { key: "lapsAndWastePercent", label: "Laps and waste", question: "What percentage is added for laps and waste?", kind: "number", field: { key: "lapsAndWastePercent", label: "", unit: "%", min: 0, max: 50 } },

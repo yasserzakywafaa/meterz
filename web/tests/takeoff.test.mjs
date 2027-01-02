@@ -5,7 +5,7 @@ import { roundToTotal } from "../src/shared/utils/roundToTotal.ts";
 
 const feature = "../src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 const { elapsed, jobProgress, resumeProgress, startProgress, uploadProgress } = await import(`${feature}/store/progress.ts`);
-const { basisRows, byCode, concreteState, countedKg, fileRole, groupOverlaps, notRead, roughDigits, roughly, steelRows } = await import(`${feature}/resultFacts.ts`);
+const { basisRows, byCode, concreteState, countedKg, fileRole, groupOverlaps, notRead, notReadWhere, provisionalT, roughDigits, roughly, steelRows } = await import(`${feature}/resultFacts.ts`);
 
 const { acceptFiles, byKind, projectNameFrom } = await import(`${feature}/uploadRules.ts`);
 const { getBulkUploadInitialState, withShown } = await import(`${feature}/store/state.ts`);
@@ -155,6 +155,22 @@ describe("the steel on the quantities page", () => {
   it("keeps a rough weight rough", () => {
     assert.deepEqual([1233, 1.233, 0.0817, 14.6].map(roughly), [1200, 1.2, 0.082, 15]);
     assert.deepEqual([1.233, 0.3, 14.6].map(roughDigits), [1, 2, 0]);
+  });
+  it("knows how much is only a rate, also when nothing was counted", () => {
+    const rate = item("Reinforcement in columns — PROVISIONAL", 7);
+    assert.equal(provisionalT(result([item("Reinforcement steel: slabs", 5), rate], 5)), 7);
+    assert.equal(provisionalT(result([rate], 0)), 7);
+    assert.equal(provisionalT(result([item("Reinforcement steel: slabs", 5), allowance], 5)), 0, "the allowance is another thing");
+  });
+  it("names the pages that were not read, and the file only when there are several", () => {
+    const limited = { sheets: 2, plans: 0, where: [{ fileName: "a.pdf", page: 4 }, { fileName: "a.pdf", page: 7 }] };
+    assert.equal(notReadWhere({ limited, fileResults: [{}] }), "4, 7");
+    assert.equal(notReadWhere({ limited: { ...limited, where: [...limited.where, { fileName: "b.pdf", page: 1 }] }, fileResults: [{}, {}] }), "a.pdf: 4, 7; b.pdf: 1");
+    assert.equal(notReadWhere({ limited: { sheets: 2, plans: 0 }, fileResults: [{}] }), "", "older results do not know them");
+  });
+  it("is partial concrete when a member is missing from the figure", () => {
+    const few = { concreteMissing: [{ element: "tie_beam", count: 1, of: 20, reason: "x" }] };
+    assert.equal(concreteState({ steel: few, mergedBoq: { items: [] } })?.partial, true);
   });
   it("counts what the AI did not read, whatever was uploaded", () => {
     assert.equal(notRead({}), 0);

@@ -1,14 +1,14 @@
 /** Steel by the Meterz steel rules, line by line. Mirrors server/src/services/steelTakeoff. */
 
-export type SteelElement = "slab" | "beam" | "tie_beam" | "column" | "footing" | "stair" | "other";
+export type SteelElement = "slab" | "beam" | "tie_beam" | "column" | "wall" | "footing" | "stair" | "other";
 export type SteelRuleId =
   | "MESH" | "AREA" | "ADD-SET" | "ADD-COUNT" | "ADD-DRAWN" | "ADD-PART" | "SLAB-TOP" | "STAIR" | "STARTER" | "BEAM-BOTTOM" | "BEAM-TOP" | "BEAM-HANGER" | "BEAM-LINK" | "BEAM-SIDE"
-  | "BEAM-COMMON" | "STEP-LINK" | "STEP-SIDE" | "SIDE-SLAB" | "SHORT-PIECE" | "COLUMN-INNER"
+  | "BEAM-COMMON" | "BEAM-SUPPORT" | "STOREY-EVEN" | "WALL" | "WALL-TIE" | "STEP-LINK" | "STEP-SIDE" | "SIDE-SLAB" | "SHORT-PIECE" | "COLUMN-INNER"
   | "TIE-BEAM" | "COLUMN-BAR" | "COLUMN-LINK" | "FOOTING" | "COPIES" | "TOTAL";
 export type SteelRole = "bottom" | "top" | "additional" | "special_top" | "hanger" | "link" | "side" | "vertical";
 export type SteelKind = "area" | "spread" | "count" | "links";
 export type SteelField = "area_m2" | "spacing_mm" | "width_mm" | "length_mm" | "count" | "length_m" | "perimeter_m" | "run_m";
-export type SteelTable = "beam" | "tie_beam" | "slab" | "column" | "footing";
+export type SteelTable = "beam" | "tie_beam" | "slab" | "column" | "wall" | "footing";
 export type SteelBox = [number, number, number, number];
 
 export interface SteelLine {
@@ -119,7 +119,10 @@ export interface SteelTakeoff {
   sheets: { sheet: string; fileName: string; schedules?: SteelTable[]; sections?: number }[];
   /** codeKg: the total before the links of the AI */
   ai: { applied: number; refused: string[]; codeKg?: number } | null;
-  notInBoq: SteelElement[];
+  /** concrete: a few members of an element that are not in its figure; missing in older results */
+  concreteMissing?: { element: SteelElement; count: number; of: number; reason: string }[];
+  /** elements whose main bars were not read: the BOQ keeps its rate for the rest of their steel */
+  rateKept: SteelElement[];
 }
 
 /** What a correction is about. Mirrors server/src/services/pdfTakeoff/corrections.ts, which says what each kind means. */

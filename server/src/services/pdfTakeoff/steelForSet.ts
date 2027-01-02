@@ -27,8 +27,8 @@ export interface SteelForSet extends Omit<SteelTakeoff, "assumed"> {
   sheets: { sheet: string; fileName: string; schedules: ReadSchedule["kind"][]; sections: number }[];
   /** what the AI linked, what was refused, and the weight before it did */
   ai: { applied: number; refused: string[]; codeKg: number } | null;
-  /** elements with so few bars read that the BOQ keeps its rate for them */
-  notInBoq: SteelElement[];
+  /** elements whose main bars were not read: beside what was counted, the BOQ keeps its rate for the rest */
+  rateKept: SteelElement[];
   /** the rules this result uses, by how much rests on them; `at` is when an admin confirmed it */
   rulesUsed: { id: RuleId; title: Record<RulebookLanguage, string>; confirmed: boolean; at?: string; kg: number }[];
   /** of the steel rules it was calculated with: another one means the totals have to be run again */
@@ -49,6 +49,10 @@ export interface SteelImage {
 export interface PdfSteelForFile {
   /** element types whose older steel is replaced */
   replaces: PdfElementType[];
+  /** element types some steel was counted for: a bar list would count it twice */
+  counted: PdfElementType[];
+  /** counted and assumed steel of this file in kg, which a rate for the same elements already covers */
+  known: Partial<Record<PdfElementType, number>>;
   items: { description: string; kg: number; metres: number; notes: string }[];
   /** concrete of this file the software measured; it takes the place of what the AI labelled in the same plans */
   concrete?: ConcreteMember[];
@@ -58,14 +62,14 @@ export interface PdfSteelForFile {
 
 /** What the AI calls an element of the steel takeoff. */
 export const AI_TYPES: Partial<Record<SteelElement, PdfElementType[]>> = {
-  slab: ["slab"], beam: ["beam"], tie_beam: ["beam"], column: ["column"], footing: ["footing", "foundation"],
+  slab: ["slab"], beam: ["beam"], tie_beam: ["beam"], column: ["column"], wall: ["wall"], footing: ["footing", "foundation"],
 };
 
 const REPLACES = AI_TYPES;
 /** The bars without which an element is not really taken off: its rate then stays in the BOQ. */
-const MAIN_BARS: Partial<Record<SteelElement, RuleId>> = { slab: "MESH", beam: "BEAM-BOTTOM", column: "COLUMN-BAR", footing: "FOOTING" };
+const MAIN_BARS: Partial<Record<SteelElement, RuleId>> = { slab: "MESH", beam: "BEAM-BOTTOM", column: "COLUMN-BAR", wall: "WALL", footing: "FOOTING" };
 const BOQ_NAME: Record<SteelElement, string> = {
-  slab: "slabs", beam: "beams", tie_beam: "tie beams", column: "columns", footing: "footings", stair: "stairs", other: "other elements",
+  slab: "slabs", beam: "beams", tie_beam: "tie beams", column: "columns", wall: "walls", footing: "footings", stair: "stairs", other: "other elements",
 };
 
 /** A name for every file: without its ending, and never the same twice (record ids start with it). */
@@ -87,14 +91,25 @@ const slim = (r: SheetRebar): SheetRebar => ({
 });
 export const draftRebar = (page: PdfPageExtraction): SheetRebar | undefined => (page.rebar ? slim(page.rebar) : undefined);
 
-const withLabels = (page: PdfDraftPage, excluded: (viewId: string) => boolean): SheetRebar => ({
+/** What a plan says about bars, in any order. */
+const barsOf = (v: ReadView) => JSON.stringify([...v.beams, ...v.sets, ...v.counted].map((x) => x.text).concat(v.mesh.map((m) => `${m.top?.dia}-${m.top?.spacing}/${m.bottom?.dia}-${m.bottom?.spacing}`)).sort());
+
+const placeOf = (d: PdfTakeoffDraft, p: PdfDraftPage, v: ReadView) => JSON.stringify([d.fileName, p.pageIndex, v.view_id]);
+
+/** Plans with one title and the same shapes may still be two: the layout of a floor and its bars. Only with the same bars is the second one a copy. */
+const copiesOf = (drafts: PdfTakeoffDraft[], ctx: PdfSetContext): Set<string> => {
+  if (!ctx.excludedViews.length) return new Set();
+  const views = drafts.flatMap((d) => d.pages.flatMap((p) => (p.rebar?.views ?? []).map((v) => ({ v, at: placeOf(d, p, v), out: ctx.excludedViews.some((x) => x.fileName === d.fileName && x.pageIndex === p.pageIndex && x.viewId === v.view_id) }))));
+  const kept = new Set(views.filter((x) => !x.out).map((x) => barsOf(x.v)));
+  return new Set(views.filter((x) => x.out && kept.has(barsOf(x.v))).map((x) => x.at));
+};
+
+const withLabels = (draft: PdfTakeoffDraft, page: PdfDraftPage, copies: Set<string>): SheetRebar => ({
   ...page.rebar!,
-  views: page.rebar!.views
-    .filter((v) => !excluded(v.view_id))
-    .map((v) => {
-      const repeat = page.views.find((x) => x.id === v.view_id)?.repeat;
-      return repeat && repeat > 1 ? { ...v, repeat: Math.min(200, repeat) } : v;
-    }),
+  views: page.rebar!.views.filter((v) => !copies.has(placeOf(draft, page, v))).map((v) => {
+    const repeat = page.views.find((x) => x.id === v.view_id)?.repeat;
+    return repeat && repeat > 1 ? { ...v, repeat: Math.min(200, repeat) } : v;
+  }),
 });
 
 /** The steel in one line, for the page that waits for the rest. */
@@ -106,6 +121,29 @@ export interface SteelPreview {
 export const steelPreview = (s: SteelForSet | null): SteelPreview | undefined =>
   s ? { kg: s.total_kg, partial: s.partial, allowanceKg: s.allowance.kg } : undefined;
 
+/** What was read on every sheet; a plan printed twice once. */
+const factsOf = (drafts: PdfTakeoffDraft[], names: string[], ctx: PdfSetContext): SheetFacts[] => {
+  const copies = readable(() => copiesOf(drafts, ctx));
+  return drafts.flatMap((d, i) =>
+    d.pages
+      .filter((p) => p.rebar)
+      .map((p) => ({
+        sheet: names[i],
+        page: p.pageNumber,
+        rebar: withLabels(d, p, copies),
+      })),
+  );
+};
+
+/** Drafts come back from the browser: what this server did not make is refused, not a crash. */
+const readable = <T>(work: () => T): T => {
+  try {
+    return work();
+  } catch (e) {
+    throw new MalformedDraftError(`The steel of these drafts could not be worked out: ${e instanceof Error ? e.message : e}`);
+  }
+};
+
 /** The steel of the set, or null when nothing about steel was read. */
 export const steelOfDrafts = (
   drafts: PdfTakeoffDraft[],
@@ -113,30 +151,17 @@ export const steelOfDrafts = (
   opts: { uplift?: Record<string, number>; ai?: SteelForSet["ai"]; rulebook?: Rulebook; edits?: SteelEdits; checks?: Record<string, SectionCheck> } = {},
 ): SteelForSet | null => {
   const names = sheetNames(drafts.map((d) => d.fileName));
-  const sheets: SheetFacts[] = drafts.flatMap((d, i) =>
-    d.pages
-      .filter((p) => p.rebar)
-      .map((p) => ({
-        sheet: names[i],
-        page: p.pageNumber,
-        rebar: withLabels(p, (id) => ctx.excludedViews.some((x) => x.fileName === d.fileName && x.pageIndex === p.pageIndex && x.viewId === id)),
-      })),
-  );
+  const sheets = factsOf(drafts, names, ctx);
   if (!sheets.length) return null;
   // percentages set in the project are added; without them nothing is, and the result says so
   const u = opts.uplift;
   const uplift = u && { slab: u.slab, beam: u.beam, tie_beam: u.beam, column: u.column, footing: u.footing ?? u.foundation };
-  let t: SteelTakeoff;
-  try {
-    t = steelFromSheets(sheets, { rulebook: opts.rulebook, settings: uplift ? { uplift } : {}, edits: opts.edits, checks: opts.checks });
-  } catch (e) {
-    throw new MalformedDraftError(`The steel of these drafts could not be worked out: ${e instanceof Error ? e.message : e}`);
-  }
+  const t = readable(() => steelFromSheets(sheets, { rulebook: opts.rulebook, settings: uplift ? { uplift } : {}, edits: opts.edits, checks: opts.checks }));
   if (!t.lines.length) return null;
   const measured = (types: PdfElementType[]) => t.concrete.some((m) => AI_TYPES[m.element]?.some((x) => types.includes(x))) || drafts.some((d) => d.pages.some((p) => p.elements.some((e) => e.include && types.includes(e.elementType))));
-  const notInBoq = (Object.keys(t.by_element) as SteelElement[]).filter((e) => {
+  const rateKept = [...new Set(t.lines.map((l) => l.element))].filter((e) => {
     const main = MAIN_BARS[e];
-    return main && !t.lines.some((l) => l.element === e && l.rule === main && isCounted(l)) && measured(REPLACES[e] ?? []);
+    return main && !t.lines.some((l) => l.element === e && l.rule === main && l.status !== "open") && measured(REPLACES[e] ?? []);
   });
   const book = opts.rulebook ?? STANDARD_RULEBOOK;
   const kgOf = new Map<RuleId, number>();
@@ -151,7 +176,7 @@ export const steelOfDrafts = (
       const at = book.confirmedAt?.[id];
       return { id, title: titleOf(id), confirmed, ...(at ? { at } : {}), kg };
     }),
-    remarks: [...t.remarks, ...notInBoq.map((e) => `The main bars of the ${BOQ_NAME[e]} could not be read, so the BOQ keeps its provisional rate for them; their other bars are only in this table.`)],
+    remarks: [...t.remarks, ...rateKept.map((e) => `The main bars of the ${BOQ_NAME[e]} could not be read, so the BOQ keeps its provisional rate for the rest of their steel.`)],
     sheets: names.map((sheet, i) => {
       const read = drafts[i].pages.flatMap((p) => (p.rebar ? [p.rebar] : []));
       return {
@@ -162,19 +187,25 @@ export const steelOfDrafts = (
       };
     }),
     ai: opts.ai ?? null,
-    notInBoq,
+    rateKept,
   };
 };
 
 /** BOQ lines per file, in the order of the drafts. Every description says "partial" while bars of that element are open. */
 export const steelPerFile = (steel: SteelForSet | null, rulebook: Rulebook = STANDARD_RULEBOOK): PdfSteelForFile[] => {
   if (!steel) return [];
-  const counted = Object.entries(steel.by_element).filter(([, kg]) => (kg ?? 0) > 0).map(([e]) => e as SteelElement).filter((e) => !steel.notInBoq.includes(e));
-  const replaces = [...new Set(counted.flatMap((e) => REPLACES[e] ?? []))];
+  const typesOf = (elements: SteelElement[]) => [...new Set(elements.flatMap((e) => REPLACES[e] ?? []))];
+  const counted = Object.entries(steel.by_element).filter(([, kg]) => (kg ?? 0) > 0).map(([e]) => e as SteelElement);
+  const kept = typesOf(steel.rateKept);
+  const replaces = typesOf([...new Set(steel.lines.filter((l) => l.status !== "open").map((l) => l.element))]).filter((x) => !kept.includes(x));
   return steel.sheets.map(({ sheet }) => {
     const mine = steel.lines.filter((l) => l.sheet === sheet && isCounted(l));
+    const known: PdfSteelForFile["known"] = {};
+    for (const l of steel.lines) if (l.sheet === sheet && l.status !== "open") for (const x of REPLACES[l.element]?.slice(0, 1) ?? []) known[x] = (known[x] ?? 0) + l.kg;
     return {
       replaces,
+      counted: typesOf(counted),
+      known,
       concrete: steel.concrete.filter((m) => m.sheet === sheet),
       columns: steel.concrete.some((m) => m.element === "column"),
       items: counted.flatMap((e) => {

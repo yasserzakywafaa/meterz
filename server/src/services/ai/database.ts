@@ -3,7 +3,7 @@
 import CONFIG from "../../config";
 import { database, DBCollectionsEnum } from "../../models/mongoDb";
 import { keepAnswersIn } from "./answers";
-import { saveAiRunsWith, type AiRunRecord } from "./run";
+import { readDemoCostWith, saveAiRunsWith, type AiRunRecord } from "./run";
 
 const DAY_S = 24 * 60 * 60;
 
@@ -19,6 +19,11 @@ export const keepAiRecords = async (): Promise<void> => {
   const answers = database.collection<StoredAnswer>(DBCollectionsEnum.aiAnswers);
   saveAiRunsWith(async (record) => {
     await runs.insertOne(record);
+  });
+  readDemoCostWith(async () => {
+    const since = new Date(Date.now() - DAY_S * 1000);
+    const [sum] = await runs.aggregate<{ usd: number }>([{ $match: { createdAt: { $gte: since }, surface: "demo" } }, { $group: { _id: null, usd: { $sum: "$usd" } } }]).toArray();
+    return sum?.usd ?? 0;
   });
   keepAnswersIn({
     async get(key) {

@@ -4,7 +4,7 @@
  * order: it is marked as one and is never added to a total.
  */
 
-import { computeLine, isCounted, rulesOfLine, type SteelLine, type SteelOpenItem } from "./calculator";
+import { computeLine, gapRuleOf, isCounted, rulesOfLine, type SteelLine, type SteelOpenItem } from "./calculator";
 import { ruleOf, type RuleId, type SteelRule, type SteelSettings } from "./rulebook";
 
 export interface SteelDecision {
@@ -34,6 +34,8 @@ const openKg = (ids: string[], byId: Map<string, SteelLine>, counted: SteelLine[
       kg += own.kg;
       continue;
     }
+    // floors differ too much in size: another floor's mesh says nothing about this one
+    if (l.rule === "MESH") return { kg: null, basis: null };
     // the counted bars of the same rule and role, of the same element when there are any, as if they had this diameter
     const kind = counted.filter((x) => x.rule === l.rule && x.role === l.role);
     const mine = kind.filter((x) => x.element === l.element);
@@ -56,8 +58,8 @@ export const decisionsOf = (lines: SteelLine[], open: SteelOpenItem[], rules: re
       const mine = counted.filter((l) => rulesOfLine(l).includes(rule));
       return { kind: "rule", rule, item: null, ids: mine.map((l) => l.id), kg: mine.reduce((a, l) => a + l.kg, 0), basis: "counted" };
     }),
-    ...[...new Set(assumed.map((l) => l.rule))].map((rule): SteelDecision => {
-      const mine = assumed.filter((l) => l.rule === rule);
+    ...[...new Set(assumed.map((l) => gapRuleOf(l, rules) ?? l.rule))].map((rule): SteelDecision => {
+      const mine = assumed.filter((l) => (gapRuleOf(l, rules) ?? l.rule) === rule);
       return { kind: "rule", rule, item: null, ids: mine.map((l) => l.id), kg: mine.reduce((a, l) => a + l.kg, 0), basis: "assumed" };
     }),
     ...open.map((item): SteelDecision =>

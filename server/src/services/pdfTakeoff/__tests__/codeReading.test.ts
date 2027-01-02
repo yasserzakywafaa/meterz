@@ -3,7 +3,7 @@ import type { PdfPageExtraction, PdfTakeoffDraft } from "../../../models/types/p
 import type { BoqItem } from "../../../models/types/boq";
 import { steelFromSheets, type Box, type ReadBeam, type ReadView, type ScheduleRow, type SheetRebar } from "../../steelTakeoff";
 import { recomputeFromDrafts } from "../../PdfTakeoffService";
-import { codeLabels, notCovered, whatToRead } from "../codeReading";
+import { chooseSheets, codeLabels, notCovered, whatToRead } from "../codeReading";
 
 const box: Box = [0, 0, 1, 1];
 const mesh = { dia: 10, grade: "T" as const, spacing: 200 };
@@ -26,6 +26,25 @@ const code = (views: ReadView[]) => {
   return { concrete, concreteGaps, repeated };
 };
 const why = (v: ReadView, polygons: object[] = []) => notCovered(v, at, code([v]), polygons as never);
+
+describe("which sheets the AI reads for the money there is", () => {
+  const prices = { sheet: 0.1, plan: 0.4 };
+  const sheet = (item: string, plans: number, useful = 1, covered: string[] = []) => ({ item, useful, read: { sheet: true, plans, covered: new Set(covered) } });
+  const set = [sheet("notes", 0), sheet("plan 1", 1), sheet("details", 0), sheet("plan 2", 2, 5), sheet("plan 3", 1)];
+  it("plans first, then what helps to read them", () => {
+    expect(chooseSheets(set, Infinity, prices)).toEqual({ chosen: ["plan 2", "plan 1", "plan 3", "notes", "details"], plans: 4, left: 0 });
+    // 0.9 + 0.5 for two plans, the third does not fit: notes are not a reason to say something is missing
+    expect(chooseSheets(set, 1.5, prices)).toEqual({ chosen: ["plan 2", "plan 1", "notes"], plans: 3, left: 1 });
+  });
+  it("one sheet is always begun, and never more than the most sheets", () => {
+    expect(chooseSheets(set, 0.01, prices)).toEqual({ chosen: ["plan 2"], plans: 2, left: 2 });
+    expect(chooseSheets(set, Infinity, prices, 2)).toMatchObject({ chosen: ["plan 2", "plan 1"], left: 1 });
+  });
+  it("nothing when the software covers every plan, all when nobody finds one", () => {
+    expect(chooseSheets([sheet("notes", 0), { item: "plan", useful: 1, read: { sheet: false, plans: 0, covered: new Set(["v1"]) } }], Infinity, prices)).toEqual({ chosen: [], plans: 0, left: 0 });
+    expect(chooseSheets([sheet("one", 0), sheet("two", 0)], Infinity, prices)).toMatchObject({ chosen: ["one", "two"], left: 0 });
+  });
+});
 
 describe("what the AI still has to read", () => {
   it("is nothing on a plan the software covers", () => {
@@ -55,14 +74,14 @@ describe("what the AI still has to read", () => {
   const other = (x: object) => ({ id: "v9", title: null, polygon_count: 60, scale_candidates: [], ...x });
   it("is no sheet when all its plans are covered, whatever notes and title block stand beside them", () => {
     const p = page([floor()], [other({ title: "GENERAL NOTES" }), other({ id: "v8", polygon_count: 3 }), other({})], [{ text: "KEY PLAN", region: "v9" }]);
-    expect(whatToRead(p, "a", code([floor()]))).toEqual({ covered: new Set(["v1"]), sheet: false });
+    expect(whatToRead(p, "a", code([floor()]))).toEqual({ covered: new Set(["v1"]), sheet: false, plans: 0 });
     expect(codeLabels(p, new Set(["v1"])).views).toEqual([expect.objectContaining({ viewId: "v1", measure: false, title: "FIRST FLOOR PLAN", scale: expect.objectContaining({ ratio: 100 }) })]);
   });
   it("is the sheet when another part of it could be a plan, when one plan is not covered, or when nothing is", () => {
     const c = code([floor()]);
     expect(whatToRead(page([floor()], [other({})]), "a", c)).toMatchObject({ sheet: true, covered: new Set(["v1"]) });
     expect(whatToRead(page([floor(), floor({ view_id: "v3", title: "TYPICAL PLAN" })]), "a", code([floor(), floor({ view_id: "v3", title: "TYPICAL PLAN" })]))).toMatchObject({ sheet: true });
-    expect(whatToRead(page([floor()]), "a", null)).toEqual({ sheet: true, covered: new Set() });
+    expect(whatToRead(page([floor()]), "a", null)).toEqual({ sheet: true, covered: new Set(), plans: 1 });
   });
 });
 
@@ -96,6 +115,14 @@ describe("concrete the software measured", () => {
     expect(of(r, /^Formwork to beams/)).toEqual([expect.closeTo(4 * (2 * 0.4 + 0.25), 2)]);
     expect(items(r).map((i) => i.notes).join()).not.toMatch(/undefined|NaN/);
     expect(r.totalConcrete.volume_m3).toBeCloseTo(20 + 0.4 + 1.6, 2);
+  });
+  it("forms both faces of a wall", () => {
+    const W1: ScheduleRow = { mark: "W1", unread: [], storeys: [{ span: "FROM FIRST FLOOR TO ROOF", bars: [], b_mm: 250, h_mm: 3000, shape: null }] };
+    const d = draft([floor({ levels: [4], marks: { footing: [], column: [], slab: [], wall: [{ mark: "W1", bbox: box }] } }), floor({ view_id: "v3", title: "ROOF PLAN", levels: [8] })]);
+    d.pages[0].rebar!.schedules.push({ kind: "wall", title: "", table_id: "w", bbox: [], rows: [W1] });
+    const r = recomputeFromDrafts([d], {});
+    expect(of(r, /^Reinforced concrete in walls/)).toEqual([3]);
+    expect(of(r, /^Formwork to walls/)).toEqual([24]);
   });
   it("goes before the shapes the AI labelled in the same plan, and leaves the others", () => {
     const slab = (polygonId: string) => ({ polygonId, elementType: "slab", tag: null, thicknessMm: 300, heightMm: null, include: true, source: "ai" });

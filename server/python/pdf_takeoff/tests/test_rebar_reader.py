@@ -12,6 +12,7 @@ import pymupdf as fitz
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import rebar_reader as R  # noqa: E402
+from foundations import find_strips  # noqa: E402
 from pdf_extractor import extract_tables, extract_text_lines, open_pdf  # noqa: E402
 
 RATIO = 110  # the title says 1:100, the sheet is printed smaller
@@ -420,13 +421,73 @@ class Schedules(unittest.TestCase):
         self.assertEqual([(r["mark"], r["rc_mm"]) for r in s["rows"]], [("F1", [1500, 1200, 400]), ("F2", [2000, 1800, 500])])
         self.assertEqual([b["text"] for b in s["rows"][0]["bottom"]], ["T12-200", "T12-150"])
 
+    def test_columns_named_in_words(self):
+        s = self.read("BEAMS SCHEDULE", [
+            ["BEAM", "BOTTOM", "", "TOP", "", "", "STIRRUPS", ""],
+            ["", "MAIN", "ADD", "HANGERS", "LEFT", "RIGHT", "ZONE (A)", "ZONE (B)"],
+            ["B1", "3T16", "2T12", "2T12", "3T18", "4T18", "T8@100", "T8@200"],
+        ], [50, 60, 60, 60, 60, 60, 60, 60])
+        row = s["rows"][0]
+        notes = lambda key: [b["text"] for b in row.get(key, [])]
+        self.assertEqual((notes("bottom"), notes("hangers"), notes("top_left"), notes("top_right"), notes("links_ends"), notes("links_middle")),
+                         (["3T16", "2T12"], ["2T12"], ["3T18"], ["4T18"], ["T8@100"], ["T8@200"]))
+
+    def test_bars_per_metre_and_sets_of_links(self):
+        bars, unread = R.parse_bars("7T12/m'")
+        self.assertEqual(([(b["dia"], b["count"], b["spacing"]) for b in bars], unread), ([(12, None, 142.86)], []))
+        bars, _ = R.parse_bars("3*6R8/m'")
+        self.assertEqual([(b["dia"], b["count"], b["spacing"]) for b in bars], [(8, 3, 166.67)])
+        self.assertEqual(R.parse_bars("13T99"), ([], ["13T99"]))
+
     def test_cells_that_are_not_bars_are_listed(self):
         bars, unread = R.parse_bars("3T16 + see note")
         self.assertEqual([b["text"] for b in bars], ["3T16"])
         self.assertEqual(unread, ["see note"])
 
 
+class FoundationsWithoutMarks(unittest.TestCase):
+    def read(self, draw):
+        d = Plan()
+        draw(d)
+        for a, b in ((0, 3000), (3000, 9000), (0, 9000)):
+            d.dimension(a, b, -1400 if b - a < 9000 else -2000)
+        d.dimension(0, 6000, -1400, vertical=True)
+        path = tempfile.mktemp(suffix=".pdf")
+        d.doc.save(path)
+        page = open_pdf(path)[0]
+        view = {"id": "v1", "title": "FOUNDATION PLAN", "kind_hint": "plan", "bbox": list(page.rect)}
+        r = R.read_page(page, page.get_drawings(), [view], [], [{"ratio": 100}])
+        os.unlink(path)
+        return r["views"][0]
+
+    def test_reinforced_inside_plain_concrete(self):
+        def draw(d):
+            for x in (0, 6000):
+                d.rect(x - 1000, 2000, x + 1000, 3600)
+                d.rect(x - 1200, 1800, x + 1200, 3800)
+        v = self.read(draw)
+        self.assertEqual([(sorted(round(s, -1) for s in f["size_mm"]), round(f["plain_mm"], -1), f["corners"]) for f in v["footprints"][:2]], [([1600, 2000], 200, 4)] * 2)
+        # the outline around both may be listed too, after them: no type of the schedule has its size
+        self.assertTrue(all(max(f["size_mm"]) > 7000 for f in v["footprints"][2:]))
+
+    def test_tie_beams_are_two_parallel_lines(self):
+        pair = [(0, 0, 3600, 0), (0, 300, 3600, 300)]
+        found = find_strips(pair + [(0, 2000, 3600, 2000), (0, 2900, 3600, 2900), (5000, 0, 5000, 400)], None, 1)
+        self.assertEqual([(s["width_mm"], s["length_mm"]) for s in found], [(300, 3600)])
+        # a rectangle around another: the edges of a footing and of the plain concrete under it
+        self.assertEqual(find_strips([(0, 0, 3000, 0), (300, 300, 2700, 300)], None, 1), [])
+
+    def test_a_single_rectangle_is_no_footing(self):
+        v = self.read(lambda d: d.rect(0, 2000, 2000, 3600))
+        self.assertEqual(v.get("footprints", []), [])
+
+
 class Notes(unittest.TestCase):
+    def test_levels_named_by_their_floor(self):
+        at = lambda s, x, y: R.Text(s, (x, y, x + 30, y + 8), True, 0)
+        found = R.find_named_levels([at("+7.90", 100, 100), at("SF", 110, 110), at("+4.10", 100, 300), at("7.90", 400, 100), at("SF", 400, 110)])
+        self.assertEqual([x["levels"] for x in found], [[7.9]])
+
     def test_arabic_digits_stored_backwards(self):
         self.assertEqual(R.western_digits("-٠٠٣"), "-300")
         self.assertEqual(R.western_digits("٠٥١"), "150")

@@ -168,12 +168,17 @@ const groupOpen = (lines: SteelLine[]): SteelOpenItem[] => {
   return [...groups.values()];
 };
 
-const groupAssumed = (lines: SteelLine[]): SteelAssumedItem[] => {
+/** The rule that makes a line an assumed one. */
+export const gapRuleOf = (l: Pick<SteelLine, "rule" | "rests">, rules?: readonly SteelRule[]): RuleId | undefined =>
+  [l.rule, l.rests].find((id) => id && ruleOf(id, rules).fillsGap && !ruleOf(id, rules).confirmed);
+
+const groupAssumed = (lines: SteelLine[], rules?: readonly SteelRule[]): SteelAssumedItem[] => {
   const groups = new Map<string, SteelAssumedItem>();
   for (const l of lines) {
     if (l.status !== "assumed") continue;
-    const key = `${l.rule}|${l.element}`;
-    const g = groups.get(key) ?? { rule: l.rule, element: l.element, kg: 0, count: 0, ids: [] };
+    const rule = gapRuleOf(l, rules) ?? l.rule;
+    const key = `${rule}|${l.element}`;
+    const g = groups.get(key) ?? { rule, element: l.element, kg: 0, count: 0, ids: [] };
     g.kg += l.kg;
     g.count += l.times > 0 ? l.times : 1;
     g.ids.push(l.id);
@@ -183,9 +188,9 @@ const groupAssumed = (lines: SteelLine[]): SteelAssumedItem[] => {
 };
 
 /** Every rule a line rests on: its own, the sum (with the weight table and the percentage), the net area of a mesh, the copies. */
-export const rulesOfLine = (l: Pick<SteelLine, "rule" | "times">): RuleId[] => [l.rule, ...(l.rule === "MESH" ? ["AREA" as const] : []), ...(l.times !== 1 ? ["COPIES" as const] : []), "TOTAL"];
+export const rulesOfLine = (l: Pick<SteelLine, "rule" | "times" | "rests">): RuleId[] => [l.rule, ...(l.rests ? [l.rests] : []), ...(l.rule === "MESH" ? ["AREA" as const] : []), ...(l.times !== 1 ? ["COPIES" as const] : []), "TOTAL"];
 
-export const isUnconfirmed = (l: Pick<SteelLine, "rule" | "times">, rules?: readonly SteelRule[]): boolean => rulesOfLine(l).some((id) => !ruleOf(id, rules).confirmed);
+export const isUnconfirmed = (l: Pick<SteelLine, "rule" | "times" | "rests">, rules?: readonly SteelRule[]): boolean => rulesOfLine(l).some((id) => !ruleOf(id, rules).confirmed);
 
 /** The wording a result may use about itself. */
 export const claimOf = (lines: SteelLine[], partial: boolean, reference?: ReferenceTotal | null, rules: readonly SteelRule[] = RULES): SteelClaim => {
@@ -216,7 +221,7 @@ export const computeSteel = (
   }
   const settings: SteelSettings = { ...DEFAULT_SETTINGS, ...(opts.settings ?? {}) };
   // a gap filled by a rule nobody confirmed yet is not counted, unless a person entered the values
-  const assumed = (r: BarRecord) => !r.edited && ruleOf(r.rule, opts.rules).fillsGap && !ruleOf(r.rule, opts.rules).confirmed;
+  const assumed = (r: BarRecord) => !r.edited && !!gapRuleOf(r, opts.rules);
   const lines = records.map((r) => {
     const l = computeLine(r, settings);
     return l.status !== "open" && assumed(r) ? { ...l, status: "assumed" as const } : l;
@@ -225,7 +230,7 @@ export const computeSteel = (
   const sum = (ls: SteelLine[]) => ls.reduce((a, l) => a + l.kg, 0);
   const total_kg = sum(counted);
   const open = groupOpen(lines);
-  const gaps = groupAssumed(lines);
+  const gaps = groupAssumed(lines, opts.rules);
   const partial = open.length > 0 || gaps.length > 0;
   const missing = [
     open.length ? `${open.length} kind${open.length === 1 ? "" : "s"} of bars still open` : "",

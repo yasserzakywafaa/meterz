@@ -4,6 +4,27 @@ import type { TFunction } from "i18next";
 import type { SteelRuleId, SteelTakeoff } from "src/shared/types/steel";
 
 const PATTERNS: [RegExp, string, string[]?][] = [
+  [/no mark on the plan: (\S+) is the only tie beam with the drawn width/, "onlyTie", ["mark"]],
+  [/no mark on the plan: the only type of the schedule with the drawn size/, "onlySize"],
+  [/no mark on the plan, and several types of the schedule have this size/, "severalSizes"],
+  [/no type of the schedule has the drawn size/, "noTypeSize"],
+  [/the mark has no number: (\S+) by the note or the size/, "noNumber", ["mark"]],
+  [/no length is given: (\d+)% of the span at each inner support/, "shareInner", ["pct"]],
+  [/no length is given: (\d+)% of the span at each outer end/, "shareOuter", ["pct"]],
+  [/no length is given: (\d+)% of the span at each cantilever/, "shareCantilever", ["pct"]],
+  [/no length is given: (\d+)% of the span at each (?:left|right) end/, "shareEnd", ["pct"]],
+  [/the section is measured on its drawing in the schedule/, "drawnSection"],
+  [/equal storeys between the printed levels (\S+) and (\S+?)(?=;|$)/, "evenStoreys", ["from", "to"]],
+  [/at both ends of the wall/, "wallEnds"],
+  [/in both faces/, "bothFaces"],
+  [/the spacing is used along the wall and up it/, "wallTies"],
+  [/in the schedule, but not marked on a plan/, "notMarked"],
+  [/(\d+) bars on each long side, shared by (\d+) inner links: inner link (\d+) × (\d+) mm/, "innerLinksShared", ["n", "links", "a", "b"]],
+  [/two schedules give this mark different bars; the first is used/, "twoSchedules"],
+  [/cell not understood: (.+)/, "cell", ["cell"]],
+  [/the edge of the floor does not close/, "openEdge"],
+  [/its panel is not closed by beams/, "openPanel"],
+  [/fewer than 3 written dimensions agree with their lines/, "fewDimensions"],
   [/length measured on the drawing/, "measured"],
   [/area measured on the drawing; taken both ways/, "areaBoth"],
   [/area measured on the drawing; bars in one direction/, "areaOne"],
@@ -55,7 +76,7 @@ const PATTERNS: [RegExp, string, string[]?][] = [
   [/no mesh note was read on this plan/, "noMesh"],
   [/no schedule row (?:with bars )?for this mark/, "noRow"],
   [/the schedule gives no spacing/, "noSpacing"],
-  [/the schedule gives no size/, "noSize"],
+  [/the schedule gives no size|no (?:size|depth) in the schedule/, "noSize"],
   [/the schedule gives no number of bars/, "noCount"],
   [/the schedule gives no stirrups/, "noStirrups"],
   [/section or spacing is missing/, "noSection"],
@@ -107,8 +128,18 @@ export const floorText = (floor: string, t: TFunction<"dashboard">): string => {
 /** "S-102, Roof" → the sheet, and its floor in the reader's language. */
 const placeText = (where: string, t: TFunction<"dashboard">) => where.split(", ").map((x) => floorText(x, t)).join(", ");
 
+const valueText = (name: string, value: string, t: TFunction<"dashboard">): string => {
+  if (name === "where" || name === "other") return placeText(value, t);
+  if (name === "element") return String(t(`bulkUpload.steel.element.${value.replace(/s$/, "").replace(" ", "_")}` as never));
+  return name === "what" ? value.split("; ").map((x) => x.replace(/^(.+?: )(.+)$/, (_, mark: string, why: string) => mark + reasonText(why, t))).join("; ") : value;
+};
+
 const REMARKS: [RegExp, string, string[]][] = [
   [/^(.+): the sheet says 1:(\S+), but (\d+) written dimensions show it is printed at 1:(\S+?)\. The measured scale is used\.$/, "scale", ["where", "stated", "count", "ratio"]],
+  [/^(.+): the sheet says 1:(\S+), but the other sheets show they are printed at 1:(\S+?)\. The measured scale is used\.$/, "scaleSet", ["where", "stated", "ratio"]],
+  [/^(.+): the sheet says 1:(\S+), but (\d+) bars with a printed length show it is printed at 1:(\S+?)\. The measured scale is used\.$/, "scaleBars", ["where", "stated", "count", "ratio"]],
+  [/^Concrete: (\d+) of (\d+) (.+) members could not be measured and are not in the figure: (.+)\.$/, "concreteMissing", ["count", "of", "element", "what"]],
+  [/^The main bars of the (.+) could not be read, so the BOQ keeps its provisional rate for the rest of their steel\.$/, "rateKept", ["element"]],
   [/^(.+): the same plan as on (.+); counted once\.$/, "once", ["where", "other"]],
   [/^(.+): this plan stands for (\d+) identical floors, so its bars count \d+ times\.$/, "repeat", ["where", "count"]],
   [/^(.+): please check this note, it may change ".+?": (.+)$/, "note", ["where", "note"]],
@@ -118,9 +149,16 @@ const REMARKS: [RegExp, string, string[]][] = [
 export const remarkText = (remark: string, t: TFunction<"dashboard">): string => {
   for (const [re, key, names] of REMARKS) {
     const m = re.exec(remark);
-    if (m) return String(t(`bulkUpload.steel.remark.${key}` as never, Object.fromEntries(names.map((n, i) => [n, n === "where" || n === "other" ? placeText(m[i + 1], t) : m[i + 1]])) as never));
+    if (m) return String(t(`bulkUpload.steel.remark.${key}` as never, Object.fromEntries(names.map((n, i) => [n, valueText(n, m[i + 1], t)])) as never));
   }
   return remark;
+};
+
+/** What the software could not read: sheet and plan, what it is, and why. */
+export const unreadText = ({ where, what, reason }: SteelTakeoff["unread"][number], t: TFunction<"dashboard">): string => {
+  const slab = /^slab (.+)$/.exec(what)?.[1];
+  const name = what === "scale" ? t("bulkUpload.review.scaleField") : slab ? `${t("bulkUpload.steel.element.slab")}${slab === "outline" ? "" : ` ${slab}`}` : what;
+  return `${placeText(where, t)}, ${name}: ${reasonText(reason, t)}`;
 };
 
 /** What a result may say about itself. It is called checked only when the server says so. */

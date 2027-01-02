@@ -6,7 +6,7 @@ import type { SteelElement, SteelTakeoff } from "src/shared/types/steel";
 import { roundToTotal } from "src/shared/utils/roundToTotal";
 import PartialLabel from "./PartialLabel";
 import { shownKg } from "./steelSteps";
-import { floorText, remarkText } from "./steelText";
+import { floorText, remarkText, unreadText } from "./steelText";
 
 /** Rows that add up to the total. */
 const Split = ({ title, rows, total, part }: { title: string; rows: [string, number][]; total: number; part: boolean }) => {
@@ -75,7 +75,7 @@ const SteelTotal = ({ steel }: { steel: SteelTakeoff }) => {
             ))}
             {steel.unread.map((u, i) => (
               <li key={i}>
-                <Typography variant="body2" dir="auto">{`${u.where}, ${u.what}: ${u.reason}`}</Typography>
+                <Typography variant="body2" dir="auto">{unreadText(u, t)}</Typography>
               </li>
             ))}
           </Box>

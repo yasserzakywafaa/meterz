@@ -64,9 +64,16 @@ describe("steel in the BOQ", () => {
   });
   it("keeps the rate when the main bars were not read, and says so", () => {
     const r = recomputeFromDrafts([draft("a.pdf", rebar([view({ mesh: [], sets: [{ ...openSet, length_mm: 2400, width_mm: 3000 }] })]))], {});
-    expect(steelItems(r).map((i) => i.description)).toContain("Reinforcement in slabs — PROVISIONAL");
-    expect(r.steel).toMatchObject({ partial: true, notInBoq: ["slab"] });
+    const [rate, bars] = ["Reinforcement in slabs — PROVISIONAL", "Reinforcement steel: slabs (partial)"].map((d) => steelItems(r).find((i) => i.description === d)!);
+    expect(r.steel).toMatchObject({ partial: true, rateKept: ["slab"] });
     expect(r.steel!.remarks.join()).toContain("keeps its provisional rate");
+    // the bars that were read are in the BOQ and in the total, so the headline, the elements and the sizes agree
+    expect(bars.quantity).toBeCloseTo(r.steel!.total_kg / 1000, 2);
+    expect(r.totalSteel.weight_tonnes).toBeCloseTo(r.steel!.total_kg / 1000, 2);
+    expect(Object.values(r.steel!.by_dia).reduce((a, kg) => a + kg, 0)).toBeCloseTo(r.steel!.total_kg, 6);
+    // and the rate is only for the rest
+    const all = steelItems(recomputeFromDrafts([draft("a.pdf")], {})).find((i) => i.description === rate.description)!;
+    expect(rate.quantity + bars.quantity).toBeCloseTo(all.quantity, 2);
   });
   it("adds the project's extra percentage only when it is set", () => {
     const d = [draft("a.pdf", rebar([view()]))];
@@ -104,6 +111,12 @@ describe("the allowance", () => {
 });
 
 describe("a drawing set", () => {
+  it("keeps the bars of a second plan with the same title and shapes, unless it has the same bars", () => {
+    const second = (v: ReadView) => recomputeFromDrafts([draft("a.pdf", rebar([view({ mesh: [] })])), draft("b.pdf", rebar([v]))], {}).steel;
+    expect(second(view())!.total_kg).toBeGreaterThan(0);
+    const same = recomputeFromDrafts([draft("a.pdf", rebar([view()])), draft("b.pdf", rebar([view()]))], {}).steel!;
+    expect(same.total_kg).toBeCloseTo(recomputeFromDrafts([draft("a.pdf", rebar([view()]))], {}).steel!.total_kg, 6);
+  });
   it("adds up files of the same name, and edits reach the right one", () => {
     expect(sheetNames(["a.pdf", "a.pdf", "b.PDF"])).toEqual(["a", "a (2)", "b"]);
     const other = view({ title: "SECOND FLOOR PLAN" });

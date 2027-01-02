@@ -5,7 +5,7 @@ import type { DemoRequest } from "../middleware/demoGuard";
 import { storingDemoFiles, zipProblem } from "../services/DemoService";
 import PdfTakeoffService from "../services/PdfTakeoffService";
 import QtoService from "../services/QtoService";
-import { withAiRun, type AiRunOptions } from "../services/ai/run";
+import { demoMoneyLeft, withAiRun, type AiRunOptions } from "../services/ai/run";
 import { Refusal, refuse } from "../utils/refusal";
 import { jobStore, newJob, publicJob, runJob } from "../services/qtoJobs";
 import { pdfTakeoffOptionsFor, tenderMetadataFrom } from "./DashboardController";
@@ -24,12 +24,12 @@ const asDemoVisitor = (request: Request, _response: Response, next: NextFunction
   next();
 };
 
-/** What the AI may cost in one demo takeoff. */
-const demoRun = (kind: AiRunOptions["kind"], files: number): AiRunOptions => ({
+/** What the AI may cost in one demo takeoff: its own limit, or what is left of the day. */
+const demoRun = async (kind: AiRunOptions["kind"], files: number): Promise<AiRunOptions> => ({
   surface: "demo",
   kind,
   files,
-  limitUsd: CONFIG.AI.DEMO_LIMIT_USD,
+  limitUsd: await demoMoneyLeft(kind === "pdf" ? CONFIG.AI.DEMO_LIMIT_USD : CONFIG.AI.DEMO_LIMIT_USD_CAD, CONFIG.AI.DEMO_LIMIT_USD_PER_DAY),
   ...(kind === "pdf" ? { limitUsdPerSheet: CONFIG.AI.DEMO_LIMIT_USD_PER_SHEET } : {}),
   maxSheets: CONFIG.DEMO.MAX_SHEETS,
 });
@@ -45,7 +45,7 @@ const answerWith =
   async (request: DemoRequest, response: Response, next: NextFunction) => {
     const stored = storingDemoFiles(uploadedFiles(request));
     try {
-      response.status(200).json(await withAiRun(demoRun("cad", uploadedFiles(request).length), () => takeoff(request)));
+      response.status(200).json(await withAiRun(await demoRun("cad", uploadedFiles(request).length), () => takeoff(request)));
     } catch (error) {
       console.error("❌ Demo takeoff failed:", error);
       if (response.headersSent) return next(error);
@@ -81,12 +81,13 @@ const pdfTakeoff = async (request: DemoRequest, response: Response, next: NextFu
     }
     const files = uploadedFiles(request);
     const options = await pdfTakeoffOptionsFor(request.body);
+    const limits = await demoRun("pdf", files.length);
     const job = newJob(DEMO_OWNER, "pdf-takeoff", files.map((f) => f.originalname));
     await jobStore().create(job);
     // not awaited: runs after the response; the slot is held until it ends and the files are stored
     const stored = storingDemoFiles(files);
     void runJob(job._id, (report) =>
-      withAiRun({ ...demoRun("pdf", files.length), jobId: job._id }, () =>
+      withAiRun({ ...limits, jobId: job._id }, () =>
         PdfTakeoffService.processPdfFiles(files, tenderMetadataFrom(request.body), options, undefined, report),
       ),
     ).finally(() => stored.then(() => request.releaseDemoSlot?.()));

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { roundToTotal } from "src/shared/utils/roundToTotal";
-import { steelRows } from "../resultFacts";
+import { countedKg, steelRows } from "../resultFacts";
 
 /** Where the counted steel goes: by element and bar size, with assumed steel and the allowance on rows of their own below the total. */
 const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /** as shown, e.g. "about 1.2 t" */ allowanceT: string | null }) => {
@@ -19,14 +19,26 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
     if (!key || !i18n.exists(`bulkUpload.steel.element.${key}`, { ns: "dashboard" })) return <bdi>{name ?? description}</bdi>;
     return `${t(`bulkUpload.steel.element.${key}` as never)}${partial ? ` (${t("bulkUpload.steel.partialShort")})` : ""}`;
   };
-  const rows = steelRows(result);
+  /** "Reinforcement in slabs — PROVISIONAL" → the element; the heading above says that it is a rate */
+  const rateName = (description: string) => {
+    const name = /^reinforcement in (.+?)s?\s*—/i.exec(description)?.[1].toLowerCase().replace(" ", "_");
+    if (name === "foundation") return t("bulkUpload.review.group.Foundations");
+    return name && i18n.exists(`bulkUpload.steel.element.${name}`, { ns: "dashboard" }) ? t(`bulkUpload.steel.element.${name}` as never) : elementName(description);
+  };
+  const all = steelRows(result);
+  const rows = all.filter((r) => r.share !== null);
+  /** at a rate per m³, because the bars were not read: after the total, never beside what was counted */
+  const rates = all.filter((r) => r.share === null);
   const maxT = Math.max(...rows.map((r) => r.t), 0.001);
   const assumedKg = result.steel?.assumed_kg ?? 0;
   const sched = result.rebarSchedules;
   const kgByDia = sched?.by_dia ?? result.steel?.by_dia ?? {};
   const byDia = Object.entries(kgByDia).filter(([, kg]) => kg > 0).sort(([a], [b]) => Number(a) - Number(b));
   const diaT = roundToTotal(byDia.map(([, kg]) => kg / 1000), byDia.reduce((a, [, kg]) => a + kg / 1000, 0));
-  if (!rows.length) return null;
+  /** the sizes are known for what was taken off bar by bar: that may be less than the whole */
+  const sizesT = byDia.reduce((a, [, kg]) => a + kg / 1000, 0);
+  const allSizes = countedKg(result) !== null;
+  if (!all.length) return null;
 
   return (
     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
@@ -56,7 +68,7 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
                 {tonnes(r.t)}
               </TableCell>
               <TableCell align="right" sx={{ color: "text.secondary" }}>
-                {r.share === null ? t("bulkUpload.steel.decide.notIn") : `${r.share}%`}
+                {`${r.share}%`}
               </TableCell>
             </TableRow>
           ))}
@@ -68,7 +80,7 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
             <TableCell align="right" data-steel-counted>
               {tonnes(result.totalSteel.weight_tonnes)}
             </TableCell>
-            <TableCell align="right">{rows.some((r) => r.share !== null) && "100%"}</TableCell>
+            <TableCell align="right">{rows.length > 0 && "100%"}</TableCell>
           </TableRow>
           {assumedKg > 0 && (
             <TableRow sx={{ bgcolor: "background.default" }} data-steel-assumed={assumedKg}>
@@ -84,12 +96,26 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
               <TableCell />
             </TableRow>
           )}
+          {rates.length > 0 && (
+            <TableRow data-steel-rates>
+              <TableCell colSpan={4} sx={{ pt: 2.5, color: "text.secondary", fontWeight: 600 }}>
+                {t("bulkUpload.quantities.provisionalRow")}
+              </TableCell>
+            </TableRow>
+          )}
+          {rates.map((r) => (
+            <TableRow key={r.item.item_no} sx={{ "& td": { color: "text.secondary" } }}>
+              <TableCell colSpan={2}>{rateName(r.item.description)}</TableCell>
+              <TableCell align="right">{tonnes(r.t)}</TableCell>
+              <TableCell align="right">{t("bulkUpload.steel.decide.notIn")}</TableCell>
+            </TableRow>
+          ))}
         </TableBody>
       </Table>
       {byDia.length > 0 && (
         <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
           <Typography variant="body2" color="textSecondary" sx={{ marginInlineEnd: 1 }}>
-            {t("bulkUpload.steelResults.byDia")}
+            {allSizes ? t("bulkUpload.steelResults.byDia") : t("bulkUpload.steelResults.byDiaPart", { t: fmt(sizesT) })}
           </Typography>
           {byDia.map(([d], i) => (
             <Chip key={d} size="small" variant="outlined" label={`${isolate(`Ø${d}`)}  ${isolate(tonnes(diaT[i]))}`} />

@@ -5,7 +5,7 @@
 
 import type { RuleId } from "./rulebook";
 
-export type SteelElement = "slab" | "beam" | "tie_beam" | "column" | "footing" | "stair" | "other";
+export type SteelElement = "slab" | "beam" | "tie_beam" | "column" | "wall" | "footing" | "stair" | "other";
 
 /**
  * read: printed on the drawing. estimated: uses a default or a measured length. open: not counted.
@@ -43,6 +43,8 @@ export interface BarRecord {
   measure: Measure | null;
   /** of an open line: the part of its measure that was read */
   known?: MeasureValues;
+  /** another rule its measure rests on, such as the height of a storey whose level is not printed */
+  rests?: RuleId;
   /** a person corrected it in the review */
   edited?: boolean;
   /** not bars but a check to make: steel drawn only in sections, to be compared with the plans */

@@ -42,6 +42,15 @@ export const countedKg = ({ totalSteel, steel, rebarSchedules }: Pick<Aggregated
 export const notRead = ({ limited, hybrid }: Pick<AggregatedBoqResult, "limited" | "hybrid">): number =>
   (limited ? limited.sheets + limited.plans : 0) + (hybrid?.viewsSkipped ?? 0);
 
+/** The pages they are on: "plans.pdf 4, 7"; the name only when there are several files. */
+export const notReadWhere = ({ limited, fileResults }: Pick<AggregatedBoqResult, "limited" | "fileResults">): string =>
+  [...new Set((limited?.where ?? []).map((w) => w.fileName))]
+    .map((name) => `${fileResults.length > 1 ? `${name}: ` : ""}${limited!.where!.filter((w) => w.fileName === name).map((w) => w.page).join(", ")}`)
+    .join("; ");
+
+/** Steel the BOQ carries at a rate per m³ because its bars were not read, in tonnes. Never in the counted steel. */
+export const provisionalT = (result: Pick<AggregatedBoqResult, "mergedBoq" | "totalSteel">): number => steelRows(result).reduce((a, r) => a + (r.share === null ? r.t : 0), 0);
+
 // ---- files ----------------------------------------------------------------------------------------
 
 /** "tables": no quantities of its own, but schedules or sections the other sheets are read with. */
@@ -120,7 +129,7 @@ const GROUP: Partial<Record<PdfElementType, ConcreteElement>> = {
 };
 const ORDER: ConcreteElement[] = ["Foundations", "Columns", "Walls", "Beams", "Slabs", "Stairs"];
 /** Steel was read for it, so there is concrete too. Tie beams are left out: they may be drawn as beams or as foundations. */
-const STEEL_GROUP: Record<string, ConcreteElement | undefined> = { slab: "Slabs", beam: "Beams", column: "Columns", footing: "Foundations", stair: "Stairs" };
+const STEEL_GROUP: Record<string, ConcreteElement | undefined> = { slab: "Slabs", beam: "Beams", column: "Columns", wall: "Walls", footing: "Foundations", stair: "Stairs" };
 
 /** What the concrete figure leaves out, from what the takeoff already knows; `low`: its confidence level is low. Null for a figure nothing is known against. */
 export const concreteState = (result: Pick<AggregatedBoqResult, "hybrid" | "steel" | "limited">, block?: PdfTakeoffBlock | null, low = false): ConcreteState | null => {
@@ -142,6 +151,10 @@ export const concreteState = (result: Pick<AggregatedBoqResult, "hybrid" | "stee
       const group = STEEL_GROUP[element];
       if (group && !volume.get(group)) missing.add(group);
     }
+  }
+  for (const { element } of result.steel?.concreteMissing ?? []) {
+    const group = element === "tie_beam" ? "Foundations" : STEEL_GROUP[element];
+    if (group) missing.add(group);
   }
   const partial = missing.size > 0 || unread > 0;
   return partial || low ? { partial, missing: ORDER.filter((g) => missing.has(g)), unread, low } : null;

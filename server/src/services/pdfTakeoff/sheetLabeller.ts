@@ -48,6 +48,8 @@ import { withEscalation, type AnswerCheck } from "../ai/escalate";
 import { createAiRouter, type AiPass, type AiRoute } from "../ai/router";
 import { currentAiRun, recordAiCall } from "../ai/run";
 import { STEEL_LINK_SCHEMA, steelLinkPrompt } from "../steelTakeoff/links";
+import type { ReadSchedule } from "../steelTakeoff/facts";
+import { SCHEDULE_SCHEMA, schedulePrompt, scheduleProblem } from "./scheduleReading";
 import { issuesProblem, sheetReadingProblem } from "./answerChecks";
 import { PT_TO_MM } from "./PdfQuantityCalculator";
 import { parseScales, usBarDiameterMm } from "./units";
@@ -1077,6 +1079,20 @@ export const askSteelLinks = async (imagePath: string, context: string, label: s
     [imagePath],
     check,
   );
+
+/** Copy the schedules the software did not recognise, cell by cell. Checked and read in pdfTakeoff/scheduleReading.ts. */
+export const copySchedules = async (page: PdfPageExtraction, kinds: ReadSchedule["kind"][], model?: string, fileKey = ""): Promise<unknown> => {
+  const image = await fs.promises.readFile(page.preview_path);
+  return asker(model, fileKey)(
+    schedulePrompt(kinds),
+    [imagePart(image, "image/jpeg", "high"), textPart(buildSheetContext(page, CONFIG.PDF_TAKEOFF.MAX_TEXT_CHARS))],
+    "schedule_copy",
+    SCHEDULE_SCHEMA,
+    `schedules ${page.page_number}`,
+    [page.preview_path],
+    (answer) => scheduleProblem(answer, page, kinds),
+  );
+};
 
 /** Pass 3: review the computed takeoff of one sheet. */
 export const reviewSheet = async (
