@@ -120,6 +120,8 @@ const END_POINTS = {
         SUMMARY: "/api/v1/dashboard/admin/demos/summary",
         RUNS: "/api/v1/dashboard/admin/demos/runs",
         RUN: "/api/v1/dashboard/admin/demos/runs/:runId",
+        /** The full result as the visitor saw it, with its drawings. */
+        RESULT: "/api/v1/dashboard/admin/demos/runs/:runId/result",
         LINKS: "/api/v1/dashboard/admin/demos/links",
       },
     },

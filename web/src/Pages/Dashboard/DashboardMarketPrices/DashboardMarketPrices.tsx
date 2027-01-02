@@ -8,26 +8,18 @@ import { useTranslation } from "react-i18next";
 import axios from "src/application/shared/axiosConfig";
 import END_POINTS from "src/application/shared/endpoints";
 import EmbeddablePage from "src/Pages/Dashboard/shared/EmbeddablePage";
+import { keepPriceCountry, readPriceCountry } from "src/shared/utils/priceCountry";
 import { useDateTimeFormat } from "src/shared/hooks/useDateTimeFormat";
 import HistoryChart from "./HistoryChart";
 import type { ListResponse, Price } from "./types";
 import { usePriceFormat } from "./usePriceFormat";
 
-const COUNTRY_KEY = "meterz.marketPrices.country";
-const readCountry = () => {
-  try {
-    return localStorage.getItem(COUNTRY_KEY) || "EG";
-  } catch {
-    return "EG";
-  }
-};
-
-/** Public prices per country. Also a tab of the admin settings (`embedded`). */
-const DashboardMarketPrices = ({ embedded }: { embedded?: boolean }) => {
+/** Public prices per country: the one place they are shown, and the source of the market prices in every BOQ. */
+const DashboardMarketPrices = () => {
   const { t, i18n } = useTranslation("dashboard");
   const { money, percent, day, country: countryName, unitLabel } = usePriceFormat();
   const moment = useDateTimeFormat();
-  const [country, setCountry] = useState(readCountry);
+  const [country, setCountry] = useState(readPriceCountry);
   const [data, setData] = useState<ListResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -51,11 +43,7 @@ const DashboardMarketPrices = ({ embedded }: { embedded?: boolean }) => {
 
   useEffect(() => {
     load(country);
-    try {
-      localStorage.setItem(COUNTRY_KEY, country);
-    } catch {
-      /* per-viewer convenience only */
-    }
+    keepPriceCountry(country);
   }, [country, load]);
 
   useEffect(() => {
@@ -108,7 +96,6 @@ const DashboardMarketPrices = ({ embedded }: { embedded?: boolean }) => {
     <EmbeddablePage
       title={t("marketPrices.title")}
       intro={t("marketPrices.intro")}
-      embedded={embedded}
       actions={
         <Box sx={{ display: "flex", gap: 1, alignItems: "center", width: { xs: "100%", sm: "auto" } }}>
           <TextField

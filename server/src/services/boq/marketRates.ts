@@ -68,9 +68,9 @@ export interface PricedBoq {
   otherCurrency?: string;
 }
 
-/** A BOQ at today's market prices of a country. Prices are an addition: when they cannot be read the BOQ stays as it is. */
+/** A BOQ at today's market prices of a country (its code, or its name as typed in a project). Prices are an addition: when they cannot be read the BOQ stays as it is. */
 export const priceBoq = async (items: BoqItem[], code: string, ownCurrency?: string): Promise<PricedBoq> => {
-  const country = countryByCode(code);
+  const country = countryByCode(countryFrom(code) ?? code);
   if (!country) return { items, prices: null };
   if (ownCurrency && ownCurrency.toUpperCase() !== country.currency && items.some((i) => hasOwnRate(i) && !isAllowance(i))) return { items, prices: null, otherCurrency: ownCurrency };
   try {

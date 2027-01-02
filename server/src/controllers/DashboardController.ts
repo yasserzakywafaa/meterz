@@ -436,7 +436,7 @@ const getFinancialSummaryHandler = async (
       response.status(404).json({ message: "Project not found" });
       return;
     }
-    const priced = await withProjectPrices(project);
+    const priced = await withProjectPrices(project, String(request.query.country ?? ""));
     const summary = getFinancialSummary(priced);
     const pareto = getParetoItems(priced);
     response.status(200).json({ summary, pareto });

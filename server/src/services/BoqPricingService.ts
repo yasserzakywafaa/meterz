@@ -44,10 +44,10 @@ function findResourceForItem(
 
 /**
  * A saved BOQ with market prices, unless it was priced with them before or its project names no country
- * they are kept for. Nothing is stored: the next save keeps what the reader sees.
+ * they are kept for and the reader chose none. Nothing is stored: the next save keeps what the reader sees.
  */
-export const withProjectPrices = async <P extends Pick<Project, "boq" | "settings"> | null>(project: P): Promise<P> => {
-  const code = countryFrom(project?.settings?.location?.country);
+export const withProjectPrices = async <P extends Pick<Project, "boq" | "settings"> | null>(project: P, chosen?: string): Promise<P> => {
+  const code = countryFrom(project?.settings?.location?.country) ?? countryFrom(chosen);
   if (!project?.boq?.items?.length || project.boq.prices || !code) return project;
   const { items, prices } = await priceBoq(project.boq.items, code, project.boq.currency ?? project.settings?.location?.currency);
   return prices ? { ...project, boq: { ...project.boq, items, prices, currency: prices.currency } } : project;

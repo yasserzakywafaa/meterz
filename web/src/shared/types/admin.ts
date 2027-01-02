@@ -83,6 +83,9 @@ export interface DemoRunDetail extends DemoRun {
   refused: Record<string, number>;
   escalated: number;
   list: AiCall[];
+  /** the full result can still be opened */
+  kept: boolean;
+  visitsThatDay: number | null;
 }
 
 export interface DemoSummary {

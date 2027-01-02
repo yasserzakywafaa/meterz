@@ -312,13 +312,16 @@
         "dwg_hybrid_merge": "Réunir les vues DWG",
         "dwg_takeoff_review": "Vérifier le métré DWG",
         "other": "Autre"
-      }
+      },
+      "notKept": "La page complète de ce métré n’a pas été conservée, ou ses 30 jours sont écoulés. Totaux, liens et appels à l’IA sont ci-dessous.",
+      "forAdmins": "Réservé aux admins",
+      "forAdminsHint": "Durée, coût de l’IA et consultations. Les visiteurs ne voient jamais ceci.",
+      "visitsThatDay": "Visites de la démo ce jour-là"
     },
     "settings": {
       "title": "Paramètres",
-      "subtitle": "Ce qu’utilise Meterz : prix du marché et règles d’acier.",
+      "subtitle": "Les règles avec lesquelles Meterz calcule.",
       "tabs": {
-        "prices": "Prix",
         "steel-rules": "Règles d’acier"
       }
     }
@@ -502,7 +505,7 @@
     "generateDescriptionsTooltip": "L'IA génère des descriptions conformes SMM pour chaque poste BOQ.",
     "fillRates": "Remplir les tarifs",
     "filling": "Remplissage…",
-    "fillRatesTooltip": "Associe les postes BOQ aux ressources de votre bibliothèque (onglet Paramètres), récupère les prix depuis les URL configurées, applique la contingence et remplit les tarifs. Configurez les ressources dans Paramètres pour de meilleurs résultats.",
+    "fillRatesTooltip": "Prend d’abord les prix de vos propres ressources (Paramètres). Les autres lignes de béton et d’acier reçoivent le prix du marché du jour.",
     "exportExcel": "Télécharger Excel",
     "exportTenderPack": "Tender pack (Excel avec page de garde et synthèse)",
     "exportPdf": "Télécharger le PDF",
@@ -512,7 +515,6 @@
     "save": "Enregistrer",
     "saving": "Enregistrement…",
     "saveTooltip": "Enregistrez vos modifications du tableau BOQ dans le projet.",
-    "resourcesTip": "Conseil : Ajoutez des ressources et des URL de prix dans Paramètres → Bibliothèque de ressources pour un remplissage précis des tarifs.",
     "financialSummary": "Résumé financier",
     "loadingFinancialSummary": "Chargement du résumé financier…",
     "total": "Total",
@@ -540,11 +542,6 @@
     "applyAllDialogTitle": "Appliquer toutes les descriptions suggérées ?",
     "applyAllDialogBody": "Cela remplacera les descriptions pour {{count}} postes. Vous pouvez annuler en ne sauvegardant pas.",
     "cancel": "Annuler",
-    "noResourcesTitle": "Aucune ressource configurée",
-    "noResourcesBody1": "Fill Rates fonctionne mieux lorsque vous avez des ressources définies dans Paramètres → Bibliothèque de ressources. Sans ressources, le système ne peut pas associer les postes BOQ aux sources de prix.",
-    "noResourcesBody2": "Ajoutez des ressources avec des URL de prix ou des tarifs par défaut dans l'onglet Paramètres, puis réessayez.",
-    "goToSettings": "Aller aux paramètres",
-    "fillRatesAnyway": "Remplir les tarifs quand même",
     "table": {
       "itemNo": "N° poste",
       "description": "Description",
@@ -566,7 +563,31 @@
       }
     },
     "more": "Plus",
-    "subtitleEmpty": "Commencez par l'onglet Relevé de quantités, ou ajoutez des lignes ci-dessous."
+    "subtitleEmpty": "Commencez par l'onglet Relevé de quantités, ou ajoutez des lignes ci-dessous.",
+    "prices": {
+      "title": "Prix du marché dans ce devis quantitatif",
+      "materials": "Matériaux aux prix du marché",
+      "amount": "Montant",
+      "country": "Prix du marché",
+      "partial": "Partiel : {{n}} lignes sur {{total}} ont un prix",
+      "partialShort": "Partiel : {{n}} lignes sans prix",
+      "assumed": "dont {{amount}} supposés",
+      "loading": "Lecture des prix du marché…",
+      "failed": "Les prix du marché n’ont pas pu être lus. Les quantités sont complètes sans eux.",
+      "choose": "Choisissez un pays pour voir ses prix du marché.",
+      "none": "Aucun prix du marché actuel pour ce pays : {{country}}.",
+      "otherCurrency": "Vos propres prix sont en {{currency}}. Les prix du marché ({{country}}) sont dans une autre monnaie et ne sont donc pas ajoutés.",
+      "materialOnly": "Prix publics du matériau, tels que publiés. Main-d’œuvre, matériel, pertes et frais généraux ne sont pas compris.",
+      "update": "Reprendre les prix du jour",
+      "line": {
+        "market": "Prix du marché",
+        "grade": "Supposé : prix du marché du béton de structure",
+        "quantity": "Prix du marché, la quantité est supposée",
+        "own": "Prix personnel",
+        "none": "Pas de prix du marché pour cet ouvrage",
+        "allowance": "Sans prix : quantité non comptée"
+      }
+    }
   },
   "bulkUpload": {
     "title": "Les quantités de vos plans",
@@ -1204,7 +1225,8 @@
       "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez.",
       "more_one": "{{count}} autre fichier n'a pas été ajouté.",
       "more_other": "{{count}} autres fichiers n'ont pas été ajoutés.",
-      "tooManySchedules": "Au plus {{n}} nomenclatures d'acier par métré."
+      "tooManySchedules": "Au plus {{n}} nomenclatures d'acier par métré.",
+      "sampleGone": "Cet exemple ne peut pas être ouvert pour le moment. Réessayez dans une minute ou utilisez vos propres plans."
     },
     "both": {
       "label": "Fichiers d'où viennent les chiffres",
@@ -1269,6 +1291,25 @@
       "titleCount_other": "Corriger un chiffre ({{count}} corrections)",
       "hint": "Facultatif. Le BOQ est prêt sans cela.",
       "bars": "Pour corriger une barre, ouvrez sa ligne à côté du plan et choisissez « Corriger »."
+    },
+    "samples": {
+      "title": "Pas de plans sous la main ? Essayez un exemple",
+      "intro": "Les plans d’un vrai bâtiment avec rez-de-chaussée et quatre étages. Rien à envoyer : les quantités ont été préparées à l’avance et s’ouvrent aussitôt.",
+      "sheets": "Plans : {{n}}.",
+      "clear": {
+        "name": "plans clairs",
+        "text": "Le plan d’étage avec ses poutres et les aciers de dalle.",
+        "open": "Ouvrir l’exemple clair"
+      },
+      "complex": {
+        "name": "plans complexes",
+        "text": "Le jeu de structure complet, des fondations aux escaliers, avec ce que ses plans laissent ouvert.",
+        "open": "Ouvrir l’exemple complexe"
+      },
+      "label": "Exemple : {{name}}",
+      "prepared": "Ceci est un projet d’exemple, pas le vôtre. Ses plans ont été lus et mesurés à l’avance ; rien n’a été envoyé ni lu maintenant. Vous pouvez tout essayer sur cette page.",
+      "source": "Plans :",
+      "drawings": "Voir les {{n}} plans (PDF)"
     }
   },
   "steelRules": {

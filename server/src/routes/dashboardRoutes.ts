@@ -64,6 +64,7 @@ dashboardRoutes.get(ADMIN_WORKSPACES, AdminController.workspaces);
 dashboardRoutes.get(DEMOS.SUMMARY, AdminController.demoSummary);
 dashboardRoutes.get(DEMOS.RUNS, AdminController.demoRuns);
 dashboardRoutes.get(DEMOS.RUN, AdminController.demoRun);
+dashboardRoutes.get(DEMOS.RESULT, AdminController.demoResult);
 dashboardRoutes.get(DEMOS.LINKS, AdminController.demoLinks);
 
 // Steel rules: admins read and change them (apiGuard)

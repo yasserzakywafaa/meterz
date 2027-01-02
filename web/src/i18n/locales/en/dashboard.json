@@ -312,13 +312,16 @@
         "dwg_hybrid_merge": "Combine the DWG views",
         "dwg_takeoff_review": "Check the DWG takeoff",
         "other": "Other"
-      }
+      },
+      "notKept": "The full page of this takeoff was not kept or its 30 days are over. Its totals, links and AI calls are below.",
+      "forAdmins": "Only for admins",
+      "forAdminsHint": "How long it took, what the AI cost, and who came back to it. Visitors never see this.",
+      "visitsThatDay": "Visits to the demo that day"
     },
     "settings": {
       "title": "Settings",
-      "subtitle": "What Meterz works with: market prices and steel rules.",
+      "subtitle": "The rules Meterz calculates with.",
       "tabs": {
-        "prices": "Prices",
         "steel-rules": "Steel rules"
       }
     }
@@ -502,7 +505,7 @@
     "generateDescriptionsTooltip": "AI generates SMM-compliant descriptions for each BOQ item.",
     "fillRates": "Fill rates",
     "filling": "Filling…",
-    "fillRatesTooltip": "Matches BOQ items to resources in your Resource Library (Settings tab), fetches prices from configured URLs, applies contingency, and fills rates. Configure resources in Settings for best results.",
+    "fillRatesTooltip": "Takes the rates of your own resources (Settings) first. Other concrete and steel lines get today’s market price.",
     "exportExcel": "Download Excel",
     "exportTenderPack": "Tender pack (Excel with cover and summary)",
     "exportPdf": "Download PDF",
@@ -512,7 +515,6 @@
     "save": "Save",
     "saving": "Saving…",
     "saveTooltip": "Save your edits to the BOQ table to the project.",
-    "resourcesTip": "Tip: Add resources and price URLs in Settings → Resource Library for accurate rate filling.",
     "financialSummary": "Financial summary",
     "loadingFinancialSummary": "Loading financial summary…",
     "total": "Total",
@@ -540,11 +542,6 @@
     "applyAllDialogTitle": "Apply all suggested descriptions?",
     "applyAllDialogBody": "This will replace descriptions for {{count}} items. You can still undo by not saving.",
     "cancel": "Cancel",
-    "noResourcesTitle": "No resources configured",
-    "noResourcesBody1": "Fill Rates works best when you have resources defined in Settings → Resource Library. Without resources, the system cannot match BOQ items to price sources.",
-    "noResourcesBody2": "Add resources with price URLs or default rates in the Settings tab, then try again.",
-    "goToSettings": "Go to Settings",
-    "fillRatesAnyway": "Fill rates anyway",
     "table": {
       "itemNo": "Item No.",
       "description": "Description",
@@ -566,7 +563,31 @@
       }
     },
     "more": "More",
-    "subtitleEmpty": "Start in the Quantity Takeoff tab, or add rows below."
+    "subtitleEmpty": "Start in the Quantity Takeoff tab, or add rows below.",
+    "prices": {
+      "title": "Market prices in this BOQ",
+      "materials": "Materials at market prices",
+      "amount": "Amount",
+      "country": "Market prices of",
+      "partial": "Partial: {{n}} of {{total}} lines have a price",
+      "partialShort": "Partial: {{n}} lines have no price",
+      "assumed": "{{amount}} of it is assumed",
+      "loading": "Reading the market prices…",
+      "failed": "The market prices could not be read now. The quantities are complete without them.",
+      "choose": "Choose a country to see its market prices.",
+      "none": "There are no current market prices for {{country}}.",
+      "otherCurrency": "Your own rates are in {{currency}}. The market prices of {{country}} are in another currency, so they are not added.",
+      "materialOnly": "Public prices of the material, as published. Labour, plant, waste and overheads are not in them.",
+      "update": "Use today’s prices",
+      "line": {
+        "market": "Market price",
+        "grade": "Assumed: market price of structural concrete",
+        "quantity": "Market price, the quantity is assumed",
+        "own": "Own rate",
+        "none": "No market price for this work",
+        "allowance": "Not priced: not a counted quantity"
+      }
+    }
   },
   "bulkUpload": {
     "title": "Get the quantities from your drawings",
@@ -1204,7 +1225,8 @@
       "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again.",
       "more_one": "{{count}} more file was not added.",
       "more_other": "{{count}} more files were not added.",
-      "tooManySchedules": "At most {{n}} bar schedules in one takeoff."
+      "tooManySchedules": "At most {{n}} bar schedules in one takeoff.",
+      "sampleGone": "This sample cannot be opened now. Try again in a minute, or use drawings of your own."
     },
     "both": {
       "label": "Which files the numbers come from",
@@ -1269,6 +1291,25 @@
       "titleCount_other": "Correct a number ({{count}} corrections)",
       "hint": "Optional. The bill of quantities is ready without it.",
       "bars": "To correct a bar, open its row beside the drawing and choose “Correct”."
+    },
+    "samples": {
+      "title": "No drawings at hand? Try a sample",
+      "intro": "Drawings of a real building with a ground floor and four storeys. Nothing to upload; the quantities were prepared in advance and open at once.",
+      "sheets": "Drawings: {{n}}.",
+      "clear": {
+        "name": "clear drawings",
+        "text": "The floor plan with its beams and slab bars.",
+        "open": "Open the clear sample"
+      },
+      "complex": {
+        "name": "complex drawings",
+        "text": "The whole structural set, from the foundations to the stairs, with what its drawings leave open.",
+        "open": "Open the complex sample"
+      },
+      "label": "Sample: {{name}}",
+      "prepared": "This is a sample project, not your own. Its drawings were read and measured in advance, so nothing was uploaded or read now. You can try everything on this page.",
+      "source": "Drawings:",
+      "drawings": "Look at the {{n}} drawings (PDF)"
     }
   },
   "steelRules": {

@@ -6,3 +6,4 @@ export { default as CompareSection } from "./CompareSection";
 export { default as ExportSection } from "./ExportSection";
 export { default as FAQSection } from "./FAQSection";
 export { default as FinalCTASection } from "./FinalCTASection";
+export { default as TimeSaverSection } from "./TimeSaverSection";

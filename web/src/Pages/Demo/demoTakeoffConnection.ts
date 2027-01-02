@@ -1,5 +1,6 @@
 import END_POINTS from "src/application/shared/endpoints";
 import { demoLinks } from "./demoLinks";
+import { demoSamples } from "./demoSamples";
 import { jobMemory, type TakeoffConnection } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 
 /** The takeoff for visitors: no login, no project. What they want to keep becomes a link or, with an account, a project. */
@@ -13,5 +14,6 @@ export const demoTakeoffConnection = (limitsHint: string, keep: NonNullable<Take
     findJob: job.find,
     keep,
     links: demoLinks,
+    samples: demoSamples,
   };
 };

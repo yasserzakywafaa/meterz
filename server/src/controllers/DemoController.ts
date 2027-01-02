@@ -7,6 +7,7 @@ import { storingDemoFiles, zipProblem } from "../services/DemoService";
 import PdfTakeoffService from "../services/PdfTakeoffService";
 import QtoService from "../services/QtoService";
 import { currentAiRun, demoMoneyLeft, withAiRun, type AiRunOptions, type RunFound } from "../services/ai/run";
+import { keepDemoResult } from "../services/demoResults";
 import { Refusal, refuse } from "../utils/refusal";
 import { jobStore, newJob, publicJob, runJob } from "../services/qtoJobs";
 import { listSamples, sampleFile, sampleLicence, sampleOf, sampleResult } from "../services/demoSamples";
@@ -56,8 +57,11 @@ const foundIn = (r: Measured): RunFound => ({
 const noted = async <T extends object>(takeoff: () => Promise<T>): Promise<T & { runId?: string }> => {
   const result = await takeoff();
   const run = currentAiRun();
-  if (run) run.found = foundIn(result as Measured);
-  return { ...result, runId: run?.id };
+  if (!run) return result;
+  run.found = foundIn(result as Measured);
+  const shown = { ...result, runId: run.id };
+  void keepDemoResult(run.id, shown);
+  return shown;
 };
 
 /**

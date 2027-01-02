@@ -23,6 +23,8 @@ export interface BulkUploadData {
   results: Partial<Record<TakeoffKind, TakeoffResult>>;
   /** Which of the results is on the screen. */
   shown: TakeoffKind | null;
+  /** The country of the market prices: its code, or what the project says. */
+  country: string;
   /** Why one of the two could not be done, said beside the other. */
   failed: Partial<Record<TakeoffKind, string>>;
 }
@@ -35,7 +37,8 @@ export interface BulkUploadState extends BulkUploadData {
   drawings: Drawing[];
 }
 
-export const getBulkUploadInitialState = (): BulkUploadData => ({
+export const getBulkUploadInitialState = (country = ""): BulkUploadData => ({
+  country,
   stagedFiles: [],
   isProcessing: false,
   progress: {},

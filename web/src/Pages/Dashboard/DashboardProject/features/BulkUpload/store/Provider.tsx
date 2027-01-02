@@ -32,7 +32,7 @@ export const BulkUploadContextProvider = ({
   children,
   connection,
 }: BulkUploadContextProviderProps) => {
-  const store = useBulkUploadStore();
+  const store = useBulkUploadStore(connection.project?.country);
   const manager = useBulkUploadManager(store, connection);
 
   return (

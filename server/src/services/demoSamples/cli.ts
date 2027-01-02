@@ -29,7 +29,7 @@ const build = async () => {
       if (fs.existsSync(asked)) throw new Error(`${id}: no answer for ${fs.readdirSync(asked).join(", ")}`);
       const failed = result.fileResults.filter((f) => !f.qtoResult.success).map((f) => f.fileName);
       if (failed.length) throw new Error(`${id}: not read: ${failed.join(", ")}`);
-      fs.writeFileSync(path.join(from, RESULT_FILE), zlib.gzipSync(JSON.stringify({ ...result, sample: id }), { level: 9 }));
+      fs.writeFileSync(path.join(from, RESULT_FILE), zlib.gzipSync(JSON.stringify({ ...result, sample: id, pdfTakeoff: { ...result.pdfTakeoff, model: "none: prepared in advance" } }), { level: 9 }));
       console.log(`${id}: ${result.totalSteel.weight_tonnes} t steel, ${result.totalConcrete.volume_m3} m³ concrete, ${result.mergedBoq.items.length} BOQ lines`);
     } finally {
       fs.rmSync(replay, { recursive: true, force: true });

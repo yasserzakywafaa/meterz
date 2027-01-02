@@ -146,6 +146,8 @@ const CONFIG = {
     TAKEOFFS_PER_HOUR: Number(process.env.DEMO_TAKEOFFS_PER_HOUR) || 5,
     /** Takeoffs all visitors together can start per day. */
     TAKEOFFS_PER_DAY: Number(process.env.DEMO_TAKEOFFS_PER_DAY) || 100,
+    /** How long an admin can open the full result of a demo takeoff. */
+    KEEP_RESULTS_DAYS: Number(process.env.DEMO_KEEP_RESULTS_DAYS) || 30,
     /** Sheets of one demo takeoff the AI reads (see PDF_TAKEOFF.MAX_SHEETS). */
     MAX_SHEETS: Number(process.env.DEMO_MAX_SHEETS) || 20,
     /** Takeoffs running at once, so demo visitors can't starve signed-in users. */

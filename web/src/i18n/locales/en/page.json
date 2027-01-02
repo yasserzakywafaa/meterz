@@ -154,6 +154,39 @@
           "description": "Your team works on the same projects and joins with a code."
         }
       ]
+    },
+    "saver": {
+      "title": "How many hours are in your drawings?",
+      "body": "Pick a building or set your own numbers, then let the two takeoffs race. You check every drawing in both.",
+      "building": "Kind of building",
+      "preset": {
+        "house": "House",
+        "flats": "Block of flats",
+        "tower": "Tower"
+      },
+      "drawings": "Drawings",
+      "elements": "Elements on a drawing",
+      "assumed": "What we assume. Change it to your own pace.",
+      "perElement": "Measuring one element by hand",
+      "check": "Checking one drawing with Meterz",
+      "hourCost": "Cost of one hour",
+      "currency": "Currency",
+      "hand": "By hand",
+      "meterz": "With Meterz",
+      "squareHour": "One square is one hour.",
+      "squareDay": "One square is a working day of {{n}} hours.",
+      "race": "Start the race",
+      "saved": "Time saved",
+      "money": "Worth",
+      "reward": {
+        "none": "On so few elements, measuring by hand is just as fast.",
+        "hours": "A few hours back on this takeoff.",
+        "afternoon": "An afternoon back on this takeoff.",
+        "days": "{{n}} working days back on this takeoff.",
+        "weeks": "More than a working week back: {{n}} working days."
+      },
+      "note": "An estimate from the numbers on this page, not a measured average. With Meterz we count {{read}} minutes of reading per drawing plus your checking time. Values the drawings leave open, prices and the subscription are not counted.",
+      "cta": "Try it on a drawing"
     }
   },
   "contact": {

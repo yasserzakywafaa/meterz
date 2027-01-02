@@ -34,7 +34,10 @@ function sumAmounts(items: BoqItem[]): number {
 export function getFinancialSummary(project: Project): FinancialSummary {
   const items = project.boq?.items ?? [];
   const total = sumAmounts(items);
-  const budget = project.settings?.budget ?? null;
+  const currency = project.settings?.location?.currency;
+  // a budget in another currency than the BOQ cannot be compared with it
+  const comparable = !currency || !project.boq?.currency || currency === project.boq.currency;
+  const budget = comparable ? project.settings?.budget ?? null : null;
   let variance: number | null = null;
   let variancePercent: number | null = null;
   let withinBudget = true;

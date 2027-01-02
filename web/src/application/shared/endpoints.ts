@@ -94,12 +94,19 @@ const END_POINTS = {
       PDF_TAKEOFF_RECOMPUTE: `${publicApiUrl}/api/v1/demo/qto/pdf-takeoff/recompute`,
       WORKBOOK: `${publicApiUrl}/api/v1/demo/qto/workbook`,
       BOQ_PDF: `${publicApiUrl}/api/v1/demo/qto/boq-pdf`,
+      PRICE_BOQ: `${publicApiUrl}/api/v1/demo/qto/price-boq`,
       STEEL_RULES_VERSION: `${publicApiUrl}/api/v1/demo/qto/steel-rules-version`,
       JOB: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}`,
       JOB_RESULT: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}/result`,
     },
     /** The demo page was opened: a count for the day, nothing about the visitor. */
     VISITS: `${publicApiUrl}/api/v1/demo/visits`,
+    /** Sample drawings with a takeoff made in advance. */
+    SAMPLES: `${publicApiUrl}/api/v1/demo/samples`,
+    SAMPLE_LICENCE: `${publicApiUrl}/api/v1/demo/samples/licence`,
+    SAMPLE_RESULT: (id: string) => `${publicApiUrl}/api/v1/demo/samples/${id}/result`,
+    /** `place`: 1 for the first file of the sample */
+    SAMPLE_FILE: (id: string, place: number) => `${publicApiUrl}/api/v1/demo/samples/${id}/files/${place}`,
     /** Links of a visitor without an account. */
     LINKS: `${publicApiUrl}/api/v1/demo/links`,
     LINK: (shareId: string) => `${publicApiUrl}/api/v1/demo/links/${encodeURIComponent(shareId)}`,
@@ -134,6 +141,7 @@ const END_POINTS = {
         SUMMARY: `${publicApiUrl}/api/v1/dashboard/admin/demos/summary`,
         RUNS: `${publicApiUrl}/api/v1/dashboard/admin/demos/runs`,
         RUN: (runId: string) => `${publicApiUrl}/api/v1/dashboard/admin/demos/runs/${encodeURIComponent(runId)}`,
+        RESULT: (runId: string) => `${publicApiUrl}/api/v1/dashboard/admin/demos/runs/${encodeURIComponent(runId)}/result`,
         LINKS: `${publicApiUrl}/api/v1/dashboard/admin/demos/links`,
       },
     },
@@ -181,6 +189,7 @@ const END_POINTS = {
       PDF_TAKEOFF_RECOMPUTE: `${publicApiUrl}/api/v1/qto/pdf-takeoff/recompute`,
       WORKBOOK: `${publicApiUrl}/api/v1/qto/workbook`,
       BOQ_PDF: `${publicApiUrl}/api/v1/qto/boq-pdf`,
+      PRICE_BOQ: `${publicApiUrl}/api/v1/qto/price-boq`,
       STEEL_RULES_VERSION: `${publicApiUrl}/api/v1/qto/steel-rules-version`,
       SHARES: `${publicApiUrl}/api/v1/qto/shares`,
       SHARE: (shareId: string) => `${publicApiUrl}/api/v1/qto/shares/${encodeURIComponent(shareId)}`,

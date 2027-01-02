@@ -9,8 +9,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isolate } from "src/shared/utils/isolate";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
+import type { BoqItem } from "src/shared/types/boq";
 import type { AggregatedBoqResult, QtoConfidenceMeta } from "src/shared/types/bulkUpload";
-import { BoqTable } from "../../shared";
+import { BoqPriceSummary, BoqTable } from "../../shared";
+import { usePricedBoq } from "../../shared/usePricedBoq";
 import DrawingExplorer, { type ShowLine } from "../drawings/DrawingExplorer";
 import Corrections from "../PdfReviewStep/Corrections";
 import { takeoffConfidence, takeoffFacts } from "../PdfReviewStep/reviewSummary";
@@ -28,6 +30,7 @@ import PerFileTable from "./PerFileTable";
 import SteelGaps from "./SteelGaps";
 import SteelByElement from "./SteelByElement";
 import Tile from "./Tile";
+import SampleNote from "./SampleNote";
 import LinkDialog from "../share/LinkDialog";
 import ShareDialog from "../share/ShareDialog";
 
@@ -40,6 +43,8 @@ const oneOfSeveralFloors = (result: AggregatedBoqResult) =>
     return !!floors && !floors.applied;
   });
 
+const NO_ITEMS: BoqItem[] = [];
+
 /**
  * The quantities: how much steel and concrete, the drawings they come from, the whole BOQ, and the files to
  * take away. Nothing here waits for an answer: what is assumed or missing is said, and the BOQ is ready.
@@ -51,8 +56,15 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const whole = useNumberFormat(0);
   const { store, manager, connection } = useBulkUploadContext();
   const { pdfTakeoff } = store.state;
-  const { save: canSave, keep, share, links, project } = connection;
+  const { save: canSave, keep, share, links, project, readOnly } = connection;
   const { steel } = result;
+
+  const counted = result.mergedBoq?.items ?? NO_ITEMS;
+  const { country } = store.state;
+  const boq = usePricedBoq(connection.endpoints.PRICE_BOQ, counted, country);
+  const { items, prices } = boq;
+  /** to save or take along: with the prices on the page */
+  const withPrices = (): AggregatedBoqResult => (prices ? { ...result, mergedBoq: { ...result.mergedBoq, items }, prices } : result);
 
   const [dialog, setDialog] = useState<"link" | "review" | null>(null);
   const [saving, setSaving] = useState(false);
@@ -62,7 +74,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const onSave = async () => {
     setSaving(true);
     try {
-      setSaved(await manager.save());
+      setSaved(await manager.save(withPrices()));
     } finally {
       setSaving(false);
     }
@@ -83,7 +95,6 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const concrete = concreteState(result, pdfTakeoff, !!facts && takeoffConfidence(facts).level === "low");
   const steelT = result.totalSteel.weight_tonnes;
   const concreteM3 = result.totalConcrete.volume_m3;
-  const items = result.mergedBoq?.items ?? [];
   const notInTotal = items.filter((i) => i.allowance).length;
   const kg = countedKg(result);
   const answers = result.aiAnswers;
@@ -155,18 +166,19 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
               {t(saving ? "bulkUpload.results.saving" : saved ? "bulkUpload.results.saved" : "bulkUpload.results.saveToProject")}
             </Button>
           )}
-          {items.length > 0 && !canSave && keep && (
-            <Button variant="outlined" onClick={() => keep.open(result)}>
+          {items.length > 0 && !canSave && keep && !result.sample && (
+            <Button variant="outlined" onClick={() => keep.open(withPrices())}>
               {keep.label}
             </Button>
           )}
-          <Button onClick={manager.startOver}>{t("bulkUpload.quantities.startOver")}</Button>
+          {!readOnly && <Button onClick={manager.startOver}>{t("bulkUpload.quantities.startOver")}</Button>}
         </Box>
       </Box>
 
-      {dialog === "link" && links && <LinkDialog result={result} concrete={concrete} links={links} onClose={() => setDialog(null)} />}
-      {dialog === "review" && share && <ShareDialog result={result} concrete={concrete} share={share} projectId={project?.id} onClose={() => setDialog(null)} />}
+      {dialog === "link" && links && <LinkDialog result={result} concrete={concrete} links={links} country={country} onClose={() => setDialog(null)} />}
+      {dialog === "review" && share && <ShareDialog result={result} concrete={concrete} share={share} projectId={project?.id} country={country} onClose={() => setDialog(null)} />}
 
+      {result.sample && connection.samples && <SampleNote id={result.sample} samples={connection.samples} />}
       {failed.map((f) => (
         <Alert key={f.fileName} severity="error" sx={{ mb: 2 }}>
           <bdi>{f.fileName}</bdi>: {t("bulkUpload.review.failed")}
@@ -289,7 +301,8 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
               </Typography>
             )}
             <Box sx={{ mt: 1.5 }}>
-              <BoqTable items={items} showRateAmount={false} />
+              <BoqPriceSummary {...boq} country={country} onCountry={store.setCountry} />
+              <BoqTable items={items} currency={prices?.currency} />
             </Box>
           </Box>
 
@@ -307,7 +320,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
             <HowMeasured result={result} />
           </Fold>
 
-          {pdfTakeoff ? (
+          {readOnly ? null : pdfTakeoff ? (
             <Fold title={t(corrected ? "bulkUpload.corrections.titleCount" : "bulkUpload.corrections.title", { count: result.corrections?.length ?? 0 })} hint={t("bulkUpload.corrections.hint")} open={!!shown.check} onToggle={() => toggle("check")}>
               <Corrections />
             </Fold>
@@ -315,7 +328,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
             <DwgCheck result={result} open={!!shown.check} onToggle={() => toggle("check")} />
           )}
 
-          <ClientBoqCompare result={result} />
+          {!readOnly && <ClientBoqCompare result={result} />}
 
           {share && (
             <Typography variant="body2" color="textSecondary" sx={{ mt: 3 }} data-review>

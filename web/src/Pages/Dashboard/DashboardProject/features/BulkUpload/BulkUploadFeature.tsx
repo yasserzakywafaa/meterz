@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { FileDropZone, FileList, Quantities } from "./components";
 import BothTakeoffs, { FailedTakeoffs } from "./components/BothTakeoffs";
+import Samples from "./components/Samples";
 import TakeoffProgressPanel from "./components/TakeoffProgressPanel";
 import { useBulkUploadContext } from "./store/Provider";
 import { byKind } from "./uploadRules";
@@ -71,6 +72,7 @@ const BulkUploadFeature = () => {
           ))}
         </Box>
       ) : (
+        <>
         <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography variant="h5" component="h2" sx={{ fontWeight: 600, letterSpacing: "-0.02em", fontSize: { xs: 24, sm: 28 } }}>
             {t("bulkUpload.title")}
@@ -88,6 +90,8 @@ const BulkUploadFeature = () => {
             formatFileSize={manager.formatFileSize}
           />
         </Paper>
+        {connection.samples && !state.stagedFiles.length && <Samples samples={connection.samples} onOpen={manager.openSample} disabled={state.isProcessing} />}
+        </>
       )}
     </Box>
   );

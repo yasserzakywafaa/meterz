@@ -19,10 +19,12 @@ interface ShareDialogProps {
   concrete: ConcreteState | null;
   share: NonNullable<TakeoffConnection["share"]>;
   projectId?: string;
+  /** whose market prices go with the BOQ; left out: none */
+  country?: string;
   onClose: () => void;
 }
 
-const ShareDialog = ({ result, concrete, share, projectId, onClose }: ShareDialogProps) => {
+const ShareDialog = ({ result, concrete, share, projectId, country, onClose }: ShareDialogProps) => {
   const { t } = useTranslation("dashboard");
   const [shares, setShares] = useShares();
   const [label, setLabel] = useState("");
@@ -36,7 +38,7 @@ const ShareDialog = ({ result, concrete, share, projectId, onClose }: ShareDialo
     setFailed(null);
     try {
       const { data } = await axios.post<ShareRow>(END_POINTS.DASHBOARD.QTO.SHARES, {
-        label, days, projectId, open: chosen.open, withRules: chosen.rules, rulesVersion: result.steel?.rulesVersion,
+        label, days, projectId, country, open: chosen.open, withRules: chosen.rules, rulesVersion: result.steel?.rulesVersion,
         result: sharedResultOf(result, concrete, { files: chosen.files, examples: chosen.rules && chosen.examples }),
       });
       setMade(data);

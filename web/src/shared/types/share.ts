@@ -1,5 +1,6 @@
 /** A takeoff behind a link. Mirrors server/src/services/takeoffShares.ts, which says what is kept and why. */
 
+import type { BoqItem, BoqPrices } from "./boq";
 import type { SteelRuleId } from "./steel";
 import type { SteelRule } from "./steelRules";
 
@@ -18,7 +19,9 @@ export interface SharedResult {
   steelT: number;
   concreteM3: number;
   partial: boolean;
-  items: { item_no: string; description: string; quantity: number; unit: string; allowance?: true }[];
+  items: Pick<BoqItem, "item_no" | "description" | "quantity" | "unit" | "allowance" | "rate" | "amount" | "market">[];
+  /** the market prices of the day the link was made; put in by the server */
+  prices?: BoqPrices;
   by_dia: Record<string, number>;
   steel: {
     total_kg: number;

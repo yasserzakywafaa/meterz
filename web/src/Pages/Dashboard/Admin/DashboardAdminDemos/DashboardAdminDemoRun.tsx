@@ -10,12 +10,13 @@ import AdminHead from "../shared/AdminHead";
 import Facts from "../shared/Facts";
 import { useAdminFormat } from "../shared/useAdminFormat";
 import { useAdminData } from "../shared/useAdminData";
+import KeptTakeoff from "./KeptTakeoff";
 import { useDemoText } from "./demoText";
 import LinkActions from "./LinkActions";
 
 const Section = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
   <Box component="section" sx={{ mb: 4 }}>
-    <Typography variant="h6" component="h2">
+    <Typography variant="h6" component="h3">
       {title}
     </Typography>
     {hint && (
@@ -92,7 +93,7 @@ const Calls = ({ run }: { run: DemoRunDetail }) => {
   );
 };
 
-/** One takeoff of a demo visitor: what it found, its links, and every AI call with its model, tokens and cost. */
+/** One takeoff of a demo visitor: first the page the visitor saw, then what only admins see: time, cost, visits, links and every AI call. */
 const DashboardAdminDemoRun = () => {
   const { t } = useTranslation("dashboard");
   const fmt = useAdminFormat();
@@ -127,13 +128,36 @@ const DashboardAdminDemoRun = () => {
           {t("admin.demos.failedHint")}
         </Alert>
       )}
+      {run.kept ? (
+        <KeptTakeoff runId={runId} />
+      ) : (
+        !run.failed && (
+          <Alert severity="info" sx={{ mb: 3 }} data-not-kept>
+            {t("admin.demos.notKept")}
+          </Alert>
+        )
+      )}
+      <Box sx={{ borderTop: 1, borderColor: "divider", mt: 4, pt: 3, mb: 2 }}>
+        <Typography variant="h5" component="h2">
+          {t("admin.demos.forAdmins")}
+        </Typography>
+        <Typography variant="body2" color="textSecondary">
+          {t("admin.demos.forAdminsHint")}
+        </Typography>
+      </Box>
       <Facts
         facts={[
-          { label: t("admin.demos.steelFound"), value: say.found(run) },
-          { label: t("admin.demos.concreteFound"), value: run.found ? say.concrete(run.found.concreteM3) : "–" },
+          ...(run.kept
+            ? []
+            : [
+                { label: t("admin.demos.steelFound"), value: say.found(run) },
+                { label: t("admin.demos.concreteFound"), value: run.found ? say.concrete(run.found.concreteM3) : "–" },
+              ]),
           { label: t("admin.demos.time"), value: fmt.time(run.ms) },
           { label: t("admin.demos.calls"), value: fmt.whole(run.calls), note: run.stored ? t("admin.demos.ofThemStored", { count: run.stored }) : undefined },
           { label: t("admin.demos.cost"), value: say.cost(run, fmt.usd3), note: run.limitUsd ? t("admin.demos.limit", { usd: fmt.usd(run.limitUsd) }) : undefined },
+          { label: t("admin.demos.visitsThatDay"), value: run.visitsThatDay === null ? t("admin.demos.notNoted") : fmt.whole(run.visitsThatDay) },
+          { label: t("admin.demos.linkViews"), value: say.views(run.links.reduce((n, l) => n + (l.views ?? 0), 0)) },
         ]}
       />
       {refused > 0 && (

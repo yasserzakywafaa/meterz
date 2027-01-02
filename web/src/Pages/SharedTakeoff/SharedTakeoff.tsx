@@ -17,7 +17,7 @@ import Tile from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/compo
 import PartialLabel from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/PdfReviewStep/steel/PartialLabel";
 import { reasonText } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/PdfReviewStep/steel/steelText";
 import { type ConcreteState, countedKg, roughDigits, roughly } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/resultFacts";
-import { BoqTable } from "src/Pages/Dashboard/DashboardProject/features/shared";
+import { BoqPriceSummary, BoqTable } from "src/Pages/Dashboard/DashboardProject/features/shared";
 import { readLinks } from "src/Pages/Demo/keptLinks";
 import { useCountOnce } from "src/shared/hooks/useCountOnce";
 import { useDateTimeFormat } from "src/shared/hooks/useDateTimeFormat";
@@ -167,7 +167,8 @@ const Takeoff = ({ id, view, send }: { id: string; view: ShareView; send: SendAn
       )}
 
       <Fold title={t("bulkUpload.quantities.boq", { count: items.length })} open={boq} onToggle={() => setBoq(!boq)}>
-        <BoqTable items={result.mergedBoq.items} />
+        {view.result.prices && <BoqPriceSummary items={result.mergedBoq.items} prices={view.result.prices} />}
+        <BoqTable items={result.mergedBoq.items} currency={view.result.prices?.currency} />
       </Fold>
 
       {view.open && (

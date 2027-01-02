@@ -15,14 +15,17 @@ interface LinkDialogProps {
   result: AggregatedBoqResult;
   concrete: ConcreteState | null;
   links: ResultLinks;
+  /** whose market prices go with the BOQ; left out: none */
+  country?: string;
   onClose: () => void;
 }
 
 /** A link to these numbers, to open again later or to send to somebody. */
-const LinkDialog = ({ result, concrete, links, onClose }: LinkDialogProps) => {
+const LinkDialog = ({ result, concrete, links, country, onClose }: LinkDialogProps) => {
   const { t } = useTranslation("dashboard");
   const [mine, setMine] = useState(links.mine);
-  const [label, setLabel] = useState("");
+  // a link to a sample says that it is one
+  const [label, setLabel] = useState(result.sample ? t("bulkUpload.samples.label", { name: t(`bulkUpload.samples.${result.sample}.name` as never) }) : "");
   const [days, setDays] = useState(30);
   const [files, setFiles] = useState(false);
   const [made, setMade] = useState<ShareRow | null>(null);
@@ -31,7 +34,7 @@ const LinkDialog = ({ result, concrete, links, onClose }: LinkDialogProps) => {
   const make = async () => {
     setFailed(false);
     try {
-      setMade(await links.make({ label, days, result: sharedResultOf(result, concrete, { files, examples: false }), ...(result.runId ? { run: result.runId } : {}) }));
+      setMade(await links.make({ label, days, country, result: sharedResultOf(result, concrete, { files, examples: false }), ...(result.runId ? { run: result.runId } : {}) }));
       setMine(links.mine());
       return true;
     } catch (error) {

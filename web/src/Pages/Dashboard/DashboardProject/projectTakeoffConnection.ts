@@ -22,7 +22,7 @@ export const projectTakeoffConnection = (
   return {
     endpoints: END_POINTS.DASHBOARD.QTO,
     limits: PROJECT_LIMITS,
-    project: { id: projectId, name: project.name, tenderInfo: project.tenderInfo, steelUpliftFactors: project.settings?.steelUpliftFactors },
+    project: { id: projectId, name: project.name, tenderInfo: project.tenderInfo, country: project.settings?.location?.country, steelUpliftFactors: project.settings?.steelUpliftFactors },
     share: { rules: isAdmin },
     incoming: () => takeFiles(projectId),
     rememberJob: job.remember,
