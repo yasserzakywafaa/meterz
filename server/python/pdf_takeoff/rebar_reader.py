@@ -594,6 +594,7 @@ def center(bb: Sequence[float]) -> Tuple[float, float]:
     return (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2
 
 
+THICKNESS_NOTE_RE = re.compile(r"\bSLAB\s+(?:THICKNESS|THK\.?)\s*[=:]?\s*(\d+(?:\.\d+)?)\s*(CM|MM)\b", re.IGNORECASE)
 #: a plan of the foundations, also "FOUNDATION BOTTOM REINFORCEMENT"
 BELOW_RE = re.compile(r"\b(FOUNDATIONS?|FOOTINGS?|RAFT)\b", re.IGNORECASE)
 
@@ -1613,6 +1614,11 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
     # slab thickness: a number of 100 to 600 written in the middle of a circle or a diamond
     thickness = [{"mm": int(t.text), "at": [round(t.x, 1), round(t.y, 1)]} for t in texts
                  if re.fullmatch(r"[1-6]\d{2}", t.text) and (in_circle(t.x, t.y, t.size, strokes, t.long) or in_diamond(t.x, t.y, t.size, slanted))]
+    if not thickness:  # one figure for the whole floor, written out: "SLAB THICKNESS 15cm"
+        notes = [(t, m) for t in texts for m in [THICKNESS_NOTE_RE.search(t.text)] if m]
+        written = {round(float(m.group(1)) * (10 if m.group(2).upper() == "CM" else 1)) for _, m in notes}
+        if len(written) == 1 and 80 <= min(written) <= 600:
+            thickness = [{"mm": min(written), "at": [round(notes[0][0].x, 1), round(notes[0][0].y, 1)]}]
     out = {"scale": None, "thickness": thickness, "marks": marks, "levels": levels, "mesh": [], "sets": [], "counted": [], "beams": [],
            "slab": None, "unread": unread}
 

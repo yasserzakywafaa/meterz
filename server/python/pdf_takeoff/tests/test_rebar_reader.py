@@ -145,9 +145,9 @@ def floor_plan(rotation=0, ledge=False) -> str:
     return path
 
 
-def read(path: str) -> dict:
+def read(path: str, title: str = "FIRST FLOOR PLAN") -> dict:
     page = open_pdf(path)[0]
-    view = {"id": "v1", "title": "FIRST FLOOR PLAN", "bbox": list(page.rect)}
+    view = {"id": "v1", "title": title, "bbox": list(page.rect)}
     r = R.read_page(page, page.get_drawings(), [view], [], [{"ratio": 100}])
     os.unlink(path)
     return r["views"][0]
@@ -517,6 +517,7 @@ class FramesInCentimetres(unittest.TestCase):
             d.line(x - 200, 275, x - 200, 5025)
             d.line(x + 200, 275, x + 200, 5025)
             d.text(x, 2000, "F-2", vertical=True)
+        d.text(2200, 9000, "SLAB THICKNESS 15cm")
         d.text(2200, 3300, "Both Dir \u00d812@18cm c/c")
         for x0, x1, note in ((-100, 4700, "\u00d812X480@18cm"), (4300, 8900, "\u00d812X460@18cm")):  # one after the other, lapping
             d.line(x0, 1500, x1, 1500, 0.84)
@@ -544,8 +545,41 @@ class FramesInCentimetres(unittest.TestCase):
         self.assertEqual(self.v["sets"], [])
         self.assertEqual([b["length_mm"] for b in self.v["mesh_bars"]], [4800, 4600])
 
+    def test_a_written_slab_thickness_is_for_the_whole_floor(self):
+        self.assertEqual([(t["mm"], t["split"]) for t in self.v["slab"]["by_thickness"]], [(150, False)])
+
     def test_the_slab_reaches_the_outside_of_the_beams(self):
         self.assertAlmostEqual(self.v["slab"]["gross_m2"], 9.2 * 5.7, delta=0.6)
+
+
+class FoundationBars(unittest.TestCase):
+    """Bars of strip foundations: the distances across them are laps and columns, never their width."""
+
+    def read(self, title):
+        d = Plan()
+        d.dimension = lambda a, b, c, vertical=False: Plan.dimension(CmPlan(d), a, b, c, vertical)
+        for a, b in ((0, 4400), (4400, 8800)):
+            d.dimension(a, b, -1900)
+            d.dimension(a, b, 7300)
+        d.dimension(0, 8800, -2500)
+        d.dimension(0, 5300, -1900, vertical=True)
+        for y in (0, 1500, 4000, 5300):
+            d.line(0, y, 8800, y)
+        d.line(500, 2600, 6000, 2600, 0.84)
+        d.text(3000, 2400, "\u00d820X550@15cm")
+        d.text(3900, 3200, "100.0", 7, vertical=True)
+        d.text(2000, 700, "4\u00d816X160cm")
+        path = tempfile.mktemp(suffix=".pdf")
+        d.doc.save(path)
+        return read(path, title)
+
+    def test_no_width_without_its_own_arrow(self):
+        v = self.read("FOUNDATION BOTTOM REINFORCEMENT")
+        self.assertEqual([(s["length_mm"], s["width_mm"]) for s in v["sets"]], [(5500, None)])
+
+    def test_a_printed_length_of_counted_bars_is_used(self):
+        v = self.read("FOUNDATION BOTTOM REINFORCEMENT")
+        self.assertEqual([(c["count"], c["length_mm"], c.get("printed")) for c in v["counted"]], [(4, 1600, True)])
 
 
 class CmPlan:

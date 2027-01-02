@@ -56,6 +56,7 @@ describe("what the AI still has to read", () => {
     expect(why(floor({ title: " " }))).toContain("no title");
     expect(why(floor({ title: "TYPICAL FLOOR PLAN" }))).toContain("a plan for several floors");
     expect(why(floor({ title: "SECOND TO FIFTH FLOOR PLAN" }))).toContain("a plan for several floors");
+    expect(why(floor({ title: "FIRST AND SECOND FLOOR PLAN" }))).not.toContain("a plan for several floors");
     expect(why(floor({ other_elements: ["RETAINING WALL"] })).join()).toContain("RETAINING WALL");
     expect(why(floor({ other_elements: undefined })).join()).toContain("unknown");
     expect(why(floor({ beams: [beam, { ...beam, length_clear_mm: null, length_centre_mm: null }] })).join()).toContain("span could not be measured");

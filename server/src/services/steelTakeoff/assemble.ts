@@ -41,6 +41,21 @@ export const floorName = (title: string): string => {
   return t ? t[0].toUpperCase() + t.slice(1) : title || "-";
 };
 
+const ORDINALS = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH", "EIGHTH", "NINTH", "TENTH"];
+const ONE_FLOOR = `(?:GROUND|BASEMENT|MEZZANINE|ROOF|${ORDINALS.join("|")}|\\d{1,2}(?:ST|ND|RD|TH))(?:\\s+(?:FLOOR|LEVEL))?`;
+const FLOOR_LIST = new RegExp(`\\b${ONE_FLOOR}(?:(?:\\s*,\\s*(?:AND\\s+|&\\s*)?|\\s*&\\s*|\\s+AND\\s+)${ONE_FLOOR}\\b)+`, "i");
+
+/** How many floors a title lists by name: "Ground, 1st, 2nd, 3rd and roof" are five. 1 when it names one or none; "typical" or "2 to 5" are not a list. */
+export const floorsNamed = (title: string): number => {
+  const list = title.replace(/\s+/g, " ").match(FLOOR_LIST)?.[0].toUpperCase();
+  if (!list) return 1;
+  const names = list.split(/,|&|\bAND\b/).map((n) => n.replace(/\b(FLOOR|LEVEL)\b/g, "").trim()).filter(Boolean);
+  return new Set(names.map((n) => (ORDINALS.includes(n) ? String(ORDINALS.indexOf(n) + 1) : n.replace(/^(\d+)\D+$/, "$1")))).size;
+};
+
+/** The floors a plan stands for: as the sheet says them, else as its title lists them. */
+export const floorsOf = (v: Pick<ReadView, "title" | "repeat">): number => (v.repeat && v.repeat > 1 ? Math.round(v.repeat) : floorsNamed(v.title));
+
 const FLOOR_WORD = /\b(GROUND|BASEMENT|FIRST|SECOND|THIRD|FOURTH|FIFTH|ROOF|FLOORS?|LEVELS?|STORE?Y|TYPICAL|FOUNDATION|\d+(ST|ND|RD|TH))\b/i;
 
 /**
@@ -175,7 +190,7 @@ export const assembleRecords = (allSheets: SheetFacts[], settingsIn: Partial<Ste
     const where = `${s.sheet}, ${floor}`;
     const here = { sheet: s.sheet, page: s.page, view: v.view_id };
     let n = 0;
-    const copies = v.repeat && v.repeat > 1 ? Math.round(v.repeat) : 1;
+    const copies = floorsOf(v);
     if (copies > 1) remarks.push(`${where}: this plan stands for ${copies} identical floors, so its bars count ${copies} times.`);
     for (const f of v.note_flags ?? []) remarks.push(`${where}: please check this note, it may change "${ruleOf(f.rule as RuleId, rules).title}": ${f.text}`);
     const add = (r: Omit<BarRecord, "id" | "sheet" | "floor" | "page" | "times"> & { times?: number }) =>
