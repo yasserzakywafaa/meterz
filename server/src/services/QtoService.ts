@@ -13,6 +13,8 @@ import { lightEnough, type Drawing } from "./drawings";
 import { drawingsOfPackages } from "./drawings/cad";
 import { beamTagsOf, boqGroup } from "./dwgHybrid/calculator";
 import { crossCheck, isModelFile, runBimTakeoff, type BimTakeoff, type CrossCheckRow } from "./bimTakeoff";
+import type { BoqMissing } from "../models/types/boq";
+import { missingFrom } from "./boq/boqDocument";
 import { scheduleCoverage, steelGroupOf, isScheduleFile, readSchedules, scheduleBoqItems, summaryGaps, type RebarSchedules } from "./bimTakeoff/rebarSchedule";
 import { markPartial, steelGaps, type SteelGap } from "./bimTakeoff/steelGaps";
 import type { LayerInfo, LayerMapping, UpliftMapping } from "../models/types/qto";
@@ -91,6 +93,10 @@ export interface AggregatedBoqResult {
   scheduleError?: string;
   /** Elements with concrete but without bars, whole or on some floors: the steel total is partial. */
   steelGaps?: SteelGap[];
+  /** What the quantities leave out, in words, for the Excel and PDF files. */
+  missing?: BoqMissing[];
+  /** How certain the steel is, in one sentence, for the same files. */
+  basis?: string;
 }
 
 export interface TenderMetadata {
@@ -776,8 +782,13 @@ export const applySteelGaps = (aggregated: AggregatedBoqResult): AggregatedBoqRe
     used: fromSchedules,
   });
   const short = (aggregated.rebarSchedules ? summaryGaps(aggregated.rebarSchedules) : []).map((c) => c.group).filter((g) => fromSchedules.has(g.toLowerCase()));
-  if (!gaps.length && !short.length) return aggregated;
-  return { ...aggregated, steelGaps: gaps, mergedBoq: { items: markPartial(items, gaps, short) } };
+  const missing: BoqMissing[] = [
+    ...missingFrom({ steelGaps: gaps }),
+    ...short.map((element): BoqMissing => ({ of: "steel", element, what: "The summary sheet lists more steel than the detail sheets" })),
+    ...(aggregated.hybrid?.missing ?? []).map((what): BoqMissing => ({ of: "concrete", element: "Part of the drawings", what })),
+  ];
+  if (!missing.length) return aggregated;
+  return { ...aggregated, missing, steelGaps: gaps, mergedBoq: { items: markPartial(items, gaps, short) } };
 };
 
 /** Stable replay key for an upload: the file names, without the temp prefix. */

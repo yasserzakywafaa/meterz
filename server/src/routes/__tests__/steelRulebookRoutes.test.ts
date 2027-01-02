@@ -144,7 +144,7 @@ describe("a change reaches the takeoff", () => {
     await call("PUT", RULE("ADD-SET"), "admin", { settings: { barCount: "round_up_plus_one" } });
     for (const s of await both()) {
       expect(s.unconfirmed_kg).toBeCloseTo(13 * 0.888, 9);
-      expect(s).toMatchObject({ claim: { accurate: false, text: "Follows the Meterz method. Some of its rules are awaiting confirmation.", unconfirmedRules: ["ADD-SET"] }, decisions: [{ kind: "rule", rule: "ADD-SET" }] });
+      expect(s).toMatchObject({ claim: { accurate: false, text: "Follows the Meterz method. Some of its rules are still being verified.", unconfirmedRules: ["ADD-SET"] }, decisions: [{ kind: "rule", rule: "ADD-SET" }] });
       expect(s.rulesUsed.find((r: any) => r.id === "ADD-SET")).toMatchObject({ confirmed: false });
     }
     await call("PUT", RULE("ADD-SET"), "super_admin", { confirmed: true });

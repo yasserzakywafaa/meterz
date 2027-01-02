@@ -128,7 +128,7 @@ describe("open lines and the partial label", () => {
     expect(r.claim.accurate).toBe(false);
     for (const split of [r.by_element, r.by_floor]) expect(Object.values(split).reduce((a, b) => a + b, 0)).toBeCloseTo(r.total_kg, 10);
     const t = { ...r, decisions: [], allowance: { kg: null, items: [] }, compared: [], unread: [], remarks: [], concrete: [], concreteGaps: [], repeated: [] };
-    expect(renderText(t)).toMatch(/ASSUMED, by rules awaiting confirmation and not in the total: 19\.98 kg/);
+    expect(renderText(t)).toMatch(/ASSUMED, by rules still being verified and not in the total: 19\.98 kg/);
     const wb = buildWorkbook(t);
     expect([wb.getWorksheet("Lines")!.rowCount, wb.getWorksheet("Assumed")!.rowCount]).toEqual([2, 2]);
     const done = computeSteel([good(), filled], { rules: RULES.map((x) => ({ ...x, confirmed: true })) });

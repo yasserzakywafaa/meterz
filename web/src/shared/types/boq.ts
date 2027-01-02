@@ -33,6 +33,13 @@ export interface QtoSummaryEmbedded {
   };
 }
 
+/** Something the quantities leave out, said as a fact (English, for the Excel and PDF files). */
+export interface BoqMissing {
+  of: "steel" | "concrete" | "always";
+  element: string;
+  what: string;
+}
+
 /** BOQ document: items plus nested QTO summary and metadata. */
 export interface BoqDocument {
   items: BoqItem[];
@@ -40,6 +47,9 @@ export interface BoqDocument {
   processedAt?: string;
   sourceFiles?: string[];
   currency?: string;
+  /** what the takeoff could not count, and how certain its steel is: for the exports */
+  missing?: BoqMissing[];
+  basis?: string;
   sections?: { code: string; title: string }[];
   /** PDF takeoff: what was corrected in the review before it was saved */
   corrections?: Correction[];

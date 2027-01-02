@@ -209,7 +209,7 @@ export const steelPerFile = (steel: SteelForSet | null, rulebook: Rulebook = STA
           notes: [
             `${lines.length} bar line${lines.length === 1 ? "" : "s"} from the drawings`,
             open.length ? `${open.length} kind${open.length === 1 ? "" : "s"} of bars still open` : "",
-            awaiting ? "uses rules awaiting confirmation" : "",
+            awaiting ? "uses Meterz rules still being verified" : "",
           ].filter(Boolean).join("; "),
         }];
       }),

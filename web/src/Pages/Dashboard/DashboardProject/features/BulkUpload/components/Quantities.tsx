@@ -4,7 +4,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DownloadIcon from "@mui/icons-material/Download";
 import HistoryIcon from "@mui/icons-material/History";
 import SaveIcon from "@mui/icons-material/Save";
-import ShareIcon from "@mui/icons-material/Share";
+import LinkIcon from "@mui/icons-material/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isolate } from "src/shared/utils/isolate";
@@ -28,6 +28,7 @@ import PerFileTable from "./PerFileTable";
 import SteelGaps from "./SteelGaps";
 import SteelByElement from "./SteelByElement";
 import Tile from "./Tile";
+import LinkDialog from "../share/LinkDialog";
 import ShareDialog from "../share/ShareDialog";
 
 type Part = "notCounted" | "check" | "how";
@@ -50,10 +51,10 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const whole = useNumberFormat(0);
   const { store, manager, connection } = useBulkUploadContext();
   const { pdfTakeoff } = store.state;
-  const { save: canSave, keep, share, project } = connection;
+  const { save: canSave, keep, share, links, project } = connection;
   const { steel } = result;
 
-  const [sharing, setSharing] = useState(false);
+  const [dialog, setDialog] = useState<"link" | "review" | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   // other totals than the saved ones (e.g. a number was corrected) can be saved again
@@ -129,9 +130,19 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
         </Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
           {items.length > 0 && (
-            <ActionButton variant="contained" startIcon={<DownloadIcon />} onClick={manager.downloadWorkbook}>
-              {t("bulkUpload.quantities.excel")}
-            </ActionButton>
+            <>
+              <ActionButton variant="contained" startIcon={<DownloadIcon />} onClick={() => manager.download("pdf")}>
+                {t("bulkUpload.quantities.pdf")}
+              </ActionButton>
+              <ActionButton variant="contained" startIcon={<DownloadIcon />} onClick={() => manager.download("excel")}>
+                {t("bulkUpload.quantities.excel")}
+              </ActionButton>
+            </>
+          )}
+          {items.length > 0 && links && (
+            <Button variant="outlined" startIcon={<LinkIcon />} onClick={() => setDialog("link")}>
+              {t("share.visitor.button")}
+            </Button>
           )}
           {items.length > 0 && canSave && (
             <Button
@@ -149,16 +160,12 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
               {keep.label}
             </Button>
           )}
-          {items.length > 0 && share && (
-            <Button variant="outlined" startIcon={<ShareIcon />} onClick={() => setSharing(true)}>
-              {t("share.button")}
-            </Button>
-          )}
           <Button onClick={manager.startOver}>{t("bulkUpload.quantities.startOver")}</Button>
         </Box>
       </Box>
 
-      {sharing && share && <ShareDialog result={result} concrete={concrete} share={share} projectId={project?.id} onClose={() => setSharing(false)} />}
+      {dialog === "link" && links && <LinkDialog result={result} concrete={concrete} links={links} onClose={() => setDialog(null)} />}
+      {dialog === "review" && share && <ShareDialog result={result} concrete={concrete} share={share} projectId={project?.id} onClose={() => setDialog(null)} />}
 
       {failed.map((f) => (
         <Alert key={f.fileName} severity="error" sx={{ mb: 2 }}>
@@ -309,6 +316,15 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
           )}
 
           <ClientBoqCompare result={result} />
+
+          {share && (
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 3 }} data-review>
+              {t("share.review.hint")}{" "}
+              <Link component="button" type="button" onClick={() => setDialog("review")} sx={{ fontWeight: 600, verticalAlign: "baseline" }}>
+                {t("share.review.button")}
+              </Link>
+            </Typography>
+          )}
         </>
       )}
     </Box>

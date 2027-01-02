@@ -25,7 +25,7 @@ export const withAllowance = (items: BoqItem[], allowance: SteelAllowance | null
   if (assumedKg > 0) {
     const rules = new Set(assumed.map((i) => i.rule)).size;
     lines.push({
-      description: "Assumed: reinforcement steel by Meterz rules awaiting confirmation (not in the steel total)",
+      description: "Assumed: reinforcement steel by Meterz rules still being verified (not in the steel total)",
       quantity: Math.round(weight(assumedKg) * 100) / 100,
       unit,
       notes: `${rules} rule${rules === 1 ? "" : "s"} fill what the drawings leave out`,

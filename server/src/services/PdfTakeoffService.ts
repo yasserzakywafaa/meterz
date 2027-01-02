@@ -41,7 +41,8 @@ import { applyCorrections, type Correction, type CorrectionInput } from "./pdfTa
 import type { AnswerCheck } from "./ai/escalate";
 import { AiLimitError, aiAnswers, currentAiRun } from "./ai/run";
 import { withAllowance } from "./boq/allowanceLine";
-import { buildTakeoffWorkbook } from "./boq/takeoffWorkbook";
+import { basisText, missingFrom } from "./boq/boqDocument";
+import type { TakeoffFile } from "./boq/takeoffWorkbook";
 import type {
   PdfDraftPage,
   PdfDraftView,
@@ -82,6 +83,8 @@ export interface PdfTakeoffResponse extends AggregatedBoqResult {
 /** The BOQ with the allowance as its last line. The totals above it stay what was counted. */
 const withSteelAllowance = (result: AggregatedBoqResult, steel: SteelForSet | null): AggregatedBoqResult => ({
   ...result,
+  missing: missingFrom({ steel }),
+  basis: steel ? basisText(steel) : undefined,
   mergedBoq: { ...result.mergedBoq, items: withAllowance(result.mergedBoq.items, steel?.allowance, steel?.assumed) },
 });
 
@@ -834,17 +837,20 @@ export const recomputeFromDrafts = (
   };
 };
 
-/** The Excel file of the takeoff: the BOQ and, when steel was read, its lines with live formulas. */
-export const takeoffWorkbook = async (drafts: PdfTakeoffDraft[], metadata: TenderMetadata, options: PdfTakeoffOptions = {}, review: ReviewCorrections = {}): Promise<Buffer> => {
+/** All that goes into the Excel or PDF file of a takeoff: the BOQ and, when steel was read, its lines. */
+export const takeoffFile = async (drafts: PdfTakeoffDraft[], metadata: TenderMetadata, options: PdfTakeoffOptions = {}, review: ReviewCorrections = {}): Promise<TakeoffFile> => {
   const r = recomputeFromDrafts(drafts, metadata, options, review);
-  return buildTakeoffWorkbook({
+  return {
+    files: drafts.map((d) => d.fileName),
+    missing: r.missing,
+    basis: r.basis,
     items: r.mergedBoq.items,
     steel: r.steel ?? undefined,
     rulebook: options.steelRulebook,
     corrections: r.corrections,
     notes: r.pdfTakeoff.files.flatMap((f) => f.warnings),
-  });
+  };
 };
 
-const PdfTakeoffService = { processPdfFiles, recomputeFromDrafts, takeoffWorkbook, buildDraft };
+const PdfTakeoffService = { processPdfFiles, recomputeFromDrafts, takeoffFile, buildDraft };
 export default PdfTakeoffService;

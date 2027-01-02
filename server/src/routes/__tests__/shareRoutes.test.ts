@@ -199,3 +199,48 @@ describe("the end of a link", () => {
     for (const id of ["x", "a".repeat(32), "%7B%24ne%3A1%7D"]) expect((await call("GET", READ(id))).status).toBe(404);
   });
 });
+
+describe("a link of a demo visitor", () => {
+  const LINKS = "/api/v1/demo/links";
+  const make = async (more: object = {}) => call("POST", LINKS, undefined, { label: "My villa", days: 30, result: result(), ...more });
+
+  it("needs no account, holds the numbers only, and is for reading", async () => {
+    const made = await make({ open: true, withRules: true, userId: "id-admin", projectId: "p1" });
+    expect(made.status).toBe(201);
+    expect(Date.parse(made.body.expiresAt) - Date.now()).toBeGreaterThan(29 * 24 * 3600_000);
+    const view = (await call("GET", READ(made.body.id))).body as ShareView;
+    expect(view).toMatchObject({ label: "My villa", demo: true, open: false, rules: null, result: { steelT: 12.5, partial: true, files: [] } });
+    expect(JSON.stringify(view)).not.toMatch(/secret|base64|FOOTING|stop/);
+    expect((await call("POST", `${READ(made.body.id)}/answers`, undefined, agree)).status).toBe(403);
+    expect((await call("GET", MINE, "admin")).body.shares).toEqual([]);
+  });
+
+  it("is stopped by its key and by nothing else", async () => {
+    const { id, stopKey } = (await make()).body;
+    expect(JSON.stringify(await store.get(id))).not.toContain(stopKey);
+    const stop = (key: unknown) => call("DELETE", `${LINKS}/${id}`, undefined, { stopKey: key });
+    for (const wrong of [undefined, "", "x".repeat(32), { $ne: 1 }]) expect((await stop(wrong)).status).toBe(404);
+    expect((await call("DELETE", `${MINE}/${id}`, "admin")).status).toBe(404);
+    expect((await stop(stopKey)).status).toBe(200);
+    expect((await call("GET", READ(id))).status).toBe(404);
+    const review = await share();
+    expect((await call("DELETE", `${LINKS}/${review}`, undefined, { stopKey: "x".repeat(32) })).status).toBe(404);
+  });
+
+  it("gives its BOQ as a PDF and as Excel", async () => {
+    const { id } = (await make()).body;
+    for (const [name, start] of [["boq.pdf", "%PDF-"], ["boq.xlsx", "PK"]]) {
+      const r = await fetch(`${base}${READ(id)}/${name}`);
+      expect([r.status, (await r.text()).startsWith(start)], name).toEqual([200, true]);
+    }
+    expect((await fetch(`${base}${READ("y".repeat(32))}/boq.pdf`)).status).toBe(404);
+  });
+
+  it("refuses an empty takeoff, another time, and everything while the demo is off", async () => {
+    expect((await make({ days: 3650 })).status).toBe(400);
+    expect((await make({ result: { ...result(), items: [] } })).status).toBe(400);
+    (CONFIG.DEMO as any).ENABLED = false;
+    expect((await make()).status).toBe(503);
+    (CONFIG.DEMO as any).ENABLED = true;
+  });
+});

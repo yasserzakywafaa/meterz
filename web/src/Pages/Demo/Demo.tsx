@@ -11,10 +11,10 @@ import { Scene } from "src/components/shared/Scene";
 import {
   BulkUploadContextProvider,
   BulkUploadFeature,
+  MyLinks,
   useBulkUploadContext,
 } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 import { trackEvent } from "src/shared/utils/ga4";
-import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import { demoTakeoffConnection } from "./demoTakeoffConnection";
 import { keepResult } from "./keptResult";
@@ -68,6 +68,7 @@ const DemoTakeoff = () => {
       )}
 
       <BulkUploadFeature />
+      {currentStep === "stage" && <MyLinks />}
     </>
   );
 };
@@ -76,8 +77,7 @@ const DemoTakeoff = () => {
 const DemoPage = () => {
   const { t } = useTranslation("page");
   const navigate = useNavigate();
-  const { isAuthenticated: signedIn, user } = useApplicationContext().store.state.auth;
-  const seesRules = hasAdminRights(user);
+  const { isAuthenticated: signedIn } = useApplicationContext().store.state.auth;
   const { handleToggleRegisterModal } = useRegisterModalContext().store;
   const limitsHint = t("demo.fileLimits");
   const label = t(signedIn ? "demo.cta.projects" : "demo.cta.keep");
@@ -89,7 +89,7 @@ const DemoPage = () => {
     if (signedIn) navigate(routes.dashboard.projects.base);
     else handleToggleRegisterModal();
   };
-  const connection = useMemo(() => demoTakeoffConnection(limitsHint, { label, open: (result) => open.current(result) }, signedIn ? { rules: seesRules } : undefined), [limitsHint, label, signedIn, seesRules]);
+  const connection = useMemo(() => demoTakeoffConnection(limitsHint, { label, open: (result) => open.current(result) }), [limitsHint, label]);
   return (
     <Page title={t("demo.pageTitle")} className="demo-page">
       <BulkUploadContextProvider connection={connection}>

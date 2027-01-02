@@ -1214,8 +1214,7 @@
     "demoNotKept": "Ihr Demo-Aufmaß konnte noch nicht gespeichert werden. Seite neu laden und erneut versuchen."
   },
   "share": {
-    "button": "Teilen",
-    "title": "Mengen teilen",
+    "title": "Diese Mengen prüfen lassen",
     "pageTitle": "Geteilte Mengen",
     "intro": "Sie erhalten einen Link zu diesen Zahlen, so wie sie jetzt sind. Wer den Link hat, kann ihn ohne Anmeldung öffnen. Er enthält nie die Pläne oder Bilder davon.",
     "name": "Name der Mengenermittlung",
@@ -1255,7 +1254,7 @@
     "asOf": "Mengen mit Stand vom {{date}}.",
     "untilSentence": "Dieser Link gilt bis {{date}}.",
     "files": "Aus den Dateien:",
-    "preliminary": "Vorläufig: {{percent}} % des gezählten Stahls ({{t}} t) beruhen auf Meterz-Regeln, die auf Bestätigung warten.",
+    "preliminary": "{{percent}} % des gezählten Stahls ({{t}} t) folgen Meterz-Regeln, die noch geprüft werden.",
     "openTitle": "Nicht gezählt: Stäbe, die die Pläne nicht vollständig beschreiben",
     "sections": "Stahl in Schnitten",
     "sectionsText": "Nur in Schnitten gezeichnet und noch nicht mit den Plänen verglichen",
@@ -1294,6 +1293,24 @@
     "home": "Zu Meterz",
     "loadFailed": "Die Mengen konnten nicht geladen werden",
     "loadFailedText": "Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "visitor": {
+      "button": "Link erstellen",
+      "title": "Diese Mengen mit einem Link behalten",
+      "madeTitle": "Ihr Link ist fertig",
+      "intro": "Öffnen Sie den Link später, um diese Mengen wieder zu sehen, oder schicken Sie ihn weiter. Er zeigt Stahl, Beton und Leistungsverzeichnis, wie sie jetzt sind, nie Ihre Zeichnungen.",
+      "confidential": "Wer den Link hat, kann diese Mengen sehen. Erstellen Sie keinen für ein vertrauliches Projekt.",
+      "files": "Namen meiner Dateien zeigen",
+      "made": "Kopieren Sie ihn jetzt und bewahren Sie ihn auf. Er funktioniert für die gewählte Zeit und wird dann gelöscht. Früher beenden können Sie ihn hier oder auf der Demo-Seite, in diesem Browser.",
+      "mine": "Ihre Links",
+      "mineHint": "Mengen, die Sie in diesem Browser per Link behalten haben.",
+      "label": "Mengen aus der Meterz-Demo",
+      "cta": "Eigene Zeichnungen messen",
+      "ctaText": "Erstellt mit Meterz: Zeichnungen ablegen und Stahl, Beton und ein Leistungsverzeichnis erhalten."
+    },
+    "review": {
+      "button": "Zur Prüfung an eine Fachperson senden",
+      "hint": "Soll jemand aus der Tragwerksplanung die Zahlen ansehen?"
+    }
   }
 }

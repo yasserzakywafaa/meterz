@@ -14,7 +14,7 @@ import { Refusal, refuse } from "../utils/refusal";
 const HOUR = 60 * 60_000;
 const MB = 1024 * 1024;
 
-const OFF = new Refusal("demoOff", "The demo is switched off at the moment.");
+export const DEMO_OFF = new Refusal("demoOff", "The demo is switched off at the moment.");
 const BUSY = new Refusal("demoBusy", "The demo is busy with other visitors. Please try again in a few minutes.");
 
 export interface DemoLimits {
@@ -33,7 +33,7 @@ export const createDemoGuard = (store: RateLimitStore, limits: DemoLimits): Requ
 
   return async (request: DemoRequest, response: Response, next: NextFunction) => {
     try {
-      if (!CONFIG.DEMO.ENABLED) return refuse(response, 503, OFF);
+      if (!CONFIG.DEMO.ENABLED) return refuse(response, 503, DEMO_OFF);
       if (Number(request.headers["content-length"]) > (CONFIG.DEMO.MAX_UPLOAD_MB + 1) * MB) {
         return refuse(response, 413, tooLarge());
       }
@@ -75,7 +75,7 @@ const tooLarge = (mb = CONFIG.DEMO.MAX_UPLOAD_MB) => new Refusal("uploadTooLarge
 export const createDemoActionGuard = ({ maxMb, concurrent }: { maxMb: number; concurrent: number }): RequestHandler => {
   let running = 0;
   return (request: DemoRequest, response, next) => {
-    if (!CONFIG.DEMO.ENABLED) return refuse(response, 503, OFF);
+    if (!CONFIG.DEMO.ENABLED) return refuse(response, 503, DEMO_OFF);
     if (Number(request.headers["content-length"]) > maxMb * MB) {
       return refuse(response, 413, tooLarge(maxMb));
     }

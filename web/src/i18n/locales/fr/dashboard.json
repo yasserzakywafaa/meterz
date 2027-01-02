@@ -1215,8 +1215,7 @@
     "demoNotKept": "Votre métré de démo n'a pas encore pu être enregistré. Rechargez la page pour réessayer."
   },
   "share": {
-    "button": "Partager",
-    "title": "Partager ce métré",
+    "title": "Faire relire ce métré par un ingénieur",
     "pageTitle": "Métré partagé",
     "intro": "Vous obtenez un lien vers ces chiffres tels qu'ils sont maintenant. Toute personne qui a le lien peut l'ouvrir sans se connecter. Il ne contient jamais les plans ni leurs images.",
     "name": "Nom du métré",
@@ -1256,7 +1255,7 @@
     "asOf": "Quantités telles qu'elles étaient le {{date}}.",
     "untilSentence": "Ce lien est valable jusqu'au {{date}}.",
     "files": "À partir des fichiers :",
-    "preliminary": "Provisoire : {{percent}} % de l'acier compté ({{t}} t) repose sur des règles Meterz en attente de confirmation.",
+    "preliminary": "{{percent}} % de l’acier compté ({{t}} t) suit des règles Meterz encore en cours de vérification.",
     "openTitle": "Non compté : barres que les plans ne décrivent pas entièrement",
     "sections": "Acier dessiné en coupe",
     "sectionsText": "Visible seulement en coupe, pas encore comparé aux plans",
@@ -1295,6 +1294,24 @@
     "home": "Aller sur Meterz",
     "loadFailed": "Le métré n'a pas pu être chargé",
     "loadFailedText": "Vérifiez votre connexion et réessayez.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "visitor": {
+      "button": "Créer un lien",
+      "title": "Garder ces quantités avec un lien",
+      "madeTitle": "Votre lien est prêt",
+      "intro": "Ouvrez le lien plus tard pour revoir ces quantités, ou envoyez-le à quelqu'un. Il montre l'acier, le béton et le devis quantitatif tels qu'ils sont maintenant, jamais vos plans.",
+      "confidential": "Toute personne qui a le lien peut voir ces quantités. N'en créez pas pour un projet confidentiel.",
+      "files": "Montrer les noms de mes fichiers",
+      "made": "Copiez-le maintenant et gardez-le. Il fonctionne pendant la durée choisie, puis il est supprimé. Vous pouvez l'arrêter plus tôt ici ou sur la page de démo, dans ce navigateur.",
+      "mine": "Vos liens",
+      "mineHint": "Quantités que vous avez gardées par lien dans ce navigateur.",
+      "label": "Quantités de la démo Meterz",
+      "cta": "Mesurer vos propres plans",
+      "ctaText": "Fait avec Meterz : déposez un jeu de plans et obtenez l'acier, le béton et un devis quantitatif."
+    },
+    "review": {
+      "button": "L'envoyer à un ingénieur pour relecture",
+      "hint": "Vous voulez qu'un ingénieur regarde les chiffres ?"
+    }
   }
 }

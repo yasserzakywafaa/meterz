@@ -14,7 +14,7 @@ export const PROJECT_LIMITS: TakeoffConnection["limits"] = { maxFiles: 30, maxPd
 /** The takeoff in a project: signed in, with the project's settings, saved to the project's BOQ. */
 export const projectTakeoffConnection = (
   projectId: string,
-  project: Pick<Project, "tenderInfo" | "settings">,
+  project: Pick<Project, "name" | "tenderInfo" | "settings">,
   onSaved: () => Promise<void>,
   isAdmin: boolean,
 ): TakeoffConnection => {
@@ -22,7 +22,7 @@ export const projectTakeoffConnection = (
   return {
     endpoints: END_POINTS.DASHBOARD.QTO,
     limits: PROJECT_LIMITS,
-    project: { id: projectId, tenderInfo: project.tenderInfo, steelUpliftFactors: project.settings?.steelUpliftFactors },
+    project: { id: projectId, name: project.name, tenderInfo: project.tenderInfo, steelUpliftFactors: project.settings?.steelUpliftFactors },
     share: { rules: isAdmin },
     incoming: () => takeFiles(projectId),
     rememberJob: job.remember,

@@ -1213,8 +1213,7 @@
     "demoNotKept": "Your demo takeoff could not be saved yet. Reload this page to try again."
   },
   "share": {
-    "button": "Share",
-    "title": "Share this takeoff",
+    "title": "Ask an engineer to review this takeoff",
     "pageTitle": "Shared takeoff",
     "intro": "You get a link to these numbers as they are now. Anyone who has the link can open it without signing in. It never holds the drawings or pictures of them.",
     "name": "Name of the takeoff",
@@ -1254,7 +1253,7 @@
     "asOf": "Quantities as they were on {{date}}.",
     "untilSentence": "This link works until {{date}}.",
     "files": "From the files:",
-    "preliminary": "Preliminary: {{percent}}% of the counted steel ({{t}} t) uses Meterz rules awaiting confirmation.",
+    "preliminary": "{{percent}}% of the counted steel ({{t}} t) follows Meterz rules that are still being verified.",
     "openTitle": "Not counted: bars the drawings do not fully describe",
     "sections": "Steel drawn in sections",
     "sectionsText": "Shown only in sections, and not compared with the plans yet",
@@ -1293,6 +1292,24 @@
     "home": "Go to Meterz",
     "loadFailed": "The takeoff could not be loaded",
     "loadFailedText": "Please check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "visitor": {
+      "button": "Create link",
+      "title": "Keep these quantities with a link",
+      "madeTitle": "Your link is ready",
+      "intro": "Open the link later to see these quantities again, or send it to somebody. It shows the steel, the concrete and the bill of quantities as they are now, never your drawings.",
+      "confidential": "Anyone who has the link can see these quantities. Do not make one for a confidential project.",
+      "files": "Show the names of my files",
+      "made": "Copy it now and keep it. It works until the time you chose, then it is deleted. You can stop it earlier here or on the demo page, in this browser.",
+      "mine": "Your links",
+      "mineHint": "Quantities you kept by link in this browser.",
+      "label": "Quantities from the Meterz demo",
+      "cta": "Measure your own drawings",
+      "ctaText": "Made with Meterz: drop a set of drawings and get the steel, the concrete and a bill of quantities."
+    },
+    "review": {
+      "button": "Send it to an engineer for review",
+      "hint": "Want an engineer to look at the numbers?"
+    }
   }
 }
