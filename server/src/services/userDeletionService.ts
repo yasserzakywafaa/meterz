@@ -13,6 +13,7 @@ import { Workspace } from "../models/types/workspace";
 import { ObjectId } from "mongodb";
 import Stripe from "stripe";
 import KnowledgeBaseService from "./KnowledgeBaseService";
+import ProjectServices from "./projectService";
 import WorkspaceService from "./workspaceService";
 import { removeSharesOf } from "./takeoffShares";
 import { deleteObject, listObjectKeys } from "./amazonS3";
@@ -184,6 +185,8 @@ export const deleteUserAccount = async (
       }
     }
   }
+
+  projectsDeleted += await ProjectServices.deletePersonalProjects(userIdString);
 
   warnings.push(...(await cleanupStripeForUser(user)));
 

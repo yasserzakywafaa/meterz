@@ -15,7 +15,11 @@
     "projectsCreated": "Projets créés",
     "projectsInWorkspace": "Projets dans cet espace de travail",
     "workspaceMembers": "Membres de l'espace de travail",
-    "workspaceMembersSubtitle": "Membres dans l'espace de travail actuel"
+    "workspaceMembersSubtitle": "Membres dans l'espace de travail actuel",
+    "yourProjects": "Visibles par vous uniquement",
+    "noProjects": "Importez des plans pour créer le premier",
+    "team": "Travailler en équipe",
+    "teamHint": "Facultatif : créez un espace de travail et invitez vos collègues"
   },
   "projects": {
     "title": "Projets",
@@ -39,7 +43,13 @@
     "statusValues": {
       "active": "Actif",
       "inactive": "Inactif"
-    }
+    },
+    "columnSeenBy": "Visible par",
+    "seenByWorkspace": "Espace de travail",
+    "seenByYou": "Vous uniquement",
+    "share": "Partager avec l'espace de travail",
+    "shared": "Tout l'espace de travail voit maintenant le projet",
+    "shareFailed": "Le projet n'a pas pu être partagé"
   },
   "project": {
     "fallbackTitle": "Projet",

@@ -106,6 +106,7 @@ const createIndexes = async (db: Db): Promise<void> => {
     await users.createIndex({ phoneNumber: 1 }, { unique: true, sparse: true });
 
     await projects.createIndex({ workspaceId: 1 });
+    await projects.createIndex({ userId: 1, workspaceId: 1 });
 
     const workspaces = db.collection(DBCollectionsEnum.workspaces);
     await workspaces.createIndex({ slug: 1 }, { unique: true });

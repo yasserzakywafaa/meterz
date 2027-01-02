@@ -9,7 +9,8 @@ import END_POINTS from "src/application/shared/endpoints";
 import { User } from "src/shared/types/user";
 
 export interface DashboardOverviewManager {
-  setUp: () => Promise<void>;
+  /** A person without a workspace has no members to count. */
+  setUp: (inWorkspace: boolean) => Promise<void>;
   handleFetchProjectsCount: () => Promise<void>;
   handleFetchWorkspaceMembersCount: () => Promise<void>;
 }
@@ -17,14 +18,13 @@ export interface DashboardOverviewManager {
 export const useDashboardOverviewManager = (
   store: DashboardOverviewStore,
 ): DashboardOverviewManager => {
-  const setUp = async () => {
+  const setUp = async (inWorkspace: boolean) => {
     store.setIsFetching(true);
 
     try {
       await Promise.all([
         handleFetchProjectsCount(),
-        handleFetchWorkspaceMembersCount(),
-        handleFetchMembers(),
+        ...(inWorkspace ? [handleFetchWorkspaceMembersCount(), handleFetchMembers()] : []),
       ]);
     } catch (error) {
       console.error("Failed to fetch dashboard overview data:", error);

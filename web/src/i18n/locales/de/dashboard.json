@@ -15,7 +15,11 @@
     "projectsCreated": "Erstellte Projekte",
     "projectsInWorkspace": "Projekte in diesem Arbeitsbereich",
     "workspaceMembers": "Arbeitsbereich-Mitglieder",
-    "workspaceMembersSubtitle": "Mitglieder im aktuellen Arbeitsbereich"
+    "workspaceMembersSubtitle": "Mitglieder im aktuellen Arbeitsbereich",
+    "yourProjects": "Nur für Sie sichtbar",
+    "noProjects": "Laden Sie Zeichnungen für Ihr erstes Projekt hoch",
+    "team": "Im Team arbeiten",
+    "teamHint": "Freiwillig: Arbeitsbereich erstellen und Kollegen einladen"
   },
   "projects": {
     "title": "Projekte",
@@ -39,7 +43,13 @@
     "statusValues": {
       "active": "Aktiv",
       "inactive": "Inaktiv"
-    }
+    },
+    "columnSeenBy": "Sichtbar für",
+    "seenByWorkspace": "Arbeitsbereich",
+    "seenByYou": "Nur Sie",
+    "share": "Mit Arbeitsbereich teilen",
+    "shared": "Alle im Arbeitsbereich sehen das Projekt jetzt",
+    "shareFailed": "Das Projekt konnte nicht geteilt werden"
   },
   "project": {
     "fallbackTitle": "Projekt",

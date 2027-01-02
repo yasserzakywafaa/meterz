@@ -59,7 +59,6 @@
     │   │   │   ├── HowItWorks/                             # How it works page
     │   │   │   ├── Login.tsx, Register.tsx                  # Auth pages
     │   │   │   ├── PaymentStatus/                          # Post-payment status
-    │   │   │   ├── Onboarding/                             # User onboarding
     │   │   │   ├── PrivacyPolicy/, TermsAndConditions/     # Legal pages
     │   │   │   └── NotFound/                               # 404 page
     │   │   ├── components/

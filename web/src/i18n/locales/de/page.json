@@ -16,8 +16,8 @@
           "answer": "Sie liest die Zeichnungen: Kürzel, Listen, Höhen und Notizen. Die Mengen werden danach mit festen Formeln aus der gemessenen Geometrie berechnet. Die KI schlägt außerdem BOQ-Beschreibungen vor und sucht Preise in Ihren Quellen. Sie prüfen jeden Vorschlag, bevor er übernommen wird."
         },
         {
-          "question": "Wie funktioniert der Team-Arbeitsbereich?",
-          "answer": "Bei der Registrierung erstellen Sie einen Arbeitsbereich für Ihr Unternehmen oder Team. Sie erhalten einen Beitrittscode, den Sie mit Kollegen teilen können — sie geben den Code ein, um Ihrem Arbeitsbereich beizutreten. Alle im Arbeitsbereich sehen dieselben Projekte und können an BOQs zusammenarbeiten."
+          "question": "Brauche ich einen Arbeitsbereich für mein Team?",
+          "answer": "Nein. Registrieren Sie sich, erstellen Sie ein Projekt und laden Sie Ihre Zeichnungen hoch: Ihre Projekte gehören nur Ihnen. Für die Arbeit im Team erstellen Sie jederzeit einen Arbeitsbereich und geben den Beitrittscode weiter. Alle im Arbeitsbereich sehen dessen Projekte und können an den BOQs arbeiten."
         },
         {
           "question": "Kann ich mehrere Zeichnungen gleichzeitig verarbeiten?",
@@ -35,7 +35,7 @@
     },
     "finalCta": {
       "title": "Ermitteln Sie Ihre nächste Ausschreibung mit Meterz",
-      "subtitle": "Erstellen Sie einen Arbeitsbereich, laden Sie Ihr Team ein und laden Sie die erste Zeichnung hoch. Keine Kreditkarte nötig."
+      "subtitle": "Registrieren Sie sich, erstellen Sie ein Projekt und laden Sie die erste Zeichnung hoch. Ihr Team laden Sie ein, wann Sie möchten. Keine Kreditkarte nötig."
     },
     "tryDemo": "Demo testen",
     "sheet": {
@@ -337,7 +337,7 @@
         },
         {
           "title": "Projekt",
-          "description": "Mit Konto speichern Sie die Mengen in einem Projekt, das Ihr ganzer Arbeitsbereich öffnen kann."
+          "description": "Mit Konto speichern Sie die Mengen in einem Projekt: nur für Sie oder für Ihren ganzen Arbeitsbereich."
         },
         {
           "title": "Das LV des Auftraggebers",
@@ -398,19 +398,18 @@
         },
         {
           "question": "Wer kann meine Zeichnungen sehen?",
-          "answer": "Im Projekt die Mitglieder Ihres Arbeitsbereichs. Dateien der öffentlichen Demo können öffentlich sein, laden Sie dort also keine vertraulichen Zeichnungen hoch."
+          "answer": "Im Projekt nur Sie, oder die Mitglieder Ihres Arbeitsbereichs, sobald das Projekt zu einem gehört. Dateien der öffentlichen Demo können öffentlich sein, laden Sie dort also keine vertraulichen Zeichnungen hoch."
         },
         {
           "question": "Wie tritt mein Team bei?",
-          "answer": "Geben Sie den Beitrittscode von der Seite Arbeitsbereich weiter. Alle dort sehen dieselben Projekte."
+          "answer": "Erstellen Sie auf der Seite Arbeitsbereich einen Arbeitsbereich und geben Sie den Beitrittscode weiter. Alle dort sehen dessen Projekte."
         }
       ]
     }
   },
   "onboarding": {
-    "pageTitle": "Arbeitsbereich einrichten | Meterz",
-    "welcome": "Willkommen bei Meterz",
-    "subtitle": "Erstellen Sie einen Arbeitsbereich für Ihr Team oder treten Sie mit einem Code einem bestehenden bei.",
+    "welcome": "Im Team arbeiten",
+    "subtitle": "Ein Arbeitsbereich ist freiwillig: Ihre Projekte funktionieren auch ohne. Erstellen Sie einen, um Projekte mit Ihrer Firma zu teilen, oder treten Sie mit einem Code bei.",
     "createTitle": "Arbeitsbereich erstellen",
     "workspaceName": "Name des Arbeitsbereichs",
     "workspaceNamePlaceholder": "z. B. Acme Corp",
@@ -423,9 +422,14 @@
     "toasts": {
       "created": "Arbeitsbereich erstellt!",
       "joined": "Arbeitsbereich beigetreten!",
-      "createFailed": "Arbeitsbereich konnte nicht erstellt werden",
-      "invalidJoinCode": "Ungültiger Beitrittscode"
-    }
+      "createFailed": "Der Arbeitsbereich konnte nicht erstellt werden",
+      "invalidJoinCode": "Dieser Beitrittscode funktioniert nicht"
+    },
+    "createHint": "Der Arbeitsbereich gehört Ihnen. Andere laden Sie mit dem Beitrittscode ein.",
+    "moveProjects_one": "Mein Projekt in den Arbeitsbereich verschieben",
+    "moveProjects_other": "Meine {{count}} Projekte in den Arbeitsbereich verschieben",
+    "moveHint": "Alle, die beitreten, sehen sie. Nicht verschobene Projekte sehen nur Sie.",
+    "joinHint": "Ihre eigenen Projekte sehen nur Sie, bis Sie sie teilen."
   },
   "blog": {
     "pageTitle": "Blog",

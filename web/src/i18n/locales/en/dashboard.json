@@ -15,7 +15,11 @@
     "projectsCreated": "Projects created",
     "projectsInWorkspace": "Projects in this workspace",
     "workspaceMembers": "Workspace Members",
-    "workspaceMembersSubtitle": "Members in current workspace"
+    "workspaceMembersSubtitle": "Members in current workspace",
+    "yourProjects": "Only you can see them",
+    "noProjects": "Upload drawings to make your first one",
+    "team": "Work as a team",
+    "teamHint": "Optional: create a workspace and invite your colleagues"
   },
   "projects": {
     "title": "Projects",
@@ -39,7 +43,13 @@
     "statusValues": {
       "active": "Active",
       "inactive": "Inactive"
-    }
+    },
+    "columnSeenBy": "Visible to",
+    "seenByWorkspace": "Workspace",
+    "seenByYou": "Only you",
+    "share": "Share with workspace",
+    "shared": "Everyone in the workspace can see the project now",
+    "shareFailed": "Could not share the project"
   },
   "project": {
     "fallbackTitle": "Project",

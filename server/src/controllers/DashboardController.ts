@@ -14,6 +14,7 @@ import {
   getValueEngineeringSuggestions,
 } from "../services/FinancialAdvisorService";
 import DashboardServices from "../services/dashboardService";
+import { projectScopeOf } from "../middleware/ownership";
 import ProjectServices, { pickProjectUpdate } from "../services/projectService";
 import QtoService from "../services/QtoService";
 import type { QtoOverrides } from "../models/types/qto";
@@ -172,20 +173,37 @@ const deleteUser = async (
   }
 };
 
-// Projects (workspace-scoped for overview: current user's workspace only)
+// Projects: the caller's own and those of their workspace
 const getProjectsCount = async (
   request: Request,
   response: Response,
   next: NextFunction,
 ) => {
   try {
-    const req = request as AuthenticatedRequest;
-    const workspaceId = req.user?.workspaceId;
-    const projectsCount =
-      workspaceId != null
-        ? await ProjectServices.getWorkspaceProjectsCount(workspaceId)
-        : 0;
-    response.status(200).json({ count: projectsCount });
+    response.status(200).json(await ProjectServices.countProjects(projectScopeOf(request)));
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** A member shares a project of their own with the workspace: from then on it belongs to the workspace. */
+const shareWithWorkspace = async (
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { userId, workspaceId } = projectScopeOf(request);
+    if (!userId || !workspaceId) {
+      response.status(400).json({ message: "User does not belong to a workspace" });
+      return;
+    }
+    const moved = await ProjectServices.moveToWorkspace(userId, workspaceId, request.params.projectId);
+    if (!moved) {
+      response.status(404).json({ message: "Project not found" });
+      return;
+    }
+    response.status(200).json({ results: { workspaceId } });
   } catch (error) {
     next(error);
   }
@@ -263,9 +281,9 @@ const getUserProjects = async (
   next: NextFunction,
 ) => {
   try {
-    const { workspaceId, pageNumber, pageSize } = request.query;
-    const projects = await ProjectServices.getWorkspaceProjects(
-      workspaceId as string,
+    const { pageNumber, pageSize } = request.query;
+    const projects = await ProjectServices.listProjects(
+      projectScopeOf(request),
       Number(pageNumber) || 1,
       Number(pageSize) || 10,
     );
@@ -973,6 +991,7 @@ const compareClientBoq = async (request: Request, response: Response, next: Next
 };
 
 const DashboardController = {
+  shareWithWorkspace,
   getUsersCount,
   getAllUsers,
   getUserById,

@@ -16,8 +16,8 @@
           "answer": "Elle lit les plans : repères, nomenclatures, niveaux et notes. Les quantités sont ensuite calculées à partir de la géométrie mesurée, avec des formules fixes. L’IA propose aussi des descriptions de BOQ et cherche les prix dans vos sources. Vous vérifiez chaque proposition avant de l’appliquer."
         },
         {
-          "question": "Comment fonctionne l'espace de travail d'équipe ?",
-          "answer": "Lors de votre inscription, vous créez un espace de travail pour votre entreprise ou équipe. Vous obtenez un code d'invitation à partager avec vos collègues — ils saisissent le code pour rejoindre votre espace. Tous les membres voient les mêmes projets et peuvent collaborer sur les BOQ."
+          "question": "Ai-je besoin d'un espace de travail pour mon équipe ?",
+          "answer": "Non. Inscrivez-vous, créez un projet et importez vos plans : vos projets ne sont visibles que par vous. Pour travailler en équipe, créez un espace de travail quand vous voulez et partagez son code d'invitation. Tous ses membres voient ses projets et peuvent travailler sur les BOQ."
         },
         {
           "question": "Puis-je traiter plusieurs plans à la fois ?",
@@ -35,7 +35,7 @@
     },
     "finalCta": {
       "title": "Métrez votre prochain appel d’offres avec Meterz",
-      "subtitle": "Créez un espace, invitez votre équipe et importez le premier plan. Aucune carte bancaire requise."
+      "subtitle": "Inscrivez-vous, créez un projet et importez le premier plan. Invitez votre équipe quand vous voulez. Aucune carte bancaire requise."
     },
     "tryDemo": "Essayer la démo",
     "sheet": {
@@ -338,7 +338,7 @@
         },
         {
           "title": "Projet",
-          "description": "Avec un compte, enregistrez les quantités dans un projet ouvert à tout votre espace de travail."
+          "description": "Avec un compte, enregistrez les quantités dans un projet : pour vous uniquement, ou pour tout votre espace de travail."
         },
         {
           "title": "Le bordereau du client",
@@ -399,19 +399,18 @@
         },
         {
           "question": "Qui peut voir mes plans ?",
-          "answer": "Dans un projet, les membres de votre espace de travail. Les fichiers de la démo publique peuvent être publics : n'y importez pas de plans confidentiels."
+          "answer": "Dans un projet, vous uniquement, ou les membres de votre espace de travail si le projet en fait partie. Les fichiers de la démo publique peuvent être publics : n'y importez pas de plans confidentiels."
         },
         {
           "question": "Comment mon équipe nous rejoint-elle ?",
-          "answer": "Partagez le code affiché sur la page Espace de travail. Tout le monde y voit les mêmes projets."
+          "answer": "Créez un espace sur la page Espace de travail et partagez son code d'invitation. Tous ses membres voient ses projets."
         }
       ]
     }
   },
   "onboarding": {
-    "pageTitle": "Configurer l'espace de travail | Meterz",
-    "welcome": "Bienvenue sur Meterz",
-    "subtitle": "Créez un espace de travail pour votre équipe, ou rejoignez-en un existant avec un code.",
+    "welcome": "Travailler en équipe",
+    "subtitle": "Un espace de travail est facultatif : vos projets fonctionnent sans. Créez-en un pour partager des projets avec votre entreprise, ou rejoignez-en un avec un code.",
     "createTitle": "Créer un espace de travail",
     "workspaceName": "Nom de l'espace de travail",
     "workspaceNamePlaceholder": "ex. Acme Corp",
@@ -424,9 +423,14 @@
     "toasts": {
       "created": "Espace de travail créé !",
       "joined": "Espace de travail rejoint !",
-      "createFailed": "Échec de la création de l'espace de travail",
-      "invalidJoinCode": "Code d'invitation invalide"
-    }
+      "createFailed": "L'espace de travail n'a pas pu être créé",
+      "invalidJoinCode": "Ce code d'invitation ne fonctionne pas"
+    },
+    "createHint": "L'espace vous appartient. Vous invitez les autres avec son code d'invitation.",
+    "moveProjects_one": "Déplacer mon projet dans l'espace de travail",
+    "moveProjects_other": "Déplacer mes {{count}} projets dans l'espace de travail",
+    "moveHint": "Tous ceux qui rejoignent l'espace les verront. Les autres projets restent visibles par vous uniquement.",
+    "joinHint": "Vos propres projets restent visibles par vous uniquement tant que vous ne les partagez pas."
   },
   "blog": {
     "pageTitle": "Blog",

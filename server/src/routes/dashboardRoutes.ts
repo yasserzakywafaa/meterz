@@ -4,7 +4,6 @@ import SteelRulebookController from "../controllers/SteelRulebookController";
 import END_POINTS from "../models/endpoints";
 // Auth (and admin for users/admin sections) comes from apiGuard in server.ts.
 import {
-  bindOwnWorkspaceQuery,
   bindProjectOwner,
   requireProjectAccess,
 } from "../middleware/ownership";
@@ -71,7 +70,7 @@ dashboardRoutes.get(DEMOS.LINKS, AdminController.demoLinks);
 dashboardRoutes.get(END_POINTS.DASHBOARD.STEEL_RULEBOOK.GET, SteelRulebookController.getRulebook);
 dashboardRoutes.put(END_POINTS.DASHBOARD.STEEL_RULEBOOK.UPDATE_RULE(":ruleId"), SteelRulebookController.updateRule);
 
-// Overview (authenticated, workspace-scoped)
+// Overview (the caller's own, and their workspace's)
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.OVERVIEW.GET_PROJECTS_COUNT,
   DashboardController.getProjectsCount,
@@ -96,7 +95,6 @@ dashboardRoutes.get(
 
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.PROJECTS.GET_USER_PROJECTS,
-  bindOwnWorkspaceQuery,
   DashboardController.getUserProjects,
 );
 
@@ -104,6 +102,12 @@ dashboardRoutes.get(
   END_POINTS.DASHBOARD.PROJECTS.GET_PROJECT_BY_ID,
   requireProjectAccess("query"),
   DashboardController.getProjectById,
+);
+
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.PROJECTS.SHARE_WITH_WORKSPACE(":projectId"),
+  requireProjectAccess("params"),
+  DashboardController.shareWithWorkspace,
 );
 
 dashboardRoutes.put(

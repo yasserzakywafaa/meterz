@@ -21,6 +21,8 @@ export interface Workspace {
 
 export interface CreateWorkspaceBody {
   name: string;
+  /** also move the projects the person already has into the workspace */
+  moveProjects?: boolean;
 }
 
 export interface UpdateWorkspaceBody {

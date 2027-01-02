@@ -16,8 +16,8 @@
           "answer": "It reads the drawings: tags, schedules, levels and notes. Quantities are then calculated from the measured geometry with fixed formulas. The AI also suggests BOQ descriptions and finds prices in the sources you set. You review each suggestion before it is applied."
         },
         {
-          "question": "How does the team workspace work?",
-          "answer": "When you sign up, you create a workspace for your company or team. You get a join code you can share with colleagues — they enter the code to join your workspace. Everyone in the workspace sees the same projects and can collaborate on BOQs."
+          "question": "Do I need a workspace for my team?",
+          "answer": "No. Sign up, create a project and upload your drawings: your projects are yours alone. To work as a team, create a workspace at any time and share its join code. Everyone in the workspace sees its projects and can work on the BOQs."
         },
         {
           "question": "Can I process multiple drawings at once?",
@@ -35,7 +35,7 @@
     },
     "finalCta": {
       "title": "Measure your next tender with Meterz",
-      "subtitle": "Create a workspace, invite your team and upload the first drawing. No credit card needed."
+      "subtitle": "Sign up, create a project and upload the first drawing. Invite your team whenever you like. No credit card needed."
     },
     "tryDemo": "Try the demo",
     "sheet": {
@@ -337,7 +337,7 @@
         },
         {
           "title": "Project",
-          "description": "With an account, save the quantities to a project your whole workspace can open."
+          "description": "With an account, save the quantities to a project: for you alone, or for your whole workspace."
         },
         {
           "title": "The client’s BOQ",
@@ -398,19 +398,18 @@
         },
         {
           "question": "Who can see my drawings?",
-          "answer": "In a project, the members of your workspace. Files of the public demo may be public, so do not upload confidential drawings there."
+          "answer": "In a project, only you, or the members of your workspace once the project belongs to one. Files of the public demo may be public, so do not upload confidential drawings there."
         },
         {
           "question": "How does my team join?",
-          "answer": "Share the join code from the Workspace page. Everyone in the workspace sees the same projects."
+          "answer": "Create a workspace on the Workspace page and share its join code. Everyone in the workspace sees its projects."
         }
       ]
     }
   },
   "onboarding": {
-    "pageTitle": "Set up workspace | Meterz",
-    "welcome": "Welcome to Meterz",
-    "subtitle": "Create a workspace for your team, or join an existing one with a code.",
+    "welcome": "Work as a team",
+    "subtitle": "A workspace is optional: your projects work without one. Create one to share projects with your company, or join one with a code.",
     "createTitle": "Create a workspace",
     "workspaceName": "Workspace name",
     "workspaceNamePlaceholder": "e.g. Acme Corp",
@@ -423,9 +422,14 @@
     "toasts": {
       "created": "Workspace created!",
       "joined": "Joined workspace!",
-      "createFailed": "Failed to create workspace",
-      "invalidJoinCode": "Invalid join code"
-    }
+      "createFailed": "Could not create the workspace",
+      "invalidJoinCode": "This join code does not work"
+    },
+    "createHint": "You own the workspace and invite others with its join code.",
+    "moveProjects_one": "Move my project into the workspace",
+    "moveProjects_other": "Move my {{count}} projects into the workspace",
+    "moveHint": "Everyone who joins will see them. Projects you do not move stay yours alone.",
+    "joinHint": "Your own projects stay yours alone until you share them."
   },
   "blog": {
     "pageTitle": "Blog",

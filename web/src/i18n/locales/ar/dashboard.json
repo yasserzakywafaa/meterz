@@ -15,7 +15,11 @@
     "projectsCreated": "المشاريع المنشأة",
     "projectsInWorkspace": "المشاريع في مساحة العمل هذه",
     "workspaceMembers": "أعضاء مساحة العمل",
-    "workspaceMembersSubtitle": "الأعضاء في مساحة العمل الحالية"
+    "workspaceMembersSubtitle": "الأعضاء في مساحة العمل الحالية",
+    "yourProjects": "تظهر لك وحدك",
+    "noProjects": "ارفع الرسومات لإنشاء مشروعك الأول",
+    "team": "العمل مع فريق",
+    "teamHint": "اختياري: أنشئ مساحة عمل وادعُ زملاءك"
   },
   "projects": {
     "title": "المشاريع",
@@ -43,7 +47,13 @@
     "statusValues": {
       "active": "نشط",
       "inactive": "غير نشط"
-    }
+    },
+    "columnSeenBy": "تظهر لـ",
+    "seenByWorkspace": "مساحة العمل",
+    "seenByYou": "أنت فقط",
+    "share": "مشاركة مع مساحة العمل",
+    "shared": "أصبح المشروع ظاهراً لكل من في مساحة العمل",
+    "shareFailed": "تعذرت مشاركة المشروع"
   },
   "project": {
     "fallbackTitle": "المشروع",

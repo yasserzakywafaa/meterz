@@ -37,7 +37,7 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 - In the same project → **Settings** tab → **Resources** section (or sub-tab).
 - Add resources: **name**, **type** (material / labor / plant), **unit**, optional **price URL** (`defaultPriceUrl`), optional **default rate** (`defaultRate`).
 - Edit or delete existing resources.
-- Resources may originate from the workspace library and are copied to the project on creation.
+- For projects made in a workspace, resources may originate from the workspace library and are copied to the project on creation. A workspace is optional: without one the project starts with an empty list, and there are no knowledge base suggestions.
 - **Save** → resources are stored with the project.
 
 **Technical:** `Project.resources` (array of `Resource`). Each `Resource` has `_id`, `name`, `type`, `unit`, optional `defaultPriceUrl` (for live pricing), optional `defaultRate` (fallback), and optional `sourceWorkspaceId`. The pricing engine maps BOQ items to resources by `resourceId` or description/unit matching and uses the resource URL or default rate for rate buildup.

@@ -42,6 +42,7 @@ import axios from "src/application/shared/axiosConfig";
 import { trackEvent } from "src/shared/utils/ga4";
 import { useDashboardProjectContext } from "../store/Provider";
 import { useParams } from "react-router-dom";
+import { useApplicationContext } from "src/application/store/Provider";
 import { useTranslation } from "react-i18next";
 
 interface ProjectBoqViewProps {
@@ -87,6 +88,9 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
 
   // Currency from project settings
   const currency = project?.settings?.location?.currency ?? "";
+  const ownWorkspace = useApplicationContext().store.state.auth.user?.workspaceId;
+  /** the knowledge base is the workspace's, so it learns from its projects only */
+  const inOwnWorkspace = !!ownWorkspace && project?.workspaceId === ownWorkspace;
 
   useEffect(() => {
     if (project?.boq?.items?.length) {
@@ -434,25 +438,27 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 </ListItemIcon>
                 <ListItemText primary={t("boq.exportTenderPack")} />
               </MenuItem>
-              <MenuItem
-                disabled={items.length === 0 || learningFromProject}
-                onClick={() => {
-                  setActionsAnchor(null);
-                  handleLearnFromProject();
-                }}
-              >
-                <ListItemIcon>
-                  <MenuBookIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={
-                    learningFromProject
-                      ? t("boq.learning")
-                      : t("boq.learnFromProject")
-                  }
-                  secondary={t("boq.learnFromProjectSecondary")}
-                />
-              </MenuItem>
+              {inOwnWorkspace && (
+                <MenuItem
+                  disabled={items.length === 0 || learningFromProject}
+                  onClick={() => {
+                    setActionsAnchor(null);
+                    handleLearnFromProject();
+                  }}
+                >
+                  <ListItemIcon>
+                    <MenuBookIcon fontSize="small" />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={
+                      learningFromProject
+                        ? t("boq.learning")
+                        : t("boq.learnFromProject")
+                    }
+                    secondary={t("boq.learnFromProjectSecondary")}
+                  />
+                </MenuItem>
+              )}
             </Menu>
 
           </Box>

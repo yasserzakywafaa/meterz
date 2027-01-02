@@ -1,5 +1,5 @@
 import { AnimatedNumber, AvatarStack } from "@yasserzakywafaa/client-core/web/motion";
-import { Avatar, Box, Card, CardContent, Grid, Tooltip, Typography } from "@mui/material";
+import { Avatar, Box, Button, Card, CardContent, Grid, Tooltip, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 import { Dashboard as DashboardIcon, Group as GroupIcon } from "@mui/icons-material";
@@ -27,22 +27,27 @@ const DashboardOverview = () => {
     },
   } = useApplicationContext();
 
+  const inWorkspace = !!user?.workspaceId;
+
   const handleCardClick = (path: string) => {
     navigate(path);
   };
 
   useEffect(() => {
-    setUp();
-  }, []);
+    setUp(inWorkspace);
+  }, [inWorkspace]);
 
   return (
     <Box>
-      <Box>
-        <Typography variant="h4" component="h1" sx={{ mb: 3 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 3 }}>
+        <Typography variant="h4" component="h1">
           {t("overview.welcomeBack", {
             name: `${user?.name.givenName} ${user?.name.familyName}`,
           })}
         </Typography>
+        <Button variant="contained" size="large" onClick={() => navigate(routes.dashboard.projects.create)}>
+          {t("newTakeoff.title")}
+        </Button>
       </Box>
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
@@ -66,7 +71,7 @@ const DashboardOverview = () => {
               <Typography variant="body2" sx={{
                 color: "text.secondary"
               }}>
-                {t("overview.projectsInWorkspace")}
+                {t(inWorkspace ? "overview.projectsInWorkspace" : projectsCount === 0 ? "overview.noProjects" : "overview.yourProjects")}
               </Typography>
             </CardContent>
           </Card>
@@ -84,28 +89,30 @@ const DashboardOverview = () => {
                   mb: 2
                 }}>
                 <GroupIcon color="primary" sx={{ marginInlineEnd: 1 }} />
-                <Typography variant="h6">{t("overview.workspaceMembers")}</Typography>
+                <Typography variant="h6">{t(inWorkspace ? "overview.workspaceMembers" : "overview.team")}</Typography>
               </Box>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                <Typography variant="h4">
-                  {workspaceMembersCount !== null ? <AnimatedNumber value={workspaceMembersCount} animateOnMount /> : "--"}
-                </Typography>
-                {members.length > 1 && (
-                  <AvatarStack label={t("overview.workspaceMembers")}>
-                    {members.slice(0, 6).map((member) => (
-                      <Tooltip key={member._id} placement="top" title={getUserFullName(member, "")}>
-                        <Avatar src={member.picture} alt="" sx={{ width: 32, height: 32, fontSize: "0.875rem" }}>
-                          {member.name?.givenName?.charAt(0)}
-                        </Avatar>
-                      </Tooltip>
-                    ))}
-                  </AvatarStack>
-                )}
-              </Box>
+              {inWorkspace && (
+                <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+                  <Typography variant="h4">
+                    {workspaceMembersCount !== null ? <AnimatedNumber value={workspaceMembersCount} animateOnMount /> : "--"}
+                  </Typography>
+                  {members.length > 1 && (
+                    <AvatarStack label={t("overview.workspaceMembers")}>
+                      {members.slice(0, 6).map((member) => (
+                        <Tooltip key={member._id} placement="top" title={getUserFullName(member, "")}>
+                          <Avatar src={member.picture} alt="" sx={{ width: 32, height: 32, fontSize: "0.875rem" }}>
+                            {member.name?.givenName?.charAt(0)}
+                          </Avatar>
+                        </Tooltip>
+                      ))}
+                    </AvatarStack>
+                  )}
+                </Box>
+              )}
               <Typography variant="body2" sx={{
                 color: "text.secondary"
               }}>
-                {t("overview.workspaceMembersSubtitle")}
+                {t(inWorkspace ? "overview.workspaceMembersSubtitle" : "overview.teamHint")}
               </Typography>
             </CardContent>
           </Card>

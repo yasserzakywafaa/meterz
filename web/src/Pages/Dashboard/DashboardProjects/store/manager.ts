@@ -8,7 +8,6 @@ import { ApiResponseWithPaging } from "src/shared/types/types";
 import { DashboardProjectsStore } from "./store";
 import END_POINTS from "src/application/shared/endpoints";
 import { Project } from "src/shared/types/project";
-import { useApplicationContext } from "src/application/store/Provider";
 import { collapseGridRow } from "@yasserzakywafaa/client-core/web/motion";
 import i18n from "src/i18n/init";
 
@@ -19,17 +18,13 @@ export interface DashboardProjectsManager {
     pageSize?: number,
   ) => Promise<void>;
   handleDeleteProject: (projectId: string) => Promise<void>;
+  /** A project of one's own becomes the workspace's. */
+  handleShareProject: (projectId: string) => Promise<void>;
 }
 
 export const useDashboardProjectsManager = (
   store: DashboardProjectsStore,
 ): DashboardProjectsManager => {
-  const {
-    store: {
-      state: { auth },
-    },
-  } = useApplicationContext();
-
   const setUp = async () => {
     store.setIsFetching(false);
 
@@ -52,7 +47,6 @@ export const useDashboardProjectsManager = (
           params: {
             pageNumber,
             pageSize,
-            workspaceId: auth.user?.workspaceId || "",
           },
         });
 
@@ -100,8 +94,20 @@ export const useDashboardProjectsManager = (
     }
   };
 
+  const handleShareProject = async (projectId: string): Promise<void> => {
+    try {
+      await axios.post(END_POINTS.DASHBOARD.PROJECTS.SHARE_WITH_WORKSPACE(projectId));
+      Notify({ content: i18n.t("dashboard:projects.shared"), type: ToastTypes.Success });
+      await handleGetProjectsByPage(store.state.paging.pageNumber, store.state.paging.pageSize);
+    } catch (error) {
+      console.error("❌ Failed to share project:", error);
+      Notify({ content: i18n.t("dashboard:projects.shareFailed"), type: ToastTypes.Error });
+    }
+  };
+
   return {
     setUp,
+    handleShareProject,
     handleGetProjectsByPage,
     handleDeleteProject,
   };

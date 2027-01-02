@@ -20,7 +20,7 @@ vi.mock("../../services/projectService", () => ({
 }));
 
 import { apiGuard } from "../apiGuards";
-import { bindOwnWorkspaceQuery, bindProjectOwner, requireProjectAccess } from "../ownership";
+import { bindProjectOwner, requireProjectAccess } from "../ownership";
 import { createOtpRateLimit } from "../otpRateLimit";
 
 const user = { _id: "u1", role: "user", workspaceId: "w1" };
@@ -97,12 +97,17 @@ describe("project ownership", () => {
     expect(personal.next).toHaveBeenCalled();
   });
 
-  it("binds listing and creation to the caller's workspace", async () => {
-    expect((await run(bindOwnWorkspaceQuery, { query: { workspaceId: "w2" }, user })).status).toBe(403);
-    const filled = await run(bindOwnWorkspaceQuery, { query: {}, user });
-    expect((filled.req.query as any).workspaceId).toBe("w1");
+  it("binds creation to the caller and their workspace, with or without one", async () => {
     const created = await run(bindProjectOwner, { body: { name: "P", userId: "u2", workspaceId: "w2" }, user });
     expect(created.req.body).toMatchObject({ name: "P", userId: "u1", workspaceId: "w1" });
+    const alone = await run(bindProjectOwner, { body: { name: "P", workspaceId: "w2" }, user: { _id: "u3", role: "user" } });
+    expect(alone.req.body).toEqual({ name: "P", userId: "u3", workspaceId: undefined });
+    expect((await run(bindProjectOwner, { body: { name: "P" } })).status).toBe(401);
+  });
+
+  it("gives an admin's project an owner", async () => {
+    expect((await run(bindProjectOwner, { body: { name: "P" }, user: admin })).req.body).toMatchObject({ userId: "a1", workspaceId: "w9" });
+    expect((await run(bindProjectOwner, { body: { name: "P", userId: "u1" }, user: admin })).req.body).toEqual({ name: "P", userId: "u1" });
   });
 });
 

@@ -101,7 +101,7 @@ const DashboardLayout = () => {
 
   const { auth } = state;
   const user = auth.user;
-  useKeptDemoResult(user?.workspaceId);
+  useKeptDemoResult(user?._id);
 
   const menuItems: DashboardMenuItem[] = [
     {

@@ -79,9 +79,6 @@ const HowItWorksContent = lazy(
   () => import("../components/shared/HowItWorks/HowItWorksContent"),
 );
 
-const WorkspaceOnboardingPage = lazy(
-  () => import("../Pages/Onboarding/WorkspaceOnboarding"),
-);
 const DashboardWorkspacePage = lazy(
   () => import("../Pages/Dashboard/DashboardWorkspace/DashboardWorkspace"),
 );
@@ -158,23 +155,16 @@ const AppContent = () => {
               <Route path={routes.share(":shareId")} element={<SharedTakeoffPage />} />
 
               <Route
+                // a workspace is optional and made in the dashboard; links from before keep working
                 path={routes.onboarding.workspace}
-                element={
-                  <ProtectedRoute>
-                    <WorkspaceOnboardingPage />
-                  </ProtectedRoute>
-                }
+                element={<Navigate to={routes.dashboard.workspace} replace />}
               />
 
               <Route
                 path={routes.dashboard.base}
                 element={
                   <ProtectedRoute>
-                    {!state.auth.user?.workspaceId ? (
-                      <Navigate to={routes.onboarding.workspace} replace />
-                    ) : (
-                      <DashboardLayout />
-                    )}
+                    <DashboardLayout />
                   </ProtectedRoute>
                 }
               >

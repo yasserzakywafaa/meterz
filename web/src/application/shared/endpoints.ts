@@ -151,6 +151,8 @@ const END_POINTS = {
     PROJECTS: {
       CREATE_PROJECT: `${publicApiUrl}/api/v1/dashboard/projects/create`,
       GET_PROJECT_BY_ID: `${publicApiUrl}/api/v1/dashboard/projects/get-project-by-id`,
+      SHARE_WITH_WORKSPACE: (projectId: string) =>
+        `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/share-with-workspace`,
       UPDATE_PROJECT: (projectId: string) =>
         `${publicApiUrl}/api/v1/dashboard/projects/update/${projectId}`,
       GET_USER_PROJECTS: `${publicApiUrl}/api/v1/dashboard/projects/get-user-projects`,
