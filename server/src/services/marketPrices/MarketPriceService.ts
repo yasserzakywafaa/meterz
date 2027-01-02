@@ -57,7 +57,7 @@ export interface PriceStore {
 }
 
 /** Quotes older than this when fetched are not current prices and are dropped. */
-const MAX_AGE_DAYS = 120;
+export const MAX_AGE_DAYS = 120;
 /** A user cannot have a country fetched again within this window. */
 const REFETCH_HOURS = 20;
 /** A forced fetch, or a retry of a failed one, waits for a run that may still be going (it takes a minute or two). */
@@ -423,4 +423,8 @@ export const createMarketPriceIndexes = async (): Promise<void> => {
 };
 
 let service: ReturnType<typeof createMarketPriceService> | undefined;
+/** Tests swap the prices. */
+export const setMarketPrices = (s: typeof service) => {
+  service = s;
+};
 export const marketPrices = () => (service ??= createMarketPriceService(mongoPriceStore()));

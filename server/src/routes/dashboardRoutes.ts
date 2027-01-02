@@ -251,6 +251,8 @@ dashboardRoutes.post(
   DashboardController.takeoffPdf,
 );
 
+dashboardRoutes.post(END_POINTS.DASHBOARD.QTO.PRICE_BOQ, DashboardController.priceTakeoffBoq);
+
 // Client BOQ against the takeoff (no AI)
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.COMPARE_BOQ,

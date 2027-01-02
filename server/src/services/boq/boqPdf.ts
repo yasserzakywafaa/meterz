@@ -5,6 +5,7 @@ import path from "path";
 import PDFDocument from "pdfkit";
 import type { BoqItem } from "../../models/types/boq";
 import { amountOf, type BoqPaper, figuresOf, notCounted, number, sectionsOf } from "./boqDocument";
+import { MATERIAL_TEXT, priceText, pricesIntro, rateText } from "./marketRates";
 
 const ASSETS = path.resolve(__dirname, "../../../assets");
 const INK = "#15212B";
@@ -105,11 +106,11 @@ export const buildBoqPdf = (paper: BoqPaper): Promise<Buffer> =>
     // rate and amount always: an unpriced BOQ is filled in by hand
     const columns = [
       { title: "No.", width: 44 },
-      { title: "Description", width: 249 },
+      { title: "Description", width: 235 },
       { title: "Unit", width: 42 },
       { title: "Quantity", width: 58, right: true },
-      { title: "Rate", width: 52, right: true },
-      { title: paper.currency ? `Amount ${paper.currency}` : "Amount", width: 70, right: true },
+      { title: "Rate", width: 58, right: true },
+      { title: paper.currency ? `Amount ${paper.currency}` : "Amount", width: 78, right: true },
     ];
     const at = columns.map((_, i) => MARGIN + columns.slice(0, i).reduce((a, c) => a + c.width, 0));
 
@@ -152,15 +153,17 @@ export const buildBoqPdf = (paper: BoqPaper): Promise<Buffer> =>
       if (table) head();
     };
     const middle = columns[1].width - 12;
-    const tallOf = (i: BoqItem) => 11 + height(i.description, middle, 9) + (i.notes ? height(i.notes, middle, 7.5) + 1 : 0);
+    /** under the description: what was measured, and where the rate comes from */
+    const smallOf = (i: BoqItem) => [i.notes, paper.prices ? priceText(i) : ""].filter((s): s is string => !!s);
+    const tallOf = (i: BoqItem) => 11 + height(i.description, middle, 9) + smallOf(i).reduce((a, s) => a + height(s, middle, 7.5) + 1, 0);
     const row = (i: BoqItem, priced: boolean) => {
       const tall = tallOf(i);
       turn(tall);
       const amount = priced ? amountOf(i) : null;
       const cells = [i.item_no, null, i.unit, number(i.quantity ?? 0), priced && i.rate != null ? number(i.rate) : "", amount ? number(amount) : ""];
       cells.forEach((c, n) => c && write(c, at[n] + 6, y + 5, columns[n].width - 12, 9, { right: columns[n].right, weight: n === 3 ? "bold" : "regular", color: n === 0 ? MUTED : INK }));
-      const text = write(i.description, at[1] + 6, y + 5, middle, 9);
-      if (i.notes) write(i.notes, at[1] + 6, y + 6 + text, middle, 7.5, { color: MUTED });
+      let down = y + 5 + write(i.description, at[1] + 6, y + 5, middle, 9);
+      for (const s of smallOf(i)) down += 1 + write(s, at[1] + 6, down + 1, middle, 7.5, { color: MUTED });
       y += tall;
       rule(y);
     };
@@ -189,6 +192,28 @@ export const buildBoqPdf = (paper: BoqPaper): Promise<Buffer> =>
     }
     if (sum) total("Total", sum, true);
 
+    const entry = (label: string, what: string, value = "", link?: string) => {
+      const inner = [140, value ? 285 : wide - 152, 78];
+      const tall = Math.max(height(label, inner[0], 9, "bold"), height(what, inner[1], 9)) + 11;
+      turn(tall, false);
+      write(label, MARGIN, y + 5, inner[0], 9, { weight: "bold" });
+      write(what, MARGIN + 152, y + 5, inner[1], 9, link ? { color: BLUE } : {});
+      if (link) doc.link(MARGIN + 152, y + 5, inner[1], tall - 11, link);
+      if (value) write(value, MARGIN + wide - inner[2], y + 5, inner[2], 9, { weight: "bold", right: true });
+      y += tall;
+      rule(y);
+    };
+
+    if (paper.prices) {
+      const { prices } = paper;
+      y += 22;
+      turn(90, false);
+      y += write("Prices used", MARGIN, y, wide, 12, { weight: "bold" }) + 3;
+      y += write(pricesIntro(prices), MARGIN, y, wide, 8.5, { color: MUTED }) + 6;
+      rule(y, INK);
+      for (const r of prices.rates) entry(MATERIAL_TEXT[r.material], `${rateText(r, prices.currency)}. Source: ${r.sourceName}`, "", r.sourceUrl);
+    }
+
     const aside = notCounted(paper.items);
     const missing = paper.missing ?? [];
     if (aside.length || missing.length) {
@@ -196,16 +221,6 @@ export const buildBoqPdf = (paper: BoqPaper): Promise<Buffer> =>
       turn(70, false);
       y += write("Not in the quantities above", MARGIN, y, wide, 12, { weight: "bold" }) + 6;
       rule(y, INK);
-      const entry = (label: string, what: string, value = "") => {
-        const inner = [140, value ? 285 : wide - 152, 78];
-        const tall = Math.max(height(label, inner[0], 9, "bold"), height(what, inner[1], 9)) + 11;
-        turn(tall, false);
-        write(label, MARGIN, y + 5, inner[0], 9, { weight: "bold" });
-        write(what, MARGIN + 152, y + 5, inner[1], 9);
-        if (value) write(value, MARGIN + wide - inner[2], y + 5, inner[2], 9, { weight: "bold", right: true });
-        y += tall;
-        rule(y);
-      };
       for (const i of aside) {
         const [label, ...rest] = i.description.split(": ");
         entry(label, `${rest.join(": ").replace(/^./, (c) => c.toUpperCase())}. ${i.notes ?? ""}`, `${number(i.quantity)} ${i.unit}`);

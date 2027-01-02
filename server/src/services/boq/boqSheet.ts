@@ -3,13 +3,14 @@
 import type ExcelJS from "exceljs";
 import type { BoqItem } from "../../models/types/boq";
 import { amountOf, type BoqPaper, figuresOf, notCounted, sectionsOf } from "./boqDocument";
+import { MATERIAL_TEXT, priceText, pricesIntro, rateText } from "./marketRates";
 
 const INK = "FF15212B";
 const MUTED = "FF5B6874";
 const BLUE = "FF1B4B9B";
 const PAPER = "FFF1F4F7";
 const LINE = "FFC9D1D9";
-const COLUMNS = [7, 60, 10, 14, 13, 16, 62];
+const COLUMNS = [7, 60, 10, 14, 13, 18, 34, 62];
 const LAST = COLUMNS.length;
 
 const fill = (argb: string): ExcelJS.Fill => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
@@ -22,7 +23,7 @@ export const addBoqSheet = (wb: ExcelJS.Workbook, paper: BoqPaper): ExcelJS.Work
     for (let c = 1; c <= LAST; c++) row.getCell(c).border = { bottom: { style: "thin", color: { argb } } };
   };
   const wrap = (row: ExcelJS.Row) => {
-    for (let c = 1; c <= LAST; c++) row.getCell(c).alignment = { vertical: "top", wrapText: c === 2 || c === LAST, horizontal: c >= 4 && c <= 6 ? "right" : "left", ...(c === LAST ? { indent: 1 } : {}) };
+    for (let c = 1; c <= LAST; c++) row.getCell(c).alignment = { vertical: "top", wrapText: c === 2 || c >= 7, horizontal: c >= 4 && c <= 6 ? "right" : "left", ...(c >= 7 ? { indent: 1 } : {}) };
   };
 
   const title = ws.addRow(["Bill of quantities"]);
@@ -46,7 +47,7 @@ export const addBoqSheet = (wb: ExcelJS.Workbook, paper: BoqPaper): ExcelJS.Work
   if (paper.basis) ws.addRow([paper.basis]).font = { color: { argb: MUTED } };
   ws.addRow([]);
 
-  const head = ws.addRow(["No.", "Description", "Unit", "Quantity", "Rate", paper.currency ? `Amount (${paper.currency})` : "Amount", "Notes"]);
+  const head = ws.addRow(["No.", "Description", "Unit", "Quantity", "Rate", paper.currency ? `Amount (${paper.currency})` : "Amount", "Price", "Notes"]);
   const headAt = head.number;
   wrap(head);
   for (let c = 1; c <= LAST; c++) {
@@ -55,7 +56,7 @@ export const addBoqSheet = (wb: ExcelJS.Workbook, paper: BoqPaper): ExcelJS.Work
   }
 
   const add = (i: BoqItem, priced: boolean) => {
-    const row = ws.addRow([i.item_no, i.description, i.unit, i.quantity, priced ? i.rate ?? null : null, null, i.notes ?? ""]);
+    const row = ws.addRow([i.item_no, i.description, i.unit, i.quantity, priced ? i.rate ?? null : null, null, paper.prices ? priceText(i) : "", i.notes ?? ""]);
     const n = row.number;
     if (priced) {
       const amount = amountOf(i);
@@ -66,7 +67,7 @@ export const addBoqSheet = (wb: ExcelJS.Workbook, paper: BoqPaper): ExcelJS.Work
     row.getCell(4).numFmt = "#,##0.00";
     for (const c of [5, 6]) row.getCell(c).numFmt = MONEY;
     wrap(row);
-    row.getCell(LAST).font = { color: { argb: MUTED } };
+    for (const c of [7, LAST]) row.getCell(c).font = { color: { argb: MUTED } };
     line(row);
     return n;
   };
@@ -103,6 +104,23 @@ export const addBoqSheet = (wb: ExcelJS.Workbook, paper: BoqPaper): ExcelJS.Work
     line(row, INK);
   }
 
+  if (paper.prices) {
+    const { prices } = paper;
+    ws.addRow([]);
+    const row = ws.addRow(["Prices used"]);
+    row.font = { bold: true, size: 12, color: { argb: INK } };
+    line(row, INK);
+    ws.addRow([pricesIntro(prices)]).font = { color: { argb: MUTED } };
+    for (const r of prices.rates) {
+      const at = ws.addRow(["", MATERIAL_TEXT[r.material], r.unit === "m3" ? "m³" : "t", "", r.price, "", "", rateText(r, prices.currency)]);
+      at.getCell(5).numFmt = MONEY;
+      at.getCell(7).value = { text: r.sourceName, hyperlink: r.sourceUrl };
+      wrap(at);
+      at.getCell(7).font = { color: { argb: BLUE }, underline: true };
+      line(at);
+    }
+  }
+
   const aside = notCounted(paper.items);
   const missing = paper.missing ?? [];
   if (aside.length || missing.length) {
@@ -112,7 +130,7 @@ export const addBoqSheet = (wb: ExcelJS.Workbook, paper: BoqPaper): ExcelJS.Work
     line(row, INK);
     for (const i of aside) add(i, false);
     for (const m of missing) {
-      const r = ws.addRow(["", m.of === "always" ? m.element : `${m.of === "steel" ? "Steel" : "Concrete"} missing: ${m.element.toLowerCase()}`, "", "", "", "", m.what]);
+      const r = ws.addRow(["", m.of === "always" ? m.element : `${m.of === "steel" ? "Steel" : "Concrete"} missing: ${m.element.toLowerCase()}`, "", "", "", "", "", m.what]);
       wrap(r);
       line(r);
     }

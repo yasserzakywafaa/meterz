@@ -150,6 +150,8 @@ const CONFIG = {
     MAX_SHEETS: Number(process.env.DEMO_MAX_SHEETS) || 20,
     /** Takeoffs running at once, so demo visitors can't starve signed-in users. */
     MAX_CONCURRENT: Number(process.env.DEMO_MAX_CONCURRENT) || 2,
+    /** Development: read the sample drawings from this folder instead of S3. */
+    SAMPLES_DIR: process.env.DEMO_SAMPLES_DIR || "",
   },
 
   /** DWG/DXF takeoff review: the takeoff drawn over the plan, checked by the vision model (flags only). */

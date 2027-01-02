@@ -39,7 +39,7 @@ describe("the bill of quantities on paper", () => {
       ["Reinforcement steel, counted", "1.75 tonnes"], ["Steel, assumed", "0.20 tonnes"], ["Reinforced concrete", "30.00 m³"], ["Amount", "3,277.00 EGP"],
     ]);
     expect(figures[0].note).toMatch(/^Partial/);
-    expect(figures[3].note).toBe("3 lines without a rate");
+    expect(figures[3].note).toBe("Partial: 3 of 6 lines have no price");
   });
 
   it("says what is missing as a fact, and keeps only usable ones from a request", () => {
@@ -64,7 +64,7 @@ describe("the bill of quantities on paper", () => {
     const aside = rowWith(ws, items[6].description);
     expect(aside.number).toBeGreaterThan(rowWith(ws, "Not in the quantities above").number);
     expect(aside.getCell(6).value).toBeNull();
-    expect(rowWith(ws, "Steel missing: beams").getCell(7).text).toBe("Not shown");
+    expect(rowWith(ws, "Steel missing: beams").getCell(8).text).toBe("Not shown");
   });
 
   it("is a PDF, also with Arabic, long texts and nothing in it", async () => {

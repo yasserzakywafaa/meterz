@@ -24,6 +24,8 @@
     "pdf-takeoff:benchmark": "ts-node src/services/pdfTakeoff/tests/benchmark.ts",
     "pdf-takeoff:score": "ts-node src/services/pdfTakeoff/tests/score.ts",
     "steel:takeoff": "ts-node src/services/steelTakeoff/cli.ts",
+    "samples:build": "ts-node src/services/demoSamples/cli.ts build",
+    "samples:publish": "ts-node src/services/demoSamples/cli.ts publish",
     "steel:rules": "ts-node src/services/steelTakeoff/writeRulesDoc.ts",
     "test": "vitest run",
     "test:bim-takeoff": "ts-node src/services/tests/bimTakeoff.test.ts",

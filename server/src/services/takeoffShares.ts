@@ -13,6 +13,8 @@
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import { DBCollectionsEnum, database } from "../models/mongoDb";
 import { countDemo } from "./demoDays";
+import type { BoqItem, BoqPrices } from "../models/types/boq";
+import { priceBoq } from "./boq/marketRates";
 import { basisText, type BoqPaper, missingSteel } from "./boq/boqDocument";
 import type { SteelElement } from "./steelTakeoff/records";
 import { RULES, type RuleId } from "./steelTakeoff/rulebook";
@@ -42,7 +44,9 @@ export interface SharedResult {
   concreteM3: number;
   /** bars are open, assumed or missing: the steel total is never shown without saying so */
   partial: boolean;
-  items: { item_no: string; description: string; quantity: number; unit: string; allowance?: true }[];
+  items: Pick<BoqItem, "item_no" | "description" | "quantity" | "unit" | "allowance" | "rate" | "amount" | "market">[];
+  /** the market prices of the day the link was made, put in by the server */
+  prices?: BoqPrices;
   by_dia: Record<string, number>;
   steel: {
     total_kg: number;
@@ -255,6 +259,12 @@ export interface ShareRow {
 }
 const rowOf = (s: TakeoffShare): ShareRow => ({ id: s._id, label: s.label, createdAt: s.createdAt.toISOString(), expiresAt: s.expiresAt.toISOString(), answers: s.answers.length });
 
+/** Priced here, when the link is made: never with a rate the browser sent. The prices stay as they were, like the quantities. */
+const atMarketPrices = async (result: SharedResult, country: unknown): Promise<SharedResult> => {
+  const { items, prices } = await priceBoq(result.items.map((i) => ({ ...i, notes: "" })), String(country ?? ""));
+  return prices ? { ...result, items: items.map(({ notes: _notes, ...i }) => i), prices } : result;
+};
+
 /** Without who changed what: a reader of the link is not told. */
 const withoutNames = ({ rules, settings }: RulebookEdits): Pick<RulebookEdits, "rules" | "settings"> => {
   const nobody = { id: "", name: "" };
@@ -267,7 +277,7 @@ export const createShare = async (body: unknown, userId: string, seesRules: bool
   const b = obj(body, "The request");
   const days = SHARE_DAYS.find((d) => d === b.days) ?? invalid("The time");
   const label = str(b.label, 120, "The name");
-  const result = readSharedResult(b.result);
+  const result = await atMarketPrices(readSharedResult(b.result), b.country);
   const edits = await readEdits();
   const version = rulebookVersion(withEdits(edits));
   const withRules = b.withRules === true && seesRules && !!result.steel;
@@ -302,7 +312,7 @@ export const createDemoShare = async (body: unknown): Promise<ShareRow & { stopK
   const b = obj(body, "The request");
   const days = SHARE_DAYS.find((d) => d === b.days) ?? invalid("The time");
   const label = str(b.label ?? "", 120, "The name");
-  const result = { ...readSharedResult(b.result), rules: [] };
+  const result = { ...(await atMarketPrices(readSharedResult(b.result), b.country)), rules: [] };
   if (!result.items.length) return invalid("The BOQ");
   const now = new Date();
   const stopKey = randomBytes(24).toString("base64url");
@@ -359,6 +369,8 @@ export const shareFile = async (id: string): Promise<BoqPaper> => {
     files: result.files,
     date: createdAt,
     items: result.items.map((i) => ({ ...i, notes: "" })),
+    prices: result.prices,
+    currency: result.prices?.currency,
     basis: steel ? basisText(steel) : undefined,
     missing: [
       ...missingSteel((steel?.open ?? []).map((o) => ({ ...o, reason: o.reason === "sections" ? "bars drawn only in the sections are not taken off" : o.reason }))),

@@ -22,7 +22,8 @@ export type RefusalCode =
   | "zipDamaged"
   | "zipTooLarge"
   | "zipNothing"
-  | "failed";
+  | "failed"
+  | "sampleGone";
 
 /** `message` is English, for logs and other clients; the app uses `code` and `params`. */
 export class Refusal extends Error {

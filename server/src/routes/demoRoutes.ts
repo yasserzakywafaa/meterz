@@ -63,6 +63,13 @@ demoRoutes.post(END_POINTS.DEMO.VISITS, rateLimit({ windowMs: FIFTEEN_MINUTES, l
   response.status(204).end();
 });
 
+/** No AI and little work. Samples are files that are read: no AI, so they do not use up a visitor's takeoffs. */
+const lightLimit = rateLimit({ windowMs: FIFTEEN_MINUTES, limit: 300, message: slowDown });
+demoRoutes.get(END_POINTS.DEMO.SAMPLES, lightLimit, DemoController.samples);
+demoRoutes.get(END_POINTS.DEMO.SAMPLE_LICENCE, lightLimit, DemoController.licenceOfSamples);
+demoRoutes.get(END_POINTS.DEMO.SAMPLE_RESULT, lightLimit, DemoController.sample);
+demoRoutes.get(END_POINTS.DEMO.SAMPLE_FILE, lightLimit, DemoController.samplePdf);
+
 demoRoutes.get(END_POINTS.DEMO.JOB, pollLimit, DemoController.asDemoVisitor, DashboardController.getQtoJob);
 demoRoutes.get(END_POINTS.DEMO.JOB_RESULT, pollLimit, DemoController.asDemoVisitor, DashboardController.getQtoJobResult);
 demoRoutes.get(END_POINTS.DEMO.STEEL_RULES_VERSION, pollLimit, DashboardController.steelRulesVersion);
@@ -93,6 +100,9 @@ demoRoutes.post(
   DemoController.asDemoVisitor,
   holdingDemoSlot(DashboardController.takeoffPdf),
 );
+
+/** Asked again with every recalculation and every change of country. */
+demoRoutes.post(END_POINTS.DEMO.PRICE_BOQ, lightLimit, DashboardController.priceTakeoffBoq);
 
 demoRoutes.post(
   END_POINTS.DEMO.COMPARE_BOQ,
