@@ -141,6 +141,7 @@ const REMARKS: [RegExp, string, string[]][] = [
   [/^Concrete: (\d+) of (\d+) (.+) members could not be measured and are not in the figure: (.+)\.$/, "concreteMissing", ["count", "of", "element", "what"]],
   [/^The main bars of the (.+) could not be read, so the BOQ keeps its provisional rate for the rest of their steel\.$/, "rateKept", ["element"]],
   [/^(.+): the same plan as on (.+); counted once\.$/, "once", ["where", "other"]],
+  [/^(.+): the same beams as on (.+); they are counted there once\.$/, "beamsOnce", ["where", "other"]],
   [/^(.+): this plan stands for (\d+) identical floors, so its bars count \d+ times\.$/, "repeat", ["where", "count"]],
   [/^(.+): please check this note, it may change ".+?": (.+)$/, "note", ["where", "note"]],
   [/^(.+): (.+) has a (\d+) mm slab beside it, linked by the AI, so it has (?:no|\d+ row\(s\) of) side bars\. Please check\.$/, "slabLinked", ["where", "beam", "mm"]],

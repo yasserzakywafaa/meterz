@@ -854,6 +854,7 @@
       "remark": {
         "scale": "{{where}}: Auf dem Blatt steht 1:{{stated}}, aber {{count}} eingetragene Masse zeigen einen Druck in 1:{{ratio}}. Der gemessene Massstab gilt.",
         "once": "{{where}}: derselbe Plan wie auf {{other}}, einmal gezählt.",
+        "beamsOnce": "{{where}}: dieselben Balken wie auf {{other}}. Sie werden dort einmal gezählt.",
         "repeat": "{{where}}: Dieser Plan gilt für {{count}} gleiche Geschosse, seine Stäbe zählen {{count}}-mal.",
         "note": "{{where}}: Bitte diesen Hinweis prüfen, er kann die Zählung ändern: {{note}}",
         "slabLinked": "{{where}}: Die KI hat {{beam}} eine {{mm}} mm dicke Decke zugeordnet; das bestimmt die seitlichen Stäbe. Bitte prüfen.",

@@ -854,6 +854,7 @@
       "remark": {
         "scale": "{{where}}: the sheet says 1:{{stated}}, but {{count}} written dimensions show it is printed at 1:{{ratio}}. The measured scale is used.",
         "once": "{{where}}: the same plan as on {{other}}; counted once.",
+        "beamsOnce": "{{where}}: the same beams as on {{other}}. They are counted there, once.",
         "repeat": "{{where}}: this plan stands for {{count}} identical floors, so its bars count {{count}} times.",
         "note": "{{where}}: please check this note, it may change how bars are counted: {{note}}",
         "slabLinked": "{{where}}: the AI linked a {{mm}} mm slab to {{beam}}, which decides its side bars. Please check.",

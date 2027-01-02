@@ -14,6 +14,8 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 import pymupdf
 
+from notation import DIAMETERS
+
 SHX_TITLE = "AutoCAD SHX Text"
 CHAR = 0.8    # width of a stroke-font character, as a share of its height
 PITCH = 1.5   # from one line of a note to the next
@@ -50,6 +52,15 @@ def _short_strokes(drawings: Iterable[dict]) -> Dict[Tuple[int, int], List[Strok
     return cells
 
 
+def _with_sign(content: str) -> str:
+    """AutoCAD leaves the diameter sign out of the comment: "4 18" is drawn as 4Ø18, " 10@10cm" as Ø10@10cm."""
+    counted = re.fullmatch(r"\s*(\d{1,2}) (\d{1,2})\s*", content)
+    if counted and int(counted[2]) in DIAMETERS:
+        return f"{counted[1]}Ø{counted[2]}"
+    spaced = re.match(r" (\d{1,2})(?=\s*@\s*\d)", content)
+    return f"Ø{content.strip()}" if spaced and int(spaced[1]) in DIAMETERS else content.strip()
+
+
 def keep_shx(doc) -> None:
     """
     Notes the hidden comments of every sheet where they are seen on the upright page. To be called before
@@ -58,7 +69,7 @@ def keep_shx(doc) -> None:
     found: Dict[int, List[Tuple[str, Tuple[float, float, float, float]]]] = {}
     for page in doc:
         for a in page.annots() or []:
-            content = (a.info.get("content") or "").strip()
+            content = _with_sign(a.info.get("content") or "")
             if content and a.info.get("title") == SHX_TITLE:
                 r = a.rect * page.rotation_matrix
                 r.normalize()

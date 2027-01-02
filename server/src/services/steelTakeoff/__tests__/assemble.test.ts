@@ -261,3 +261,23 @@ describe("the same drawings", () => {
     expect(JSON.stringify(steelFromSheets(s))).toBe(JSON.stringify(steelFromSheets(s)));
   });
 });
+
+describe("one floor on two sheets", () => {
+  const beams = Array.from({ length: 8 }, (_, i) => beam({ length_clear_mm: 4000 + 500 * i, bbox: [i, 0, i + 1, 1] }));
+  const mesh = [{ top: null, bottom: { dia: 12, grade: "T" as const, spacing: 200 }, bbox: box }];
+  const slab = { gross_m2: 100, openings_m2: 0, stairs_m2: 0, mesh_m2: 100, outline: [], panels: [], rooms: [], by_thickness: [], own_bars: [] } as unknown as ReadView["slab"];
+  const run = (title: string, other = beams) =>
+    steelFromSheets([{ ...sheet([view({ beams })], "beam", [B2]), sheet: "S1" }, { ...sheet([view({ title, beams: other, mesh, slab } as never)]), sheet: "S2" }]);
+  const bottoms = (t: ReturnType<typeof run>) => t.lines.filter((l) => l.role === "bottom" && l.element === "beam").length;
+
+  it("counts the beams once when the plan with the slab bars names no floor", () => {
+    const t = run("REINFORCEMENT DETAIL PLAN", beams.map((b) => ({ ...b, length_clear_mm: b.length_clear_mm! * 1.005 })));
+    expect(bottoms(t)).toBe(8);
+    expect(t.remarks).toContain("S2, Detail: the same beams as on S1, First floor; they are counted there once.");
+    expect(t.lines.find((l) => l.element === "slab")?.floor).toBe("First floor");
+  });
+  it("keeps both when the other plan names its floor, or has other spans", () => {
+    expect(bottoms(run("SECOND FLOOR PLAN"))).toBe(16);
+    expect(bottoms(run("REINFORCEMENT DETAIL PLAN", beams.map((b) => ({ ...b, length_clear_mm: b.length_clear_mm! + 777 }))))).toBe(16);
+  });
+});

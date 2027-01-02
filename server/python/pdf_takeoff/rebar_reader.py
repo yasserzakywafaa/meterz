@@ -21,7 +21,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from foundations import find_footprints, find_strips
 from frames import Box, Turn, find_turns, nearest_turn, off_axis
-from notation import (BEAM_RE, BOTH_RE, COLUMN_RE, COUNTED_RE, FOOTING_RE, LENGTH_RE, NUMBER_RE, SLAB_RE, SPACED_RE, WALL_RE,
+from notation import (BEAM_RE, BOTH_RE, CM_BAR_RE, CM_RE, COLUMN_RE, COUNTED_RE, FOOTING_RE, FRAME_RE, LENGTH_RE, NUMBER_RE, SLAB_RE, SPACED_RE, WALL_RE,
                       LEVEL_RE, LEVEL_WORD_RE, TIE_MARK_RE, TIE_RE, TOC_RE, bar_of, clean_mark, western_digits)
 from page_text import text_lines
 from schedules import add_row_marks, parse_bars, read_schedule, read_shape_codes, read_standing_columns  # noqa: F401 - used through this module
@@ -321,6 +321,32 @@ def split_grid(segs: List[Seg]) -> Tuple[List[Seg], List[Tuple[bool, float, floa
             grids.append((horizontal, c, ch[0].lo, ch[-1].hi))
             grid_ids.update(id(s) for s in ch)
     return [s for s in segs if id(s) not in grid_ids], grids
+
+
+def from_centimetres(texts: List[Text]) -> List[Text]:
+    """
+    A sheet drawn in centimetres writes its dimensions with one decimal ("440.0") and its bars as
+    "Ø12X707@18cm". Written again in mm, the way the rest of this module reads them.
+    """
+    written = [t for t in texts if CM_RE.match(t.text) and float(t.text) >= 100]
+    if len(written) < 6 or any(NUMBER_RE.match(t.text) and int(t.text) >= 1000 for t in texts):
+        return texts
+    out: List[Text] = []
+    copy = lambda t, text: Text(text, t.bbox, t.horizontal, t.index, t.angle, t.long, t.high)
+    for t in texts:
+        m = CM_BAR_RE.search(t.text)
+        if CM_RE.match(t.text):
+            out.append(copy(t, str(round(float(t.text) * 10))))
+        elif m and (m["spacing"] or m["length"]):
+            bar = f"{m['grade']}{m['dia']}"
+            before, after = t.text[:m.start()].strip(), re.sub(r"^\s*c/c\b", "", t.text[m.end():], flags=re.IGNORECASE).strip()
+            spaced = f"{bar}-{round(float(m['spacing']) * 10)}" if m["spacing"] else f"{m['count'] or 1}{bar}"
+            out.append(copy(t, " ".join(x for x in (spaced, before, after) if x)))
+            if m["length"]:
+                out.append(copy(t, f"L={int(m['length']) * 10}"))
+        else:
+            out.append(t)
+    return out
 
 
 def find_scale(texts: List[Text], segs: List[Seg]) -> Optional[dict]:
@@ -717,6 +743,21 @@ OTHER_ELEMENT_RE = re.compile(
     r"TYPICAL\s+(?:FLOORS?|PLANS?|SLABS?)|TYP\.?\s+(?:FLOORS?|PLANS?|SLABS?)|REPEATED|FLOORS)\b|^(?:SW|RW|W)\s*-?\d{1,2}$|حائط|حوائط|جدار|لبشة|خوازيق|متكرر", re.IGNORECASE)
 
 
+def mesh_drawn_out(mesh: List[dict], sets: List[dict], floor, k: float) -> Tuple[List[dict], List[dict]]:
+    """
+    The general mesh is sometimes drawn out once: its bars one after the other across the floor, lapping,
+    each with its length. They are the mesh, not bars beside it. Returns (sets without them, them).
+    """
+    layers = {(m[f]["dia"], m[f]["spacing"]) for m in mesh for f in ("top", "bottom") if m[f]}
+    x0, y0, x1, y1 = floor.bounds
+    own: List[dict] = []
+    for h, across in ((True, (x1 - x0) / k), (False, (y1 - y0) / k)):
+        line = [s for s in sets if s["horizontal"] == h and s["length_mm"] and not s["width_mm"] and not s.get("stair") and (s["dia"], s["spacing"]) in layers]
+        if len({(s["dia"], s["spacing"]) for s in line}) == 1 and 0.9 * across <= sum(s["length_mm"] for s in line) <= 1.25 * across:
+            own += line
+    return [s for s in sets if not any(s is o for o in own)], own
+
+
 def find_other_elements(texts: List[Text], fills: List[dict], outlined, k: float) -> List[str]:
     """What is on a plan that this reader does not take off: words and marks for it, and filled shapes as long as a wall."""
     out = {t.strip()[:60] for t in (t.text for t in texts) if OTHER_ELEMENT_RE.search(t.strip())}
@@ -734,28 +775,50 @@ def first_number(s: str, last: bool = False) -> int:
     return max(nums) if last else nums[0]
 
 
-def find_beams(texts: List[Text], segs: List[Seg], columns: List[tuple], k: float) -> List[dict]:
+def without_axes(segs: List[Seg], columns: List[tuple]) -> List[Seg]:
+    """Axes drawn as plain lines: they lie on the middle of one column after the other, the edge of a beam does not."""
+    def on_middle(s: Seg) -> bool:
+        sides = ((y0, y1) if s.horizontal else (x0, x1) for x0, y0, x1, y1 in columns)
+        return sum(abs(s.c - (c0 + c1) / 2) < 0.12 * (c1 - c0) for c0, c1 in sides) >= 2
+    return [s for s in segs if not on_middle(s)]
+
+
+def find_frames(texts: List[Text], segs: List[Seg], columns: List[tuple], k: float) -> set:
+    """
+    "F-1" is a footing on a foundation plan and a frame on a floor: there the marks stand on the beams.
+    The notes that are marks of frames, all of them or none.
+    """
+    marks = [t for t in texts if FRAME_RE.match(t.text)]
+    if len(marks) < 3:
+        return set()
+    ids = {t.index for t in marks}
+    on = [b for b in _find_beams(marks, segs, columns, k, {}, ids) if b.get("strip")
+          and b["strip"][0] - 2 <= center(b["bbox"])[0] <= b["strip"][2] + 2 and b["strip"][1] - 2 <= center(b["bbox"])[1] <= b["strip"][3] + 2]
+    return ids if len(on) >= 0.7 * len(marks) else set()
+
+
+def find_beams(texts: List[Text], segs: List[Seg], columns: List[tuple], k: float, frames: Iterable[int] = ()) -> List[dict]:
     """Beams of the view; beams under a slab are often drawn dashed, so a second look joins the dashes."""
-    beams = find_drawn_beams(texts, segs, columns, k)
+    beams = find_drawn_beams(texts, segs, columns, k, frames)
     if all(b.get("length_clear_mm") is not None or b.get("piece_mm") or b.get("same_as") for b in beams):
         return beams
-    whole = find_drawn_beams(texts, join_dashes(segs, gap=max(6.0, 250 * k), loose=True), columns, k)
+    whole = find_drawn_beams(texts, join_dashes(segs, gap=max(6.0, 250 * k), loose=True), columns, k, frames)
     found = lambda bs: sum(1 for b in bs if b.get("length_clear_mm"))
     return whole if found(whole) > found(beams) else beams
 
 
-def find_drawn_beams(texts: List[Text], segs: List[Seg], columns: List[tuple], k: float) -> List[dict]:
-    """Marks without a size on the plan (tie beams) first show their usual width."""
-    first = _find_beams(texts, segs, columns, k, {})
+def find_drawn_beams(texts: List[Text], segs: List[Seg], columns: List[tuple], k: float, frames: Iterable[int] = ()) -> List[dict]:
+    """Marks without a size on the plan (tie beams, frames) first show their usual width."""
+    first = _find_beams(texts, segs, columns, k, {}, frames)
     widths: Dict[str, List[int]] = defaultdict(list)
     for b in first:
         if b["b_mm"] is None and b.get("width_drawn_mm"):
             widths[b["mark"]].append(b["width_drawn_mm"])
     usual = {m: sorted(w)[len(w) // 2] for m, w in widths.items()}
-    return _find_beams(texts, segs, columns, k, usual) if usual else first
+    return _find_beams(texts, segs, columns, k, usual, frames) if usual else first
 
 
-def _find_beams(texts: List[Text], segs: List[Seg], columns: List[tuple], k: float, usual: Dict[str, int]) -> List[dict]:
+def _find_beams(texts: List[Text], segs: List[Seg], columns: List[tuple], k: float, usual: Dict[str, int], frames: Iterable[int] = ()) -> List[dict]:
     """
     Beam marks and the span each one names. A beam is two parallel lines one beam width apart beside
     its mark; the span ends at the first column, or where both lines stop.
@@ -765,12 +828,12 @@ def _find_beams(texts: List[Text], segs: List[Seg], columns: List[tuple], k: flo
     for t in texts:
         m = BEAM_RE.match(t.text)
         tie = TIE_RE.match(t.text)
-        if not m and not tie:
+        if not m and not tie and t.index not in frames:
             continue
         h = t.horizontal
         pos, c0 = t.along(h), t.across(h)
         tie = tie or (m and TIE_MARK_RE.match(m.group("mark")))
-        beam = {"mark": m.group("mark") if m else t.text, "text": t.text,
+        beam = {"mark": m.group("mark") if m else clean_mark(t.text) if t.index in frames else t.text, "text": t.text,
                 "b_mm": first_number(m.group("b"), last=True) if m else None,
                 "h_mm": first_number(m.group("h"), last=True) if m else None,
                 "stepped": bool(m and ("/" in m.group("b") or "/" in m.group("h"))),
@@ -1249,7 +1312,7 @@ def find_named_levels(texts: List[Text]) -> List[dict]:
 def read_page(page, drawings: List[dict], views: List[dict], tables: List[dict], scales: Optional[List[dict]] = None,
               printed: Optional[float] = None, polygons: Sequence[dict] = ()) -> dict:
     """Everything this sheet says about steel, per plan view, plus its schedules and notes."""
-    texts = read_texts(page)
+    texts = from_centimetres(read_texts(page))
     printed_at: set = set()
     for t in list(texts):  # the same words printed twice on one spot are one note
         at = (t.text, round(t.x), round(t.y))
@@ -1574,10 +1637,15 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
     columns = join_columns([find_columns(f.fills, body, k) + own for f, body, own in zip(frames, bodies, cut_columns(sections, turns, k))], turns)
     openings, stairs = [], []  # as corner points on the page
     others: set = set()
-    for f, body, cols in zip(frames, bodies, columns):
+    for n, (f, body, cols) in enumerate(zip(frames, bodies, columns)):
         turn = f.turn
         f_mesh, f_used = find_mesh_notes(f.texts)
-        f_beams = find_beams(f.texts, body, cols, k)
+        beam_lines = without_axes(body, cols) if any(FRAME_RE.match(t.text) for t in f.texts) else body
+        frame_marks = find_frames(f.texts, beam_lines, cols, k) if not foundation else set()
+        if frame_marks:
+            bodies[n] = body = beam_lines
+            marks["footing"] = [m for m in marks["footing"] if not FRAME_RE.match(m["mark"])]
+        f_beams = find_beams(f.texts, body, cols, k, frame_marks)
         others.update(find_other_elements(f.texts, f.fills, outline_test(body), k))
         f_openings = find_openings(body, f.slanted, k) if not turn.deg or f.texts else []
         f_stairs = find_stairs(body, f_openings, k)
@@ -1666,6 +1734,9 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
     if floor is None:
         unread.append({"what": "slab outline", "reason": "the edge of the floor does not close"})
         return out
+    if len(turns) == 1:
+        sets, drawn_out = mesh_drawn_out(mesh, sets, floor, k)
+        out.update(sets=sets, **({"mesh_bars": [{"text": s["text"], "length_mm": s["length_mm"], "bbox": s["bbox"]} for s in drawn_out]} if drawn_out else {}))
     m2 = lambda g: g.area / (k * 1000) ** 2
     shape = lambda q: Polygon(q)
     holes = [shape(o) for o in openings if shape(o).intersection(floor).area > 0.5 * shape(o).area]

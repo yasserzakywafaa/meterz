@@ -41,18 +41,51 @@ export const floorName = (title: string): string => {
   return t ? t[0].toUpperCase() + t.slice(1) : title || "-";
 };
 
+const FLOOR_WORD = /\b(GROUND|BASEMENT|FIRST|SECOND|THIRD|FOURTH|FIFTH|ROOF|FLOORS?|LEVELS?|STORE?Y|TYPICAL|FOUNDATION|\d+(ST|ND|RD|TH))\b/i;
+
+/**
+ * One floor drawn twice: the beams on its formwork plan, and again under the slab bars on a plan that names no
+ * floor ("REINFORCEMENT DETAIL PLAN"). The same beams with the same spans: they are counted on the named plan,
+ * and the other one belongs to its floor. Two plans that both name a floor are two floors.
+ */
+const oneFloorOnTwoSheets = (sheets: SheetFacts[], remarks: string[]): SheetFacts[] => {
+  const named = sheets.flatMap((s) => s.rebar.views.filter((v) => v.beams.length >= 8 && FLOOR_WORD.test(v.title)).map((v) => ({ s, v })));
+  const spans = (v: ReadView) => v.beams.filter((b) => b.length_clear_mm).map((b) => [b.mark, b.length_clear_mm!] as const);
+  const sameBeams = (a: ReadView, b: ReadView) => {
+    const left = spans(b);
+    const all = Math.max(spans(a).length, left.length);
+    let same = 0;
+    for (const [mark, mm] of spans(a)) {
+      const i = left.findIndex(([m, l]) => m === mark && Math.abs(l - mm) <= 0.02 * mm);
+      if (i >= 0) (left.splice(i, 1), same++);
+    }
+    return all >= 8 && same >= 0.9 * all;
+  };
+  return sheets.map((s) => {
+    const views = s.rebar.views.map((v) => {
+      if (v.beams.length < 8 || FLOOR_WORD.test(v.title) || !(v.mesh.length || v.sets.length)) return v;
+      const on = named.filter((n) => n.v !== v && sameBeams(n.v, v));
+      if (on.length !== 1) return v;
+      remarks.push(`${s.sheet}, ${floorName(v.title)}: the same beams as on ${on[0].s.sheet}, ${floorName(on[0].v.title)}; they are counted there once.`);
+      return { ...v, title: on[0].v.title, beams: [], ...(on[0].v.repeat ? { repeat: on[0].v.repeat } : {}) };
+    });
+    return views.some((v, i) => v !== s.rebar.views[i]) ? { ...s, rebar: { ...s.rebar, views } } : s;
+  });
+};
+
 const mostCommon = (values: number[]): number | null => {
   const n = new Map<number, number>();
   for (const v of values) n.set(v, (n.get(v) ?? 0) + 1);
   return [...n.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? null;
 };
 
-export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelSettings> = {}, rules: readonly SteelRule[] = RULES): Assembled => {
+export const assembleRecords = (allSheets: SheetFacts[], settingsIn: Partial<SteelSettings> = {}, rules: readonly SteelRule[] = RULES): Assembled => {
   const settings: SteelSettings = { ...DEFAULT_SETTINGS, ...settingsIn };
   const records: BarRecord[] = [];
   const volumes: ConcreteVolume[] = [];
   const unread: Assembled["unread"] = [];
   const remarks: string[] = [];
+  const sheets = oneFloorOnTwoSheets(allSheets, remarks);
   /** elements with a member of unknown volume: no kg/m³ for them, it would be too high */
   const noVolume = new Set<SteelElement>();
   const repeated = new Set<ReadView>();

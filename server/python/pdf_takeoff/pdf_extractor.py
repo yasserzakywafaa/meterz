@@ -627,6 +627,35 @@ def detect_paper_size(width_pt: float, height_pt: float) -> Optional[str]:
     return None
 
 
+def straightened(drawings: list) -> list:
+    """A sheet plotted a little crooked: lines less than half a degree off are straight lines of a table."""
+    out = []
+    for d in drawings:
+        items, moved = [], False
+        for i in d.get("items", []):
+            if i[0] == "l":
+                (x0, y0), (x1, y1) = (i[1][0], i[1][1]), (i[2][0], i[2][1])
+                dx, dy = abs(x1 - x0), abs(y1 - y0)
+                if max(dx, dy) >= 20 and 0 < min(dx, dy) < 0.009 * max(dx, dy):
+                    x, y, moved = (x0 + x1) / 2, (y0 + y1) / 2, True
+                    i = ("l", fitz.Point(x0, y), fitz.Point(x1, y)) if dx > dy else ("l", fitz.Point(x, y0), fitz.Point(x, y1))
+            items.append(i)
+        out.append({**d, "items": items} if moved else d)
+    return out
+
+
+def cells_by_line(table, lines: List[dict]) -> List[List[str]]:
+    """The cells of a crooked table: its letters do not stand on one height, so whole lines are taken by their middle."""
+    def text(cell) -> str:
+        if not cell:
+            return ""
+        x0, y0, x1, y1 = cell
+        mid = lambda l: ((l["bbox"][0] + l["bbox"][2]) / 2, (l["bbox"][1] + l["bbox"][3]) / 2)
+        own = [l for l in lines if x0 <= mid(l)[0] <= x1 and y0 <= mid(l)[1] <= y1]
+        return "\n".join(l["text"] for l in sorted(own, key=lambda l: (round(mid(l)[1] / 4), mid(l)[0])))
+    return [[text(c) for c in row.cells] for row in table.rows]
+
+
 def extract_tables(page, max_rows: int = 200, drawings: Optional[list] = None,
                    lines: Optional[List[dict]] = None, stroke_font: bool = False) -> List[dict]:
     tables = []
@@ -635,11 +664,18 @@ def extract_tables(page, max_rows: int = 200, drawings: Optional[list] = None,
     try:
         # reuse the vector paths already read for the geometry (saves a second pass)
         found = page.find_tables(paths=drawings) if drawings is not None else page.find_tables()
+        cells = lambda f: sum(t.row_count * t.col_count for t in f.tables)
+        straight = straightened(drawings) if drawings is not None and lines else []
+        crooked = sum(a is not b for a, b in zip(straight, drawings or [])) >= 6
+        if crooked:
+            level = page.find_tables(paths=straight)
+            crooked = cells(level) > cells(found)
+            found = level if crooked else found
     except Exception:
         return tables
     for i, t in enumerate(getattr(found, "tables", []) or []):
         try:
-            rows = t.extract()
+            rows = cells_by_line(t, lines) if crooked else t.extract()
         except Exception:
             continue
         rows = [[(c or "").strip() for c in r] for r in rows]

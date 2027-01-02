@@ -854,6 +854,7 @@
       "remark": {
         "scale": "{{where}} : la feuille indique 1:{{stated}}, mais {{count}} cotes écrites montrent une impression au 1:{{ratio}}. L'échelle mesurée est utilisée.",
         "once": "{{where}} : même plan que sur {{other}} ; compté une fois.",
+        "beamsOnce": "{{where}} : les mêmes poutres que sur {{other}}. Elles y sont comptées une seule fois.",
         "repeat": "{{where}} : ce plan vaut pour {{count}} étages identiques, ses barres comptent {{count}} fois.",
         "note": "{{where}} : vérifiez cette note, elle peut changer le décompte : {{note}}",
         "slabLinked": "{{where}} : l'IA a relié une dalle de {{mm}} mm à {{beam}}, ce qui détermine ses barres de peau. À vérifier.",
