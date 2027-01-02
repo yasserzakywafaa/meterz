@@ -34,6 +34,11 @@ export const buildTakeoffWorkbook = async ({ steel, rulebook, corrections, notes
     for (const note of unique) ws.addRow({ note }).getCell(1).alignment = { wrapText: true, vertical: "top" };
   }
 
+  // The BOQ has its own page set-up; the others print on landscape pages of full width
+  for (const ws of wb.worksheets) {
+    if (ws.name !== "BOQ") ws.pageSetup = { ...ws.pageSetup, paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+  }
+
   // ExcelJS orders the sheets by this number
   const order = (name: string) => (name === "BOQ" ? 0 : 1);
   [...wb.worksheets]

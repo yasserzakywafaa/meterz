@@ -239,6 +239,16 @@ describe("what the concrete leaves out", () => {
   it("says nothing when nothing is known against the figure", () => assert.equal(concreteState({ steel: steel("slab") }, block([element("slab")])), null));
 });
 
+describe("what is not in the BOQ", () => {
+  it("adds missing concrete to what the server found, names nothing twice and keeps the standing remarks last", () => {
+    const steel = { of: "steel", element: "Beams", what: "no bars" };
+    const always = { of: "always", element: "Laps", what: "not included" };
+    const found = missingOf({ missing: [always, steel, { of: "concrete", element: "Columns", what: "2 of 9" }], steel: { lines: [{ element: "column" }, { element: "stair" }] }, mergedBoq: { items: [] } }, { files: [{ fileName: "a.pdf", elements: [{ elementType: "slab", included: true, volumeM3: 5 }], pageScales: [], warnings: [], draft: { pages: [] } }] });
+    assert.deepEqual(found.map((m) => [m.of, m.element]), [["steel", "Beams"], ["concrete", "Columns"], ["concrete", "Stairs"], ["always", "Laps"]]);
+  });
+  it("is empty when nothing is missing", () => assert.deepEqual(missingOf({ mergedBoq: { items: [] } }), []));
+});
+
 describe("the steel on the quantities page", () => {
   const item = (description, quantity, unit = "tonnes", x = {}) => ({ item_no: description, description, quantity, unit, notes: "", ...x });
   const result = (items, t) => ({ mergedBoq: { items }, totalSteel: { weight_tonnes: t, length_m: 0 } });

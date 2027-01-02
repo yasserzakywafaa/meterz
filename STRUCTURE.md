@@ -30,9 +30,11 @@
     │   │   │   │   │   │   ├── ProjectBoqView.tsx          # BOQ table, generate descriptions, pricing, financial summary, export
     │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload (file drop, staging, results)
     │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx   # Files → reading → quantities
-    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileList, TakeoffProgressPanel, Quantities, AllowanceList, ClientBoqCompare
-    │   │   │   │   │   │   │   ├── PdfReviewStep/          # PDF + AI takeoff review
-    │   │   │   │   │   │   │   │   └── CheckNumbers.tsx        # Optional checks and corrections
+    │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileList, TakeoffProgressPanel, Quantities, NotCounted, ClientBoqCompare
+    │   │   │   │   │   │   │   ├── drawings/               # Drawing view: tabs per drawing and element
+    │   │   │   │   │   │   │   ├── share/                  # Demo links, review links for an engineer
+    │   │   │   │   │   │   │   ├── PdfReviewStep/          # Corrections, what the totals rest on
+    │   │   │   │   │   │   │   │   └── Corrections.tsx         # Optional corrections
     │   │   │   │   │   │   │   └── store/
     │   │   │   │   │   │   └── shared/                     # BoqTableEditable, BoqTable
     │   │   │   │   │   └── store/                          # Project page context
@@ -57,7 +59,7 @@
     │   │   │   └── NotFound/                               # 404 page
     │   │   ├── components/
     │   │   │   ├── Modals/                 # LoginModal, RegisterModal, PricingModal, InstallAppModal, CancelSubscriptionModal
-    │   │   │   └── shared/                 # ApplicationBar, Footer, Logo (inline SVG), Pricing, HowItWorks, LandingSections (shared section parts), Scene (animated scenes), Auth
+    │   │   │   └── shared/                 # ApplicationBar, Footer, Logo (inline SVG), Pricing, HowItWorks, TakeoffSample, LandingSections (shared section parts), Scene (animated scenes), Auth
     │   │   ├── shared/
     │   │   │   ├── types/                  # project, resource, boq, user, workspace, payment (mirror server types)
     │   │   │   ├── hooks/                  # useAutoScroll, useDetectScroll, useDeviceSize, useDetectBrowserType

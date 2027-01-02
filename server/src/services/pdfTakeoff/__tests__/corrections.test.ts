@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { PdfTakeoffDraft } from "../../../models/types/pdfTakeoff";
 import { STANDARD_RULEBOOK, type Box, type ReadView, type SheetRebar } from "../../steelTakeoff";
 import { currentRulebook, memoryRulebookStore, readEdits, saveRuleEdit, setRulebookStore } from "../../steelTakeoff/rulebookEdits";
-import { recomputeFromDrafts, takeoffWorkbook } from "../../PdfTakeoffService";
+import { buildTakeoffWorkbook } from "../../boq/takeoffWorkbook";
+import { recomputeFromDrafts, takeoffFile } from "../../PdfTakeoffService";
 import { CorrectionError, readCorrectionInputs, readCorrections, type CorrectionInput } from "../corrections";
 
 const box: Box = [0, 0, 1, 1];
@@ -122,7 +123,7 @@ describe("the record of corrections", () => {
   it("is in the workbook", async () => {
     const r = steps({ kind: "steel", line: openSet.id, set: { width_mm: 3000 } }, { kind: "sections", line: sectionsOf("a").id });
     const book = new ExcelJS.Workbook();
-    await book.xlsx.load((await takeoffWorkbook(two, {}, {}, { saved: r.corrections })) as unknown as ArrayBuffer);
+    await book.xlsx.load((await buildTakeoffWorkbook(await takeoffFile(two, {}, {}, { saved: r.corrections }))) as unknown as ArrayBuffer);
     const ws = book.getWorksheet("Corrections")!;
     expect(ws.rowCount).toBe(3);
     expect((ws.getRow(2).values as unknown[]).slice(1, 4)).toEqual(["2027-01-01 10:00", by, "value corrected"]);

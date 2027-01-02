@@ -2,7 +2,8 @@ import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import type { PdfTakeoffDraft } from "../../../models/types/pdfTakeoff";
 import type { Box, ReadView, SheetRebar } from "../../steelTakeoff";
-import { recomputeFromDrafts, takeoffWorkbook } from "../../PdfTakeoffService";
+import { buildTakeoffWorkbook } from "../../boq/takeoffWorkbook";
+import { recomputeFromDrafts, takeoffFile } from "../../PdfTakeoffService";
 import { MalformedDraftError, sheetNames } from "../steelForSet";
 
 const box: Box = [0, 0, 1, 1];
@@ -153,7 +154,7 @@ describe("a drawing set", () => {
     expect(() => recomputeFromDrafts([broken], {})).toThrow(MalformedDraftError);
   });
   it("can be downloaded with live formulas", async () => {
-    const file = await takeoffWorkbook([draft("a.pdf", rebar([view()]))], {});
+    const file = await buildTakeoffWorkbook(await takeoffFile([draft("a.pdf", rebar([view()]))], {}));
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(file as unknown as ArrayBuffer);
     let formulas = 0;
@@ -161,7 +162,7 @@ describe("a drawing set", () => {
     expect(formulas).toBeGreaterThan(3);
     expect(book.worksheets.map((s) => s.name).slice(0, 4)).toEqual(["BOQ", "Steel summary", "Lines", "Open"]);
     const plain = new ExcelJS.Workbook();
-    await plain.xlsx.load((await takeoffWorkbook([draft("a.pdf")], {})) as unknown as ArrayBuffer);
+    await plain.xlsx.load((await buildTakeoffWorkbook(await takeoffFile([draft("a.pdf")], {}))) as unknown as ArrayBuffer);
     expect(plain.worksheets.map((s) => s.name)).toEqual(["BOQ"]);
   });
 });
