@@ -1,5 +1,5 @@
 import type { AggregatedBoqResult, StagedFile } from "src/shared/types/bulkUpload";
-import type { PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
+import type { PdfTakeoffBlock, QtoJobView } from "src/shared/types/pdfTakeoff";
 import type { Drawing } from "src/shared/types/drawing";
 import type { TakeoffKind, TakeoffProgress } from "./progress";
 
@@ -12,12 +12,18 @@ export interface TakeoffResult {
   pdfTakeoff: PdfTakeoffBlock | null;
   /** The drawings with the place of every element (kept over a recompute). */
   drawings: Drawing[];
+  /** The takeoff on the server, which keeps the uploaded files. None for a sample. */
+  job?: QtoJobView;
 }
 
 export interface BulkUploadData {
   stagedFiles: StagedFile[];
   /** A shown result is being calculated again, or the files are being handed over. */
   isProcessing: boolean;
+  /** A finished takeoff is being fetched. */
+  opening: boolean;
+  /** Beside the shown takeoff of a kind, the other one that is kept: the one in the project's bill of quantities, or the newer one. */
+  other: Partial<Record<TakeoffKind, { job: QtoJobView; newer: boolean }>>;
   /** How far the running takeoffs are; empty while none runs. */
   progress: Partial<Record<TakeoffKind, TakeoffProgress>>;
   results: Partial<Record<TakeoffKind, TakeoffResult>>;
@@ -41,6 +47,8 @@ export const getBulkUploadInitialState = (country = ""): BulkUploadData => ({
   country,
   stagedFiles: [],
   isProcessing: false,
+  opening: false,
+  other: {},
   progress: {},
   results: {},
   shown: null,

@@ -2,7 +2,7 @@
  * The admin pages: every project, every workspace, every demo takeoff with what its AI calls cost, and the
  * links of demo visitors. Reading only. The routes are for admins (apiGuards.ts).
  */
-import { demoResults } from "./demoResults";
+import { demoTakeoffOf } from "./takeoffs";
 import { ObjectId, type Document, type Filter } from "mongodb";
 import { DBCollectionsEnum, database } from "../models/mongoDb";
 import type { User } from "../models/types/user";
@@ -241,8 +241,8 @@ export const readDemoRun = async (id: string): Promise<DemoRunDetail | null> => 
     .toArray();
   if (!row) return null;
   const { limitUsd, refused, escalated, list, ...rest } = row;
-  const [links, kept, day] = await Promise.all([linksOfRuns([id]), demoResults().has(id), col<DemoDay>(DBCollectionsEnum.demoDays).findOne({ _id: dayOf(rest.createdAt) })]);
-  return { ...runOf(rest, links), limitUsd, refused, escalated: escalated?.length ?? 0, list, kept, visitsThatDay: day?.visits ?? null };
+  const [links, takeoff, day] = await Promise.all([linksOfRuns([id]), demoTakeoffOf(id), col<DemoDay>(DBCollectionsEnum.demoDays).findOne({ _id: dayOf(rest.createdAt) })]);
+  return { ...runOf(rest, links), limitUsd, refused, escalated: escalated?.length ?? 0, list, kept: !!takeoff?.resultKey, visitsThatDay: day?.visits ?? null };
 };
 
 export const LINK_SORTS = ["createdAt", "views", "expiresAt"] as const;

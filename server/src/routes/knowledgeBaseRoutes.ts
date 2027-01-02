@@ -19,6 +19,7 @@ const authMiddleware: RequestHandler[] = [
 ];
 
 const upload = multer({
+  defParamCharset: "utf8",
   storage: multer.memoryStorage(),
   limits: {
     fileSize: CONFIG.KNOWLEDGE_BASE.MAX_FILE_SIZE_MB * 1024 * 1024,

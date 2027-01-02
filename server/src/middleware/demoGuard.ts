@@ -160,6 +160,7 @@ const isSpreadsheet = (name: string) => /\.(xlsx|xlsm|csv)$/i.test(name);
 /** Reads the visitor's files into request.files; a refused upload gives its demo slot back. */
 export const demoUpload = ({ field, extensions, maxFiles = CONFIG.DEMO.MAX_FILES, maxSchedules = 0 }: DemoUploadOptions): RequestHandler => {
   const upload = multer({
+    defParamCharset: "utf8",
     storage: budgetedMemoryStorage(CONFIG.DEMO.MAX_UPLOAD_MB * MB),
     limits: { files: maxFiles + maxSchedules, fields: 10, fieldSize: MB },
     fileFilter: (_request, file, callback) => {

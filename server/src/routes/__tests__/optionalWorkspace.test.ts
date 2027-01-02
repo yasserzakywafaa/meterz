@@ -39,6 +39,7 @@ vi.mock("../../models/mongoDb", async (original) => {
     getDocumentByQueryFromDb: async (q: Doc, name: string) => find(name, q)[0] ?? null,
   };
 });
+vi.mock("../../services/takeoffs", () => ({ deleteTakeoffsOfProject: vi.fn() }));
 vi.mock("../../services/takeoffShares", async (original) => ({ ...(await original<object>()), removeSharesOf: vi.fn() }));
 // Signed in as the user in the x-user header, read fresh from the database as in the real one.
 vi.mock("../../middleware/authMiddleware", () => ({
@@ -52,6 +53,7 @@ import { apiGuard } from "../../middleware/apiGuards";
 import { canAccessProject } from "../../middleware/ownership";
 import END_POINTS from "../../models/endpoints";
 import ProjectServices, { visibleTo } from "../../services/projectService";
+import { deleteTakeoffsOfProject } from "../../services/takeoffs";
 import dashboardRoutes from "../dashboardRoutes";
 import knowledgeBaseRoutes from "../knowledgeBaseRoutes";
 import workspaceRoutes from "../workspaceRoutes";
@@ -157,6 +159,7 @@ describe("with a workspace", () => {
 
 it("an account takes only its own projects with it", async () => {
   expect(await ProjectServices.deletePersonalProjects(id(3))).toBe(1);
+  expect(vi.mocked(deleteTakeoffsOfProject).mock.calls).toEqual([[id(14)]]);
   expect(await ProjectServices.deletePersonalProjects("")).toBe(0);
   expect(db.data.projects.map((p) => p.name)).toEqual(["team", "by the one removed", "old personal", "nobody's"]);
 });

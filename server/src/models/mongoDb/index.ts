@@ -32,7 +32,12 @@ export enum DBCollectionsEnum {
   workspaces = "workspaces",
   knowledgeDocuments = "knowledgeDocuments",
   knowledgeEntries = "knowledgeEntries",
+  /** Takeoffs until January 2027, each kept for a day: only read, to move them over (services/oldMedia.ts). */
   qtoJobs = "qtoJobs",
+  /** One record per takeoff: its files and its result by their keys in S3, never the bytes. */
+  takeoffs = "takeoffs",
+  /** Files still to be deleted from S3. */
+  mediaDeletions = "mediaDeletions",
   marketPrices = "marketPrices",
   marketPriceRuns = "marketPriceRuns",
   steelRulebook = "steelRulebook",

@@ -362,7 +362,8 @@
     "boqDescriptionsFailed": "Beschreibungen konnten nicht generiert werden",
     "boqLearned": "{{count}} Einträge aus diesem Projekt gelernt",
     "boqLearnFailed": "Lernen aus Projekt fehlgeschlagen",
-    "boqExportFailed": "Die Datei konnte nicht erstellt werden. Versuchen Sie es noch einmal."
+    "boqExportFailed": "Die Datei konnte nicht erstellt werden. Versuchen Sie es noch einmal.",
+    "logoRefused": "Verwenden Sie ein PNG-, JPG- oder WebP-Bild mit höchstens {{mb}} MB."
   },
   "workspace": {
     "title": "Arbeitsbereich",
@@ -1105,7 +1106,7 @@
       "expect": {
         "upload": "Lassen Sie diese Seite offen, bis Ihre Dateien gesendet sind.",
         "pdf": "Das dauert einige Minuten, bei einem grossen Satz länger. Sie können diese Seite schliessen und später zurückkommen.",
-        "cad": "Die meisten Dateien brauchen einige Minuten, grosse Sätze länger. Lassen Sie diese Seite offen, bis alles fertig ist."
+        "cad": "Die meisten Dateien brauchen einige Minuten, grosse Sätze länger. Sie können diese Seite schliessen und später zurückkommen."
       },
       "steelReady": "Der Stahl ist fertig. Der Beton wird noch gemessen.",
       "counted": "Aus Ihren Plänen gezählt",
@@ -1206,7 +1207,7 @@
       "lostContact": "Die Verbindung ist abgebrochen, das Aufmaß läuft aber weiter. Seite neu laden, um ihm wieder zu folgen.",
       "resultFailed": "Das Aufmaß ist fertig, das Ergebnis ließ sich aber nicht laden. Seite neu laden und erneut versuchen.",
       "findJobFailed": "Es ließ sich nicht prüfen, ob noch ein Aufmaß läuft. Seite neu laden und erneut versuchen.",
-      "takeoffRunning": "Ein PDF-Aufmaß von Ihnen läuft noch. Es wird hier gezeigt; starten Sie das nächste danach.",
+      "takeoffRunning": "Ein Aufmaß von Ihnen läuft noch. Es wird hier gezeigt; starten Sie das nächste danach.",
       "takeoffHour": "Sie haben {{n}} Aufmaße pro Stunde erreicht. Bitte später erneut versuchen.",
       "takeoffDay": "Sie haben {{n}} Aufmaße pro Tag erreicht. Bitte morgen erneut versuchen.",
       "tooManyRequests": "Zu viele Anfragen in kurzer Zeit. Bitte eine Minute warten.",
@@ -1226,7 +1227,10 @@
       "more_one": "{{count}} weitere Datei wurde nicht hinzugefügt.",
       "more_other": "{{count}} weitere Dateien wurden nicht hinzugefügt.",
       "tooManySchedules": "Höchstens {{n}} Stahllisten in einer Mengenermittlung.",
-      "sampleGone": "Dieses Beispiel lässt sich gerade nicht öffnen. Versuchen Sie es in einer Minute noch einmal oder nehmen Sie eigene Zeichnungen."
+      "sampleGone": "Dieses Beispiel lässt sich gerade nicht öffnen. Versuchen Sie es in einer Minute noch einmal oder nehmen Sie eigene Zeichnungen.",
+      "takeoffElsewhere": "Ein Aufmaß von Ihnen läuft noch in einem anderen Projekt. Starten Sie dieses danach; Ihre Dateien sind noch hier.",
+      "notStored": "Das Aufmaß ist fertig, das Ergebnis ließ sich aber nicht speichern. Bitte starten Sie es in einigen Minuten erneut.",
+      "originalGone": "Diese Datei ließ sich nicht herunterladen. Bitte versuchen Sie es erneut."
     },
     "both": {
       "label": "Aus welchen Dateien die Zahlen stammen",
@@ -1310,6 +1314,21 @@
       "prepared": "Das ist ein Beispielprojekt, nicht Ihr eigenes. Die Zeichnungen wurden vorab gelesen und gemessen; jetzt wurde nichts hochgeladen oder gelesen. Sie können auf dieser Seite alles ausprobieren.",
       "source": "Zeichnungen:",
       "drawings": "Die {{n}} Zeichnungen ansehen (PDF)"
+    },
+    "opening": "Aufmaß wird geöffnet",
+    "other": {
+      "last": {
+        "text": "Das gespeicherte BOQ stammt aus einem früheren Aufmaß vom {{date}}. Dies ist das letzte.",
+        "open": "Gespeichertes öffnen"
+      },
+      "saved": {
+        "text": "Dies ist das Aufmaß des gespeicherten BOQ. Es gibt ein neueres vom {{date}}.",
+        "open": "Neueres öffnen"
+      }
+    },
+    "originals": {
+      "title": "Hochgeladene Dateien",
+      "hint": "Die Dateien, aus denen dieses Aufmaß entstand, zum erneuten Herunterladen."
     }
   },
   "steelRules": {

@@ -275,10 +275,10 @@ What the numbers on screen promise (`BulkUpload/resultFacts.ts`, `steelSteps.ts`
 
 A takeoff makes one AI call per sheet, per plan sheet and per review (20+ calls for a 12-sheet
 set, several minutes), longer than the hosting proxy keeps a request open. So it runs as a job
-(`server/src/services/qtoJobs.ts`): the job and its progress are stored in MongoDB (`qtoJobs`, 24 h
-TTL), the result gzipped in GridFS (`qtoJobResults`, it can exceed 16 MB with sheet previews). A
-heartbeat every 30 s keeps a running job alive; a job without one for 2 minutes, or one running when
-the server restarts, is reported as failed. Progress is weighted by stage (read 10 %, sheets 30 %,
+(`server/src/services/qtoJobs.ts`): the job and its progress are stored in MongoDB (`takeoffs`),
+the uploaded files and the gzipped result as private objects in S3, where they stay with the project
+(outside a project 1 day, demo 30 days). A heartbeat every 30 s keeps a running job alive; a job without
+one for 2 minutes, for example after a restart, is run again once from its stored files, then reported as failed. Progress is weighted by stage (read 10 %, sheets 30 %,
 plan views 30 %, steel links 10 %, review 15 %, BOQ 5 %) and never goes back. `step` counts the sheets of the
 current stage. The web app shows one panel for the whole takeoff with the time so far (`TakeoffProgressPanel.tsx`).
 
@@ -335,7 +335,7 @@ The result also carries `steel` (every line with formula, status, reason and pla
 | `PDF_TAKEOFF_MAX_SHEETS` | `60` | Sheets of one takeoff the AI reads, plans first (demo: `DEMO_MAX_SHEETS`, `20`). The steel reader reads every sheet |
 | `AI_DEMO_LIMIT_USD` / `AI_DEMO_LIMIT_USD_CAD` | `4` / `1.5` | What the AI of one demo takeoff may cost at most: a PDF set / a DWG or a model |
 | `AI_DEMO_LIMIT_USD_PER_SHEET` | `0.5` | A PDF demo gets this much for each plan the AI has to read, up to the limit above |
-| `DEMO_KEEP_RESULTS_DAYS` | `30` | How long admins can open the full result of a demo takeoff, with its drawings |
+| `DEMO_KEEP_RESULTS_DAYS` | `30` | How long the files and the result of a demo takeoff are kept in S3; a daily job deletes them |
 | `AI_DEMO_LIMIT_USD_PER_DAY` | `60` | All demo takeoffs of the last 24 hours together. After that they carry on with what the software reads |
 | `PDF_TAKEOFF_CODE_FIRST` | `true` | A plan the software reads completely is not sent to the AI |
 | `AI_LIMIT_USD` / `AI_LIMIT_USD_PER_SHEET` | `15` / `0.5` | A signed-in user: a whole takeoff at most / for each plan the AI has to read (DWG: each view) |

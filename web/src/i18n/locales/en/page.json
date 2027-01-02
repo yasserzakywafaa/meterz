@@ -245,7 +245,53 @@
     "privacyTitle": "Privacy Policy",
     "termsPageTitle": "Terms and Conditions | Meterz",
     "termsTitle": "Terms and Conditions for Meterz",
-    "lastUpdated": "Last updated:"
+    "lastUpdated": "Last updated:",
+    "files": {
+      "title": "Your drawings and files",
+      "intro": "What we keep when you upload drawings or other files, for how long, and how to delete it.",
+      "items": [
+        {
+          "title": "What we keep",
+          "text": "The files you upload (drawings, models, bar schedules, knowledge base documents, a workspace logo) and the result of each takeoff, which includes pictures of your drawings."
+        },
+        {
+          "title": "Where",
+          "text": "In private storage of Amazon Web Services in Frankfurt, Germany. The files have no public address. Our database holds the quantities and the place of each file, not the files."
+        },
+        {
+          "title": "Who can open them",
+          "text": "You, and the members of your workspace for projects that belong to it. The Meterz team can open them to run the service and help you."
+        },
+        {
+          "title": "Takeoffs in a project",
+          "text": "Kept until you delete the project or your account. A project keeps the last takeoff of each kind (PDF; DWG and models) and the one in its saved BOQ. Older ones are deleted when a newer one is finished."
+        },
+        {
+          "title": "Takeoffs outside a project",
+          "text": "Deleted after one day."
+        },
+        {
+          "title": "Demo without an account",
+          "text": "Files and results are deleted after 30 days. If you turn a demo takeoff into a project, a copy belongs to that project."
+        },
+        {
+          "title": "Links you share",
+          "text": "Hold the quantities only, never the drawings. File names are in a link only if you choose so. A link is deleted when its 7, 30 or 90 days are over, or earlier when you stop it."
+        },
+        {
+          "title": "Knowledge base and logo",
+          "text": "Kept until you delete the document or replace the logo, or until the workspace is deleted with its owner's account."
+        },
+        {
+          "title": "Answers of the AI",
+          "text": "To read a drawing, its text and pictures are sent to AI providers. Their answers are kept for up to 30 days, so that the same drawing does not have to be read again. Records of cost, without file names, are kept for 180 days."
+        },
+        {
+          "title": "Deleting",
+          "text": "When you delete a project, a document or your account, its files are deleted from our storage at the same time. If that fails for a moment, it is repeated every day until it is done. To have a demo upload deleted earlier, write to us."
+        }
+      ]
+    }
   },
   "paymentStatus": {
     "pageTitle": "Payment Success | Meterz",
@@ -431,7 +477,7 @@
         },
         {
           "question": "Who can see my drawings?",
-          "answer": "In a project, only you, or the members of your workspace once the project belongs to one. Files of the public demo may be public, so do not upload confidential drawings there."
+          "answer": "In a project, you, and the members of your workspace once the project belongs to one. The Meterz team can open files to run the service and help you. Files of the demo are not public and are deleted after 30 days; still, do not upload confidential drawings there."
         },
         {
           "question": "How does my team join?",
@@ -477,7 +523,7 @@
     "pageTitle": "Free Demo | Meterz",
     "title": "Try Meterz on your own drawings",
     "subtitle": "Upload a drawing or a model and get the steel, the concrete and a bill of quantities. No account needed.",
-    "publicNotice": "Demo files may be public. Don't upload confidential drawings.",
+    "publicNotice": "Do not upload confidential drawings to the demo. Your files are not public: the Meterz team can open them, and they are deleted after 30 days.",
     "fileLimits": "Up to 10 drawings or models, 20 bar schedules (Excel) and 200 MB in total",
     "cta": {
       "keep": "Create an account to save",

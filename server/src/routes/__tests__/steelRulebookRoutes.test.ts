@@ -13,7 +13,6 @@ vi.mock("../../middleware/authMiddleware", () => ({
     next();
   },
 }));
-vi.mock("../../services/amazonS3", () => ({ uploadFileToS3: async () => "" }));
 
 import CONFIG from "../../config";
 import { apiGuard } from "../../middleware/apiGuards";
@@ -166,7 +165,7 @@ describe("a change reaches the takeoff", () => {
     };
     const lineOf = async () => (await (await send(DEMO, {})).json()).steel.lines[0].id as string;
     const stored = async (owner: string) => {
-      const job = newJob(owner, "pdf-takeoff", ["plan.pdf"]);
+      const job = newJob({ userId: owner, kind: "pdf-takeoff", fileNames: ["plan.pdf"], folder: (id) => `x/${id}` });
       await jobStore().create({ ...job, status: "done" });
       return job._id;
     };

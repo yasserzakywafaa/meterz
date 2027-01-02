@@ -3,7 +3,7 @@ import { CreateWorkspaceBody, JoinWorkspaceBody, UpdateWorkspaceBody } from "../
 import { User } from "../models/types/user";
 import { AuthenticatedRequest } from "../middleware/authMiddleware";
 import ProjectServices from "../services/projectService";
-import WorkspaceService from "../services/workspaceService";
+import WorkspaceService, { shownWorkspace } from "../services/workspaceService";
 
 /** Name and logo are the owner's; the shared resources are everyone's in the workspace. */
 const isOwner = async (user: User): Promise<boolean> =>
@@ -39,7 +39,7 @@ const createWorkspace = async (
     if (moveProjects === true)
       await ProjectServices.moveToWorkspace(userId, String(workspace._id));
 
-    res.status(201).json({ results: workspace });
+    res.status(201).json({ results: shownWorkspace(workspace) });
   } catch (error) {
     next(error);
   }
@@ -63,7 +63,7 @@ const getWorkspace = async (
       return;
     }
 
-    res.status(200).json({ results: workspace });
+    res.status(200).json({ results: shownWorkspace(workspace) });
   } catch (error) {
     next(error);
   }
@@ -112,7 +112,7 @@ const updateWorkspace = async (
       body,
     );
 
-    res.status(200).json({ results: workspace });
+    res.status(200).json({ results: shownWorkspace(workspace) });
   } catch (error) {
     next(error);
   }
@@ -147,7 +147,7 @@ const joinWorkspace = async (
       return;
     }
 
-    res.status(200).json({ results: workspace });
+    res.status(200).json({ results: shownWorkspace(workspace) });
   } catch (error) {
     next(error);
   }
@@ -232,13 +232,30 @@ const uploadLogo = async (
       return;
     }
 
-    const url = await WorkspaceService.uploadLogo(
-      user.workspaceId,
-      req.file.buffer,
-      req.file.mimetype,
-    );
+    const logo = await WorkspaceService.uploadLogo(user.workspaceId, req.file.buffer);
+    if (!logo) {
+      res.status(400).json({ message: "The logo must be a PNG, JPEG or WebP picture" });
+      return;
+    }
+    res.status(200).json({ results: { logo } });
+  } catch (error) {
+    next(error);
+  }
+};
 
-    res.status(200).json({ results: { logo: url } });
+/** The logo of the caller's own workspace; there is no way to ask for another one. */
+const getLogo = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const { workspaceId } = req.user as User;
+    const logo = workspaceId ? await WorkspaceService.readLogo(workspaceId) : null;
+    if (!logo) {
+      res.status(404).json({ message: "No logo" });
+      return;
+    }
+    res.setHeader("Content-Type", logo.type);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    res.end(logo.picture);
   } catch (error) {
     next(error);
   }
@@ -253,6 +270,7 @@ const WorkspaceController = {
   removeMember,
   regenerateJoinCode,
   uploadLogo,
+  getLogo,
 };
 
 export default WorkspaceController;

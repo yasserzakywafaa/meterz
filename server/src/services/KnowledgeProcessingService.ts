@@ -3,6 +3,7 @@ import { jsonrepair } from "jsonrepair";
 import { handleOpenRouterAIRequest } from "../utils/openRouterClient";
 import CONFIG from "../config";
 import KnowledgeBaseService from "./KnowledgeBaseService";
+import { media } from "./media";
 import {
   KnowledgeDocument,
   KnowledgeEntry,
@@ -15,42 +16,37 @@ import {
 // ── Content Extraction ─────────────────────────────────────────────
 type ExcelJsLoadBuffer = Parameters<ExcelJS.Workbook["xlsx"]["load"]>[0];
 
-/**
- * Extract text content from an S3-hosted file based on its type.
- */
-async function extractTextFromDocument(
-  doc: KnowledgeDocument,
-): Promise<string> {
+/** The uploaded file, read with the server's own access. */
+async function readFile(doc: KnowledgeDocument): Promise<Buffer> {
+  const buffer = await media().read(doc.s3Key);
+  if (!buffer) throw new Error("The file is not there any more. Please upload it again.");
+  return buffer;
+}
+
+/** Extract the text of a file based on its type. */
+async function extractTextFromDocument(doc: KnowledgeDocument, buffer: Buffer): Promise<string> {
   switch (doc.fileType) {
     case "xlsx":
-      return extractTextFromXlsx(doc.s3Url);
+      return extractTextFromXlsx(buffer);
     case "csv":
-      return extractTextFromCsv(doc.s3Url);
+      return buffer.toString("utf-8");
     case "pdf":
-      return extractTextFromPdf(doc.s3Url);
+      return extractTextFromPdf(buffer);
     case "docx":
-      return extractTextFromDocx(doc.s3Url);
+      return extractTextFromDocx(buffer);
     default:
       throw new Error(`Unsupported file type for extraction: ${doc.fileType}`);
   }
 }
 
-async function fetchFileBuffer(url: string): Promise<Buffer> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Failed to fetch file: ${response.status}`);
-  const arrayBuffer = await response.arrayBuffer();
-  return Buffer.from(new Uint8Array(arrayBuffer));
-}
-
-async function extractTextFromXlsx(url: string): Promise<string> {
-  const buffer = await fetchFileBuffer(url);
+async function extractTextFromXlsx(buffer: Buffer): Promise<string> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer as unknown as ExcelJsLoadBuffer);
 
   const lines: string[] = [];
   workbook.eachSheet((sheet) => {
     lines.push(`--- Sheet: ${sheet.name} ---`);
-    sheet.eachRow((row, rowNumber) => {
+    sheet.eachRow((row) => {
       const cells = (row.values as any[])
         .slice(1) // ExcelJS row.values is 1-indexed
         .map((v) => (v != null ? String(v) : ""))
@@ -62,15 +58,9 @@ async function extractTextFromXlsx(url: string): Promise<string> {
   return lines.join("\n");
 }
 
-async function extractTextFromCsv(url: string): Promise<string> {
-  const buffer = await fetchFileBuffer(url);
-  return buffer.toString("utf-8");
-}
-
-async function extractTextFromPdf(url: string): Promise<string> {
+async function extractTextFromPdf(buffer: Buffer): Promise<string> {
   try {
     const pdfParse = require("pdf-parse");
-    const buffer = await fetchFileBuffer(url);
     const data = await pdfParse(buffer);
     return data.text || "";
   } catch {
@@ -79,10 +69,9 @@ async function extractTextFromPdf(url: string): Promise<string> {
   }
 }
 
-async function extractTextFromDocx(url: string): Promise<string> {
+async function extractTextFromDocx(buffer: Buffer): Promise<string> {
   try {
     const mammoth = require("mammoth");
-    const buffer = await fetchFileBuffer(url);
     const result = await mammoth.extractRawText({ buffer });
     return result.value || "";
   } catch {
@@ -107,9 +96,8 @@ interface ParsedBoqRow {
  * Returns structured rows if BOQ-like headers are found, otherwise null.
  */
 async function parseXlsxAsBoq(
-  url: string,
+  buffer: Buffer,
 ): Promise<ParsedBoqRow[] | null> {
-  const buffer = await fetchFileBuffer(url);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer as unknown as ExcelJsLoadBuffer);
 
@@ -295,7 +283,8 @@ async function processDocument(docId: string): Promise<number> {
 
   try {
     // 1. Extract raw text
-    const extractedText = await extractTextFromDocument(doc);
+    const file = await readFile(doc);
+    const extractedText = await extractTextFromDocument(doc, file);
     if (!extractedText || extractedText.length < 10) {
       await KnowledgeBaseService.updateDocumentStatus(docId, "failed", {
         processingError: "Could not extract meaningful text from file",
@@ -309,7 +298,7 @@ async function processDocument(docId: string): Promise<number> {
 
     // 2. For XLSX, try deterministic BOQ parsing first
     if (doc.fileType === "xlsx") {
-      const boqRows = await parseXlsxAsBoq(doc.s3Url);
+      const boqRows = await parseXlsxAsBoq(file);
       if (boqRows && boqRows.length > 0) {
         for (const row of boqRows) {
           // Extract resource prices from rows that have rate

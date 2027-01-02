@@ -8,6 +8,8 @@ export interface KeptResult {
   at: number;
   name: string;
   boq: BoqDocument;
+  /** the takeoff it comes from: its drawings are copied into the project */
+  takeoffId?: string;
 }
 
 const KEY = "meterz-demo-result";
@@ -21,8 +23,8 @@ const write = (kept: KeptResult): void => {
   }
 };
 
-export const keepResult = (result: AggregatedBoqResult): void =>
-  write({ at: Date.now(), name: projectNameFrom(result.fileResults.map((f) => f.fileName)), boq: boqFromTakeoff(result) });
+export const keepResult = (result: AggregatedBoqResult, takeoffId?: string): void =>
+  write({ at: Date.now(), name: projectNameFrom(result.fileResults.map((f) => f.fileName)), boq: boqFromTakeoff(result), takeoffId });
 
 /** The kept result, once. `back` puts it back when it could not be saved. */
 export const takeKeptResult = (): { kept: KeptResult; back: () => void } | null => {

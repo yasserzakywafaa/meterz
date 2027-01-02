@@ -1,40 +1,27 @@
 import axios from "src/application/shared/axiosConfig";
 import type { QtoJobView } from "src/shared/types/pdfTakeoff";
+import type { FoundTakeoff, TakeoffConnection } from "./connection";
+import type { TakeoffKind } from "./progress";
+import { rememberJob, rememberedJobs } from "./rememberedJobs";
 
-/**
- * Remembers the PDF takeoff started in this browser, so that it is found again when the page is opened again,
- * also when it finished in the meantime.
- */
-export const jobMemory = (key: string, jobUrl: (jobId: string) => string) => {
-  const remember = (jobId: string | null) => {
-    try {
-      if (jobId) localStorage.setItem(key, jobId);
-      else localStorage.removeItem(key);
-    } catch {
-      /* storage blocked: no resume after a reload */
-    }
-  };
-  const remembered = () => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  };
-
+/** Finds the takeoffs started in this browser again when the page is opened again, also when they finished in the meantime. */
+export const jobMemory = (key: string, jobUrl: (jobId: string) => string): Required<Pick<TakeoffConnection, "rememberJob" | "findJobs">> => ({
+  rememberJob: (kind, jobId) => rememberJob(key, kind, jobId),
   /** Throws when the server cannot be asked; only a job that failed or is gone is forgotten. */
-  const find = async (): Promise<QtoJobView | null> => {
-    const jobId = remembered();
-    if (!jobId) return null;
-    try {
-      const { data } = await axios.get<{ job: QtoJobView }>(jobUrl(jobId));
-      if (data.job.status !== "failed") return data.job;
-    } catch (error) {
-      if (!axios.isAxiosError(error) || error.response?.status !== 404) throw error;
-    }
-    remember(null);
-    return null;
-  };
-
-  return { remember, find };
-};
+  findJobs: async () => {
+    const jobs = Object.entries(rememberedJobs(key)) as Array<[TakeoffKind, string]>;
+    const found = await Promise.all(
+      jobs.map(async ([kind, jobId]): Promise<FoundTakeoff[]> => {
+        try {
+          const { data } = await axios.get<{ job: QtoJobView }>(jobUrl(jobId));
+          if (data.job.status !== "failed") return [{ job: data.job }];
+        } catch (error) {
+          if (!axios.isAxiosError(error) || error.response?.status !== 404) throw error;
+        }
+        rememberJob(key, kind, null);
+        return [];
+      }),
+    );
+    return found.flat();
+  },
+});

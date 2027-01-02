@@ -27,9 +27,11 @@ import {
   newJob,
   publicJob,
   QtoJobProgress,
+  readResult,
   runJob,
   STALE_AFTER_MS,
 } from "../../qtoJobs";
+import { memoryMediaStore, setMediaStore } from "../../media";
 import type { PdfPageExtraction } from "../../../models/types/pdfTakeoff";
 
 const PY_TESTS = path.resolve(__dirname, "../../../../python/pdf_takeoff/tests");
@@ -114,7 +116,11 @@ const jobFlow = async (dir: string) => {
 
   // as a job: queued -> running -> done; the stored result is the same takeoff
   const store = memoryJobStore();
-  const job = newJob("u1", "pdf-takeoff", files.map((f) => f.originalname), "p1");
+  const files3 = memoryMediaStore();
+  setMediaStore(files3);
+  const folder = (id: string) => `users/u1/takeoffs/${id}`;
+  const active = async (userId: string, projectId?: string) => (await store.list({ userId, projectId, kind: "pdf-takeoff", active: true }))[0]?._id;
+  const job = newJob({ userId: "u1", kind: "pdf-takeoff", fileNames: files.map((f) => f.originalname), projectId: "p1", folder });
   await store.create(job);
   const writes: QtoJobProgress[] = [];
   const origUpdate = store.update.bind(store);
@@ -122,39 +128,40 @@ const jobFlow = async (dir: string) => {
     if (fields.progress) writes.push(fields.progress);
     return origUpdate(id, fields);
   };
-  assert.strictEqual((await store.findActive("u1", "pdf-takeoff", "p1"))?._id, job._id, "active job found for its project");
-  assert.strictEqual(await store.findActive("u1", "pdf-takeoff", "other"), null, "not shown in another project");
-  await runJob(job._id, (report) => processPdfFiles(files, {}, {}, stubSteps(), report), store);
+  assert.strictEqual(await active("u1", "p1"), job._id, "active job found for its project");
+  assert.strictEqual(await active("u1", "other"), undefined, "not shown in another project");
+  await runJob(job, (report) => processPdfFiles(files, {}, {}, stubSteps(), report), store);
   const done = await store.get(job._id);
   assert.strictEqual(done!.status, "done");
   assert.strictEqual(done!.progress.percent, 100);
   assert.ok(writes.length >= 3, "progress written while running");
-  const result = JSON.parse(zlib.gunzipSync((await store.readResult(done!.resultId!))!).toString());
+  const result = JSON.parse(zlib.gunzipSync((await readResult(done!))!).toString());
   assert.deepStrictEqual(result.totalConcrete, JSON.parse(JSON.stringify(direct.totalConcrete)));
   assert.deepStrictEqual(result.mergedBoq, JSON.parse(JSON.stringify(direct.mergedBoq)));
   assert.strictEqual(result.pdfTakeoff.files.length, 2);
-  assert.strictEqual(await store.findActive("u1", "pdf-takeoff"), null, "a finished job is not active");
-  console.log(`✓ job: ${writes.length} progress writes, stages in order, result stored gzipped (${done!.resultId})`);
+  assert.strictEqual(await active("u1"), undefined, "a finished job is not active");
+  console.log(`✓ job: ${writes.length} progress writes, stages in order, result stored gzipped in S3 (${[...files3.files.keys()].length} file)`);
 
   // a failing takeoff ends as a failed job with the reason
-  const bad = newJob("u1", "pdf-takeoff", ["x.pdf"]);
+  const bad = newJob({ userId: "u1", kind: "pdf-takeoff", fileNames: ["x.pdf"], folder });
   await store.create(bad);
-  await runJob(bad._id, async () => {
+  await runJob(bad, async () => {
     throw new Error("PDF has no readable pages");
   }, store);
   const failed = publicJob((await store.get(bad._id))!);
   assert.strictEqual(failed.status, "failed");
   assert.strictEqual(failed.error, "PDF has no readable pages");
 
-  // a running job without a heartbeat (process gone) reads as failed; a restart fails it for good
-  const lost = { ...newJob("u2", "pdf-takeoff", ["y.pdf"]), status: "running" as const };
+  // a running job without a heartbeat (process gone) reads as failed; unless another one can go on with it
+  const lost = { ...newJob({ userId: "u2", kind: "pdf-takeoff", fileNames: ["y.pdf"], folder }), status: "running" as const };
   lost.updatedAt = new Date(Date.now() - STALE_AFTER_MS - 1000);
   await store.create(lost);
   assert.strictEqual(publicJob(lost).status, "failed");
   assert.match(publicJob(lost).error!, /stopped responding/);
   assert.strictEqual(publicJob({ ...lost, updatedAt: new Date() }).status, "running");
-  assert.strictEqual(await store.failInterrupted("restarted"), 1);
-  assert.strictEqual((await store.get(lost._id))!.status, "failed");
+  const again = { ...lost, stored: true, input: "{}" };
+  assert.strictEqual(publicJob(again).status, "running", "its files are in S3: it is run again");
+  assert.strictEqual(publicJob({ ...again, attempts: 1 }).status, "failed", "once");
   console.log("✓ failed and lost jobs are reported as failed with a reason");
 };
 

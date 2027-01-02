@@ -72,6 +72,7 @@ demoRoutes.get(END_POINTS.DEMO.SAMPLE_FILE, lightLimit, DemoController.samplePdf
 
 demoRoutes.get(END_POINTS.DEMO.JOB, pollLimit, DemoController.asDemoVisitor, DashboardController.getQtoJob);
 demoRoutes.get(END_POINTS.DEMO.JOB_RESULT, pollLimit, DemoController.asDemoVisitor, DashboardController.getQtoJobResult);
+demoRoutes.get(END_POINTS.DEMO.JOB_FILE, lightLimit, DemoController.asDemoVisitor, DashboardController.getQtoJobFile);
 demoRoutes.get(END_POINTS.DEMO.STEEL_RULES_VERSION, pollLimit, DashboardController.steelRulesVersion);
 
 demoRoutes.post(

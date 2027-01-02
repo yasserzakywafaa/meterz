@@ -50,7 +50,8 @@ const END_POINTS = {
     REMOVE_MEMBER: (memberId: string) =>
       `/api/v1/workspace/members/${memberId}`,
     REGENERATE_JOIN_CODE: "/api/v1/workspace/regenerate-join-code",
-    UPLOAD_LOGO: "/api/v1/workspace/logo",
+    /** POST: the owner uploads it. GET: the picture, for members. */
+    LOGO: "/api/v1/workspace/logo",
     KNOWLEDGE_BASE: {
       UPLOAD: "/api/v1/workspace/knowledge-base/upload",
       LIST_DOCUMENTS: "/api/v1/workspace/knowledge-base/documents",
@@ -95,6 +96,7 @@ const END_POINTS = {
     COMPARE_BOQ: "/api/v1/demo/qto/compare-boq",
     JOB: "/api/v1/demo/qto/jobs/:jobId",
     JOB_RESULT: "/api/v1/demo/qto/jobs/:jobId/result",
+    JOB_FILE: "/api/v1/demo/qto/jobs/:jobId/files/:file",
   },
   DASHBOARD: {
     OVERVIEW: {
@@ -148,6 +150,9 @@ const END_POINTS = {
         `/api/v1/dashboard/projects/delete/${projectId}`,
       SAVE_PROJECT_BOQ: (projectId: string) =>
         `/api/v1/dashboard/projects/${projectId}/boq`,
+      /** The takeoffs the project page opens with. */
+      TAKEOFFS: (projectId: string) =>
+        `/api/v1/dashboard/projects/${projectId}/takeoffs`,
       SUGGEST_BOQ_DESCRIPTIONS: (projectId: string) =>
         `/api/v1/dashboard/projects/${projectId}/boq/suggest-descriptions`,
       RUN_BOQ_PRICING: (projectId: string) =>
@@ -193,6 +198,8 @@ const END_POINTS = {
       JOBS_ACTIVE: "/api/v1/qto/jobs/active",
       JOB: "/api/v1/qto/jobs/:jobId",
       JOB_RESULT: "/api/v1/qto/jobs/:jobId/result",
+      /** One of the uploaded files, by its place in the list of the job. */
+      JOB_FILE: "/api/v1/qto/jobs/:jobId/files/:file",
     },
   },
   /** A shared takeoff: public, the id in the link is the key. */

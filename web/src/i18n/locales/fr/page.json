@@ -246,7 +246,53 @@
     "privacyTitle": "Politique de confidentialité",
     "termsPageTitle": "Conditions générales | Meterz",
     "termsTitle": "Conditions générales pour Meterz",
-    "lastUpdated": "Dernière mise à jour :"
+    "lastUpdated": "Dernière mise à jour :",
+    "files": {
+      "title": "Vos plans et vos fichiers",
+      "intro": "Ce que nous conservons quand vous importez des plans ou d'autres fichiers, pendant combien de temps, et comment le supprimer.",
+      "items": [
+        {
+          "title": "Ce que nous conservons",
+          "text": "Les fichiers que vous importez (plans, maquettes, nomenclatures d'acier, documents de la base de connaissances, logo de l'espace de travail) et le résultat de chaque métré, qui comprend des images de vos plans."
+        },
+        {
+          "title": "Où",
+          "text": "Dans un stockage privé d'Amazon Web Services à Francfort, en Allemagne. Les fichiers n'ont pas d'adresse publique. Notre base de données contient les quantités et l'emplacement de chaque fichier, pas les fichiers."
+        },
+        {
+          "title": "Qui peut les ouvrir",
+          "text": "Vous, et les membres de votre espace de travail pour les projets qui en font partie. L'équipe Meterz peut les ouvrir pour faire fonctionner le service et vous aider."
+        },
+        {
+          "title": "Métrés d'un projet",
+          "text": "Conservés jusqu'à ce que vous supprimiez le projet ou votre compte. Un projet garde le dernier métré de chaque type (PDF ; DWG et maquettes) et celui de son BOQ enregistré. Les plus anciens sont supprimés quand un nouveau est terminé."
+        },
+        {
+          "title": "Métrés hors projet",
+          "text": "Supprimés après un jour."
+        },
+        {
+          "title": "Démo sans compte",
+          "text": "Fichiers et résultats sont supprimés après 30 jours. Si vous faites d'un métré de démo un projet, une copie appartient à ce projet."
+        },
+        {
+          "title": "Liens que vous partagez",
+          "text": "Ils ne contiennent que les quantités, jamais les plans. Les noms de fichiers n'y figurent que si vous le choisissez. Un lien est supprimé au bout de ses 7, 30 ou 90 jours, ou plus tôt si vous l'arrêtez."
+        },
+        {
+          "title": "Base de connaissances et logo",
+          "text": "Conservés jusqu'à ce que vous supprimiez le document ou remplaciez le logo, ou que l'espace de travail soit supprimé avec le compte de la personne à qui il appartient."
+        },
+        {
+          "title": "Réponses de l'IA",
+          "text": "Pour lire un plan, son texte et ses images sont envoyés à des fournisseurs d'IA. Leurs réponses sont conservées jusqu'à 30 jours, pour ne pas relire le même plan. Les relevés de coûts, sans noms de fichiers, sont conservés 180 jours."
+        },
+        {
+          "title": "Suppression",
+          "text": "Quand vous supprimez un projet, un document ou votre compte, ses fichiers sont supprimés de notre stockage en même temps. En cas d'échec passager, l'opération est répétée chaque jour jusqu'à ce qu'elle aboutisse. Pour faire supprimer plus tôt un envoi de la démo, écrivez-nous."
+        }
+      ]
+    }
   },
   "paymentStatus": {
     "pageTitle": "Paiement réussi | Meterz",
@@ -432,7 +478,7 @@
         },
         {
           "question": "Qui peut voir mes plans ?",
-          "answer": "Dans un projet, vous uniquement, ou les membres de votre espace de travail si le projet en fait partie. Les fichiers de la démo publique peuvent être publics : n'y importez pas de plans confidentiels."
+          "answer": "Dans un projet, vous, et les membres de votre espace de travail si le projet en fait partie. L'équipe Meterz peut ouvrir des fichiers pour faire fonctionner le service et vous aider. Les fichiers de la démo ne sont pas publics et sont supprimés après 30 jours ; n'y importez tout de même pas de plans confidentiels."
         },
         {
           "question": "Comment mon équipe nous rejoint-elle ?",
@@ -478,7 +524,7 @@
     "pageTitle": "Démo gratuite | Meterz",
     "title": "Essayez Meterz sur vos propres plans",
     "subtitle": "Importez un plan ou une maquette et obtenez l'acier, le béton et le DQE. Sans compte.",
-    "publicNotice": "Les fichiers de démo peuvent être publics. N'importez pas de plans confidentiels.",
+    "publicNotice": "N'importez pas de plans confidentiels dans la démo. Vos fichiers ne sont pas publics : l'équipe Meterz peut les ouvrir, et ils sont supprimés après 30 jours.",
     "fileLimits": "Jusqu'à 10 plans ou maquettes, 20 nomenclatures d'acier (Excel) et 200 Mo au total",
     "cta": {
       "keep": "Créer un compte pour enregistrer",

@@ -22,8 +22,7 @@ const DashboardNewTakeoff = () => {
     () => ({
       endpoints: END_POINTS.DASHBOARD.QTO,
       limits: PROJECT_LIMITS,
-      rememberJob: () => {},
-      findJob: async () => null,
+      findJobs: async () => [],
       startElsewhere: async (files) => {
         const projectId = await createProject({ name: projectNameFrom(files.map((f) => f.name)) || untitled }, "new_takeoff");
         sendFiles(projectId, files);

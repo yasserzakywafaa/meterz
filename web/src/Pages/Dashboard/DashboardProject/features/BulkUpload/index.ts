@@ -1,7 +1,7 @@
 export { default as BulkUploadFeature } from "./BulkUploadFeature";
 export { BulkUploadContextProvider, useBulkUploadContext } from "./store/Provider";
 export { jobMemory } from "./store/jobMemory";
-export type { ResultLinks, SampleDrawings, SampleList, TakeoffConnection } from "./store/connection";
+export type { FoundTakeoff, ResultLinks, SampleDrawings, SampleList, TakeoffConnection } from "./store/connection";
 export { takeoffError } from "./store/takeoffError";
 export { default as SharedLinks } from "./share/SharedLinks";
 export { useCopyLink } from "./share/useCopyLink";

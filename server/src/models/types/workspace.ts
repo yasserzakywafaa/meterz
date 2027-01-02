@@ -11,6 +11,7 @@ export interface Workspace {
   _id?: ObjectId;
   name: string;
   slug: string;
+  /** key of the picture in S3 (services/media.ts); older ones: its former address */
   logo?: string;
   joinCode: string;
   ownerId: string;

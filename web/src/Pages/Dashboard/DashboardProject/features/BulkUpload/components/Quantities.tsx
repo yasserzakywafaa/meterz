@@ -168,7 +168,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
             </Button>
           )}
           {items.length > 0 && !canSave && keep && !result.sample && (
-            <Button variant="outlined" onClick={() => keep.open(withPrices())}>
+            <Button variant="outlined" onClick={() => keep.open(withPrices(), store.state.shown ? store.state.results[store.state.shown]?.job?.jobId : undefined)}>
               {keep.label}
             </Button>
           )}

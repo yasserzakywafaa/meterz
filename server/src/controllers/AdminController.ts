@@ -1,5 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import { demoResults } from "../services/demoResults";
+import { readResult } from "../services/qtoJobs";
+import { demoTakeoffOf } from "../services/takeoffs";
 import { sendGzippedJson } from "./DashboardController";
 import { demoSummary, listDemoLinks, listDemoRuns, listProjects, listWorkspaces, readDemoRun } from "../services/adminService";
 
@@ -18,7 +19,8 @@ const answer = (read: (request: Request) => Promise<unknown>): RequestHandler =>
 
 const demoResult: RequestHandler = async (request, response, next) => {
   try {
-    const gz = await demoResults().read(String(request.params.runId));
+    const takeoff = await demoTakeoffOf(String(request.params.runId));
+    const gz = takeoff && (await readResult(takeoff));
     if (gz) sendGzippedJson(response, gz);
     else response.status(404).json({ message: "Not kept" });
   } catch (error) {

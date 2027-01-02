@@ -13,10 +13,11 @@ import { Workspace } from "../models/types/workspace";
 import { ObjectId } from "mongodb";
 import Stripe from "stripe";
 import KnowledgeBaseService from "./KnowledgeBaseService";
-import ProjectServices from "./projectService";
+import ProjectServices, { deleteWhatBelongsTo } from "./projectService";
 import WorkspaceService from "./workspaceService";
 import { removeSharesOf } from "./takeoffShares";
-import { deleteObject, listObjectKeys } from "./amazonS3";
+import { removeMedia } from "./media";
+import { deleteTakeoffsOfUser } from "./takeoffs";
 import { WORKSPACE_OWNER_DELETE_BLOCKED_MESSAGE } from "../constants/deleteAccount";
 
 const secretKey = CONFIG.IS_DEV
@@ -77,8 +78,8 @@ const deleteWorkspaceCascade = async (
   workspaceId: string,
 ): Promise<{ projects: number; knowledgeDocuments: number }> => {
   const projectsCollection = database.collection(DBCollectionsEnum.projects);
-  // links to takeoffs of these projects, also those other members made
-  for (const { _id } of await projectsCollection.find({ workspaceId }, { projection: { _id: 1 } }).toArray()) await removeSharesOf({ projectId: _id.toString() });
+  // with their drawings, and links to their takeoffs, also those other members made
+  for (const { _id } of await projectsCollection.find({ workspaceId }, { projection: { _id: 1 } }).toArray()) await deleteWhatBelongsTo(_id.toString());
   const projectsDeleteResult = await projectsCollection.deleteMany({
     workspaceId,
   });
@@ -99,8 +100,7 @@ const deleteWorkspaceCascade = async (
     DBCollectionsEnum.knowledgeEntries,
   );
 
-  const s3Keys = await listObjectKeys(`workspaces/${workspaceId}/`);
-  await Promise.all(s3Keys.map((key) => deleteObject(key)));
+  await removeMedia(`workspaces/${workspaceId}/`);
 
   await database.collection(DBCollectionsEnum.workspaces).deleteOne({
     _id: new ObjectId(workspaceId),
@@ -191,6 +191,7 @@ export const deleteUserAccount = async (
   warnings.push(...(await cleanupStripeForUser(user)));
 
   await removeSharesOf({ userId: userIdString });
+  await deleteTakeoffsOfUser(userIdString);
 
   const usersCollection = database.collection(DBCollectionsEnum.users);
   const userDeleteResult = await usersCollection.deleteOne({

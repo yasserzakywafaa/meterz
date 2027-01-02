@@ -20,7 +20,9 @@ import paymentWebhooksRouter from "./routes/paymentsWebhooksRoutes";
 import { apiGuard } from "./middleware/apiGuards";
 import paymentsRoutes from "./routes/paymentsRoutes";
 import rateLimit from "express-rate-limit";
-import { createJobIndexes, jobStore } from "./services/qtoJobs";
+import { createJobIndexes } from "./services/qtoJobs";
+import { cleanStorage } from "./services/storageCleanup";
+import { recoverTakeoffs } from "./services/takeoffs";
 import { keepAiRecords } from "./services/ai/database";
 import scheduleRoutes from "./routes/scheduleRoutes";
 import shareRoutes from "./routes/shareRoutes";
@@ -126,14 +128,15 @@ const startServer = async () => {
   try {
     // Await MongoDB database connection initialization
     await databaseInit();
-    // PDF takeoff jobs run in this process: any left "running" were cut off by a restart
     try {
       await createJobIndexes();
-      const interrupted = await jobStore().failInterrupted("The server restarted during the takeoff. Please run it again.");
-      if (interrupted) console.warn(`⚠ ${interrupted} QTO job(s) interrupted by a restart`);
     } catch (err) {
       console.error("❌ QTO jobs init:", err);
     }
+    // takeoffs run in this process: those a restart cut off are taken up again once they are silent for two minutes
+    const recover = () => recoverTakeoffs().catch((err) => console.error("❌ Takeoffs to take up again:", err));
+    void recover();
+    setInterval(recover, 60_000).unref();
     try {
       await keepAiRecords();
     } catch (err) {
@@ -151,6 +154,8 @@ const startServer = async () => {
     }
     // Await Agenda initialization
     await agendaInit();
+    // also now: results from before this version are moved out of the database without waiting for the night
+    void cleanStorage();
 
     const server = expressApp.listen(PORT, (): void => {
       console.log("🎯 Server running on:>>>", {

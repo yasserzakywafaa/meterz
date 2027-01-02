@@ -35,8 +35,10 @@ export const uploadProgress = (p: TakeoffProgress, sent: number): TakeoffProgres
   return { ...p, percent: Math.round(UPLOAD_SHARE * sent) };
 };
 
-/** What the server reports about a PDF takeoff. The bar and the stages only move forward. */
+/** What the server reports about a takeoff. The bar and the stages only move forward. */
 export const jobProgress = (p: TakeoffProgress, job: Pick<QtoJobView, "progress">): TakeoffProgress => {
+  // nobody knows how long a drawing or a model takes to measure
+  if (p.kind === "cad") return { ...p, stage: "measure", percent: null };
   const order: readonly string[] = STAGES.pdf;
   const { stage: reported, percent, step, steel = p.steel } = job.progress;
   const stage = reported === "queued" ? "extract" : reported === "done" ? "compute" : order.includes(reported) ? (reported as TakeoffStage) : p.stage;
@@ -50,9 +52,11 @@ export const jobProgress = (p: TakeoffProgress, job: Pick<QtoJobView, "progress"
   };
 };
 
+export const kindOfJob = (job: Pick<QtoJobView, "kind">): TakeoffKind => (job.kind === "cad-takeoff" ? "cad" : "pdf");
+
 /** Followed again after a reload: it started when the job did, never in the future (clocks differ). */
-export const resumeProgress = (job: Pick<QtoJobView, "createdAt" | "progress">, now: number): TakeoffProgress =>
-  jobProgress({ ...startProgress("pdf", Math.min(now, Date.parse(job.createdAt) || now)), stage: "extract" }, job);
+export const resumeProgress = (job: Pick<QtoJobView, "kind" | "createdAt" | "progress">, now: number): TakeoffProgress =>
+  jobProgress({ ...startProgress(kindOfJob(job), Math.min(now, Date.parse(job.createdAt) || now)), stage: "extract" }, job);
 
 export const elapsed = (startedAt: number, now: number): { minutes: number; seconds: number } => {
   const s = Math.max(0, Math.floor((now - startedAt) / 1000));
