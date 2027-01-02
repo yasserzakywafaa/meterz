@@ -144,12 +144,13 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
   };
 
   /** `first` is the first result of the takeoff: only it has the pictures, what the AI linked, what it did not read and where its answers came from. */
-  const pdfResult = ({ pdfTakeoff, drawings, ...aggregated }: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "drawings" | "limited" | "aiAnswers">): TakeoffResult => ({
+  const pdfResult = ({ pdfTakeoff, drawings, ...aggregated }: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "drawings" | "limited" | "aiAnswers" | "runId">): TakeoffResult => ({
     aggregatedResult: {
       ...aggregated,
       ...(aggregated.steel && first ? { steel: { ...aggregated.steel, ai: first.steel?.ai ?? null } } : {}),
       ...(first?.limited ? { limited: first.limited } : {}),
       ...(first?.aiAnswers ? { aiAnswers: first.aiAnswers } : {}),
+      ...(first?.runId ? { runId: first.runId } : {}),
     },
     pdfTakeoff: pdfTakeoff ? { ...pdfTakeoff, files: (pdfTakeoff.files || []).map((f) => ({ ...f, draft: withoutPictures(f.draft) })) } : null,
     drawings: first?.drawings ?? drawings ?? [],
@@ -334,7 +335,7 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
     store.setIsProcessing(true);
     try {
       const data = await recalculate(pdfTakeoff, aggregatedResult?.corrections, changes);
-      if (mine === run.current) store.setResult("pdf", pdfResult(data, { steel: aggregatedResult?.steel ?? null, drawings, limited: aggregatedResult?.limited, aiAnswers: aggregatedResult?.aiAnswers }));
+      if (mine === run.current) store.setResult("pdf", pdfResult(data, { steel: aggregatedResult?.steel ?? null, drawings, limited: aggregatedResult?.limited, aiAnswers: aggregatedResult?.aiAnswers, runId: aggregatedResult?.runId }));
       return true;
     } catch (error) {
       console.error("PDF takeoff recompute error:", error);

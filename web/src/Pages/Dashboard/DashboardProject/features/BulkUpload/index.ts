@@ -4,6 +4,7 @@ export { jobMemory } from "./store/jobMemory";
 export type { ResultLinks, TakeoffConnection } from "./store/connection";
 export { takeoffError } from "./store/takeoffError";
 export { default as SharedLinks } from "./share/SharedLinks";
+export { useCopyLink } from "./share/useCopyLink";
 export { default as MyLinks } from "./share/MyLinks";
 export { useShares } from "./share/useShares";
 export { projectNameFrom } from "./uploadRules";

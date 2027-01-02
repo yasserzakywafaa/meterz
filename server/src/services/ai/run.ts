@@ -19,8 +19,10 @@ export interface AiCallRecord {
   tokensOut: number;
   /** of tokensOut: thinking */
   tokensThinking: number;
-  /** as billed; 0 when it came from the store */
+  /** as billed, else from the price list (`listed`); 0 when it came from the store */
   usd: number;
+  /** nothing was billed with the answer: tokens × list price */
+  listed?: true;
   ms: number;
   /** answered from the store of earlier answers */
   stored: boolean;
@@ -44,7 +46,20 @@ export interface AiRunRecord {
   calls: AiCallRecord[];
   /** answers of the lighter model that did not pass their check, so the usual model was asked */
   escalated: { pass: AiPass; why: string }[];
+  /** the takeoff itself: records before January 2027 do not say */
+  failed?: boolean;
+  /** kinds of files, e.g. pdf, dwg; never their names */
+  types?: string[];
+  found?: RunFound;
   createdAt: Date;
+}
+
+/** What a takeoff came to, in short. */
+export interface RunFound {
+  steelT: number;
+  /** some steel is open, assumed or missing */
+  partial: boolean;
+  concreteM3: number;
 }
 
 export class AiLimitError extends Error {
@@ -67,6 +82,9 @@ export interface AiRunOptions {
   lastPlanMayGoOver?: boolean;
   /** most sheets (views of a DWG) the AI reads in one run */
   maxSheets?: number;
+  types?: string[];
+  /** Keep the record of a run without any AI call too. */
+  always?: boolean;
 }
 
 const round = (usd: number) => Math.round(usd * 1e5) / 1e5;
@@ -83,6 +101,8 @@ export class AiRun {
   /** set aside for a pass that has to come last */
   private held = new Map<AiPass, number>();
   private sheetCount = 0;
+  failed = false;
+  found?: RunFound;
 
   constructor(readonly options: AiRunOptions) {}
 
@@ -134,12 +154,13 @@ export class AiRun {
   }
 
   record(): AiRunRecord {
-    const { surface, kind, userId, jobId, files } = this.options;
+    const { surface, kind, userId, jobId, files, types } = this.options;
     const limit = this.limitUsd;
     return {
       _id: this.id, surface, kind, ...(userId ? { userId } : {}), ...(jobId ? { jobId } : {}), files, sheets: this.sheetCount,
       limitUsd: Number.isFinite(limit) ? round(limit) : null, usd: round(this.usd), ms: Date.now() - this.started,
-      refused: this.refused, calls: this.calls, escalated: this.escalated, createdAt: this.createdAt,
+      refused: this.refused, calls: this.calls, escalated: this.escalated,
+      failed: this.failed, ...(types ? { types } : {}), ...(this.found ? { found: this.found } : {}), createdAt: this.createdAt,
     };
   }
 }
@@ -184,14 +205,17 @@ export const withAiRun = async <T>(options: AiRunOptions, work: () => Promise<T>
   const run = new AiRun(options);
   try {
     return await context.run(run, work);
+  } catch (error) {
+    run.failed = true;
+    throw error;
   } finally {
     const r = run.record();
     if (r.calls.length || Object.keys(r.refused).length) {
       const stored = r.calls.filter((c) => c.stored).length;
       const refused = Object.values(r.refused).reduce((a, n) => a + n, 0);
       console.log(`[AI] ${r.surface} ${r.kind}: $${r.usd.toFixed(3)} of ${r.limitUsd === null ? "no limit" : `$${r.limitUsd.toFixed(2)}`}, ${r.calls.length} call(s)${stored ? `, ${stored} from the store` : ""}${r.escalated.length ? `, ${r.escalated.length} asked again with the stronger model` : ""}${refused ? `, ${refused} not made (limit)` : ""}, ${r.sheets} sheet(s), ${Math.round(r.ms / 1000)} s`);
-      keep(r);
     }
+    if (options.always || r.calls.length || Object.keys(r.refused).length) keep(r);
   }
 };
 

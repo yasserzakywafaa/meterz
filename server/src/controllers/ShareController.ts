@@ -4,7 +4,7 @@ import { isAdminUser, userIdOf } from "../middleware/ownership";
 import { RULEBOOK_LANGUAGES, type RulebookLanguage } from "../services/steelTakeoff/rulebookText";
 import { buildBoqPdf } from "../services/boq/boqPdf";
 import { buildTakeoffWorkbook } from "../services/boq/takeoffWorkbook";
-import { ShareError, answerShare, createDemoShare, createShare, readShare, shareFile, sharesOf, stopDemoShare, stopShare } from "../services/takeoffShares";
+import { ShareError, answerShare, createDemoShare, createShare, readShare, shareFile, sharesOf, stopDemoShare, stopShare, viewShare } from "../services/takeoffShares";
 
 /** Links to a takeoff. Making and stopping them needs a sign-in (apiGuards.ts); reading and answering needs the link. */
 
@@ -42,6 +42,12 @@ const read = handle(async (request, response) => {
   response.status(200).json(await readShare(String(request.params.shareId), lang));
 });
 
+/** The page was opened. Nothing about who opened it is kept. */
+const viewed = handle(async (request, response) => {
+  await viewShare(String(request.params.shareId));
+  response.status(204).end();
+});
+
 /** { rule: id | null, verdict: agree | change | comment, text, name } → all answers of the link */
 const answer = handle(async (request, response) => void response.status(201).json({ answers: await answerShare(String(request.params.shareId), request.body) }));
 
@@ -64,5 +70,5 @@ const file = (build: (paper: Awaited<ReturnType<typeof shareFile>>) => Promise<B
 const pdf = file(buildBoqPdf, "application/pdf", "meterz-quantities.pdf");
 const excel = file(buildTakeoffWorkbook, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "meterz-quantities.xlsx");
 
-const ShareController = { create, mine, stop, read, answer, createDemo, stopDemo, pdf, excel };
+const ShareController = { create, mine, stop, read, viewed, answer, createDemo, stopDemo, pdf, excel };
 export default ShareController;

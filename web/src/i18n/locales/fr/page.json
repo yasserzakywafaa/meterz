@@ -248,7 +248,7 @@
     "tabs": {
       "overview": "Aperçu",
       "quantities": "Quantités",
-      "drawing": "Sur le plan",
+      "drawing": "Explorateur de plans",
       "boq": "Bordereau de quantités",
       "prices": "Descriptions et prix",
       "questions": "Questions"
@@ -318,7 +318,7 @@
     },
     "drawing": {
       "title": "Chaque quantité a sa place sur le plan",
-      "subtitle": "Choisissez un élément. Il prend sa couleur sur le plan, le reste s'efface, et ses postes s'affichent à côté. Essayez ici."
+      "subtitle": "Dans l'Explorateur de plans, choisissez un élément. Il prend sa couleur sur le plan, le reste s'efface, et ses postes s'affichent à côté. Essayez ici."
     },
     "boq": {
       "title": "Un bordereau de quantités prêt à envoyer",

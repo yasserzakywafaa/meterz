@@ -13,6 +13,8 @@ const slowDown = new Refusal("tooManyRequests", "Too many requests. Please try a
 /** Anyone with the link can write, without an account. */
 const answerLimit = rateLimit({ windowMs: 15 * 60_000, limit: 60, message: slowDown });
 
+/** Counting only: a page opened again and again by one address stops counting. */
+const viewLimit = rateLimit({ windowMs: 15 * 60_000, limit: 30, message: slowDown });
 /** Each download is built for the reader. */
 const fileLimit = rateLimit({ windowMs: 15 * 60_000, limit: 40, message: slowDown });
 /** A demo link is kept for weeks, so one visitor makes a few and not hundreds, and all of them together have a limit too. */
@@ -26,6 +28,7 @@ shareRoutes.get(SHARES, ShareController.mine);
 shareRoutes.delete(SHARE, ShareController.stop);
 
 shareRoutes.get(END_POINTS.SHARE.READ, ShareController.read);
+shareRoutes.post(END_POINTS.SHARE.VIEWS, viewLimit, ShareController.viewed);
 shareRoutes.post(END_POINTS.SHARE.ANSWERS, answerLimit, ShareController.answer);
 shareRoutes.get(END_POINTS.SHARE.PDF, fileLimit, ShareController.pdf);
 shareRoutes.get(END_POINTS.SHARE.EXCEL, fileLimit, ShareController.excel);

@@ -10,12 +10,19 @@ import END_POINTS from "src/application/shared/endpoints";
 import { User } from "src/shared/types/user";
 import { collapseGridRow } from "@yasserzakywafaa/client-core/web/motion";
 import i18n from "src/i18n/init";
+import { useRef } from "react";
+
+/** Text looked for, and the workspace the list is narrowed to. */
+export interface UsersFilter {
+  q?: string;
+  workspaceId?: string;
+}
 
 export interface DashboardUsersManager {
-  setUp: () => Promise<void>;
   handleGetUsersByPage: (
     pageNumber?: number,
     pageSize?: number,
+    filter?: UsersFilter,
   ) => Promise<void>;
   handleBlockUser: (userId: string) => Promise<void>;
   handleUnblockUser: (userId: string) => Promise<void>;
@@ -25,20 +32,17 @@ export interface DashboardUsersManager {
 export const useDashboardUsersManager = (
   store: DashboardUsersStore,
 ): DashboardUsersManager => {
-  const setUp = async () => {
-    store.setIsFetching(false);
-
-    try {
-      await handleGetUsersByPage();
-    } catch (error) {
-      console.error("Failed to get all users:", error);
-    }
-  };
+  /** after a change the list stays where it was */
+  const shown = useRef<[number, number, UsersFilter]>([1, 10, {}]);
+  const reload = () => handleGetUsersByPage(...shown.current);
 
   const handleGetUsersByPage = async (
     pageNumber: number = 1,
     pageSize: number = 10,
+    filter: UsersFilter = {},
   ): Promise<void> => {
+    const asked: [number, number, UsersFilter] = [pageNumber, pageSize, filter];
+    shown.current = asked;
     store.setIsFetching(true);
 
     try {
@@ -47,8 +51,10 @@ export const useDashboardUsersManager = (
           params: {
             pageNumber,
             pageSize,
+            ...filter,
           },
         });
+      if (shown.current !== asked) return;
 
       store.setUsers(response.data.results as User[]);
       store.setPaging({
@@ -66,7 +72,7 @@ export const useDashboardUsersManager = (
         });
       }
     } finally {
-      store.setIsFetching(false);
+      if (shown.current === asked) store.setIsFetching(false);
     }
   };
 
@@ -80,7 +86,7 @@ export const useDashboardUsersManager = (
       });
 
       // Refresh the users list
-      await handleGetUsersByPage();
+      await reload();
     } catch (error) {
       console.error("❌ Failed to block user:", error);
       if (axios.isAxiosError(error) && error.response) {
@@ -102,7 +108,7 @@ export const useDashboardUsersManager = (
       });
 
       // Refresh the users list
-      await handleGetUsersByPage();
+      await reload();
     } catch (error) {
       console.error("❌ Failed to unblock user:", error);
       if (axios.isAxiosError(error) && error.response) {
@@ -124,7 +130,7 @@ export const useDashboardUsersManager = (
       });
 
       // Refresh the users list
-      await collapseGridRow(userId, () => handleGetUsersByPage());
+      await collapseGridRow(userId, reload);
     } catch (error) {
       console.error("❌ Failed to delete user:", error);
       if (axios.isAxiosError(error) && error.response) {
@@ -137,7 +143,6 @@ export const useDashboardUsersManager = (
   };
 
   return {
-    setUp,
     handleGetUsersByPage,
     handleBlockUser,
     handleUnblockUser,

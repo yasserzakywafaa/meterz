@@ -247,7 +247,7 @@
     "tabs": {
       "overview": "Überblick",
       "quantities": "Mengen",
-      "drawing": "Auf der Zeichnung",
+      "drawing": "Zeichnungs-Explorer",
       "boq": "Leistungsverzeichnis",
       "prices": "Texte und Preise",
       "questions": "Fragen"
@@ -317,7 +317,7 @@
     },
     "drawing": {
       "title": "Jede Menge hat ihren Platz auf der Zeichnung",
-      "subtitle": "Wählen Sie ein Bauteil. Es bekommt auf der Zeichnung seine Farbe, alles andere tritt zurück, und seine Positionen stehen daneben. Probieren Sie es hier."
+      "subtitle": "Im Zeichnungs-Explorer wählen Sie ein Bauteil. Es bekommt auf der Zeichnung seine Farbe, alles andere tritt zurück, und seine Positionen stehen daneben. Probieren Sie es hier."
     },
     "boq": {
       "title": "Ein Leistungsverzeichnis zum Verschicken",

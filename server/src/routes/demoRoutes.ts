@@ -9,6 +9,7 @@ import { createCountStore } from "../middleware/takeoffLimit";
 import { Refusal } from "../utils/refusal";
 import END_POINTS from "../models/endpoints";
 import { database } from "../models/mongoDb";
+import { countDemo } from "../services/demoDays";
 
 /** Public: the takeoff on /demo, without login. Limits are in middleware/demoGuard.ts. */
 const demoRoutes = Router();
@@ -55,6 +56,12 @@ demoRoutes.post(
   }),
   DemoController.pdfTakeoff,
 );
+
+/** The demo page was opened: one more for the day, nothing about the visitor. */
+demoRoutes.post(END_POINTS.DEMO.VISITS, rateLimit({ windowMs: FIFTEEN_MINUTES, limit: 30, message: slowDown }), (_request, response) => {
+  countDemo("visits");
+  response.status(204).end();
+});
 
 demoRoutes.get(END_POINTS.DEMO.JOB, pollLimit, DemoController.asDemoVisitor, DashboardController.getQtoJob);
 demoRoutes.get(END_POINTS.DEMO.JOB_RESULT, pollLimit, DemoController.asDemoVisitor, DashboardController.getQtoJobResult);

@@ -9,7 +9,7 @@ import {
 } from "../models/mongoDb";
 import { User, UserStatus } from "../models/types";
 
-import { ObjectId } from "mongodb";
+import { ObjectId, type Filter } from "mongodb";
 
 const getUsersCount = async () => {
   const collection = database.collection(DBCollectionsEnum.users);
@@ -22,9 +22,13 @@ const getUsersCount = async () => {
   return { total, active, blocked };
 };
 
-const getAllUsers = async (pageNumber: number, pageSize: number) => {
+const getAllUsers = async (pageNumber: number, pageSize: number, { workspaceId, q }: { workspaceId?: string; q?: string } = {}) => {
+  const part = q && { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   const { results, paging } = await getPaginatedDocuments<User>(
-    {},
+    {
+      ...(workspaceId ? { workspaceId } : {}),
+      ...(part ? { $or: [{ "name.givenName": part }, { "name.familyName": part }, { email: part }] } : {}),
+    } as Filter<User>,
     DBCollectionsEnum.users,
     { pageNumber, pageSize },
     {

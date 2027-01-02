@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { routes } from "src/application/routes";
+import END_POINTS from "src/application/shared/endpoints";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useRegisterModalContext } from "src/components/Modals/RegisterModal/store/Provider";
 import Page from "src/components/shared/Page/Page";
@@ -14,6 +15,7 @@ import {
   MyLinks,
   useBulkUploadContext,
 } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload";
+import { useCountOnce } from "src/shared/hooks/useCountOnce";
 import { trackEvent } from "src/shared/utils/ga4";
 import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import { demoTakeoffConnection } from "./demoTakeoffConnection";
@@ -79,6 +81,7 @@ const DemoPage = () => {
   const navigate = useNavigate();
   const { isAuthenticated: signedIn } = useApplicationContext().store.state.auth;
   const { handleToggleRegisterModal } = useRegisterModalContext().store;
+  useCountOnce(END_POINTS.DEMO.VISITS);
   const limitsHint = t("demo.fileLimits");
   const label = t(signedIn ? "demo.cta.projects" : "demo.cta.keep");
   const open = useRef<(result: AggregatedBoqResult) => void>(() => {});

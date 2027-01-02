@@ -247,7 +247,7 @@
     "tabs": {
       "overview": "Overview",
       "quantities": "Quantities",
-      "drawing": "On the drawing",
+      "drawing": "Drawing explorer",
       "boq": "Bill of quantities",
       "prices": "Descriptions and prices",
       "questions": "Questions"
@@ -317,7 +317,7 @@
     },
     "drawing": {
       "title": "Every quantity has its place on the drawing",
-      "subtitle": "Choose an element. It takes its colour on the drawing, everything else steps back, and its items stand beside it. Try it here."
+      "subtitle": "In the Drawing explorer you choose an element. It takes its colour on the drawing, everything else steps back, and its items stand beside it. Try it here."
     },
     "boq": {
       "title": "A bill of quantities you can send",

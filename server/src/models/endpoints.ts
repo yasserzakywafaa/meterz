@@ -83,6 +83,8 @@ const END_POINTS = {
     /** Links of demo visitors: make one, stop one with its key. */
     LINKS: "/api/v1/demo/links",
     LINK: "/api/v1/demo/links/:shareId",
+    /** The demo page was opened (a count per day). */
+    VISITS: "/api/v1/demo/visits",
     STEEL_RULES_VERSION: "/api/v1/demo/qto/steel-rules-version",
     COMPARE_BOQ: "/api/v1/demo/qto/compare-boq",
     JOB: "/api/v1/demo/qto/jobs/:jobId",
@@ -105,6 +107,14 @@ const END_POINTS = {
       },
       PROJECTS: {
         GET_ALL_PROJECTS: `/api/v1/dashboard/admin/projects`,
+      },
+      WORKSPACES: "/api/v1/dashboard/admin/workspaces",
+      /** Demo takeoffs, their links, and what the AI did in one of them. */
+      DEMOS: {
+        SUMMARY: "/api/v1/dashboard/admin/demos/summary",
+        RUNS: "/api/v1/dashboard/admin/demos/runs",
+        RUN: "/api/v1/dashboard/admin/demos/runs/:runId",
+        LINKS: "/api/v1/dashboard/admin/demos/links",
       },
     },
     USERS: {
@@ -177,6 +187,7 @@ const END_POINTS = {
   SHARE: {
     READ: "/api/v1/share/:shareId",
     ANSWERS: "/api/v1/share/:shareId/answers",
+    VIEWS: "/api/v1/share/:shareId/views",
     PDF: "/api/v1/share/:shareId/boq.pdf",
     EXCEL: "/api/v1/share/:shareId/boq.xlsx",
   },

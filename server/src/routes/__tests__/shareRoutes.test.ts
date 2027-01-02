@@ -16,6 +16,7 @@ vi.mock("../../middleware/authMiddleware", () => ({
 import CONFIG from "../../config";
 import { apiGuard } from "../../middleware/apiGuards";
 import { currentRulebook, memoryRulebookStore, rulebookVersion, saveRuleEdit, setRulebookStore } from "../../services/steelTakeoff/rulebookEdits";
+import { countDemoWith } from "../../services/demoDays";
 import { MAX_ANSWERS, MAX_SHARES, memoryShareStore, removeSharesOf, setShareStore, type ShareStore, type ShareView } from "../../services/takeoffShares";
 import shareRoutes from "../shareRoutes";
 
@@ -213,6 +214,29 @@ describe("a link of a demo visitor", () => {
     expect(JSON.stringify(view)).not.toMatch(/secret|base64|FOOTING|stop/);
     expect((await call("POST", `${READ(made.body.id)}/answers`, undefined, agree)).status).toBe(403);
     expect((await call("GET", MINE, "admin")).body.shares).toEqual([]);
+  });
+
+  it("counts how often it was opened, and knows the takeoff it came from; reading alone counts nothing", async () => {
+    const counted: string[] = [];
+    countDemoWith(async (what) => void counted.push(what));
+    const run = "0b0e7a52-1111-4222-8333-444455556666";
+    const { id } = (await make({ run })).body;
+    await call("GET", READ(id));
+    expect(await store.get(id)).toMatchObject({ views: 0, demo: { run } });
+    const view = (link: string) => fetch(`${base}${READ(link)}/views`, { method: "POST" });
+    expect([(await view(id)).status, (await view(id)).status, (await view("y".repeat(32))).status]).toEqual([204, 204, 404]);
+    const kept = (await store.get(id))!;
+    expect(kept.views).toBe(2);
+    expect(kept.lastViewedAt!.getTime()).toBeGreaterThan(Date.now() - 5000);
+    expect(counted).toEqual(["links", "views", "views"]);
+    // the page of a review link is not counted
+    const review = await share();
+    await view(review);
+    expect((await store.get(review))!.views).toBeUndefined();
+    expect(counted).toHaveLength(3);
+    // the reader is told nothing of it
+    expect(JSON.stringify((await call("GET", READ(id))).body)).not.toMatch(/views|0b0e7a52/);
+    for (const bad of ["x", { $ne: 1 }, 5]) expect((await store.get((await make({ run: bad })).body.id))!.demo!.run).toBeUndefined();
   });
 
   it("is stopped by its key and by nothing else", async () => {

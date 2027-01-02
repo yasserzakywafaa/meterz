@@ -69,8 +69,6 @@ export const routes = {
       base: "/dashboard/projects",
       create: "/dashboard/projects/create",
       projectById: (projectId: string) => `/dashboard/projects/${projectId}`,
-      projectsByUserId: (userId: string) =>
-        `/dashboard/users/${userId}/projects/`,
     },
     billing: {
       base: "/dashboard/billing",
@@ -79,20 +77,23 @@ export const routes = {
     },
     admin: {
       base: "/dashboard/admin",
-      overview: "/dashboard/admin/admin/overview",
       users: {
         base: "/dashboard/admin/users",
-        userById: (userId: string) => `/dashboard/admin/users/${userId}`,
-        userProjects: (userId: string) =>
-          `/dashboard/admin/users/${userId}/projects`,
+        ofWorkspace: (workspaceId: string) => `/dashboard/admin/users?workspace=${workspaceId}`,
       },
       projects: {
         base: "/dashboard/admin/projects",
-        create: "/dashboard/admin/projects/create",
-        project: (slug: string) => `/project/${slug}`,
-        projectsByUserId: (userId: string) =>
-          `/dashboard/admin/users/${userId}/projects/`,
+        ofWorkspace: (workspaceId: string) => `/dashboard/admin/projects?workspace=${workspaceId}`,
+        ofUser: (userId: string) => `/dashboard/admin/projects?user=${userId}`,
       },
+      workspaces: "/dashboard/admin/workspaces",
+      demos: {
+        base: "/dashboard/admin/demos",
+        links: "/dashboard/admin/demos/links",
+        run: (runId: string) => `/dashboard/admin/demos/${runId}`,
+      },
+      /** One page, one tab each: the tabs are listed in DashboardAdminSettings. */
+      settings: (tab: string) => `/dashboard/admin/settings/${tab}`,
     },
   },
 };

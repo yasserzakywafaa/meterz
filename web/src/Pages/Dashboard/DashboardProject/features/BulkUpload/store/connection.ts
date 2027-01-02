@@ -9,7 +9,8 @@ import type { UploadLimits } from "../uploadRules";
 export interface ResultLinks {
   mine: () => ShareRow[];
   /** Throws when it failed. */
-  make: (request: { label: string; days: number; result: SharedResult }) => Promise<ShareRow>;
+  /** `run`: the record of the takeoff these numbers come from (`runId` of the result). */
+  make: (request: { label: string; days: number; result: SharedResult; run?: string }) => Promise<ShareRow>;
   /** The links that are left. Throws when it failed. */
   stop: (id: string) => Promise<ShareRow[]>;
 }

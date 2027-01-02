@@ -215,6 +215,7 @@ On `/demo`, **Create link** keeps the quantities without an account for 7, 30 or
 |--------|------|---------|
 | POST | `/api/v1/qto/compare-boq` | Compare with the client's BOQ (multipart `clientBoq` + `items` JSON) |
 | GET | `/api/v1/market-prices` | Public material prices per country (daily) |
+| GET | `/api/v1/dashboard/admin/demos/*` | Demo takeoffs, their AI cost and the demo links (admins) |
 | POST | `/api/v1/qto/bulk-upload` | Upload DWG/DXF files (multipart, `dwgFiles` + optional `overrides` JSON field) |
 | POST | `/api/v1/qto/process-zip` | Upload ZIP archive of CAD files (multipart, `zipFile` + optional `overrides` JSON field) |
 | POST | `/api/v1/qto/pdf-takeoff` | AI takeoff from vector PDFs (multipart, `pdfFiles` + optional `options` JSON, `projectId`) — starts a background job, responds 202 `{ job }` |

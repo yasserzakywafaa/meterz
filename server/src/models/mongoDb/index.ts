@@ -39,6 +39,7 @@ export enum DBCollectionsEnum {
   aiRuns = "aiRuns",
   aiAnswers = "aiAnswers",
   takeoffShares = "takeoffShares",
+  demoDays = "demoDays",
 }
 
 const { IS_DEV, MONGODB_URI_DEV, IS_PROD, MONGODB_URI_PROD, MONGODB_URI } =

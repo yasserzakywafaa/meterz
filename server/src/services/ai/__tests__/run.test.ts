@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { listPrice } from "../prices";
 import { createAiRouter } from "../router";
 import { demoMoneyLeft, readDemoCostWith, AiLimitError, AiRun, aiAnswers, currentAiRun, recordAiCall, saveAiRunsWith, withAiRun, type AiRunOptions, type AiRunRecord } from "../run";
 
@@ -144,6 +145,16 @@ describe("the record of a run", () => {
     expect(await run()).toEqual({});
     expect(await run({ ...call("sheet_reading", 0), ok: false })).toEqual({});
     expect(await run({ ...call("sheet_reading", 0), stored: true }, call("view_labels", 0.2))).toEqual({ aiAnswers: { total: 2, stored: 1 } });
+  });
+  it("is kept without any AI call only when asked", async () => {
+    await withAiRun({ surface: "app", kind: "cad", files: 1 }, async () => undefined);
+    expect(kept).toEqual([]);
+    await withAiRun({ surface: "demo", kind: "cad", files: 1, types: ["dwg"], always: true }, async () => undefined);
+    expect(kept).toMatchObject([{ surface: "demo", calls: [], usd: 0, failed: false, types: ["dwg"] }]);
+  });
+  it("has a list price for an answer without a bill, and none for a model it does not know", () => {
+    expect(listPrice("anthropic/claude-opus-5.5", 10_000, 2_000)).toBeCloseTo(0.08, 9);
+    expect(listPrice("somebody/else", 10_000, 2_000)).toBeUndefined();
   });
   it("keeps a call outside a takeoff on its own", () => {
     recordAiCall(call("other", 0.01));

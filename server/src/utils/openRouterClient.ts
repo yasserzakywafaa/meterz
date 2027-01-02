@@ -3,6 +3,7 @@ import { ChatCompletion, ChatCompletionMessageParam } from "openai/resources/cha
 import type { CompletionUsage } from "openai/resources/completions";
 
 import CONFIG from "../config";
+import { listPrice } from "../services/ai/prices";
 import { recordAiCall } from "../services/ai/run";
 
 /** server-core's OpenRouter service. The `openai` package is only the SDK that talks to OpenRouter. */
@@ -110,18 +111,21 @@ export const handleOpenRouterAIRequest = async (
   { pass = "other", ...options }: OpenRouterRequestOptions = {},
 ): Promise<ChatCompletion> => {
   const started = Date.now();
-  const note = (usage: BilledUsage | undefined, ok: boolean) =>
+  const note = (usage: BilledUsage | undefined, ok: boolean) => {
+    const listed = usage && usage.cost === undefined ? listPrice(modelName, usage.prompt_tokens, usage.completion_tokens) : undefined;
     recordAiCall({
       pass,
       model: modelName,
       tokensIn: usage?.prompt_tokens ?? 0,
       tokensOut: usage?.completion_tokens ?? 0,
       tokensThinking: usage?.completion_tokens_details?.reasoning_tokens ?? 0,
-      usd: usage?.cost ?? 0,
+      usd: usage?.cost ?? listed ?? 0,
+      ...(listed === undefined ? {} : { listed: true as const }),
       ms: Date.now() - started,
       stored: false,
       ok,
     });
+  };
   try {
     const response = await openRouter.handleOpenRouterAIRequest(modelName, messages as unknown as ChatCompletionMessageParam[], {
       ...options,

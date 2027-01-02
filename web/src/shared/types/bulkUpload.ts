@@ -104,6 +104,8 @@ export interface AggregatedBoqResult {
   limited?: { sheets: number; plans: number; where?: { fileName: string; page: number }[] };
   /** Answers of the AI behind this result, and how many of them were stored from an earlier reading. */
   aiAnswers?: { total: number; stored: number };
+  /** demo: the record of this takeoff on the admin pages */
+  runId?: string;
 }
 
 export interface SteelGap {

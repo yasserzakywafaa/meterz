@@ -1,4 +1,6 @@
 import RuleIcon from "@mui/icons-material/Rule";
+import ScienceIcon from "@mui/icons-material/ScienceOutlined";
+import SettingsIcon from "@mui/icons-material/Settings";
 import ShowChartIcon from "@mui/icons-material/ShowChart";
 import { useTranslation } from "react-i18next";
 
@@ -27,7 +29,7 @@ import {
   ListItemText,
   Toolbar,
 } from "@mui/material";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Logo from "src/components/shared/Logo";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
@@ -84,20 +86,14 @@ const DashboardLayout = () => {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isInstallAppDialogOpen, setIsInstallAppDialogOpen] = useState(false);
-  const [openMenuItem, setOpenMenuItem] = useState<string | null>(() => {
-    // Check if current pathname matches any admin subitem paths
-    const adminSubPaths = [
-      routes.dashboard.admin.users.base,
-      routes.dashboard.admin.projects.base,
-      routes.dashboard.steelRules,
-    ];
-
-    const isOnAdminSubPage = adminSubPaths.some((subPath) =>
-      location.pathname.includes(subPath),
-    );
-
-    return isOnAdminSubPage ? routes.dashboard.admin.base : null;
-  });
+  const [openMenuItem, setOpenMenuItem] = useState<string | null>(() =>
+    location.pathname.startsWith(routes.dashboard.admin.base) ? routes.dashboard.admin.base : null,
+  );
+  // also when a link or a redirect leads there
+  const inAdmin = location.pathname.startsWith(routes.dashboard.admin.base);
+  useEffect(() => {
+    if (inAdmin) setOpenMenuItem(routes.dashboard.admin.base);
+  }, [inAdmin]);
 
   const {
     store: { state },
@@ -107,11 +103,6 @@ const DashboardLayout = () => {
   const user = auth.user;
   useKeptDemoResult(user?.workspaceId);
 
-  const steelRulesItem: DashboardMenuItem = {
-    label: t("nav.steelRules"),
-    path: routes.dashboard.steelRules,
-    icon: <RuleIcon />,
-  };
   const menuItems: DashboardMenuItem[] = [
     {
       label: t("nav.overview"),
@@ -133,7 +124,12 @@ const DashboardLayout = () => {
       path: routes.dashboard.marketPrices,
       icon: <ShowChartIcon />,
     },
-    { ...steelRulesItem, hide: !APP_CONSTANTS.STEEL_RULES_FOR_USERS },
+    {
+      label: t("nav.steelRules"),
+      path: routes.dashboard.steelRules,
+      icon: <RuleIcon />,
+      hide: !APP_CONSTANTS.STEEL_RULES_FOR_USERS,
+    },
     {
       label: t("nav.howItWorks"),
       path: routes.dashboard.howItWorks,
@@ -155,7 +151,21 @@ const DashboardLayout = () => {
           path: routes.dashboard.admin.projects.base,
           icon: <ArticleIcon />,
         },
-        ...(APP_CONSTANTS.STEEL_RULES_FOR_USERS ? [] : [steelRulesItem]),
+        {
+          label: t("admin.workspaces.title"),
+          path: routes.dashboard.admin.workspaces,
+          icon: <BusinessIcon />,
+        },
+        {
+          label: t("admin.demos.title"),
+          path: routes.dashboard.admin.demos.base,
+          icon: <ScienceIcon />,
+        },
+        {
+          label: t("admin.settings.title"),
+          path: routes.dashboard.admin.settings(""),
+          icon: <SettingsIcon />,
+        },
       ],
     },
   ];
@@ -215,6 +225,7 @@ const DashboardLayout = () => {
                   disabled={item.disabled}
                   selected={isActive}
                   onClick={() => handleMenuItemClick(item)}
+                  aria-expanded={item.subItems ? openMenuItem === item.path : undefined}
                   sx={navItemSx}
                 >
                   <ListItemIcon>
@@ -224,7 +235,7 @@ const DashboardLayout = () => {
                   <ListItemText primary={item.label} />
 
                   {item.subItems &&
-                    (openMenuItem ? <ExpandLess /> : <ExpandMore />)}
+                    (openMenuItem === item.path ? <ExpandLess /> : <ExpandMore />)}
                 </ListItemButton>
               </ListItem>
               {item.subItems && (

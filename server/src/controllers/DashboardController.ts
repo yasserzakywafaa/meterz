@@ -47,6 +47,9 @@ const getUsersCount = async (
   }
 };
 
+/** Text of the address, never an object the database would read as an operator. */
+const queryText = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 100) || undefined : undefined);
+
 const getAllUsers = async (
   request: Request,
   response: Response,
@@ -59,6 +62,7 @@ const getAllUsers = async (
     const { results, paging } = await DashboardServices.getAllUsers(
       pageNumber,
       pageSize,
+      { workspaceId: queryText(request.query.workspaceId), q: queryText(request.query.q) },
     );
 
     console.log("✅ Users fetched successfully:", {

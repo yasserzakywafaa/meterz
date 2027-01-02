@@ -4,10 +4,26 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import type { MorphLinkState } from "@yasserzakywafaa/client-core/web/motion/grid";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
+import { routes } from "src/application/routes";
 import { primaryColor } from "src/application/shared/themes";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardProjectContext } from "src/Pages/Dashboard/DashboardProject/store/Provider";
 import { useDashboardUserContext } from "src/Pages/Dashboard/Admin/DashboardAdminUser/store/Provider";
+
+/** Parts of an address that have a name in the reader's language. */
+const SEGMENT_NAMES: Record<string, string> = {
+  dashboard: "nav.overview",
+  admin: "nav.admin",
+  workspace: "nav.workspace",
+  projects: "nav.projects",
+  users: "nav.users",
+  workspaces: "admin.workspaces.title",
+  demos: "admin.demos.title",
+  settings: "admin.settings.title",
+  "market-prices": "nav.marketPrices",
+  "steel-rules": "nav.steelRules",
+  "how-it-works": "nav.howItWorks",
+};
 
 const DashboardBreadcrumbs = () => {
   const { t } = useTranslation("dashboard");
@@ -86,9 +102,10 @@ const DashboardBreadcrumbs = () => {
       return t("newTakeoff.title");
     }
 
-    if (segment === "admin") {
-      return "";
-    }
+    if (segments[index - 1] === "demos") return t(segment === "links" ? "admin.demos.links" : "admin.demos.run");
+    if (segments[index - 1] === "settings") return t(`admin.settings.tabs.${segment}`);
+    const name = SEGMENT_NAMES[segment];
+    if (name) return t(name);
 
     // Until it is loaded: the name the list passed along
     if (isObjectId(segment) && index === segments.length - 1 && linkState?.name) {
@@ -107,16 +124,16 @@ const DashboardBreadcrumbs = () => {
     let currentPath = "";
 
     return pathSegments.map((segment, index) => {
-      if (segment === "admin" || (!isAdmin && segment === "users")) {
+      currentPath += `/${segment}`;
+      if (!isAdmin && segment === "users") {
         return undefined;
       }
 
-      currentPath += `/${segment}`;
       const isLast = index === pathSegments.length - 1;
 
       return {
         label: getBreadcrumbLabel(segment, index, pathSegments),
-        path: currentPath,
+        path: segment === "users" ? routes.dashboard.admin.users.base : segment === "settings" ? routes.dashboard.admin.settings("") : currentPath,
         isLast,
       };
     });
