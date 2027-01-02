@@ -1,3 +1,4 @@
+import { percentOf } from "src/shared/utils/percentOf";
 import { isolate } from "src/shared/utils/isolate";
 import { elementColorOf } from "src/shared/utils/elementOf";
 import { Alert, Box, Chip, LinearProgress, Paper, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
@@ -32,6 +33,7 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
   const rows = all.filter((r) => r.share !== null);
   /** at a rate per m³, because the bars were not read: after the total, never beside what was counted */
   const rates = all.filter((r) => r.share === null);
+  const countedT = rows.reduce((a, r) => a + r.t, 0);
   const maxT = Math.max(...rows.map((r) => r.t), 0.001);
   const assumedKg = result.steel?.assumed_kg ?? 0;
   const sched = result.rebarSchedules;
@@ -71,7 +73,8 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
                 {tonnes(r.t)}
               </TableCell>
               <TableCell align="right" sx={{ color: "text.secondary" }}>
-                {`${r.share}%`}
+                {/* shares add up to 100, but something counted is never shown as 0% */}
+                {`${r.share || percentOf(r.t, countedT)}%`}
               </TableCell>
             </TableRow>
           ))}

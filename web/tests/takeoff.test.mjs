@@ -466,5 +466,5 @@ describe("the time saver", async () => {
 
 it("shows a small share as less than one percent, never as nothing", async () => {
   const { percentOf } = await import("../src/shared/utils/percentOf.ts");
-  assert.deepEqual([percentOf(1, 1000), percentOf(0, 10), percentOf(5, 10), percentOf(1, 0)], ["<1", "0", "50", "0"]);
+  assert.deepEqual([percentOf(1, 1000), percentOf(0, 10), percentOf(5, 10), percentOf(1, 0)], ["\u200e<1", "0", "50", "0"]);
 });

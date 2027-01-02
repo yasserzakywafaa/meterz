@@ -795,7 +795,6 @@ const getActiveQtoJob = async (request: Request, response: Response, next: NextF
   }
 };
 
-/** The stored result of a finished job, sent gzipped as stored. */
 /** A stored result goes out as it is kept: gzipped JSON. */
 export const sendGzippedJson = (response: Response, gz: Buffer) => {
   response.status(200);
@@ -806,6 +805,7 @@ export const sendGzippedJson = (response: Response, gz: Buffer) => {
   response.end(gz);
 };
 
+/** The stored result of a finished job. */
 const getQtoJobResult = async (request: Request, response: Response, next: NextFunction) => {
   try {
     const job = await ownedJob(request, response);

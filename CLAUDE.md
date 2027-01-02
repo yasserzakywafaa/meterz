@@ -87,7 +87,7 @@ cd server && docker build -t meterz-server .
 | `server/src/services/drawings/` | The uploaded drawings with the place of every element, for the Drawing explorer: PDF sheets (`index.ts`), DWG / DXF / models (`cad.ts`) |
 | `server/src/services/boq/marketRates.ts` | Market prices in a BOQ: which price a line gets, what is assumed, what stays without one (`priceBoq`) |
 | `server/src/services/demoSamples/` | The sample drawings of the demo: list and source (`index.ts`), `yarn samples:build` / `samples:publish` (`cli.ts`). Files on S3 under `samples/` in the assets folder, never in the repository |
-| `server/src/services/demoResults.ts` | The full result of a demo takeoff for its admin page (GridFS `demoResults`, `DEMO_KEEP_RESULTS_DAYS` 30) |
+| `server/src/services/demoResults.ts` | The full result of a demo takeoff for its admin page (GridFS `demoResults`, `DEMO_KEEP_RESULTS_DAYS` 30): with its drawings and file names, for admins only |
 | `server/src/services/boq/boqOrder.ts` | Order of BOQ lines: by element from the ground up, and within one: earthworks, blinding, concrete, formwork, steel |
 | `server/src/services/BoqCompareService.ts` | Reads the client's BOQ (xlsx/csv, EN/AR) and compares steel and concrete per element group with ours |
 | `server/src/services/marketPrices/` | `catalog.ts` (materials, countries, regions, preferred sources), `MarketPriceService.ts` (daily web-browsing model search, cleaning, `marketPrices` store, latest + history) |
@@ -170,7 +170,7 @@ The Knowledge Base (KB) feature allows workspace members to upload previous proj
 | GET · POST | `/api/v1/share/:shareId` · `/:shareId/boq.pdf` · `/boq.xlsx` · `/:shareId/answers` | Read a shared takeoff (`?lang`), its BOQ as a file, answer or comment on a review link (no login: the random id is the key; 60 answers per 15 min and IP) |
 | POST · DELETE | `/api/v1/demo/links` · `/:shareId` | Link of a demo visitor: make one (20 per hour and IP, 1000 a day for all), stop it with the key returned when it was made |
 | POST | `/api/v1/demo/visits` · `/api/v1/share/:shareId/views` | Count one visit to the demo page, one view of a demo link (204; the web app leaves out admins and the browser that made the link) |
-| POST | `/api/v1/qto/price-boq` · `/api/v1/demo/qto/price-boq` | BOQ lines at today's market prices of a country (`{ items, country, currency? }` → `{ items, prices, otherCurrency?, countries }`); nothing is stored |
+| POST | `/api/v1/qto/price-boq` · `/api/v1/demo/qto/price-boq` | BOQ lines at today's market prices of a country (`{ items, country, ownCurrency? }` → `{ items, prices, otherCurrency?, countries }`); nothing is stored |
 | GET | `/api/v1/demo/samples` · `/:sampleId/result` · `/:sampleId/files/:file` · `/licence` | Sample drawings: list with source and licence, prepared result, one PDF, licence text. No AI, no demo limit |
 | GET | `/api/v1/dashboard/admin/demos/runs/:runId/result` | The full result of a demo takeoff while it is kept (admins) |
 | GET | `/api/v1/dashboard/admin/projects` · `/workspaces` · `/demos/summary` · `/demos/runs` · `/demos/runs/:runId` · `/demos/links` | Admin pages (`pageNumber`, `pageSize`, `q`, `sort`, `order`, `workspaceId`, `userId`; admins) |
