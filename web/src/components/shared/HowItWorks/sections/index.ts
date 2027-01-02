@@ -1,7 +1,6 @@
+export { default as BoqSection } from "./BoqSection";
+export { default as DrawingSection } from "./DrawingSection";
 export { default as OverviewSection } from "./OverviewSection";
-export { default as ProjectSetupSection } from "./ProjectSetupSection";
-export { default as QuantityTakeoffSection } from "./QuantityTakeoffSection";
-export { default as DescriptionsSection } from "./DescriptionsSection";
-export { default as PricingSection } from "./PricingSection";
-export { default as AnalysisExportSection } from "./AnalysisExportSection";
-export { default as TipsFAQSection } from "./TipsFAQSection";
+export { default as PricesSection } from "./PricesSection";
+export { default as QuantitiesSection } from "./QuantitiesSection";
+export { default as QuestionsSection } from "./QuestionsSection";

@@ -1,9 +1,14 @@
 import { Alert, Box, Button, Paper, Table, TableBody, TableCell, TableRow, Typography } from "@mui/material";
+import DownloadIcon from "@mui/icons-material/Download";
+import { ActionButton } from "@yasserzakywafaa/client-core/web/motion";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useParams } from "react-router-dom";
 
 import { routes } from "src/application/routes";
+import axios from "src/application/shared/axiosConfig";
+import END_POINTS from "src/application/shared/endpoints";
+import { Notify, ToastTypes } from "src/components/shared/Notification/Notification";
 import Page from "src/components/shared/Page/Page";
 import { ConcreteChip } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/components/ConcreteLabel";
 import Fold from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/components/Fold";
@@ -15,6 +20,7 @@ import { type ConcreteState, countedKg, roughDigits, roughly } from "src/Pages/D
 import { BoqTable } from "src/Pages/Dashboard/DashboardProject/features/shared";
 import { useDateTimeFormat } from "src/shared/hooks/useDateTimeFormat";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
+import { saveFile } from "src/shared/utils/saveFile";
 import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import type { ShareView } from "src/shared/types/share";
 import AnswerForm from "./AnswerForm";
@@ -42,7 +48,7 @@ const savedName = () => {
   }
 };
 
-const Takeoff = ({ view, send }: { view: ShareView; send: SendAnswer }) => {
+const Takeoff = ({ id, view, send }: { id: string; view: ShareView; send: SendAnswer }) => {
   const { t } = useTranslation("dashboard");
   const when = useDateTimeFormat();
   const fmt = useNumberFormat();
@@ -51,7 +57,8 @@ const Takeoff = ({ view, send }: { view: ShareView; send: SendAnswer }) => {
   const rough = useNumberFormat(roughDigits((steel?.allowance_kg ?? 0) / 1000));
   const allowanceT = steel?.allowance_kg ? t("bulkUpload.quantities.about", { t: rough(roughly(steel.allowance_kg / 1000)) }) : null;
   const kg = countedKg(result);
-  const [boq, setBoq] = useState(false);
+  // the BOQ is what a reader came for, except an engineer who is asked about the rules
+  const [boq, setBoq] = useState(!view.rules);
   const [name, setName] = useState(savedName);
   const keepName = (v: string) => {
     setName(v);
@@ -61,12 +68,21 @@ const Takeoff = ({ view, send }: { view: ShareView; send: SendAnswer }) => {
       // asked again next time
     }
   };
+  const download = async (file: "pdf" | "excel") => {
+    try {
+      const { data } = await axios.get<Blob>(file === "pdf" ? END_POINTS.SHARE.PDF(id) : END_POINTS.SHARE.EXCEL(id), { responseType: "blob" });
+      saveFile(data, file === "pdf" ? "meterz-quantities.pdf" : "meterz-quantities.xlsx");
+    } catch (error) {
+      Notify({ content: t("bulkUpload.quantities.fileFailed"), type: ToastTypes.Error });
+      throw error;
+    }
+  };
   const comments = view.answers.filter((a) => a.rule === null);
 
   return (
     <Box data-shared-takeoff>
       <Typography variant="h1" sx={{ fontSize: { xs: "1.75rem", sm: "2.25rem" }, overflowWrap: "anywhere" }}>
-        <bdi>{view.label || t("share.untitled")}</bdi>
+        <bdi>{view.label || t(view.demo ? "share.visitor.label" : "share.untitled")}</bdi>
       </Typography>
       <Typography color="textSecondary" sx={{ maxWidth: "70ch", mt: 1 }}>
         {t("share.asOf", { date: when(view.createdAt) })} {t("share.untilSentence", { date: when(view.expiresAt) })}
@@ -82,6 +98,14 @@ const Takeoff = ({ view, send }: { view: ShareView; send: SendAnswer }) => {
           ))}
         </Typography>
       )}
+
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, mt: 2.5 }}>
+        {(["pdf", "excel"] as const).map((file) => (
+          <ActionButton key={file} variant="contained" startIcon={<DownloadIcon />} onClick={() => download(file)}>
+            {t(`bulkUpload.quantities.${file}`)}
+          </ActionButton>
+        ))}
+      </Box>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 4fr)" }, gap: 2, my: 3 }}>
         <Tile strong label={t("bulkUpload.review.steel")} value={steelT} unit={steelT ? t("bulkUpload.quantities.tonnesCounted") : ""}>
@@ -160,6 +184,17 @@ const Takeoff = ({ view, send }: { view: ShareView; send: SendAnswer }) => {
           {view.open && <AnswerForm rule={null} name={name} onName={keepName} send={send} />}
         </Paper>
       )}
+
+      {view.demo && (
+        <Box component="section" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 2, borderTop: 1, borderColor: "divider", mt: 4, pt: 3 }}>
+          <Typography color="textSecondary" sx={{ maxWidth: "60ch" }}>
+            {t("share.visitor.ctaText")}
+          </Typography>
+          <Button component={RouterLink} to={routes.demo} variant="outlined">
+            {t("share.visitor.cta")}
+          </Button>
+        </Box>
+      )}
     </Box>
   );
 };
@@ -167,7 +202,8 @@ const Takeoff = ({ view, send }: { view: ShareView; send: SendAnswer }) => {
 /** A takeoff someone shared by link: read-only numbers and, where the link allows it, answers and comments. No login. */
 const SharedTakeoffPage = () => {
   const { t } = useTranslation("dashboard");
-  const { view, problem, retry, send } = useShare(useParams().shareId ?? "");
+  const id = useParams().shareId ?? "";
+  const { view, problem, retry, send } = useShare(id);
   return (
     <Page title={t("share.pageTitle")} noIndex isLoading={!view && !problem}>
       {problem ? (
@@ -189,7 +225,7 @@ const SharedTakeoffPage = () => {
           )}
         </Box>
       ) : (
-        view && <Takeoff view={view} send={send} />
+        view && <Takeoff id={id} view={view} send={send} />
       )}
     </Page>
   );

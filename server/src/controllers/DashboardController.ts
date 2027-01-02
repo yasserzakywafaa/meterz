@@ -23,7 +23,9 @@ import { MalformedDraftError } from "../services/pdfTakeoff/steelForSet";
 import PdfTakeoffService, { type ReviewCorrections } from "../services/PdfTakeoffService";
 import { compareBoq, readClientBoq } from "../services/BoqCompareService";
 import type { BoqItem } from "../models/types/boq";
-import { buildTakeoffWorkbook } from "../services/boq/takeoffWorkbook";
+import { buildTakeoffWorkbook, type TakeoffFile } from "../services/boq/takeoffWorkbook";
+import { buildBoqPdf } from "../services/boq/boqPdf";
+import { readMissing } from "../services/boq/boqDocument";
 import { withAiRun, type AiRunOptions } from "../services/ai/run";
 import { jobStore, newJob, publicJob, QtoJob, runJob } from "../services/qtoJobs";
 import CONFIG from "../config";
@@ -901,27 +903,44 @@ const itemsFrom = (request: Request, response: Response): BoqItem[] | null => {
   return null;
 };
 
-/** The takeoff as one Excel file (no AI call): a PDF takeoff from its `drafts`, any other from its BOQ `items`. */
-const takeoffWorkbook = async (request: Request, response: Response, next: NextFunction) => {
-  try {
-    let file: Buffer;
-    if (request.body?.drafts) {
-      const drafts = draftsFrom(request, response);
-      if (!drafts) return;
-      file = await PdfTakeoffService.takeoffWorkbook(drafts, tenderMetadataFrom(request.body), await pdfTakeoffOptionsFor(request.body), reviewFrom(request));
-    } else {
-      const items = itemsFrom(request, response);
-      if (!items) return;
-      file = await buildTakeoffWorkbook({ items });
+/** What the files of a takeoff are made from (no AI call): a PDF takeoff from its `drafts`, any other from its BOQ `items`. */
+const takeoffFileFrom = async (request: Request, response: Response): Promise<TakeoffFile | null> => {
+  const list = (raw: unknown) => {
+    try {
+      return JSON.parse(String(raw || "[]"));
+    } catch {
+      return [];
     }
-    response.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    response.setHeader("Content-Disposition", 'attachment; filename="meterz-quantities.xlsx"');
-    response.status(200).send(file);
+  };
+  const text = (v: unknown, most: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, most) : undefined);
+  const missing = readMissing(list(request.body?.missing));
+  const about = { ...(missing.length ? { missing } : {}), project: text(request.body?.projectName, 200), reference: text(request.body?.tenderReferenceId, 100) };
+  if (request.body?.drafts) {
+    const drafts = draftsFrom(request, response);
+    return drafts && { ...(await PdfTakeoffService.takeoffFile(drafts, tenderMetadataFrom(request.body), await pdfTakeoffOptionsFor(request.body), reviewFrom(request))), ...about };
+  }
+  const items = itemsFrom(request, response);
+  if (!items) return null;
+  const files = list(request.body?.files);
+  return { items, files: Array.isArray(files) ? files.filter((f) => typeof f === "string").slice(0, 60) : [], ...about };
+};
+
+const sendTakeoff = (build: (file: TakeoffFile) => Promise<Buffer>, type: string, name: string) => async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const file = await takeoffFileFrom(request, response);
+    if (!file) return;
+    response.setHeader("Content-Type", type);
+    response.setHeader("Content-Disposition", `attachment; filename="${name}"`);
+    response.status(200).send(await build(file));
   } catch (error) {
     if (answeredBadReview(error, response)) return;
     next(error);
   }
 };
+
+/** The takeoff as one Excel file, and its bill of quantities as a PDF. */
+const takeoffWorkbook = sendTakeoff(buildTakeoffWorkbook, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "meterz-quantities.xlsx");
+const takeoffPdf = sendTakeoff(buildBoqPdf, "application/pdf", "meterz-quantities.pdf");
 
 /**
  * Compare a client's BOQ (multipart `clientBoq`, .xlsx or .csv) with the takeoff's BOQ items
@@ -981,6 +1000,7 @@ const DashboardController = {
   pdfTakeoffQto,
   pdfTakeoffRecompute,
   takeoffWorkbook,
+  takeoffPdf,
   steelRulesVersion,
   compareClientBoq,
   getQtoJob,

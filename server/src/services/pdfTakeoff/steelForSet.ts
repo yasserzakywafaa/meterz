@@ -4,8 +4,6 @@
  * an element, the older steel (mesh labels, bar lists, kg/m³ rates) is left out of the BOQ.
  */
 
-import { execFile } from "child_process";
-import fs from "fs";
 import path from "path";
 import type { PdfDraftPage, PdfElementType, PdfPageExtraction, PdfSetContext, PdfTakeoffDraft } from "../../models/types/pdfTakeoff";
 import {
@@ -14,6 +12,7 @@ import {
   type Box, type ReadSchedule, type ReadView, type Rulebook, type RuleId, type SectionCheck, type SheetFacts, type SteelEdits, type SheetRebar, type SteelElement, type SteelTakeoff,
 } from "../steelTakeoff";
 import type { AnswerCheck } from "../ai/escalate";
+import { boxPoints, drawPage, pictureOf, type Picture } from "../drawings";
 import { rulebookVersion } from "../steelTakeoff/rulebookEdits";
 import { RULEBOOK_LANGUAGES, rulebookText, type RulebookLanguage } from "../steelTakeoff/rulebookText";
 
@@ -33,17 +32,6 @@ export interface SteelForSet extends Omit<SteelTakeoff, "assumed"> {
   rulesUsed: { id: RuleId; title: Record<RulebookLanguage, string>; confirmed: boolean; at?: string; kg: number }[];
   /** of the steel rules it was calculated with: another one means the totals have to be run again */
   rulesVersion: string;
-}
-
-/** One plan as a clean picture, for the review steps. Kept by the browser, never sent back. */
-export interface SteelImage {
-  sheet: string;
-  page: number;
-  view: string;
-  title: string;
-  /** the part of the sheet it shows, in points */
-  clip: Box;
-  src: string;
 }
 
 export interface PdfSteelForFile {
@@ -221,7 +209,7 @@ export const steelPerFile = (steel: SteelForSet | null, rulebook: Rulebook = STA
           notes: [
             `${lines.length} bar line${lines.length === 1 ? "" : "s"} from the drawings`,
             open.length ? `${open.length} kind${open.length === 1 ? "" : "s"} of bars still open` : "",
-            awaiting ? "uses rules awaiting confirmation" : "",
+            awaiting ? "uses Meterz rules still being verified" : "",
           ].filter(Boolean).join("; "),
         }];
       }),
@@ -230,15 +218,6 @@ export const steelPerFile = (steel: SteelForSet | null, rulebook: Rulebook = STA
 };
 
 // ---- pictures and links ------------------------------------------------------------------------
-
-const OVERLAY_SCRIPT = path.resolve(__dirname, "../../../python/pdf_takeoff/review_overlay.py");
-
-const draw = async (pdfPath: string, pageIndex: number, spec: object, out: string) => {
-  await fs.promises.writeFile(`${out}.json`, JSON.stringify(spec));
-  await new Promise<void>((resolve, reject) =>
-    execFile("python3", [OVERLAY_SCRIPT, pdfPath, String(pageIndex), `${out}.json`, out], { timeout: 120000 }, (err, _o, stderr) => (err ? reject(new Error(stderr || err.message)) : resolve())),
-  );
-};
 
 /** The part of the sheet the bars are on, so the picture is as large as possible. */
 const clipOf = (v: ReadView, page: PdfPageExtraction): Box => {
@@ -252,8 +231,6 @@ const clipOf = (v: ReadView, page: PdfPageExtraction): Box => {
   return boxes.length ? [edge(0), edge(1), edge(2), edge(3)] : (view as Box);
 };
 
-const corners = ([x0, y0, x1, y1]: Box) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-
 export type AskSteelLinks = (imagePath: string, context: string, label: string, check: AnswerCheck) => Promise<unknown>;
 
 /**
@@ -266,8 +243,8 @@ export const linkPage = async (
   where: { pdfPath: string; outDir: string; sheet: string },
   ask: AskSteelLinks | undefined,
   rulebook: Rulebook = STANDARD_RULEBOOK,
-): Promise<{ page: PdfPageExtraction; images: SteelImage[]; applied: number; refused: string[]; asked: number; warnings: string[] }> => {
-  const out = { page, images: [] as SteelImage[], applied: 0, refused: [] as string[], asked: 0, warnings: [] as string[] };
+): Promise<{ page: PdfPageExtraction; images: Picture[]; applied: number; refused: string[]; asked: number; warnings: string[] }> => {
+  const out = { page, images: [] as Picture[], applied: 0, refused: [] as string[], asked: 0, warnings: [] as string[] };
   if (!page.rebar?.views.length) return out;
   const views: ReadView[] = [];
   for (const v of page.rebar.views) {
@@ -275,16 +252,15 @@ export const linkPage = async (
     const base = path.join(where.outDir, `steel_p${page.page_number}_${v.view_id}`);
     const task = linkTask(v, set, page.rebar.note_lines, rulebook.settings);
     let linked = v;
-    const picture = draw(where.pdfPath, page.index, { clip, items: [], long_side: 2400, quality: 70 }, `${base}.jpg`)
+    const picture = drawPage(where.pdfPath, page.index, { clip, items: [], long_side: 2400, quality: 70 }, `${base}.jpg`)
       .then(async () => {
-        const src = `data:image/jpeg;base64,${(await fs.promises.readFile(`${base}.jpg`)).toString("base64")}`;
-        out.images.push({ sheet: where.sheet, page: page.page_number, view: v.view_id, title: v.title, clip, src });
+        out.images.push({ sheet: where.sheet, page: page.page_number, view: v.view_id, title: v.title, ...(await pictureOf(`${base}.jpg`, clip)) });
       })
       .catch((e) => void out.warnings.push(`The picture of ${v.title || v.view_id} could not be made: ${e instanceof Error ? e.message : e}`));
     if (ask && task.needed) {
       try {
-        const items = task.items.slice(0, 400).map((i) => ({ points: corners(i.at), kind: "shape", color: [0.85, 0.1, 0.1], label: i.id }));
-        await draw(where.pdfPath, page.index, { clip, items, long_side: 2400, quality: 80, outline_only: true }, `${base}_numbers.jpg`);
+        const items = task.items.slice(0, 400).map((i) => ({ points: boxPoints(i.at), kind: "shape", color: [0.85, 0.1, 0.1], label: i.id }));
+        await drawPage(where.pdfPath, page.index, { clip, items, long_side: 2400, quality: 80, outline_only: true }, `${base}_numbers.jpg`);
         out.asked++;
         const answer = await ask(`${base}_numbers.jpg`, linkContext(v, task, clip), `${page.page_number} ${v.view_id}`, (a) => linkProblem(v, task, a));
         const r = applyLinks(v, task, readLinkAnswer(answer));

@@ -49,6 +49,8 @@ export interface ShareView {
   open: boolean;
   result: Omit<SharedResult, "rules">;
   rules: (SteelRule & { weight: RuleWeight | null })[] | null;
+  /** made by a visitor of the demo */
+  demo?: boolean;
   rulesChanged: boolean;
   answers: ShareAnswer[];
 }

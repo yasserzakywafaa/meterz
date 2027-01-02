@@ -271,7 +271,7 @@ describe("edits", () => {
       const t = await inForce();
       const top = t.lines.filter((l) => l.rule === "BEAM-TOP" && l.status !== "open").reduce((a, l) => a + l.kg, 0);
       expect(t.unconfirmed_kg).toBeCloseTo(top, 9);
-      expect(t.claim).toMatchObject({ unconfirmedRules: ["BEAM-TOP"], text: "Follows the Meterz method. Some of its rules are awaiting confirmation." });
+      expect(t.claim).toMatchObject({ unconfirmedRules: ["BEAM-TOP"], text: "Follows the Meterz method. Some of its rules are still being verified." });
       expect(t.decisions.filter((d) => d.kind === "rule")).toEqual([expect.objectContaining({ rule: "BEAM-TOP", kg: expect.closeTo(top, 9) })]);
       const book = await currentRulebook();
       const summary = JSON.stringify(buildWorkbook(t, book).getWorksheet("Summary")!.getSheetValues());

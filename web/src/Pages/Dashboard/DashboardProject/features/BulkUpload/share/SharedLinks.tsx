@@ -11,13 +11,19 @@ import type { ShareRow } from "src/shared/types/share";
 
 export const shareUrl = (id: string) => `${window.location.origin}${routes.share(id)}`;
 
+/** Stops a link of an account; the links that are left. */
+const stopMine = async (id: string) => (await axios.delete<{ shares: ShareRow[] }>(END_POINTS.DASHBOARD.QTO.SHARE(id))).data.shares;
+
 interface SharedLinksProps {
   shares: ShareRow[];
   onChange: (shares: ShareRow[]) => void;
+  /** links of a visitor are stopped another way, and hold no answers */
+  stopLink?: (id: string) => Promise<ShareRow[]>;
+  withAnswers?: boolean;
 }
 
 /** My links that still work: open, copy or stop one. */
-const SharedLinks = ({ shares, onChange }: SharedLinksProps) => {
+const SharedLinks = ({ shares, onChange, stopLink = stopMine, withAnswers = true }: SharedLinksProps) => {
   const { t } = useTranslation("dashboard");
   const when = useDateTimeFormat();
 
@@ -31,7 +37,7 @@ const SharedLinks = ({ shares, onChange }: SharedLinksProps) => {
   };
   const stop = async (id: string) => {
     try {
-      onChange((await axios.delete<{ shares: ShareRow[] }>(END_POINTS.DASHBOARD.QTO.SHARE(id))).data.shares);
+      onChange(await stopLink(id));
       return true;
     } catch (error) {
       // over, or stopped in another window: gone all the same
@@ -55,7 +61,8 @@ const SharedLinks = ({ shares, onChange }: SharedLinksProps) => {
               <bdi>{s.label || t("share.untitled")}</bdi>
             </Link>
             <Typography variant="body2" color="textSecondary">
-              {t("share.answers", { count: s.answers })} · {t("share.until", { date: when(s.expiresAt) })}
+              {withAnswers && `${t("share.answers", { count: s.answers })}, `}
+              {t("share.until", { date: when(s.expiresAt) })}
             </Typography>
           </Box>
           <Button size="small" onClick={() => copy(s.id)}>

@@ -1,10 +1,10 @@
-import { Box, Typography } from "@mui/material";
+import { Box, Tab, Tabs, Typography } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { elementColors, fontMono } from "src/application/shared/themes";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
-import { SAMPLE_ROWS, SAMPLE_TOTAL, SampleElement } from "../sampleTakeoff";
+import { SAMPLE_ROWS, SAMPLE_TOTAL, SampleElement } from "./sampleTakeoff";
 
 // 1 m = 20 units. Columns A–D every 6 m, rows 1–3 every 5 m.
 const X = [84, 204, 324, 444];
@@ -17,7 +17,7 @@ const Drawing = ({ active }: { active: SampleElement | null }) => {
   const { t } = useTranslation("page");
   const layer = (element: SampleElement) => ({
     color: elementColors[element],
-    opacity: active && active !== element ? 0.22 : 1,
+    opacity: active && active !== element ? 0.16 : 1,
     transition: "opacity 160ms var(--ease-out)",
   });
   const dim = { fontSize: 10.5, fill: "currentColor", textAnchor: "middle" as const };
@@ -85,7 +85,7 @@ const Drawing = ({ active }: { active: SampleElement | null }) => {
       </Box>
 
       {/* Tie beams, clear between footings */}
-      <Box component="g" sx={layer("beam")}>
+      <Box component="g" sx={layer("tie_beam")}>
         <g fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1.1">
           {Y.flatMap((y) =>
             X.slice(1).map((x, i) => (
@@ -137,11 +137,19 @@ const Drawing = ({ active }: { active: SampleElement | null }) => {
   );
 };
 
-/** Drawing on the left, the BOQ measured from it on the right. Pointing at a row lights its elements up. */
+const ELEMENTS: SampleElement[] = ["footing", "tie_beam", "column"];
+
+/**
+ * The drawing view of a takeoff in small: a tab colours its element on the drawing and dims the rest, here and in the
+ * BOQ measured from it. Pointing at a row does the same.
+ */
 const TakeoffSheet = () => {
   const { t } = useTranslation("page");
   const n = useNumberFormat();
-  const [active, setActive] = useState<SampleElement | null>(null);
+  const { t: app } = useTranslation("dashboard");
+  const [chosen, setChosen] = useState<SampleElement | null>(null);
+  const [pointed, setPointed] = useState<SampleElement | null>(null);
+  const active = pointed ?? chosen;
 
   const cell = { py: 1.25, px: 1, borderBottom: 1, borderColor: "divider", verticalAlign: "top", textAlign: "start" } as const;
   const num = { ...cell, textAlign: "end", whiteSpace: "nowrap" } as const;
@@ -153,6 +161,20 @@ const TakeoffSheet = () => {
       component="figure"
       sx={{ m: 0, border: 1, borderColor: "text.primary", bgcolor: "background.paper", overflow: "hidden" }}
     >
+      <Tabs
+        value={chosen ?? "all"}
+        onChange={(_, v) => setChosen(v === "all" ? null : v)}
+        variant="scrollable"
+        scrollButtons={false}
+        aria-label={app("bulkUpload.drawings.tabs")}
+        slotProps={{ indicator: { sx: { height: 4, bgcolor: chosen ? elementColors[chosen] : "text.primary" } } }}
+        sx={{ borderBottom: 1, borderColor: "borderStrong", "& .MuiTab-root": { minHeight: 48, flexDirection: "row", gap: 1, color: "text.primary" } }}
+      >
+        <Tab value="all" label={app("bulkUpload.drawings.all")} />
+        {ELEMENTS.map((e) => (
+          <Tab key={e} value={e} icon={<Box component="span" sx={{ width: 12, height: 12, bgcolor: elementColors[e] }} />} iconPosition="start" label={app(`bulkUpload.steel.element.${e}`)} />
+        ))}
+      </Tabs>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 7fr)" } }}>
         {/* The sheet, with its title block */}
         <Box
@@ -189,7 +211,7 @@ const TakeoffSheet = () => {
         <Box sx={{ display: "flex", flexDirection: "column", p: { xs: 1.5, sm: 2.5 }, pt: { xs: 1, sm: 1.5 } }}>
           <Box
             component="table"
-            onMouseLeave={() => setActive(null)}
+            onMouseLeave={() => setPointed(null)}
             sx={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem", fontVariantNumeric: "tabular-nums" }}
           >
             <Typography component="caption" variant="caption" sx={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)" }}>
@@ -219,8 +241,10 @@ const TakeoffSheet = () => {
                 <Box
                   component="tr"
                   key={row.key}
-                  onMouseEnter={() => setActive(row.element)}
+                  onMouseEnter={() => setPointed(row.element)}
                   sx={{
+                    opacity: active && active !== row.element ? 0.35 : 1,
+                    transition: "opacity 160ms var(--ease-out)",
                     "@media (hover: hover)": { "&:hover": { bgcolor: "background.default" } },
                   }}
                 >

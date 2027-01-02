@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { SectionWrapper } from "src/components/shared/LandingSections";
 import { elementColors, fontMono } from "src/application/shared/themes";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
-import { SAMPLE_ROWS } from "../sampleTakeoff";
+import { SAMPLE_ROWS } from "src/components/shared/TakeoffSample/sampleTakeoff";
 
 const Line = ({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) => (
   <Box

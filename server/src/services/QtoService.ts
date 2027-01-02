@@ -8,9 +8,13 @@ import AdmZip from "adm-zip";
 import CONFIG from "../config";
 import { orderBoq, roundSteelToTotal } from "./boq/boqOrder";
 import { reviewDwgViews } from "./dwgReview";
-import { loadPackage, runHybridTakeoff, type HybridTakeoff } from "./dwgHybrid";
+import { loadPackage, runHybridTakeoff, type HybridPackage, type HybridTakeoff } from "./dwgHybrid";
+import { lightEnough, type Drawing } from "./drawings";
+import { drawingsOfPackages } from "./drawings/cad";
 import { beamTagsOf, boqGroup } from "./dwgHybrid/calculator";
 import { crossCheck, isModelFile, runBimTakeoff, type BimTakeoff, type CrossCheckRow } from "./bimTakeoff";
+import type { BoqMissing } from "../models/types/boq";
+import { missingFrom } from "./boq/boqDocument";
 import { scheduleCoverage, steelGroupOf, isScheduleFile, readSchedules, scheduleBoqItems, summaryGaps, type RebarSchedules } from "./bimTakeoff/rebarSchedule";
 import { markPartial, steelGaps, type SteelGap } from "./bimTakeoff/steelGaps";
 import type { LayerInfo, LayerMapping, UpliftMapping } from "../models/types/qto";
@@ -70,6 +74,8 @@ export interface AggregatedBoqResult {
     discipline?: string;
   };
   mergedBoq: { items: BoqItem[] };
+  /** The uploaded drawings with the place of every element, and a plan per floor of a model. */
+  drawings?: Drawing[];
   /** Hybrid takeoff (AI reads, code measures); when present its totals and BOQ replace the code-only ones. */
   hybrid?: HybridTakeoff | null;
   hybridError?: string;
@@ -87,6 +93,10 @@ export interface AggregatedBoqResult {
   scheduleError?: string;
   /** Elements with concrete but without bars, whole or on some floors: the steel total is partial. */
   steelGaps?: SteelGap[];
+  /** What the quantities leave out, in words, for the Excel and PDF files. */
+  missing?: BoqMissing[];
+  /** How certain the steel is, in one sentence, for the same files. */
+  basis?: string;
 }
 
 export interface TenderMetadata {
@@ -566,9 +576,10 @@ export const applyHybrid = async (aggregated: AggregatedBoqResult, key: string):
     if (meta) delete meta.hybrid_package; // local paths only
   }
   if (!found.length) return aggregated;
+  let pkgs: HybridPackage[] = [];
   try {
     // name views after the uploaded file, not the temp copy
-    const pkgs = await Promise.all(found.map(async (f) => ({ ...(await loadPackage(f.path)), file: path.basename(f.name) })));
+    pkgs = await Promise.all(found.map(async (f) => ({ ...(await loadPackage(f.path)), file: path.basename(f.name) })));
     const hybrid = await runHybridTakeoff(pkgs, { key });
     aggregated.hybrid = hybrid;
     const code = { concrete: aggregated.totalConcrete.volume_m3, steel: aggregated.totalSteel.weight_tonnes };
@@ -605,6 +616,11 @@ export const applyHybrid = async (aggregated: AggregatedBoqResult, key: string):
     aggregated.hybridError = err instanceof Error ? err.message : "Hybrid takeoff failed";
     console.warn(`[DWG hybrid] ${aggregated.hybridError}`);
   }
+  // the quantities do not need the pictures
+  aggregated.drawings = await drawingsOfPackages(pkgs, aggregated.hybrid).catch((err) => {
+    console.warn("[DWG hybrid] no pictures of the drawings:", err);
+    return [];
+  });
   return aggregated;
 };
 
@@ -645,7 +661,8 @@ export const applyBim = async (
   }
   if (errors.length) aggregated.bimError = errors.join("; ");
   if (!takeoffs.length) return aggregated;
-  aggregated.bim = takeoffs;
+  aggregated.drawings = lightEnough([...(aggregated.drawings ?? []), ...takeoffs.flatMap((t) => t.drawings ?? [])]);
+  aggregated.bim = takeoffs.map(({ drawings: _moved, ...t }) => t);
   const modelLines = takeoffs.flatMap((t) => t.lines);
   const round = (v: number) => Math.round(v * 100) / 100;
   const hasDrawings = aggregated.fileResults.length > 0;
@@ -765,8 +782,13 @@ export const applySteelGaps = (aggregated: AggregatedBoqResult): AggregatedBoqRe
     used: fromSchedules,
   });
   const short = (aggregated.rebarSchedules ? summaryGaps(aggregated.rebarSchedules) : []).map((c) => c.group).filter((g) => fromSchedules.has(g.toLowerCase()));
-  if (!gaps.length && !short.length) return aggregated;
-  return { ...aggregated, steelGaps: gaps, mergedBoq: { items: markPartial(items, gaps, short) } };
+  const missing: BoqMissing[] = [
+    ...missingFrom({ steelGaps: gaps }),
+    ...short.map((element): BoqMissing => ({ of: "steel", element, what: "The summary sheet lists more steel than the detail sheets" })),
+    ...(aggregated.hybrid?.missing ?? []).map((what): BoqMissing => ({ of: "concrete", element: "Part of the drawings", what })),
+  ];
+  if (!missing.length) return aggregated;
+  return { ...aggregated, missing, steelGaps: gaps, mergedBoq: { items: markPartial(items, gaps, short) } };
 };
 
 /** Stable replay key for an upload: the file names, without the temp prefix. */

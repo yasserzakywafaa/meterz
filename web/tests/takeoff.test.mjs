@@ -5,14 +5,15 @@ import { roundToTotal } from "../src/shared/utils/roundToTotal.ts";
 
 const feature = "../src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 const { elapsed, jobProgress, resumeProgress, startProgress, uploadProgress } = await import(`${feature}/store/progress.ts`);
-const { basisRows, byCode, concreteState, countedKg, fileRole, filesRead, groupOverlaps, notRead, notReadWhere, provisionalT, roughDigits, roughly, steelPartial, steelRows, summaryGaps } = await import(`${feature}/resultFacts.ts`);
+const { basisRows, byCode, concreteState, countedKg, fileRole, filesRead, groupOverlaps, notRead, notReadWhere, provisionalT, roughDigits, roughly, missingOf, steelPartial, steelRows, summaryGaps } = await import(`${feature}/resultFacts.ts`);
 
 const { acceptFiles, byKind, projectNameFrom } = await import(`${feature}/uploadRules.ts`);
 const { getBulkUploadInitialState, withShown } = await import(`${feature}/store/state.ts`);
 const { keepResult, takeKeptResult } = await import("../src/Pages/Demo/keptResult.ts");
 
 const { sharedResultOf } = await import(`${feature}/share/sharedResult.ts`);
-const { plansOf, shownKg, STEEL_STEPS, stepOf } = await import(`${feature}/PdfReviewStep/steel/steelSteps.ts`);
+const { allDrawings, drawingNames, elementsOf, firstDrawing, markGroups, shapeAt } = await import(`${feature}/drawings/drawingFacts.ts`);
+const { shownKg, stepOf } = await import(`${feature}/PdfReviewStep/steel/steelSteps.ts`);
 
 const sum = (v) => Number(v.reduce((a, x) => a + x, 0).toFixed(6));
 
@@ -65,17 +66,101 @@ it("every weight on the steel steps adds up to the total as shown", () => {
   const shown = shownKg(steel);
   const two = (v) => Number(v.toFixed(2));
   assert.equal(shown.total, two(steel.total_kg));
-  assert.equal(sum(STEEL_STEPS.map(shown.step)), shown.total);
   assert.equal(sum(["slab", "beam", "tie_beam", "column", "footing"].map(shown.element)), shown.total);
-  assert.equal(sum([shown.element("column"), shown.element("footing")]), shown.step("columns"));
-  for (const step of STEEL_STEPS) {
-    const plans = plansOf(steel, step);
-    assert.equal(sum(plans.map((p) => shown.of(p.groups.flatMap((g) => g.lines)))), shown.step(step));
-    for (const g of plans.flatMap((p) => p.groups)) {
-      assert.equal(sum(g.lines.map((l) => shown.of([l]))), shown.of(g.lines));
-      assert.ok(Math.abs(shown.of(g.lines) - g.kg) < 0.02);
+  for (const view of ["A", "B"])
+    for (const element of ["slab", "beam", "tie_beam", "column", "footing"]) {
+      const on = lines.filter((l) => l.view === view && l.element === element);
+      const groups = markGroups(on);
+      assert.equal(sum(groups.map((g) => shown.of(g.members.flatMap((m) => m.lines)))), shown.of(on));
+      for (const m of groups.flatMap((g) => g.members)) {
+        assert.equal(sum(m.lines.map((l) => shown.of([l]))), shown.of(m.lines));
+        assert.ok(Math.abs(shown.of(m.lines) - m.lines.reduce((a, l) => a + l.kg, 0)) < 0.02);
+      }
     }
-  }
+});
+
+describe("the drawings beside the quantities", () => {
+  const line = (x) => ({ id: "a", rule: "BEAM-BOTTOM", element: "beam", sheet: "S1", page: 1, view: "v1", mark: "B1", evidence: "B1, 4.00 m: 2T16", floor: "first", status: "read", at: [10, 10, 20, 14], times: 1, kg: 5, ...x });
+  const square = (x, y, s) => [[x, y], [x + s, y], [x + s, y + s], [x, y + s]];
+  const plan = (x) => ({ file: "a.pdf", sheet: "S1", page: 1, view: "v1", title: "First floor", clip: [0, 0, 100, 100], images: [{ src: "x", clip: [0, 0, 100, 100] }], shapes: [], ...x });
+
+  it("no steel line is out of reach, also without a picture of its plan", () => {
+    const sheet = plan({ view: "", shapes: [] });
+    const lines = [line({}), line({ id: "b", view: null }), line({ id: "c", view: "v9" }), line({ id: "d", sheet: "S7" }), line({ id: "e", element: "other" })];
+    const all = allDrawings([plan({}), sheet], { lines });
+    assert.deepEqual(all.map((d) => [d.sheet, d.view, d.images.length]), [["S1", "v1", 1], ["S1", "", 1], ["S7", "v1", 0]]);
+    const shown = all.flatMap((d) => elementsOf(d, all, { lines }).flatMap((e) => e.lines.map((l) => l.id)));
+    assert.deepEqual(shown.sort(), ["a", "b", "c", "d"], "each line once, and steel of the sections only in the list of what is missing");
+  });
+
+  it("has a tab for every element that is drawn or counted there, and for no other", () => {
+    const d = plan({ shapes: [{ element: "column", points: square(0, 0, 5) }], rows: [{ element: "slab", title: "Slab", concrete_m3: 3, steel_kg: 0, basis: "" }] });
+    const on = elementsOf(d, [d], { lines: [line({})] });
+    assert.deepEqual(on.map((e) => [e.element, e.counted]), [["column", false], ["beam", true], ["slab", true]]);
+  });
+
+  it("gives the concrete of a plan by mark, and names what has no height", () => {
+    const e = (x) => ({ pageIndex: 0, viewId: "v1", polygonId: "p", elementType: "column", tag: "C1", volumeM3: 2, included: true, count: 3, ...x });
+    const block = { files: [{ fileName: "a.pdf", draft: { pages: [{ pageIndex: 0, pageNumber: 1, elements: [{ polygonId: "h", include: true }] }] }, elements: [e({}), e({ count: 1 }), e({ polygonId: "h", tag: "C2", included: false, needs: "height", volumeM3: 0, count: undefined }), e({ viewId: "v2" }), e({ polygonId: "code:tie_beam:0", elementType: "beam", tag: "TB1" })] }] };
+    const d = plan({});
+    const on = elementsOf(d, [d], null, block);
+    assert.deepEqual(on.map((x) => x.element), ["tie_beam", "column"]);
+    assert.deepEqual(on[1].concrete, [{ key: "C1|", mark: "C1", count: 4, volumeM3: 4 }, { key: "C2|height", mark: "C2", count: 1, volumeM3: 0, needs: "height" }]);
+  });
+
+  it("joins the bars of one beam, the members of one mark, and a mark with its shape", () => {
+    const lines = [line({}), line({ id: "b", rule: "BEAM-LINK", role: "link" }), line({ id: "c", at: [50, 50, 60, 54] }), line({ id: "m", rule: "MESH", element: "slab", mark: "", evidence: "general mesh: T12-200 both ways" })];
+    const [b1] = markGroups(lines.filter((l) => l.element === "beam"));
+    assert.deepEqual([b1.mark, b1.count, b1.members.map((m) => m.lines.length)], ["B1", 2, [2, 1]]);
+    assert.equal(markGroups(lines.filter((l) => l.element === "slab"))[0].kind, "mesh");
+    assert.equal(markGroups([line({ element: "column", times: 12 })])[0].count, 12, "a column mark stands for all its places");
+    const beam = { element: "beam", points: square(30, 30, 8), at: [10, 10, 20, 14] };
+    const big = { element: "footing", points: square(0, 0, 90) };
+    assert.equal(shapeAt([big, beam], [10, 10, 20, 14]), beam, "the mark is printed beside the beam");
+    assert.equal(shapeAt([big, beam], [32, 32, 34, 34]), beam, "the smallest one around it");
+    assert.equal(shapeAt([{ element: "slab", points: square(0, 0, 90) }], [32, 32, 34, 34]), undefined);
+  });
+});
+
+describe("names of the drawings", () => {
+  const plan = (over) => ({ file: "a.pdf", sheet: "a", page: 1, view: "", title: "", shapes: [], ...over });
+  const shown = (list) => drawingNames(list).map((d) => [d.title ?? `${d.number.of} ${d.number.n}`, d.sheet ?? d.page]);
+  it("never gives two drawings the same name", () => {
+    assert.deepEqual(shown([plan({ view: "V1" }), plan({ view: "V2" })]), [["drawing 1", null], ["drawing 2", null]]);
+    assert.deepEqual(shown([plan({}), plan({ page: 2, title: "Roof" })]), [["sheet 1", null], ["Roof", 2]]);
+    assert.deepEqual(shown([plan({ title: "Roof" }), plan({ file: "b.pdf", sheet: "b" })]), [["Roof", "a"], ["b", null]]);
+  });
+  it("opens the first one that shows much", () => {
+    const of = (...counts) => counts.map((n) => ({ shapes: Array(n).fill({}) }));
+    assert.deepEqual([firstDrawing(of(1, 4, 154, 185)), firstDrawing(of(89, 24, 54)), firstDrawing([]), firstDrawing(of(0, 0))], [2, 0, 0, 0]);
+  });
+});
+
+describe("the texts", () => {
+  it("have every Arabic number form, or one that fits all", async () => {
+    const { readFileSync } = await import("node:fs");
+    const flat = (o, at = "") => Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [at + k] : flat(v, `${at}${k}.`)));
+    for (const file of ["dashboard", "page", "common", "auth"]) {
+      const keys = (lang) => flat(JSON.parse(readFileSync(new URL(`../src/i18n/locales/${lang}/${file}.json`, import.meta.url))));
+      const base = (k) => k.replace(/_(zero|one|two|few|many|other)$/, "");
+      const ar = new Set(keys("ar"));
+      const plurals = new Set(keys("en").filter((k) => k.endsWith("_other")).map(base));
+      assert.deepEqual([...plurals].filter((k) => !ar.has(k) && !["few", "many", "other"].every((f) => ar.has(`${k}_${f}`))), [], file);
+      for (const lang of ["ar", "de", "fr"]) assert.deepEqual([...new Set(keys(lang).map(base))].sort(), [...new Set(keys("en").map(base))].sort(), `${lang} ${file}`);
+    }
+  });
+});
+
+describe("links a visitor made", () => {
+  it("are kept in the browser until their time is over", async () => {
+    const { readLinks } = await import("../src/Pages/Demo/keptLinks.ts");
+    const link = (id, days) => ({ id, label: "", createdAt: "", expiresAt: new Date(Date.now() + days * 864e5).toISOString(), answers: 0, stopKey: "k" });
+    const box = new Map([["meterz-demo-links", JSON.stringify([link("a", 3), link("b", -1)])]]);
+    globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v), removeItem: (k) => box.delete(k) };
+    assert.deepEqual(readLinks().map((l) => l.id), ["a"]);
+    box.set("meterz-demo-links", "broken");
+    assert.deepEqual(readLinks(), []);
+  });
 });
 
 describe("progress of a takeoff", () => {
@@ -154,6 +239,16 @@ describe("what the concrete leaves out", () => {
   it("says nothing when nothing is known against the figure", () => assert.equal(concreteState({ steel: steel("slab") }, block([element("slab")])), null));
 });
 
+describe("what is not in the BOQ", () => {
+  it("adds missing concrete to what the server found, names nothing twice and keeps the standing remarks last", () => {
+    const steel = { of: "steel", element: "Beams", what: "no bars" };
+    const always = { of: "always", element: "Laps", what: "not included" };
+    const found = missingOf({ missing: [always, steel, { of: "concrete", element: "Columns", what: "2 of 9" }], steel: { lines: [{ element: "column" }, { element: "stair" }] }, mergedBoq: { items: [] } }, { files: [{ fileName: "a.pdf", elements: [{ elementType: "slab", included: true, volumeM3: 5 }], pageScales: [], warnings: [], draft: { pages: [] } }] });
+    assert.deepEqual(found.map((m) => [m.of, m.element]), [["steel", "Beams"], ["concrete", "Columns"], ["concrete", "Stairs"], ["always", "Laps"]]);
+  });
+  it("is empty when nothing is missing", () => assert.deepEqual(missingOf({ mergedBoq: { items: [] } }), []));
+});
+
 describe("the steel on the quantities page", () => {
   const item = (description, quantity, unit = "tonnes", x = {}) => ({ item_no: description, description, quantity, unit, notes: "", ...x });
   const result = (items, t) => ({ mergedBoq: { items }, totalSteel: { weight_tonnes: t, length_m: 0 } });
@@ -213,13 +308,11 @@ describe("steel that is only assumed", () => {
   const steel = { lines: [line("a", "BEAM-BOTTOM", "read", 100.004), line("b", "STEP-SIDE", "assumed", 30.126), line("c", "STEP-LINK", "assumed", 9.877), line("d", "BEAM-COMMON", "open", 0)], total_kg: 100.004, assumed_kg: 40.003 };
   it("is in no sum of counted steel, and its rows add up to its own sum", () => {
     const shown = shownKg(steel);
-    assert.deepEqual([shown.total, shown.step("beams"), shown.element("beam"), shown.of(steel.lines)], [100, 100, 100, 100]);
+    assert.deepEqual([shown.total, shown.element("beam"), shown.of(steel.lines)], [100, 100, 100]);
     assert.equal(shown.assumed(steel.lines), 40);
     assert.equal(sum(steel.lines.filter((l) => l.status === "assumed").map((l) => shown.assumed([l]))), 40);
-    const [plan] = plansOf(steel, "beams");
-    assert.deepEqual([plan.kg, plan.assumed, plan.open], [100.004, 2, 1]);
   });
-  it("is found on the step of its kind", () => {
+  it("is known by its kind", () => {
     const steps = { mesh: ["MESH", "SLAB-TOP"], additional: ["ADD-DRAWN", "ADD-PART", "STAIR", "STARTER"], beams: ["BEAM-COMMON", "STEP-LINK", "STEP-SIDE", "SIDE-SLAB", "SHORT-PIECE"], columns: ["COLUMN-INNER"] };
     for (const [step, rules] of Object.entries(steps)) for (const rule of rules) assert.equal(stepOf({ rule, element: rule === "COLUMN-INNER" ? "column" : "slab" }), step, rule);
   });
@@ -277,7 +370,7 @@ it("names a project after its drawings", () => {
 });
 
 it("shows one result of an upload with two, and never adds them", () => {
-  const result = (m3) => ({ aggregatedResult: { totalConcrete: { volume_m3: m3 } }, pdfTakeoff: null, steelImages: [] });
+  const result = (m3) => ({ aggregatedResult: { totalConcrete: { volume_m3: m3 } }, pdfTakeoff: null, drawings: [] });
   const data = { ...getBulkUploadInitialState(), results: { pdf: result(10), cad: result(7) } };
   assert.equal(withShown(data).currentStep, "stage");
   assert.equal(withShown({ ...data, shown: "pdf" }).aggregatedResult.totalConcrete.volume_m3, 10);

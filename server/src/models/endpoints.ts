@@ -79,6 +79,10 @@ const END_POINTS = {
     PDF_TAKEOFF: "/api/v1/demo/qto/pdf-takeoff",
     PDF_TAKEOFF_RECOMPUTE: "/api/v1/demo/qto/pdf-takeoff/recompute",
     WORKBOOK: "/api/v1/demo/qto/workbook",
+    BOQ_PDF: "/api/v1/demo/qto/boq-pdf",
+    /** Links of demo visitors: make one, stop one with its key. */
+    LINKS: "/api/v1/demo/links",
+    LINK: "/api/v1/demo/links/:shareId",
     STEEL_RULES_VERSION: "/api/v1/demo/qto/steel-rules-version",
     COMPARE_BOQ: "/api/v1/demo/qto/compare-boq",
     JOB: "/api/v1/demo/qto/jobs/:jobId",
@@ -155,6 +159,7 @@ const END_POINTS = {
       PDF_TAKEOFF_RECOMPUTE: "/api/v1/qto/pdf-takeoff/recompute",
       /** The takeoff as one Excel file: BOQ, steel lines with live formulas, what is open (no AI). */
       WORKBOOK: "/api/v1/qto/workbook",
+      BOQ_PDF: "/api/v1/qto/boq-pdf",
       /** Changes when a steel rule is confirmed or a default changes: open results are then run again. */
       STEEL_RULES_VERSION: "/api/v1/qto/steel-rules-version",
       /** Links to a takeoff: make one, list mine, stop one. */
@@ -172,6 +177,8 @@ const END_POINTS = {
   SHARE: {
     READ: "/api/v1/share/:shareId",
     ANSWERS: "/api/v1/share/:shareId/answers",
+    PDF: "/api/v1/share/:shareId/boq.pdf",
+    EXCEL: "/api/v1/share/:shareId/boq.xlsx",
   },
 };
 

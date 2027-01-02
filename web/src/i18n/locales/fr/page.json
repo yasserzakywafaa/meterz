@@ -1,8 +1,8 @@
 {
   "features": {
-    "pageTitle": "Meterz : logiciel de métré et de devis quantitatif",
-    "heroHeadline": "Du plan au BOQ chiffré",
-    "heroSubheadline": "Importez vos plans. Meterz mesure le béton et l’acier, rédige chaque poste selon votre norme de métré et vous aide à le chiffrer. Votre équipe vérifie tout avant l’envoi.",
+    "pageTitle": "Meterz : logiciel de métré et de bordereau de quantités",
+    "heroHeadline": "Du plan au bordereau de quantités",
+    "heroSubheadline": "Importez vos plans. Meterz mesure l'acier et le béton, montre chaque élément sur le plan et vous donne un bordereau de quantités en PDF et Excel.",
     "getStartedFree": "Commencer gratuitement",
     "faq": {
       "title": "Questions fréquentes",
@@ -21,11 +21,11 @@
         },
         {
           "question": "Puis-je traiter plusieurs plans à la fois ?",
-          "answer": "Oui. Sélectionnez jusqu’à 30 fichiers, ou regroupez plans et maquettes dans une archive ZIP. Tout est additionné dans un seul BOQ. Les plans PDF s’importent à part, jusqu’à 10 fichiers."
+          "answer": "Oui. Sélectionnez jusqu’à 30 fichiers, ou regroupez plans et maquettes dans une archive ZIP. Jusqu'à 10 peuvent être des plans PDF. Les plans PDF et les fichiers CAO ou maquettes donnent deux résultats entre lesquels vous passez."
         },
         {
           "question": "Quels formats d'export sont disponibles ?",
-          "answer": "Trois : une feuille Excel, un tender pack (classeur Excel avec page de garde, synthèse et BOQ) et un PDF. Chacun indique quantités, descriptions, prix unitaires et montants."
+          "answer": "Un PDF et un fichier Excel avec tout le bordereau, juste après le métré. Depuis un projet enregistré, aussi un tender pack : un classeur Excel avec page de garde, synthèse et bordereau."
         },
         {
           "question": "Quelles devises et normes de mesure sont prises en charge ?",
@@ -80,7 +80,7 @@
         },
         {
           "title": "Archives",
-          "description": "Plans et maquettes dans un seul fichier ZIP. Importez les plans PDF séparément.",
+          "description": "Plans et maquettes dans un seul fichier ZIP. Ajoutez les plans PDF à côté, pas dedans.",
           "value": "ZIP"
         }
       ]
@@ -88,7 +88,7 @@
     "measure": {
       "title": "L’IA lit le plan. Le code fait les calculs.",
       "body": "L’IA repère les repères, nomenclatures, niveaux et notes de chaque vue. Elle ne multiplie jamais. Les volumes et poids d’acier sont ensuite calculés à partir de la géométrie mesurée, avec des formules fixes.",
-      "review": "Ce que le plan ne précise pas vous est signalé, au lieu d’être deviné en silence.",
+      "review": "Ce que le plan ne dit pas est affiché comme supposé ou manquant. Ce n'est jamais caché dans le total.",
       "onDrawing": "Sur le plan",
       "count": "Semelles comptées",
       "volume": "Nombre × dimensions",
@@ -126,20 +126,24 @@
       "note": "Chiffres d’exemple. Barres pleines : mesuré. Barres vides : client."
     },
     "export": {
-      "title": "Chiffrez, puis envoyez",
-      "subtitle": "Travaillez en EGP, USD, EUR ou GBP. Les prix viennent de vos sources et de votre bibliothèque, et restent modifiables.",
+      "title": "Envoyez-le tel quel, ou chiffrez d'abord",
+      "subtitle": "Le bordereau est complet dès que les plans sont lus. Les prix sont facultatifs : en EGP, USD, EUR ou GBP, depuis vos propres sources.",
       "items": [
         {
+          "title": "PDF",
+          "description": "Les totaux, tous les postes par section et ce qui n'y est pas."
+        },
+        {
           "title": "Excel",
-          "description": "Une feuille avec poste, description, quantité, unité, prix unitaire et montant."
+          "description": "Le même document avec des montants qui se recalculent, et l'acier barre par barre avec ses formules."
+        },
+        {
+          "title": "Lien",
+          "description": "Gardez ou envoyez les quantités sans compte. Vos plans ne sont jamais montrés."
         },
         {
           "title": "Tender pack",
-          "description": "Un classeur Excel avec page de garde, synthèse et BOQ complet."
-        },
-        {
-          "title": "PDF",
-          "description": "Un BOQ mis en page, à imprimer ou à envoyer au client."
+          "description": "Un classeur Excel avec page de garde, synthèse et bordereau complet."
         },
         {
           "title": "Contrôle du budget",
@@ -240,227 +244,168 @@
     "windowsButton": "Installer"
   },
   "howItWorks": {
-    "pageTitle": "How It Works | Meterz",
+    "pageTitle": "Comment ça marche | Meterz",
     "tabs": {
       "overview": "Aperçu",
-      "projectSetup": "Configuration du projet",
-      "quantityTakeoff": "Relevé de quantités",
-      "pricing": "Tarification",
-      "analysisExport": "Analyse et export",
-      "tipsFaq": "Conseils et FAQ",
-      "descriptions": "Descriptions"
+      "quantities": "Quantités",
+      "drawing": "Sur le plan",
+      "boq": "Bordereau de quantités",
+      "prices": "Descriptions et prix",
+      "questions": "Questions"
     },
     "overview": {
-      "title": "Comment fonctionne Meterz",
-      "description": "Sept étapes du premier plan au BOQ exporté. Chacune reste modifiable : vous pouvez vous arrêter, vérifier et corriger à tout moment.",
-      "startFirstProject": "Démarrer votre premier métré",
+      "title": "De vos plans au bordereau de quantités",
+      "description": "Déposez vos plans et attendez quelques minutes. Aucun formulaire à remplir, aucune question en chemin.",
+      "start": "Lancer un métré",
+      "demo": "Essayer la démo",
+      "stations": [
+        "Plans",
+        "Lecture",
+        "Postes",
+        "Quantités",
+        "PDF et Excel"
+      ],
       "steps": [
-        "Déposer vos plans",
-        "Vérifier les quantités",
-        "Paramètres et ressources",
-        "Descriptions",
-        "Tarification",
-        "Financial Advisor",
-        "Exporter"
+        {
+          "title": "Déposez vos plans",
+          "text": "PDF, DWG, DXF, Revit, IFC ou nomenclatures d'armatures, en un seul envoi."
+        },
+        {
+          "title": "Meterz les lit",
+          "text": "Un jeu complet prend quelques minutes. L'acier s'affiche dès qu'il est connu."
+        },
+        {
+          "title": "Voyez l'acier et le béton",
+          "text": "Ce qui est compté, supposé et manquant est présenté séparément."
+        },
+        {
+          "title": "Regardez le plan",
+          "text": "Choisissez un élément : il prend sa couleur, avec tout ce qui y a été compté."
+        },
+        {
+          "title": "Prenez le bordereau",
+          "text": "Téléchargez-le en PDF ou Excel, gardez-le avec un lien ou enregistrez-le dans un projet."
+        }
       ]
     },
-    "projectSetup": {
-      "title": "Préparer les prix et les descriptions",
-      "subtitle": "Pas nécessaire pour les quantités. À remplir quand vous voulez descriptions et prix.",
-      "steps": [
+    "quantities": {
+      "title": "Trois mots simples pour chaque chiffre",
+      "subtitle": "Un métré est aussi complet que ses plans. Meterz dit ce que vaut chaque chiffre, et le bordereau est prêt dans tous les cas.",
+      "stands": [
         {
-          "title": "Le projet",
-          "description": "Créé quand vous déposez les plans et nommé d'après les fichiers. Changez son nom, ses dates et sa description avec le crayon en haut."
+          "title": "Compté",
+          "description": "Écrit sur les plans ou mesuré dessus, puis calculé avec des formules fixes. C'est le total."
         },
         {
-          "title": "Configurer les paramètres",
-          "description": "Définissez la localisation (pays/région), la devise, le type de projet, l'objectif budgétaire, le profil de risque et la norme SMM (NRM2 ou CESMM4)."
+          "title": "Supposé",
+          "description": "Une valeur manque sur les plans et une règle Meterz la complète. Affiché à côté du total, jamais dedans."
         },
         {
-          "title": "Configurer les ressources",
-          "description": "Définissez votre bibliothèque de ressources : matériaux (béton, acier, briques), taux de main-d'œuvre et coûts d'engins. Chaque ressource a un nom, un type, une unité et une URL de prix optionnelle."
+          "title": "Manquant",
+          "description": "Les plans n'en disent pas assez. C'est listé par élément, sans chiffre."
         }
       ],
-      "concepts": {
-        "smm": {
-          "title": "Qu'est-ce qu'une norme SMM ?",
-          "body": "SMM (Standard Method of Measurement) définit comment les postes de travaux de construction doivent être décrits et mesurés dans un BOQ. Meterz prend en charge <strong>NRM2</strong> (New Rules of Measurement 2, utilisé au Royaume-Uni) et <strong>CESMM4</strong> (Civil Engineering Standard Method of Measurement 4). Votre choix détermine le style et la structure des descriptions générées par l'IA."
-        },
-        "priceUrls": {
-          "title": "Que sont les URL de sources de prix ?",
-          "body": "Ce sont des pages web contenant les prix actuels des matériaux ou de la main-d'œuvre (par ex. une page de tarifs fournisseur, un barème gouvernemental). Meterz récupère ces pages et utilise l'IA pour extraire les prix pertinents lors du remplissage automatique de vos tarifs BOQ."
-        },
-        "riskProfile": {
-          "title": "Qu'est-ce qu'un profil de risque ?",
-          "body": "Votre profil de risque (Faible, Moyen, Élevé) détermine le pourcentage de contingence appliqué automatiquement aux tarifs. Faible = ~5 %, Moyen = ~10 %, Élevé = ~15 %. Cela tient compte des incertitudes de tarification et garantit que vos estimations incluent des marges appropriées."
-        }
-      },
-      "proTip": "Indiquez la devise et le lieu avant de générer les descriptions ou de remplir les prix. L'IA s'en sert pour la formulation et les prix de votre région.",
-      "warning": "Ignorer la configuration des ressources est l'une des erreurs les plus courantes. Sans ressources, le moteur de tarification n'a rien à mapper aux postes BOQ. Ajoutez au moins vos matériaux clés (béton, acier, briques) avant d'exécuter Fill Rates."
-    },
-    "quantityTakeoff": {
-      "title": "Relevé de quantités : des plans aux données",
-      "subtitle": "Importez plans, maquettes ou nomenclatures et obtenez béton et acier par élément.",
-      "howToUpload": "Comment télécharger et traiter",
-      "uploadSteps": [
-        "Choisissez Nouveau métré, ou ouvrez un projet et son onglet Métré",
-        "Déposez les fichiers ou cliquez pour choisir : 30 au maximum, dont 10 PDF. Plans PDF et DWG ou maquettes peuvent partir ensemble",
-        "Lancez le calcul des quantités. Les gros dossiers prennent quelques minutes et affichent leur progression",
-        "Consultez l'acier par élément et diamètre, puis le béton. Ce qui n'a pas pu être compté est indiqué à côté",
-        "Plans PDF et DWG donnent deux résultats : passez de l'un à l'autre, ils ne sont jamais additionnés",
-        "Enregistrez dans le projet pour remplir l'onglet BOQ, ou téléchargez Excel"
-      ],
-      "whatGetsExtracted": "Ce qui est extrait",
-      "proTip": "Importez le dossier structure complet plutôt que des feuilles isolées. Les dimensions d’une feuille et les niveaux d’une autre sont lus ensemble.",
-      "warning": "Le téléchargement de fichiers avec des unités non standard peut poser problème. Meterz détecte automatiquement les unités depuis l'en-tête DWG (mm, cm, m, pouces, pieds) et normalise en mètres. Si vos plans utilisent des échelles d'unités personnalisées, vérifiez attentivement les quantités extraites.",
-      "extracted": [
-        {
-          "title": "Béton",
-          "description": "Semelles, dalles, poutres, poteaux et voiles en m³, avec coffrage en m² lorsque le plan le permet."
-        },
-        {
-          "title": "Armatures",
-          "description": "Barres issues des repères, nomenclatures et notes, par élément et diamètre, en tonnes."
-        }
-      ],
+      "upload": "Ce que vous pouvez importer",
       "measuring": {
         "title": "Comment les quantités sont-elles mesurées ?",
-        "body": "L’IA lit chaque vue : repères, dimensions, nomenclatures, niveaux et notes. Les surfaces et longueurs viennent de la géométrie du fichier ; volumes et poids en sont déduits par des formules fixes. S’il manque une information, le résultat le signale."
-      }
+        "body": "L'IA lit les repères, les nomenclatures, les niveaux et les notes de chaque vue. Elle ne multiplie jamais. Les surfaces et les longueurs viennent de la géométrie du fichier, et les volumes et poids de barres en sont calculés avec des formules fixes."
+      },
+      "partial": {
+        "title": "Que veut dire « partiel » ?",
+        "body": "Des barres ou du béton manquent dans les fichiers : le chiffre ne vaut donc pas pour tout le bâtiment. Ce qui manque est nommé à côté."
+      },
+      "tip": "Importez tout le jeu de plans de structure, pas des feuilles isolées. Les dimensions d'une feuille et les niveaux d'une autre sont lus ensemble."
     },
-    "pricing": {
-      "title": "Tarification : composition automatique des tarifs",
-      "subtitle": "Remplissez les tarifs avec des prix en direct, votre bibliothèque de ressources et des formules de tarification intelligentes",
-      "materialRate": "Tarif matériau",
-      "laborRate": "Tarif main-d'œuvre",
-      "plantRate": "Tarif engin",
-      "contingency": "Contingence %",
-      "unitRate": "Prix unitaire",
-      "howPricingWorks": "Comment fonctionne la tarification",
+    "drawing": {
+      "title": "Chaque quantité a sa place sur le plan",
+      "subtitle": "Choisissez un élément. Il prend sa couleur sur le plan, le reste s'efface, et ses postes s'affichent à côté. Essayez ici."
+    },
+    "boq": {
+      "title": "Un bordereau de quantités prêt à envoyer",
+      "subtitle": "Complet dès que les plans sont lus, dans l'ordre des travaux.",
+      "items": [
+        {
+          "title": "PDF",
+          "description": "Un document fini : les totaux, tous les postes par section et ce qui n'y est pas."
+        },
+        {
+          "title": "Excel",
+          "description": "Le même document pour travailler. Saisissez un prix unitaire et les montants suivent. L'acier est détaillé barre par barre avec ses formules."
+        },
+        {
+          "title": "Lien",
+          "description": "Sans compte, gardez les quantités avec un lien pendant 7, 30 ou 90 jours. Il ne montre jamais vos plans."
+        },
+        {
+          "title": "Projet",
+          "description": "Avec un compte, enregistrez les quantités dans un projet ouvert à tout votre espace de travail."
+        },
+        {
+          "title": "Le bordereau du client",
+          "description": "Importez celui que vous avez reçu et voyez l'écart d'acier et de béton par élément."
+        },
+        {
+          "title": "Le regard d'un ingénieur",
+          "description": "Si vous le souhaitez, envoyez un lien de relecture à un ingénieur. Il ou elle peut commenter, et vos chiffres restent tels quels."
+        }
+      ]
+    },
+    "prices": {
+      "title": "Descriptions et prix, quand vous en avez besoin",
+      "subtitle": "Les deux sont facultatifs. Ils se font dans un projet enregistré, dans l'onglet du bordereau.",
       "steps": [
-        "Allez à l'onglet BOQ de votre projet",
-        "Cliquez sur \"Remplir les tarifs depuis les prix\"",
-        "Meterz récupère le contenu de vos URL de sources de prix configurées",
-        "L'IA extrait les prix pertinents des pages récupérées",
-        "Les postes BOQ sont mappés à vos ressources par description et unité",
-        "Les tarifs sont calculés avec la contingence appliquée selon votre profil de risque",
-        "Le tableau se rafraîchit avec les tarifs et montants remplis"
+        "Indiquez le lieu, la devise et la norme de métré dans les paramètres du projet.",
+        "Ajoutez matériaux, main-d'œuvre et engins avec un prix ou un lien vers un tarif.",
+        "Générez les descriptions, puis acceptez, modifiez ou refusez chacune.",
+        "Remplissez les prix unitaires, puis comparez le total à votre budget."
       ],
-      "rateBuildup": {
-        "title": "Qu'est-ce qu'une composition de tarif ?",
-        "body": "Une composition de tarif (rate buildup) est la méthode de l'industrie de la construction pour calculer un prix unitaire d'un poste BOQ en additionnant les coûts de toutes les entrées : matériaux, main-d'œuvre et engins/équipements. Dans Meterz, le moteur de tarification le fait automatiquement en mappant les postes BOQ à votre bibliothèque de ressources et en appliquant la contingence de votre profil de risque."
-      },
-      "livePricing": {
-        "title": "Comment fonctionne la tarification en direct ?",
-        "body": "Vous fournissez des URL vers des pages web contenant les prix actuels (ex. un catalogue fournisseur, un barème gouvernemental). Lorsque vous cliquez sur Fill Rates, Meterz récupère ces pages, utilise l'IA pour extraire les données de prix et les mappe à vos postes BOQ. Cela garantit que vos tarifs reflètent les conditions actuelles du marché plutôt que des données historiques obsolètes."
-      },
-      "warning": "Exécuter Fill Rates sans URL de sources de prix configurées est une erreur courante. Le moteur de tarification a besoin d'URL pour récupérer les prix. Ajoutez-les dans l'onglet Paramètres ou dans vos Ressources avant d'exécuter la tarification."
+      "concepts": [
+        {
+          "question": "Quelle norme de métré choisir ?",
+          "answer": "NRM2 pour les bâtiments, CESMM4 pour le génie civil : routes, ponts, tunnels. Elle détermine la rédaction des descriptions proposées."
+        },
+        {
+          "question": "Comment se forme un prix unitaire ?",
+          "answer": "Matériaux, main-d'œuvre et engins sont additionnés, puis un pourcentage pour le risque : environ 5, 10 ou 15 %, selon le profil de risque du projet."
+        },
+        {
+          "question": "D'où viennent les prix ?",
+          "answer": "Des tarifs que vous reliez, sinon du prix saisi, sinon d'anciens projets de votre base de connaissances."
+        },
+        {
+          "question": "Que montre le conseiller financier ?",
+          "answer": "Le total face à votre budget, et les quelques postes qui font l'essentiel du coût."
+        }
+      ]
     },
-    "analysisExport": {
-      "title": "Analyse et export",
-      "subtitle": "Analysez votre BOQ par rapport aux objectifs budgétaires et exportez des documents d'appel d'offres professionnels",
-      "financialAdvisor": "Financial Advisor",
-      "financialAdvisorIntro": "Une fois votre BOQ chiffré, le Financial Advisor vous donne une intelligence budgétaire instantanée :",
-      "financialSummary": "Résumé financier",
-      "financialSummaryDesc": "Coût total, objectif budgétaire, écart (montant et pourcentage), et un indicateur clair Dans le budget / Hors budget.",
-      "paretoAnalysis": "Analyse Pareto",
-      "paretoAnalysisDesc": "Un tableau classé de vos principaux postes générateurs de coûts avec des pourcentages cumulés, montrant quels 20 % des postes représentent 80 % du coût.",
-      "paretoExplainer": {
-        "title": "Qu'est-ce que l'analyse Pareto (règle 80/20) ?",
-        "body": "L'analyse Pareto identifie les quelques postes vitaux qui représentent la majorité des coûts. Typiquement, 20 % des postes BOQ représentent 80 % du coût total. Comprendre cette distribution aide à concentrer les efforts de révision sur les postes les plus importants pour votre budget."
-      },
-      "exportFormats": "Formats d'export",
-      "excelTitle": "Excel (standard)",
-      "excelDescription": "Feuille Excel à une seule feuille avec tous les postes BOQ : numéro de poste, description, quantité, unité, tarif et montant. Prêt pour une édition ou un partage ultérieur.",
-      "tenderPackTitle": "Tender Pack",
-      "tenderPackDescription": "XLSX multi-feuilles avec mise en forme professionnelle : page de couverture, feuille récapitulative et feuille BOQ détaillée. Prêt pour la soumission formelle d'appel d'offres.",
-      "pdfTitle": "PDF",
-      "pdfDescription": "PDF document unique avec tableau BOQ formaté. Idéal pour la revue client, l'impression ou l'archivage des estimations terminées.",
-      "proTip": "Utilisez l'export Tender Pack pour les soumissions formelles. Il inclut une page de couverture avec les détails de votre projet et la référence d'appel d'offres, vous faisant gagner le temps de formater un document de présentation."
-    },
-    "tipsFaq": {
-      "title": "Conseils et questions",
-      "subtitle": "Ce qui aide le plus, et les erreurs les plus fréquentes.",
-      "proTips": "Conseils de pro",
-      "proTipsList": [
-        "Commencez par les plans. Lieu, devise, type de projet et norme SMM ne comptent que pour les descriptions et les prix : remplissez-les avant ces étapes.",
-        "Importez l’ensemble des plans de structure en une fois, pour que nomenclatures, coupes et plans soient lus ensemble.",
-        "Ajoutez des URL de sources de prix publiquement accessibles contenant des données de prix tabulaires. Les barèmes gouvernementaux et les grands catalogues fournisseurs fonctionnent le mieux.",
-        "Exécutez le Financial Advisor après la tarification pour identifier vos principaux générateurs de coûts. Concentrez votre révision sur les 5 premiers postes — c'est là que se trouve le plus grand impact sur votre budget.",
-        "Utilisez le format Tender Pack pour les soumissions formelles. Pour les estimations internes, l'export Excel standard est plus rapide à utiliser.",
-        "Invitez votre équipe avec le code d'invitation de l'espace de travail. Tout le monde voit les mêmes projets, donc pas besoin de partage de fichiers ou de confusion de versions."
-      ],
-      "commonMistakes": "Erreurs courantes à éviter",
-      "commonMistakesList": [
-        "Ignorer la configuration des ressources — Le moteur de tarification ne peut pas remplir les tarifs sans ressources à mapper.",
-        "Télécharger des plans avec des échelles d'unités personnalisées sans vérifier les quantités extraites ensuite.",
-        "Ne pas réviser les suggestions de l'IA avant de les appliquer — Vérifiez toujours que les descriptions et tarifs correspondent à vos exigences.",
-        "Exécuter Fill Rates sans URL de sources de prix configurées dans Paramètres ou Ressources.",
-        "Oublier de cliquer sur \"Enregistrer dans le projet\" après le traitement QTO — Votre onglet BOQ restera vide jusqu'à ce que vous enregistriez explicitement."
-      ],
-      "faqTitle": "Questions fréquemment posées",
-      "faqItems": [
+    "questions": {
+      "title": "Questions",
+      "items": [
         {
-          "question": "Comment changer la norme SMM après la création d'un projet ?",
-          "answer": "Allez à l'onglet Paramètres de votre projet, changez la liste déroulante Norme SMM et enregistrez. Puis relancez Générer les descriptions depuis l'onglet BOQ pour obtenir des descriptions dans la nouvelle norme."
+          "question": "Puis-je corriger une quantité ?",
+          "answer": "Oui, sans y être obligé. Ouvrez « Corriger un chiffre » sous les quantités ou modifiez le bordereau enregistré. Tout ce qui en dépend est recalculé."
         },
         {
-          "question": "Puis-je modifier les quantités après l'extraction ?",
-          "answer": "Oui. Le tableau BOQ est entièrement modifiable. Cliquez sur n'importe quelle cellule pour modifier les quantités, descriptions ou tarifs. Les modifications sont enregistrées lors de la mise à jour du projet."
+          "question": "Puis-je importer des plans scannés ?",
+          "answer": "Non. Un PDF doit être exporté depuis la CAO pour que ses lignes et ses textes soient lisibles."
         },
         {
-          "question": "Que se passe-t-il si un plan échoue au traitement ?",
-          "answer": "Les fichiers échoués sont marqués dans les résultats de traitement. Les fichiers réussis sont toujours agrégés dans le BOQ. Vous pouvez retélécharger les fichiers échoués individuellement après les avoir corrigés dans AutoCAD."
+          "question": "Et si un fichier est illisible ?",
+          "answer": "Les autres sont mesurés quand même, et la page nomme celui qui a échoué et pourquoi."
         },
         {
-          "question": "Quelle est la précision de la génération de descriptions par l'IA ?",
-          "answer": "L'IA génère des descriptions conformes SMM basées sur le contexte de votre projet. La précision dépend de la qualité de vos paramètres de projet (localisation, discipline, norme SMM). Révisez toujours les suggestions avant de les appliquer."
-        },
-        {
-          "question": "Puis-je utiliser Meterz pour des projets de génie civil ?",
-          "answer": "Oui. Définissez votre norme SMM sur CESMM4 pour les projets de génie civil. L'IA générera des descriptions suivant les conventions de mesure du génie civil."
-        },
-        {
-          "question": "Comment partager un projet avec mon équipe ?",
-          "answer": "Les projets sont au niveau de l'espace de travail. Tous les membres de votre espace voient tous les projets. Pour ajouter des membres, allez à la page Espace de travail depuis la barre latérale et partagez le code d'invitation."
-        },
-        {
-          "question": "Et si je n'ai pas d'URL de sources de prix ?",
-          "answer": "Vous pouvez toujours utiliser Meterz. Ignorez la tarification automatisée et remplissez les tarifs manuellement dans le tableau BOQ. Ou ajoutez des URL plus tard et relancez Fill Rates à tout moment."
+          "question": "Pourquoi deux résultats pour PDF et DWG ?",
+          "answer": "Ce sont deux métrés du même bâtiment. Vous passez de l'un à l'autre, ils ne sont jamais additionnés."
         },
         {
           "question": "Qui peut voir mes plans ?",
-          "answer": "Les projets appartiennent à votre espace de travail et sont visibles par ses membres. La démo publique est différente : n’y importez pas de plans confidentiels."
+          "answer": "Dans un projet, les membres de votre espace de travail. Les fichiers de la démo publique peuvent être publics : n'y importez pas de plans confidentiels."
+        },
+        {
+          "question": "Comment mon équipe nous rejoint-elle ?",
+          "answer": "Partagez le code affiché sur la page Espace de travail. Tout le monde y voit les mêmes projets."
         }
       ]
-    },
-    "descriptions": {
-      "title": "Descriptions selon votre norme",
-      "subtitle": "Transformez les données brutes d'extraction en descriptions BOQ professionnelles conformes SMM",
-      "beforeLabel": "Issu du métré",
-      "beforeExample": "Travaux de béton (murs, dalles, fondations) — m³ — 245,50",
-      "afterLabel": "Description proposée",
-      "afterExample": "Béton coulé sur place armé ; classe C30/37 ; dans les murs ; épaisseur 200–350 mm ; y compris coffrage des deux côtés — m³ — 245,50",
-      "howToUse": "Comment l'utiliser",
-      "usageSteps": [
-        "Allez à l'onglet BOQ après l'enregistrement des données de relevé de quantités",
-        "Cliquez sur \"Générer les descriptions\"",
-        "L'IA traite chaque poste en utilisant la norme SMM et le contexte de votre projet (localisation, discipline, type de projet)",
-        "Révisez le tableau de suggestions montrant Description actuelle vs Description suggérée",
-        "Acceptez, modifiez ou refusez chaque suggestion individuellement — ou utilisez Tout appliquer",
-        "Les descriptions sont mises à jour et enregistrées dans le BOQ de votre projet"
-      ],
-      "nrmVsCesmm": {
-        "title": "NRM2 vs CESMM4 — Lequel choisir ?",
-        "body": "<strong>NRM2</strong> (New Rules of Measurement 2) est la norme britannique pour la mesure détaillée des travaux de bâtiment. Utilisez-la pour les projets de construction (résidentiel, commercial, grande hauteur). <strong>CESMM4</strong> (Civil Engineering Standard Method of Measurement 4) est pour les travaux de génie civil (routes, ponts, tunnels). Choisissez selon votre type de projet. En cas de doute, NRM2 est le choix le plus courant."
-      },
-      "proTip": "L'IA utilise le pays, la région, la discipline et la norme SMM de votre projet pour générer les descriptions. Plus vos paramètres de projet sont complets, meilleures seront les descriptions.",
-      "note": "Vous avez toujours le dernier mot. Chaque suggestion de l'IA doit être révisée et acceptée avant d'être appliquée à votre BOQ. Vous pouvez modifier les suggestions en ligne avant de les accepter."
-    },
-    "callouts": {
-      "pro-tip": "Conseil :",
-      "warning": "Attention :",
-      "note": "Remarque :"
     }
   },
   "onboarding": {

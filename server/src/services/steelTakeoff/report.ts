@@ -17,9 +17,9 @@ const num = (v: number, n = 11) => v.toLocaleString("en-US", { minimumFractionDi
 /** A decision in one line. The weight of something open is only an indication, and says so. */
 const decisionText = (d: SteelDecision, rulebook: Rulebook): { text: string; weight: string } => {
   const weight = d.kg === null ? "weight not known yet" : d.basis === "counted" ? `${formatKg(d.kg)} in the total` : d.basis === "assumed" ? `${formatKg(d.kg)} assumed, not in the total` : d.basis === "own" ? `${formatKg(d.kg)}, not in the total` : `about ${formatKg(d.kg)}, not in the total (indication from similar bars)`;
-  if (d.kind === "rule") return { text: `Confirm the rule: ${ruleOf(d.rule, rulebook.rules).title}`, weight };
+  if (d.kind === "rule") return { text: `Rule still being verified: ${ruleOf(d.rule, rulebook.rules).title}`, weight };
   const { count, element, what, reason } = d.item!;
-  return { text: d.kind === "sections" ? `Compare the sections: ${reason}` : `${count} × ${ELEMENT[element] ?? element}, ${what}: ${reason}`, weight };
+  return { text: d.kind === "sections" ? `Sections: ${reason.replace(/; compare them with the plans$/, "")}` : `${count} × ${ELEMENT[element] ?? element}, ${what}: ${reason}`, weight };
 };
 /** What the result says once sections were compared. */
 const comparedText = (c: SteelTakeoff["compared"][number]) => `Sections of ${c.sheet} compared with the plans, nothing missing: ${c.by || "demo visitor"}, ${c.at.slice(0, 16).replace("T", " ")} UTC`;
@@ -44,15 +44,15 @@ const basisRows = ({ basis_kg: b }: SteelTakeoff): [string, number][] =>
   ([
     ["Printed on the drawings, by confirmed rules", b.printed],
     ["Uses a measured length or area, or a default; by confirmed rules", b.measured],
-    ["Printed on the drawings, by rules awaiting confirmation", b.printed_unconfirmed],
-    ["Uses a measured length or area, or a default; rules awaiting confirmation", b.measured_unconfirmed],
+    ["Printed on the drawings, by rules still being verified", b.printed_unconfirmed],
+    ["Uses a measured length or area, or a default; rules still being verified", b.measured_unconfirmed],
   ] as [string, number][]).filter(([, kg]) => kg > 0);
 
 export const renderText = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RULEBOOK): string => {
   const part = t.partial ? " (partial)" : "";
   const out: string[] = [];
   out.push(`STEEL TOTAL: ${t.label}`, t.claim.text, "");
-  if (t.decisions.length) out.push("DECISIONS NEEDED, the largest first:", ...t.decisions.map((d, i) => { const x = decisionText(d, rulebook); return `  ${String(i + 1).padStart(2)}. ${x.text} [${x.weight}]`; }), "");
+  if (t.decisions.length) out.push("NOT CERTAIN YET, the largest first:", ...t.decisions.map((d, i) => { const x = decisionText(d, rulebook); return `  ${String(i + 1).padStart(2)}. ${x.text} [${x.weight}]`; }), "");
   // an assumed line is not in the total, so its weight is not in this table of the total either
   out.push(`${pad("Floor", 28)}${pad("Element", 11)}${pad("Item", 38)}${"Read".padStart(5)}${"Est.".padStart(6)}${"Ass.".padStart(6)}${"Open".padStart(6)}${"kg".padStart(12)}`);
   for (const g of groupLines(t))
@@ -65,7 +65,7 @@ export const renderText = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RULEBO
   const basis = basisRows(t);
   if (basis.length) out.push("", "What the total rests on (each kg is in one row only):", ...basis.map(([k, v]) => `  ${pad(k, 74)}${num(v)} kg`));
   if (t.claim.unconfirmedRules.length) out.push(`Awaiting confirmation: ${t.claim.unconfirmedRules.map((r) => ruleOf(r).title.toLowerCase()).join(", ")}.`);
-  if (t.assumed.length) out.push("", `ASSUMED, by rules awaiting confirmation and not in the total: ${num(t.assumed_kg).trim()} kg`, ...t.assumed.map((a) => `  ${String(a.count).padStart(4)} × ${ELEMENT[a.element] ?? a.element}, ${ruleOf(a.rule, rulebook.rules).title}: ${num(a.kg).trim()} kg`));
+  if (t.assumed.length) out.push("", `ASSUMED, by rules still being verified and not in the total: ${num(t.assumed_kg).trim()} kg`, ...t.assumed.map((a) => `  ${String(a.count).padStart(4)} × ${ELEMENT[a.element] ?? a.element}, ${ruleOf(a.rule, rulebook.rules).title}: ${num(a.kg).trim()} kg`));
   if (t.allowance.kg) out.push("", `Allowance for the open bars, rough and not in the total: ${Math.round(t.allowance.kg).toLocaleString("en-US")} kg.`);
   if (t.open.length) out.push("", "OPEN, not in the total:", ...t.open.map((o) => `  ${String(o.count).padStart(4)} × ${ELEMENT[o.element] ?? o.element}, ${o.what}: ${o.reason}`));
   if (t.compared.length) out.push("", ...t.compared.map(comparedText));
@@ -107,13 +107,13 @@ export const buildWorkbook = (t: SteelTakeoff, rulebook: Rulebook = STANDARD_RUL
 
   sum.columns = [{ width: 46 }, { width: 18 }, { width: 70 }];
   sum.addRow([t.partial ? "Steel total (partial)" : "Steel total", { formula: `SUM(Lines!J2:J${last})`, result: t.total_kg }, t.partial ? `Partial: ${[t.open.length ? `${t.open.length} kind${t.open.length === 1 ? "" : "s"} of bars still open, see the sheet "Open"` : "", t.assumed.length ? "more is assumed, see below" : ""].filter(Boolean).join("; ")}.` : ""]);
-  if (t.assumed.length) sum.addRow(["Assumed, not in the total above", { formula: `SUM(Assumed!J2:J${lastAssumed})`, result: t.assumed_kg }, 'By rules awaiting confirmation, see the sheet "Assumed".']);
+  if (t.assumed.length) sum.addRow(["Assumed, not in the total above", { formula: `SUM(Assumed!J2:J${lastAssumed})`, result: t.assumed_kg }, 'By Meterz rules still being verified, see the sheet "Assumed".']);
   else wb.removeWorksheet(assumed.id);
   if (t.allowance.kg) sum.addRow(["Allowance, not in the total above", Math.round(t.allowance.kg), 'Rough weight of the bars in the sheet "Open". Not counted from the drawings.']);
   sum.addRow([t.claim.text]);
   sum.addRow([]);
   if (t.decisions.length) {
-    sum.addRow(["Decisions needed, the largest first", "kg", "How sure the weight is"]).font = { bold: true };
+    sum.addRow(["Not certain yet, the largest first", "kg", "How sure the weight is"]).font = { bold: true };
     for (const d of t.decisions) {
       const r = sum.addRow([decisionText(d, rulebook).text, d.kg ?? "", decisionText(d, rulebook).weight]);
       r.getCell(1).alignment = { wrapText: true, vertical: "top" };

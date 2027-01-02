@@ -1,8 +1,8 @@
 {
   "features": {
     "pageTitle": "Meterz: Quantity Takeoff and BOQ Software for Construction",
-    "heroHeadline": "From drawing to priced BOQ",
-    "heroSubheadline": "Upload your drawings. Meterz measures the concrete and steel, words each item to your measurement standard and helps you price it. Your team checks everything before it goes out.",
+    "heroHeadline": "From drawing to bill of quantities",
+    "heroSubheadline": "Upload your drawings. Meterz measures the steel and the concrete, shows every element on the drawing and gives you a bill of quantities as PDF and Excel.",
     "getStartedFree": "Get started free",
     "faq": {
       "title": "Questions we get",
@@ -21,11 +21,11 @@
         },
         {
           "question": "Can I process multiple drawings at once?",
-          "answer": "Yes. Select up to 30 files, or put drawings and models in a ZIP archive. Everything is added up into one BOQ. PDF drawings are uploaded as their own set of up to 10 files."
+          "answer": "Yes. Select up to 30 files, or put drawings and models in a ZIP archive. Up to 10 of them can be PDF drawings. PDF drawings and CAD files or models give two results that you can switch between."
         },
         {
           "question": "What export formats are available?",
-          "answer": "Three: an Excel sheet, a tender pack (an Excel workbook with a cover, a summary and the BOQ) and a PDF. Each lists quantities, descriptions, rates and amounts."
+          "answer": "A PDF and an Excel file with the whole bill of quantities, right after the takeoff. From a saved project also a tender pack: an Excel workbook with a cover, a summary and the BOQ."
         },
         {
           "question": "What currencies and measurement standards are supported?",
@@ -80,7 +80,7 @@
         },
         {
           "title": "Archives",
-          "description": "Drawings and models in one ZIP file. Upload PDF drawings on their own.",
+          "description": "Drawings and models in one ZIP file. Add PDF drawings beside it, not inside.",
           "value": "ZIP"
         }
       ]
@@ -88,7 +88,7 @@
     "measure": {
       "title": "AI reads the sheet. Code does the maths.",
       "body": "The AI finds the tags, schedules, levels and notes on each view. It never multiplies. Volumes and bar weights are then calculated from the measured geometry with fixed formulas.",
-      "review": "What the drawing does not say is flagged for you to check, instead of being guessed in silence.",
+      "review": "What the drawing does not say is shown as assumed or missing. It is never hidden in the total.",
       "onDrawing": "On the drawing",
       "count": "Footings counted",
       "volume": "Number × size",
@@ -126,20 +126,24 @@
       "note": "Example figures. Solid bars are measured, outlined bars are the client’s."
     },
     "export": {
-      "title": "Price it, then send it",
-      "subtitle": "Work in EGP, USD, EUR or GBP. Rates come from your price sources and your own library, and you can change any of them.",
+      "title": "Send it as it is, or price it first",
+      "subtitle": "The bill of quantities is complete once the drawings are read. Prices are optional: in EGP, USD, EUR or GBP, from your own sources.",
       "items": [
         {
+          "title": "PDF",
+          "description": "The totals, all items by section, and what is not in them."
+        },
+        {
           "title": "Excel",
-          "description": "One sheet with item, description, quantity, unit, rate and amount."
+          "description": "The same document with live amounts, and the steel bar by bar with its formulas."
+        },
+        {
+          "title": "Link",
+          "description": "Keep or send the quantities without an account. Your drawings are never shown."
         },
         {
           "title": "Tender pack",
           "description": "An Excel workbook with a cover, a summary and the full BOQ."
-        },
-        {
-          "title": "PDF",
-          "description": "A formatted BOQ to print or send to the client."
         },
         {
           "title": "Budget check",
@@ -242,224 +246,165 @@
     "pageTitle": "How It Works | Meterz",
     "tabs": {
       "overview": "Overview",
-      "projectSetup": "Project Setup",
-      "quantityTakeoff": "Quantity Takeoff",
-      "pricing": "Pricing",
-      "analysisExport": "Analysis & Export",
-      "tipsFaq": "Tips & FAQ",
-      "descriptions": "Descriptions"
+      "quantities": "Quantities",
+      "drawing": "On the drawing",
+      "boq": "Bill of quantities",
+      "prices": "Descriptions and prices",
+      "questions": "Questions"
     },
     "overview": {
-      "title": "How Meterz Works",
-      "description": "Seven steps from the first drawing to an exported BOQ. Each one stays editable, so you can stop, check and correct at any point.",
-      "startFirstProject": "Start your first takeoff",
+      "title": "From your drawings to a bill of quantities",
+      "description": "Drop your drawings and wait a few minutes. There is no form to fill in and no question to answer on the way.",
+      "start": "Start a takeoff",
+      "demo": "Try the demo",
+      "stations": [
+        "Drawings",
+        "Reading",
+        "Items",
+        "Quantities",
+        "PDF and Excel"
+      ],
       "steps": [
-        "Drop your drawings",
-        "Check the quantities",
-        "Settings and resources",
-        "Descriptions",
-        "Pricing",
-        "Financial Advisor",
-        "Export"
+        {
+          "title": "Drop your drawings",
+          "text": "PDF, DWG, DXF, Revit, IFC or rebar schedules, together in one upload."
+        },
+        {
+          "title": "Meterz reads them",
+          "text": "A full set takes a few minutes. The steel appears as soon as it is known."
+        },
+        {
+          "title": "See steel and concrete",
+          "text": "What is counted, what is assumed and what is missing stand apart."
+        },
+        {
+          "title": "Look at the drawing",
+          "text": "Choose an element to see it in its own colour, with what was counted there."
+        },
+        {
+          "title": "Take the bill of quantities",
+          "text": "Download it as PDF or Excel, keep it with a link, or save it to a project."
+        }
       ]
     },
-    "projectSetup": {
-      "title": "Setting up prices and descriptions",
-      "subtitle": "Not needed for the quantities. Fill this in when you want descriptions and prices.",
-      "steps": [
+    "quantities": {
+      "title": "Three plain words for every number",
+      "subtitle": "A takeoff is only as complete as its drawings. Meterz says where each number stands, and the bill of quantities is ready either way.",
+      "stands": [
         {
-          "title": "The project",
-          "description": "Made for you when you drop the drawings and named after the files. Change its name, dates and description with the pencil at the top."
+          "title": "Counted",
+          "description": "Printed on the drawings or measured on them, then calculated with fixed formulas. This is the total."
         },
         {
-          "title": "Configure Settings",
-          "description": "Set your project's location (country/region), currency, project type, budget target, risk profile, and SMM standard (NRM2 or CESMM4)."
+          "title": "Assumed",
+          "description": "A value is missing on the drawings and a Meterz rule fills it in. Shown beside the total, never in it."
         },
         {
-          "title": "Set Up Resources",
-          "description": "Define your resource library: materials (concrete, steel, bricks), labor rates, and plant costs. Each resource has a name, type, unit, and optional price URL."
+          "title": "Missing",
+          "description": "The drawings do not give enough. It is listed by element, without a number."
         }
       ],
-      "concepts": {
-        "smm": {
-          "title": "What is an SMM Standard?",
-          "body": "SMM (Standard Method of Measurement) defines how construction work items should be described and measured in a BOQ. Meterz supports <strong>NRM2</strong> (New Rules of Measurement 2, used in the UK) and <strong>CESMM4</strong> (Civil Engineering Standard Method of Measurement 4). Your choice determines the style and structure of AI-generated descriptions."
-        },
-        "priceUrls": {
-          "title": "What are Price Source URLs?",
-          "body": "These are web pages containing current material or labor prices (e.g., a supplier price list page, a government rate schedule). Meterz fetches these pages and uses AI to extract relevant prices when filling your BOQ rates automatically."
-        },
-        "riskProfile": {
-          "title": "What is a Risk Profile?",
-          "body": "Your risk profile (Low, Medium, High) determines the contingency percentage automatically applied to rates. Low = ~5%, Medium = ~10%, High = ~15%. This accounts for uncertainties in pricing and ensures your estimates include appropriate buffers."
-        }
-      },
-      "proTip": "Set the currency and location before you generate descriptions or fill rates. The AI uses them for the wording and for prices of your region.",
-      "warning": "Skipping the Resources setup is one of the most common mistakes. Without resources, the pricing engine has nothing to map BOQ items to. Add at least your key materials (concrete, steel, bricks) before running Fill Rates."
-    },
-    "quantityTakeoff": {
-      "title": "Quantity Takeoff: From Drawings to Data",
-      "subtitle": "Upload drawings, models or rebar schedules and get concrete and steel by element.",
-      "howToUpload": "How to Upload & Process",
-      "uploadSteps": [
-        "Choose New takeoff, or open a project and its Quantity Takeoff tab",
-        "Drop the files or click to choose: up to 30, of them 10 PDF. PDF drawings and DWG files or models can go in one upload",
-        "Press Get quantities. Large sets take a few minutes and show their progress",
-        "See steel by element and bar size, then concrete. What could not be counted is listed beside it",
-        "PDF drawings and DWG files give two results: switch between them, they are never added together",
-        "Save to the project to fill the BOQ tab, or download Excel"
-      ],
-      "whatGetsExtracted": "What Gets Extracted",
-      "proTip": "Upload the whole structural set, not single sheets. Sizes on one sheet and levels on another are read together.",
-      "warning": "Uploading files with non-standard units can cause issues. Meterz auto-detects units from the DWG header (mm, cm, m, inches, feet) and normalizes to meters. If your drawings use custom unit scales, check the extracted quantities carefully.",
-      "extracted": [
-        {
-          "title": "Concrete",
-          "description": "Footings, slabs, beams, columns and walls in m³, with formwork in m² where the drawing gives enough to measure it."
-        },
-        {
-          "title": "Reinforcement",
-          "description": "Bars from callouts, schedules and notes, by element and bar size, in tonnes."
-        }
-      ],
+      "upload": "What you can upload",
       "measuring": {
         "title": "How are the quantities measured?",
-        "body": "AI reads each view: element tags, sizes, schedules, levels and notes. The areas and lengths come from the geometry in the file, and the volumes and bar weights are calculated from them with fixed formulas. If a drawing leaves something out, the result says so."
-      }
+        "body": "AI reads the tags, schedules, levels and notes on each view. It never multiplies. Areas and lengths come from the geometry in the file, and volumes and bar weights are calculated from them with fixed formulas."
+      },
+      "partial": {
+        "title": "What does “partial” mean?",
+        "body": "Some bars or some concrete are missing in the files, so the figure is not the whole building. The missing parts are named beside it."
+      },
+      "tip": "Upload the whole structural set, not single sheets. Sizes on one sheet and levels on another are read together."
     },
-    "pricing": {
-      "title": "Pricing: Automated Rate Buildup",
-      "subtitle": "Fill rates using live prices, your resource library, and intelligent rate formulas",
-      "materialRate": "Material Rate",
-      "laborRate": "Labor Rate",
-      "plantRate": "Plant Rate",
-      "contingency": "Contingency %",
-      "unitRate": "Unit Rate",
-      "howPricingWorks": "How Pricing Works",
+    "drawing": {
+      "title": "Every quantity has its place on the drawing",
+      "subtitle": "Choose an element. It takes its colour on the drawing, everything else steps back, and its items stand beside it. Try it here."
+    },
+    "boq": {
+      "title": "A bill of quantities you can send",
+      "subtitle": "Complete as soon as the drawings are read, in the order of the building work.",
+      "items": [
+        {
+          "title": "PDF",
+          "description": "A finished document: the totals, all items by section, and what is not in them."
+        },
+        {
+          "title": "Excel",
+          "description": "The same document to work in. Type a rate and the amounts follow. The steel is listed bar by bar with its formulas."
+        },
+        {
+          "title": "Link",
+          "description": "Without an account, keep the quantities with a link for 7, 30 or 90 days. It never shows your drawings."
+        },
+        {
+          "title": "Project",
+          "description": "With an account, save the quantities to a project your whole workspace can open."
+        },
+        {
+          "title": "The client’s BOQ",
+          "description": "Upload the one you were sent and see the difference in steel and concrete by element."
+        },
+        {
+          "title": "An engineer’s view",
+          "description": "If you want one, send an engineer a review link. They can comment, and your numbers stay as they are."
+        }
+      ]
+    },
+    "prices": {
+      "title": "Descriptions and prices, when you need them",
+      "subtitle": "Both are optional. They work on a saved project, in its BOQ tab.",
       "steps": [
-        "Go to the BOQ tab in your project",
-        "Click \"Fill Rates from Prices\"",
-        "Meterz fetches content from your configured price source URLs",
-        "AI extracts relevant prices from the fetched pages",
-        "BOQ items are mapped to your resources by description and unit",
-        "Rates are calculated with contingency applied based on your risk profile",
-        "The table refreshes with filled rates and amounts"
+        "Set the location, currency and measurement standard in the project’s settings.",
+        "Add your materials, labour and plant with a rate or a link to a price list.",
+        "Generate descriptions, and accept, edit or decline each one.",
+        "Fill in the rates, then compare the total with your budget."
       ],
-      "rateBuildup": {
-        "title": "What is a Rate Buildup?",
-        "body": "A rate buildup (or rate build-up) is the construction industry method of calculating a unit rate for a BOQ item by summing the costs of all inputs: materials, labor, and plant/equipment. In Meterz, the pricing engine does this automatically by mapping BOQ items to your resource library and applying contingency from your risk profile."
-      },
-      "livePricing": {
-        "title": "How does live pricing work?",
-        "body": "You provide URLs to web pages containing current prices (e.g., a supplier catalog, a government schedule of rates). When you click Fill Rates, Meterz fetches those pages, uses AI to extract price data, and maps it to your BOQ items. This ensures your rates reflect current market conditions rather than outdated historical data."
-      },
-      "warning": "Running Fill Rates without price source URLs configured is a common mistake. The pricing engine needs URLs to fetch prices from. Add them in your project Settings tab or in your Resources before running pricing."
+      "concepts": [
+        {
+          "question": "Which measurement standard should I choose?",
+          "answer": "NRM2 for buildings, CESMM4 for civil engineering works such as roads, bridges and tunnels. It decides how the suggested descriptions are worded."
+        },
+        {
+          "question": "How is a rate made?",
+          "answer": "Material, labour and plant are added up, then a percentage for risk: about 5, 10 or 15%, depending on the risk profile of the project."
+        },
+        {
+          "question": "Where do the prices come from?",
+          "answer": "From the price lists you link to, else from the rate you typed in, else from earlier projects in your knowledge base."
+        },
+        {
+          "question": "What does the financial advisor show?",
+          "answer": "The total against your budget, and the few items that make up most of the cost."
+        }
+      ]
     },
-    "analysisExport": {
-      "title": "Analysis & Export",
-      "subtitle": "Analyze your BOQ against budget targets and export professional tender documents",
-      "financialAdvisor": "Financial Advisor",
-      "financialAdvisorIntro": "Once your BOQ is priced, the Financial Advisor gives you instant budget intelligence:",
-      "financialSummary": "Financial Summary",
-      "financialSummaryDesc": "Total cost, budget target, variance (amount and percentage), and a clear Within Budget / Over Budget indicator.",
-      "paretoAnalysis": "Pareto Analysis",
-      "paretoAnalysisDesc": "A ranked table of your top cost-driving items with cumulative percentages, showing which 20% of items make up 80% of cost.",
-      "paretoExplainer": {
-        "title": "What is Pareto Analysis (80/20 Rule)?",
-        "body": "Pareto analysis identifies the vital few items that account for the majority of cost. Typically, 20% of BOQ items represent 80% of the total cost. Understanding this distribution helps you focus review efforts on the items that matter most to your budget."
-      },
-      "exportFormats": "Export Formats",
-      "excelTitle": "Excel (Standard)",
-      "excelDescription": "Single-sheet Excel spreadsheet with all BOQ items: item number, description, quantity, unit, rate, and amount. Ready for further editing or sharing.",
-      "tenderPackTitle": "Tender Pack",
-      "tenderPackDescription": "Multi-sheet XLSX with professional formatting: Cover Sheet, Summary Sheet, and detailed BOQ Sheet. Ready for formal tender submission.",
-      "pdfTitle": "PDF",
-      "pdfDescription": "Single-document PDF with formatted BOQ table. Ideal for client review, printing, or archiving completed estimates.",
-      "proTip": "Use the Tender Pack export for formal submissions. It includes a cover sheet with your project details and tender reference, saving you the time of formatting a presentation document."
-    },
-    "tipsFaq": {
-      "title": "Tips and questions",
-      "subtitle": "What helps most, and what goes wrong most often.",
-      "proTips": "Pro Tips",
-      "proTipsList": [
-        "Start with the drawings. Location, currency, project type and SMM standard only matter for descriptions and pricing, so fill them in before those steps.",
-        "Upload the full set of structural drawings together, so that schedules, sections and plans are read as one set.",
-        "Add price source URLs that are publicly accessible and contain tabular price data. Government rate schedules and major supplier catalogs work best.",
-        "Run the Financial Advisor after pricing to identify your top cost drivers. Focus your review on the top 5 items — that's where the biggest impact on your budget is.",
-        "Use the Tender Pack export format for formal submissions. For internal estimates, the standard Excel export is faster to work with.",
-        "Invite your team using the workspace join code. Everyone sees the same projects, so there is no need for file sharing or version confusion."
-      ],
-      "commonMistakes": "Common Mistakes to Avoid",
-      "commonMistakesList": [
-        "Skipping Resource setup — The pricing engine cannot fill rates without resources to map to.",
-        "Uploading drawings with custom unit scales without checking extracted quantities afterward.",
-        "Not reviewing AI suggestions before applying — Always verify descriptions and rates match your requirements.",
-        "Running Fill Rates without price source URLs configured in Settings or Resources.",
-        "Forgetting to click \"Save to Project\" after QTO processing — Your BOQ tab will remain empty until you explicitly save."
-      ],
-      "faqTitle": "Frequently Asked Questions",
-      "faqItems": [
+    "questions": {
+      "title": "Questions",
+      "items": [
         {
-          "question": "How do I change the SMM standard after creating a project?",
-          "answer": "Go to your project's Settings tab, change the SMM Standard dropdown, and save. Then re-run Generate Descriptions from the BOQ tab to get descriptions in the new standard."
+          "question": "Can I correct a quantity?",
+          "answer": "Yes, and you do not have to. Open “Correct a number” below the quantities, or edit the saved BOQ. Everything that depends on it is calculated again."
         },
         {
-          "question": "Can I edit quantities after extraction?",
-          "answer": "Yes. The BOQ table is fully editable. Click any cell to modify quantities, descriptions, or rates. Changes are saved when you update the project."
+          "question": "Can I upload scanned drawings?",
+          "answer": "No. A PDF must be exported from CAD, so that its lines and texts can be read."
         },
         {
-          "question": "What happens if a drawing fails to process?",
-          "answer": "Failed files are marked in the processing results. Successful files are still aggregated into the BOQ. You can re-upload failed files individually after fixing them in AutoCAD."
+          "question": "What if a file cannot be read?",
+          "answer": "The others are still measured, and the page names the one that failed and why."
         },
         {
-          "question": "How accurate is the AI description generation?",
-          "answer": "The AI generates SMM-compliant descriptions based on your project context. Accuracy depends on the quality of your project settings (location, discipline, SMM standard). Always review suggestions before applying."
-        },
-        {
-          "question": "Can I use Meterz for civil engineering projects?",
-          "answer": "Yes. Set your SMM standard to CESMM4 for civil engineering projects. The AI will generate descriptions following civil engineering measurement conventions."
-        },
-        {
-          "question": "How do I share a project with my team?",
-          "answer": "Projects are workspace-level. Everyone in your workspace can see all projects. To add team members, go to the Workspace page from the sidebar and share the join code."
-        },
-        {
-          "question": "What if I do not have price source URLs?",
-          "answer": "You can still use Meterz. Skip the automated pricing and fill rates manually in the BOQ table. Or add URLs later and re-run Fill Rates at any time."
+          "question": "Why are there two results for PDF and DWG?",
+          "answer": "They are two takeoffs of the same building. You switch between them, and they are never added together."
         },
         {
           "question": "Who can see my drawings?",
-          "answer": "Projects belong to your workspace, and its members can see them. Files uploaded in the public demo are different: do not upload confidential drawings there."
+          "answer": "In a project, the members of your workspace. Files of the public demo may be public, so do not upload confidential drawings there."
+        },
+        {
+          "question": "How does my team join?",
+          "answer": "Share the join code from the Workspace page. Everyone in the workspace sees the same projects."
         }
       ]
-    },
-    "descriptions": {
-      "title": "Descriptions in your standard",
-      "subtitle": "Turn raw extraction data into professional, SMM-compliant BOQ descriptions",
-      "beforeLabel": "From the takeoff",
-      "beforeExample": "Concrete Works (Walls, Slabs, Foundations) — m³ — 245.50",
-      "afterLabel": "Suggested description",
-      "afterExample": "Reinforced in-situ concrete; grade C30/37; in walls; thickness 200–350mm; including formwork, both sides — m³ — 245.50",
-      "howToUse": "How to Use It",
-      "usageSteps": [
-        "Go to the BOQ tab after Quantity Takeoff data has been saved",
-        "Click \"Generate Descriptions\"",
-        "AI processes each line item using your project's SMM standard and context (location, discipline, project type)",
-        "Review the suggestion table showing Current Description vs. Suggested Description",
-        "Accept, edit, or decline each suggestion individually — or use Apply All",
-        "Descriptions are updated and saved to your project BOQ"
-      ],
-      "nrmVsCesmm": {
-        "title": "NRM2 vs CESMM4 — Which should I choose?",
-        "body": "<strong>NRM2</strong> (New Rules of Measurement 2) is the UK standard for detailed measurement of building works. Use it for building projects (residential, commercial, high-rise). <strong>CESMM4</strong> (Civil Engineering Standard Method of Measurement 4) is for civil engineering works (roads, bridges, tunnels). Choose based on your project type. If unsure, NRM2 is the most common choice."
-      },
-      "proTip": "The AI uses your project's country, region, discipline, and SMM standard to generate descriptions. The more complete your project settings, the better the descriptions will be.",
-      "note": "You always have the final say. Every AI suggestion must be reviewed and accepted before it is applied to your BOQ. You can edit suggestions inline before accepting them."
-    },
-    "callouts": {
-      "pro-tip": "Tip:",
-      "warning": "Watch out:",
-      "note": "Note:"
     }
   },
   "onboarding": {

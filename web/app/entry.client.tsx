@@ -7,6 +7,7 @@ import { HydratedRouter } from "react-router/dom";
 import createCache from "@emotion/cache";
 import { hydrateRoot } from "react-dom/client";
 import { isPrerenderedPath } from "src/application/routes";
+import { preloadPublicPage } from "src/application/publicPages";
 import { setLanguageOfPrerenderedPage } from "src/i18n/prerenderLanguage";
 
 // Hydrate in the language the page was prerendered in. Not at "/": that is
@@ -19,11 +20,15 @@ if (pathname !== "/" && isPrerenderedPath(pathname)) {
 // Emotion adopts the server-rendered <style> tags (key "css").
 const cache = createCache({ key: "css", prepend: true, speedy: true });
 
-startTransition(() => {
-  hydrateRoot(
-    document,
-    <CacheProvider value={cache}>
-      <HydratedRouter />
-    </CacheProvider>,
-  );
-});
+const hydrate = () =>
+  startTransition(() => {
+    hydrateRoot(
+      document,
+      <CacheProvider value={cache}>
+        <HydratedRouter />
+      </CacheProvider>,
+    );
+  });
+
+if (isPrerenderedPath(pathname)) void preloadPublicPage(pathname).then(hydrate);
+else hydrate();

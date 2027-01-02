@@ -203,7 +203,7 @@ export const claimOf = (lines: SteelLine[], partial: boolean, reference?: Refere
     text: accurate
       ? "Checked against a reference total."
       : unconfirmedRules.length
-        ? "Follows the Meterz method. Some of its rules are awaiting confirmation."
+        ? "Follows the Meterz method. Some of its rules are still being verified."
         : "Follows the Meterz method with confirmed rules. Not checked against a reference total.",
   };
 };

@@ -1625,9 +1625,15 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
         solid_lines = [(q.lo, q.c, q.hi, q.c) if q.horizontal else (q.c, q.lo, q.c, q.hi) for q in without_dimensions(frames[0].texts, bodies[0], k) if dark(q.color)]
         out["strips"] = find_strips(solid_lines + [q[:4] for q in slanted if dark(q[5])], unary_union(own) if own else None, k)
 
-    if bare:
+    if stairs:  # for the picture of the drawing only
+        out["stairs"] = [rounded((min(x for x, _ in q), min(y for _, y in q), max(x for x, _ in q), max(y for _, y in q))) for q in stairs]
+    if foundation or marks["footing"]:
         joined = lambda f, h: [(c, lo, hi) for c, own in by_position((q for q in f.segs if q.horizontal == h), 0.3).items() for lo, hi in merge(own, 0.6) if hi - lo >= 150 * k]
-        out["footprints"] = [x for f in frames for x in find_footprints(joined(f, True), joined(f, False), f.turn, k)]
+        pads = [x for f in frames for x in find_footprints(joined(f, True), joined(f, False), f.turn, k)]
+        if bare:
+            out["footprints"] = pads
+        elif pads:  # the marks say which footing it is; the outlines are only shown on the picture
+            out["pads"] = [{"bbox": x["bbox"]} for x in pads]
 
     if not mesh:
         mesh, sets = mesh_by_direction(sets)

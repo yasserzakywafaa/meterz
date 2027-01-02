@@ -470,6 +470,18 @@ class FoundationsWithoutMarks(unittest.TestCase):
         # the outline around both may be listed too, after them: no type of the schedule has its size
         self.assertTrue(all(max(f["size_mm"]) > 7000 for f in v["footprints"][2:]))
 
+    def test_with_marks_the_outlines_are_only_for_the_picture(self):
+        def draw(d):
+            for x in (0, 6000):
+                d.rect(x - 1000, 2000, x + 1000, 3600)
+                d.rect(x - 1200, 1800, x + 1200, 3800)
+                d.text(x - 300, 2500, "F1")
+        v = self.read(draw)
+        self.assertEqual(len(v["marks"]["footing"]), 2)
+        self.assertNotIn("footprints", v)
+        self.assertGreaterEqual(len(v["pads"]), 2)
+        self.assertEqual(set(v["pads"][0]), {"bbox"})
+
     def test_tie_beams_are_two_parallel_lines(self):
         pair = [(0, 0, 3600, 0), (0, 300, 3600, 300)]
         found = find_strips(pair + [(0, 2000, 3600, 2000), (0, 2900, 3600, 2900), (5000, 0, 5000, 400)], None, 1)

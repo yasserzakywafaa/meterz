@@ -79,6 +79,15 @@ demoRoutes.post(
 );
 
 demoRoutes.post(
+  END_POINTS.DEMO.BOQ_PDF,
+  actionLimit,
+  actionGuard,
+  multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
+  DemoController.asDemoVisitor,
+  holdingDemoSlot(DashboardController.takeoffPdf),
+);
+
+demoRoutes.post(
   END_POINTS.DEMO.COMPARE_BOQ,
   actionLimit,
   actionGuard,

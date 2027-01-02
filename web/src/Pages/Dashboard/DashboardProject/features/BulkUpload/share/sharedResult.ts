@@ -2,6 +2,9 @@ import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import type { SharedResult } from "src/shared/types/share";
 import { type ConcreteState, steelPartial } from "../resultFacts";
 
+/** As on the server. */
+export const SHARE_DAYS = [7, 30, 90];
+
 export interface ShareChoices {
   files: boolean;
   /** one bar per rule, with its note from the drawing */

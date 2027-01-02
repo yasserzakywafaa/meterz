@@ -18,6 +18,17 @@ import { ThemeProvider } from "@mui/material/styles";
 import { createAppTheme } from "./shared/themes";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
 import { ALL_PUBLIC_SEGMENTS, isPrerenderedPath, isPrivatePath, routes } from "./routes";
+import {
+  BlogIndexPage,
+  BlogPostPage,
+  BrandPage,
+  ContactPage,
+  FeaturesPage,
+  HowItWorksPage,
+  PricingPage,
+  PrivacyPolicyPage,
+  TermsAndConditionsPage,
+} from "./publicPages";
 import { useApplicationContext } from "./store/Provider";
 import { ColorSchemeSync } from "./ColorSchemeSync";
 import APP_CONSTANTS from "./shared/app_constants";
@@ -30,8 +41,6 @@ import {
 } from "@yasserzakywafaa/client-core/web/i18n";
 import i18n from "src/i18n/init";
 
-const FeaturesPage = lazy(() => import("../Pages/Features/FeaturesPage"));
-const PricingPage = lazy(() => import("../Pages/Pricing/Pricing"));
 
 const LoginPage = lazy(() => import("../Pages/Login"));
 const RegisterPage = lazy(() => import("../Pages/Register"));
@@ -40,23 +49,9 @@ const DashboardProfilePage = lazy(
   () => import("../Pages/Dashboard/DashboardProfile/DashboardProfile"),
 );
 
-const ContactPage = lazy(() => import("../Pages/Contact/Contact"));
-const BlogIndexPage = lazy(() =>
-  import("../Pages/Blog").then((blog) => ({ default: blog.BlogIndexPage })),
-);
-const BlogPostPage = lazy(() =>
-  import("../Pages/Blog").then((blog) => ({ default: blog.BlogPostPage })),
-);
 
 const PaymentStatusPage = lazy(
   () => import("../Pages/PaymentStatus/PaymentStatus"),
-);
-const BrandPage = lazy(() => import("../Pages/Brand/Brand"));
-const PrivacyPolicyPage = lazy(
-  () => import("../Pages/PrivacyPolicy/PrivacyPolicy"),
-);
-const TermsAndConditionsPage = lazy(
-  () => import("../Pages/TermsAndConditions/TermsAndConditions"),
 );
 
 const DashboardLayout = lazy(
@@ -79,7 +74,6 @@ const DashboardNewTakeoffPage = lazy(
 const SharedTakeoffPage = lazy(() => import("../Pages/SharedTakeoff/SharedTakeoff"));
 const DemoPage = lazy(() => import("../Pages/Demo/Demo"));
 
-const HowItWorksPage = lazy(() => import("../Pages/HowItWorks/HowItWorks"));
 
 const HowItWorksContent = lazy(
   () => import("../components/shared/HowItWorks/HowItWorksContent"),

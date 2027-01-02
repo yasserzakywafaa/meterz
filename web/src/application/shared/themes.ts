@@ -17,8 +17,8 @@ export const primaryAlpha = (opacity: number) =>
 
 /** The element colours per scheme, as values: the CSS variables below are made from these. */
 export const elementPalette = {
-  light: { footing: "#B4472A", column: "#0B766A", beam: "#2F66C4", slab: "#5C6B77" },
-  dark: { footing: "#F08F70", column: "#4FC3B2", beam: "#86AEF2", slab: "#A2B1BE" },
+  light: { footing: "#B4472A", tie_beam: "#946200", column: "#0B766A", wall: "#7A4A9E", beam: "#2F66C4", slab: "#5C6B77", stair: "#A23B72" },
+  dark: { footing: "#F08F70", tie_beam: "#E0B04A", column: "#4FC3B2", wall: "#C7A2E3", beam: "#86AEF2", slab: "#A2B1BE", stair: "#EE93C0" },
 } as const;
 const elementVars = (colors: Record<string, string>) =>
   Object.fromEntries(Object.entries(colors).map(([name, value]) => [`--el-${name}`, value]));
@@ -26,9 +26,12 @@ const elementVars = (colors: Record<string, string>) =>
 /** One colour per element type, on drawings and in the tables that come from them. */
 export const elementColors = {
   footing: "var(--el-footing)",
+  tie_beam: "var(--el-tie_beam)",
   column: "var(--el-column)",
+  wall: "var(--el-wall)",
   beam: "var(--el-beam)",
   slab: "var(--el-slab)",
+  stair: "var(--el-stair)",
 } as const;
 
 export const pageColors = { light: "#F4F6F8", dark: "#0E1620" } as const;

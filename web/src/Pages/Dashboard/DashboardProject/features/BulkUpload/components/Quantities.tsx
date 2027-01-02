@@ -4,44 +4,46 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DownloadIcon from "@mui/icons-material/Download";
 import HistoryIcon from "@mui/icons-material/History";
 import SaveIcon from "@mui/icons-material/Save";
-import ShareIcon from "@mui/icons-material/Share";
+import LinkIcon from "@mui/icons-material/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isolate } from "src/shared/utils/isolate";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { AggregatedBoqResult, QtoConfidenceMeta } from "src/shared/types/bulkUpload";
 import { BoqTable } from "../../shared";
-import CheckNumbers, { type OpenAt } from "../PdfReviewStep/CheckNumbers";
-import { needsInput, takeoffConfidence, takeoffFacts } from "../PdfReviewStep/reviewSummary";
+import DrawingView, { type ShowLine } from "../drawings/DrawingView";
+import Corrections from "../PdfReviewStep/Corrections";
+import { takeoffConfidence, takeoffFacts } from "../PdfReviewStep/reviewSummary";
 import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
 import { claimKey } from "../PdfReviewStep/steel/steelText";
 import { concreteState, countedKg, filesRead, notRead, notReadWhere, provisionalT, roughDigits, roughly, steelPartial } from "../resultFacts";
 import { useBulkUploadContext } from "../store/Provider";
-import AllowanceList from "./AllowanceList";
-import AssumedList from "./AssumedList";
 import ClientBoqCompare from "./ClientBoqCompare";
 import ConcreteLabel from "./ConcreteLabel";
 import DwgReviewPanel from "./DwgReviewPanel";
 import Fold from "./Fold";
 import HowMeasured from "./HowMeasured";
+import NotCounted, { missingConcrete } from "./NotCounted";
 import PerFileTable from "./PerFileTable";
 import SteelGaps from "./SteelGaps";
 import SteelByElement from "./SteelByElement";
 import Tile from "./Tile";
+import LinkDialog from "../share/LinkDialog";
 import ShareDialog from "../share/ShareDialog";
 
-type Part = "allowance" | "boq" | "check" | "how";
+type Part = "notCounted" | "check" | "how";
 
-/** A drawing that stands for several floors: the steel is for one of them until somebody says so. */
-const waitsForFloors = (result: AggregatedBoqResult) =>
+/** A drawing that may stand for several floors: the steel is for one of them. */
+const oneOfSeveralFloors = (result: AggregatedBoqResult) =>
   result.fileResults.some((f) => {
     const floors = (f.qtoResult.metadata as QtoConfidenceMeta | undefined)?.ai_review?.multiplier;
     return !!floors && !floors.applied;
   });
 
 /**
- * The quantities: how much steel and concrete, what is not in the figures, where it goes, and the files to
- * take away. Checking or changing a number is optional and folded below, like how everything was measured.
+ * The quantities: how much steel and concrete, the drawings they come from, the whole BOQ, and the files to
+ * take away. Nothing here waits for an answer: what is assumed or missing is said, and the BOQ is ready.
+ * Correcting a number is optional and folded below, like how everything was measured.
  */
 const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const { t } = useTranslation("dashboard");
@@ -49,10 +51,10 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const whole = useNumberFormat(0);
   const { store, manager, connection } = useBulkUploadContext();
   const { pdfTakeoff } = store.state;
-  const { save: canSave, keep, share, project } = connection;
+  const { save: canSave, keep, share, links, project } = connection;
   const { steel } = result;
 
-  const [sharing, setSharing] = useState(false);
+  const [dialog, setDialog] = useState<"link" | "review" | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   // other totals than the saved ones (e.g. a number was corrected) can be saved again
@@ -66,19 +68,16 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
     }
   };
 
-  const floorsOpen = waitsForFloors(result);
-  const [shown, setShown] = useState<Partial<Record<Part, boolean>>>({ check: floorsOpen });
-  const [at, setAt] = useState<OpenAt | null>(null);
+  const oneFloor = oneOfSeveralFloors(result);
+  const [shown, setShown] = useState<Partial<Record<Part, boolean>>>({});
   const toggle = (part: Part) => setShown((s) => ({ ...s, [part]: !s[part] }));
-  const places = useRef<Partial<Record<Part, HTMLDivElement | null>>>({});
-  const place = (part: Part) => (el: HTMLDivElement | null) => void (places.current[part] = el);
-  /** Opens a part that is further down and brings it into view. */
-  const goTo = (part: Part, openAt: OpenAt | null = null) => {
-    setAt(openAt);
-    setShown((s) => ({ ...s, [part]: true }));
-    // a row of the steel tables brings itself into view
-    if (!openAt) requestAnimationFrame(() => places.current[part]?.scrollIntoView({ block: part === "allowance" ? "nearest" : "start" }));
+  const notCountedPlace = useRef<HTMLDivElement>(null);
+  const seeNotCounted = () => {
+    setShown((s) => ({ ...s, notCounted: true }));
+    requestAnimationFrame(() => notCountedPlace.current?.scrollIntoView({ block: "start" }));
   };
+  const [show, setShow] = useState<ShowLine | null>(null);
+  const showLine = (id: string) => setShow((s) => ({ id, at: (s?.at ?? 0) + 1 }));
 
   const facts = useMemo(() => pdfTakeoff && takeoffFacts(pdfTakeoff), [pdfTakeoff]);
   const concrete = concreteState(result, pdfTakeoff, !!facts && takeoffConfidence(facts).level === "low");
@@ -94,7 +93,8 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const rough = useNumberFormat(roughDigits((allowanceKg ?? 0) / 1000));
   const allowanceT = allowanceKg ? t("bulkUpload.quantities.about", { t: rough(roughly(allowanceKg / 1000)) }) : null;
   const assumedKg = steel?.assumed_kg ?? 0;
-  const notCounted = assumedKg > 0 || !!allowance?.items.length;
+  const notCounted = assumedKg > 0 || !!allowance?.items.length || missingConcrete(result, facts).length > 0;
+  const corrected = !!result.corrections?.length;
   const verifying = steel?.claim.unconfirmedRules.length ?? 0;
   const before = steel?.ai?.codeKg;
   const changedByLinks = before !== undefined && !result.corrections?.length && fmt(before / 1000) !== fmt(steel!.total_kg / 1000);
@@ -118,7 +118,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
           <Typography color="textSecondary" sx={{ maxWidth: "70ch" }} data-claim>
             {t("bulkUpload.quantities.read", { count: read })}{" "}
             {steel && steelT > 0 && (verifying && steel.total_kg
-              ? t("bulkUpload.quantities.preliminary", { count: verifying, percent: Math.round((100 * steel.unconfirmed_kg) / steel.total_kg), t: fmt(steel.unconfirmed_kg / 1000) })
+              ? t("bulkUpload.quantities.preliminary", { percent: Math.round((100 * steel.unconfirmed_kg) / steel.total_kg), t: fmt(steel.unconfirmed_kg / 1000) })
               : t(`bulkUpload.steel.claim.${claimKey(steel)}`))}
           </Typography>
           {!!answers?.stored && (
@@ -130,9 +130,19 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
         </Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
           {items.length > 0 && (
-            <ActionButton variant="contained" startIcon={<DownloadIcon />} onClick={manager.downloadWorkbook}>
-              {t("bulkUpload.quantities.excel")}
-            </ActionButton>
+            <>
+              <ActionButton variant="contained" startIcon={<DownloadIcon />} onClick={() => manager.download("pdf")}>
+                {t("bulkUpload.quantities.pdf")}
+              </ActionButton>
+              <ActionButton variant="contained" startIcon={<DownloadIcon />} onClick={() => manager.download("excel")}>
+                {t("bulkUpload.quantities.excel")}
+              </ActionButton>
+            </>
+          )}
+          {items.length > 0 && links && (
+            <Button variant="outlined" startIcon={<LinkIcon />} onClick={() => setDialog("link")}>
+              {t("share.visitor.button")}
+            </Button>
           )}
           {items.length > 0 && canSave && (
             <Button
@@ -150,16 +160,12 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
               {keep.label}
             </Button>
           )}
-          {items.length > 0 && share && (
-            <Button variant="outlined" startIcon={<ShareIcon />} onClick={() => setSharing(true)}>
-              {t("share.button")}
-            </Button>
-          )}
           <Button onClick={manager.startOver}>{t("bulkUpload.quantities.startOver")}</Button>
         </Box>
       </Box>
 
-      {sharing && share && <ShareDialog result={result} concrete={concrete} share={share} projectId={project?.id} onClose={() => setSharing(false)} />}
+      {dialog === "link" && links && <LinkDialog result={result} concrete={concrete} links={links} onClose={() => setDialog(null)} />}
+      {dialog === "review" && share && <ShareDialog result={result} concrete={concrete} share={share} projectId={project?.id} onClose={() => setDialog(null)} />}
 
       {failed.map((f) => (
         <Alert key={f.fileName} severity="error" sx={{ mb: 2 }}>
@@ -197,8 +203,8 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
           {t(steelT ? "bulkUpload.quantities.provisionalWarning" : "bulkUpload.quantities.provisionalOnly", { counted: fmt(steelT), t: fmt(rateT) })}
         </Alert>
       )}
-      {floorsOpen && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
+      {oneFloor && (
+        <Alert severity="info" sx={{ mb: 2 }}>
           {t("bulkUpload.quantities.floors")}
         </Alert>
       )}
@@ -247,11 +253,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
                   </Typography>
                 </Typography>
               )}
-              {notCounted && (
-                <Link component="button" type="button" onClick={() => (shown.allowance ? toggle("allowance") : goTo("allowance"))} aria-expanded={!!shown.allowance} sx={{ fontSize: 14, fontWeight: 600, textAlign: "start" }}>
-                  {t(shown.allowance ? "bulkUpload.quantities.hideNotCounted" : "bulkUpload.quantities.seeNotCounted")}
-                </Link>
-              )}
+              {(assumedKg > 0 || !!allowance?.items.length) && <SeeNotCounted onClick={seeNotCounted} />}
               {changedByLinks && (
                 <Typography variant="body2" color="textSecondary">
                   {t("bulkUpload.quantities.changedByLinks", { before: fmt(before / 1000) })}
@@ -260,17 +262,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
             </Tile>
             <Tile label={t("bulkUpload.review.concrete")} value={concreteM3} unit={concreteM3 ? "m³" : ""}>
               <ConcreteLabel />
-              {facts && needsInput(facts) ? (
-                <Link component="button" type="button" onClick={() => goTo("check")} sx={{ fontSize: 14, fontWeight: 600, textAlign: "start" }}>
-                  {t("bulkUpload.quantities.fillIn")}
-                </Link>
-              ) : (
-                concrete?.partial && (
-                  <Link component="button" type="button" onClick={() => goTo("how")} sx={{ fontSize: 14, fontWeight: 600, textAlign: "start" }}>
-                    {t("bulkUpload.quantities.seeMissing")}
-                  </Link>
-                )
-              )}
+              {missingConcrete(result, facts).length > 0 && <SeeNotCounted onClick={seeNotCounted} />}
               {concreteM3 > 0 && (
                 <Typography variant="body2" color="textSecondary">
                   {t("bulkUpload.steelResults.concreteHint")}
@@ -285,39 +277,66 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
             </Tile>
           </Box>
 
-          {shown.allowance && notCounted && (
-            <div ref={place("allowance")} style={{ scrollMarginTop: 88 }}>
-              {assumedKg > 0 && <AssumedList steel={steel!} onOpen={(step, ids) => goTo("check", { step, ids })} />}
-              {!!allowance?.items.length && <AllowanceList steel={steel!} onFillIn={(step, ids) => goTo("check", { step, ids })} />}
-            </div>
-          )}
+          <DrawingView show={show} />
+
+          <Box component="section" sx={{ mb: 3 }} data-boq={items.length}>
+            <Typography variant="h6" component="h3" sx={{ fontWeight: 600 }}>
+              {t("bulkUpload.quantities.boq", { count: items.length })}
+            </Typography>
+            {notInTotal > 0 && (
+              <Typography variant="body2" color="textSecondary">
+                {t("bulkUpload.quantities.boqHint", { count: notInTotal })}
+              </Typography>
+            )}
+            <Box sx={{ mt: 1.5 }}>
+              <BoqTable items={items} showRateAmount={false} />
+            </Box>
+          </Box>
 
           <SteelByElement result={result} allowanceT={allowanceT} />
 
-          <Fold title={t("bulkUpload.quantities.boq", { count: items.length })} hint={notInTotal ? t("bulkUpload.quantities.boqHint", { count: notInTotal }) : undefined} open={!!shown.boq} onToggle={() => toggle("boq")}>
-            <BoqTable items={items} showRateAmount={false} />
+          {(notCounted || !!steel) && (
+            <div ref={notCountedPlace} style={{ scrollMarginTop: 88 }}>
+              <Fold title={t("bulkUpload.notCounted.title")} hint={t("bulkUpload.notCounted.hint")} open={!!shown.notCounted} onToggle={() => toggle("notCounted")}>
+                <NotCounted result={result} facts={facts} onShow={showLine} />
+              </Fold>
+            </div>
+          )}
+
+          <Fold title={t("bulkUpload.quantities.how")} hint={steel ? t("bulkUpload.quantities.howHint") : undefined} open={!!shown.how} onToggle={() => toggle("how")}>
+            <HowMeasured result={result} />
           </Fold>
 
-          <div ref={place("check")} style={{ scrollMarginTop: 88 }}>
-            {pdfTakeoff ? (
-              <Fold title={t("bulkUpload.quantities.check")} hint={t(steel ? "bulkUpload.quantities.checkHint" : "bulkUpload.quantities.checkConcreteHint")} open={!!shown.check} onToggle={() => toggle("check")}>
-                <CheckNumbers key={at?.ids.join()} at={at} />
-              </Fold>
-            ) : (
-              <DwgCheck result={result} open={!!shown.check} onToggle={() => toggle("check")} />
-            )}
-          </div>
-
-          <div ref={place("how")} style={{ scrollMarginTop: 88 }}>
-            <Fold title={t("bulkUpload.quantities.how")} hint={steel ? t("bulkUpload.quantities.howHint") : undefined} open={!!shown.how} onToggle={() => toggle("how")}>
-              <HowMeasured result={result} />
+          {pdfTakeoff ? (
+            <Fold title={t(corrected ? "bulkUpload.corrections.titleCount" : "bulkUpload.corrections.title", { count: result.corrections?.length ?? 0 })} hint={t("bulkUpload.corrections.hint")} open={!!shown.check} onToggle={() => toggle("check")}>
+              <Corrections />
             </Fold>
-          </div>
+          ) : (
+            <DwgCheck result={result} open={!!shown.check} onToggle={() => toggle("check")} />
+          )}
 
           <ClientBoqCompare result={result} />
+
+          {share && (
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 3 }} data-review>
+              {t("share.review.hint")}{" "}
+              <Link component="button" type="button" onClick={() => setDialog("review")} sx={{ fontWeight: 600, verticalAlign: "baseline" }}>
+                {t("share.review.button")}
+              </Link>
+            </Typography>
+          )}
         </>
       )}
     </Box>
+  );
+};
+
+const SeeNotCounted = ({ onClick }: { onClick: () => void }) => {
+  const { t } = useTranslation("dashboard");
+  return (
+    <Link component="button" type="button" onClick={onClick} sx={{ fontSize: 14, fontWeight: 600, textAlign: "start" }}>
+      {t("bulkUpload.quantities.seeNotCounted")}
+    </Link>
   );
 };
 
@@ -331,7 +350,7 @@ const DwgCheck = ({ result, open, onToggle }: { result: AggregatedBoqResult; ope
   });
   if (!any) return null;
   return (
-    <Fold title={t("bulkUpload.quantities.check")} hint={t("bulkUpload.quantities.checkCadHint")} open={open} onToggle={onToggle}>
+    <Fold title={t("bulkUpload.quantities.checks")} hint={t("bulkUpload.quantities.checksHint")} open={open} onToggle={onToggle}>
       <DwgReviewPanel result={result} onResultChange={store.setAggregatedResult} />
     </Fold>
   );

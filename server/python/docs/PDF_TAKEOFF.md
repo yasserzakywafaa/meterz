@@ -249,16 +249,17 @@ The AI links were tested with recorded answers. A test with the real model is st
 1. Drop one or more `.pdf` files → **Get quantities**. DWG files and models can go in the same upload: they are read on their own and give a second result.
 2. **Reading** (`TakeoffProgressPanel.tsx`): one bar, one sentence. The steel needs no AI, so it is shown first while the
    concrete is still being measured. The page can be closed; the takeoff is found again on coming back (`store/jobMemory.ts`).
-3. **Quantities** (`components/Quantities.tsx`) open by themselves:
-   - counted steel with its "Partial" label and the number of kinds still open, **assumed** steel and the **allowance** beside it, concrete with its
-     label, steel by element and bar size. kg/m³ is shown only when neither figure is partial;
-   - **Download Excel** and **Save to project** (on the demo: create an account to save);
-   - *See what is not counted yet*: each rule that assumes something with its weight, then every open kind, its reason, its rough weight or "not known yet", and **Fill in**, which
-     opens the right table. Sections can be marked as compared here, and that can be undone;
-   - folded: the BOQ; *Check or change a number* (`PdfReviewStep/CheckNumbers.tsx`): scales, heights and sizes the concrete needs
-     (`ReviewNeeds.tsx`), then **1 Mesh → 2 Additional bars → 3 Beams → 4 Columns and footings → 5 Total** with the numbered plan beside
-     its table. Values are corrected in the table (there is no drawing editor), every answer recalculates without AI and is kept
-     in the record of corrections; *How it was measured*: what the totals rest on and the rules awaiting confirmation;
+3. **Quantities** (`components/Quantities.tsx`) open by themselves and ask nothing:
+   - **Download PDF**, **Download Excel**, **Create link** (demo) and **Save to project** (on the demo: create an account to save);
+   - counted steel with its "Partial" label, **assumed** steel as a figure of its own, concrete with its label. kg/m³ is shown only when
+     neither figure is partial;
+   - *Your drawings* (`drawings/`): one tab per drawing and one per element. The chosen element takes its colour, the rest is dimmed, and its
+     bars, sizes and volumes stand beside it; a bar set can be corrected there. The places come from `services/drawings/`, in the first
+     result only (not on a recalculation: the page keeps them);
+   - the BOQ, steel by element and bar size, and what is assumed or missing (`NotCounted.tsx`): each rule that assumes something with its
+     weight, then each open kind with its reason and its rough weight or "not known yet";
+   - folded: *Correct a number* (`PdfReviewStep/Corrections.tsx`): scales, heights and sizes that are missing, and the record of corrections.
+     Every correction recalculates without AI. *How it was measured*: what the totals rest on;
    - a comparison with the client's BOQ, with the usual reasons for a gap.
 
 What the numbers on screen promise (`BulkUpload/resultFacts.ts`, `steelSteps.ts`, tests in `web/tests/`):
@@ -296,10 +297,11 @@ sheet-pass fields that may be absent are plain numbers/strings where 0 / "" mean
 | POST | `/api/v1/qto/pdf-takeoff/recompute` | multipart text fields: `drafts` (JSON array of drafts), optional `options` + tender fields | Auth required. No AI call. Send drafts without `previewImage`. 400 when the steel facts in a draft are malformed |
 | GET | `/api/v1/dashboard/steel-rulebook?lang=en\|ar\|de\|fr` | — | The steel rules page. Admins only, unless `STEEL_RULES_ACCESS=users` |
 | PUT | `/api/v1/dashboard/admin/steel-rulebook/rules/:ruleId` | `{ title?, note?, confirmed?, settings?: { key: value } }`, `null` = back to the rulebook | Admins only. Answers with the whole page; 400 with the reason when a value does not fit |
+| POST | `/api/v1/qto/boq-pdf` | as the workbook below | Auth required. The BOQ as a PDF. Public twin under `/api/v1/demo/qto/` |
 | POST | `/api/v1/qto/workbook` | as recompute, or `items` (JSON) for a DWG/BIM takeoff | Auth required. One `.xlsx`: BOQ, steel with live formulas, corrections. Public twin under `/api/v1/demo/qto/` |
 
 The result also carries `steel` (every line with formula, status, reason and place on the sheet; totals, open items, remarks;
-`null` when nothing was read) and, with the first result only, `steelImages` (a picture of each plan for the review steps).
+`null` when nothing was read) and, with the first result only, `drawings` (each sheet with the place of its elements, for the drawing view).
 
 `options`:
 

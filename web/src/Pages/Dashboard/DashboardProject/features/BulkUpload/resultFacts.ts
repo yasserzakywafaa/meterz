@@ -2,7 +2,7 @@
 
 import type { AggregatedBoqResult, FileResult, QtoConfidenceMeta } from "src/shared/types/bulkUpload";
 import type { PdfElementType, PdfTakeoffBlock } from "src/shared/types/pdfTakeoff";
-import type { BoqItem } from "src/shared/types/boq";
+import type { BoqItem, BoqMissing } from "src/shared/types/boq";
 import type { SteelTakeoff, SteelTable } from "src/shared/types/steel";
 import { roundToTotal } from "src/shared/utils/roundToTotal";
 
@@ -175,6 +175,19 @@ export const concreteState = (result: Pick<AggregatedBoqResult, "hybrid" | "stee
   if (!result.hybrid && result.bim?.some((m) => m.excluded.some((e) => /outline not readable/.test(e.note)))) missing.add("Slabs");
   const partial = missing.size > 0 || unread > 0;
   return partial || low ? { partial, missing: ORDER.filter((g) => missing.has(g)), unread, low } : null;
+};
+
+/** All that the quantities leave out, for the Excel and PDF files and for a saved BOQ. In English, as these files are. */
+export const missingOf = (result: AggregatedBoqResult, block?: PdfTakeoffBlock | null): BoqMissing[] => {
+  const known = result.missing ?? [];
+  const state = concreteState(result, block);
+  const named = new Set(known.filter((m) => m.of === "concrete").map((m) => m.element));
+  const concrete = (state?.missing ?? [])
+    .filter((g) => !named.has(g) && !(g === "Foundations" && named.has("Footings")))
+    .map((element): BoqMissing => ({ of: "concrete", element, what: "Missing or incomplete in the figure" }));
+  const unread = state && state.unread > (result.hybrid?.missing.length ?? 0) ? [{ of: "concrete" as const, element: "Parts of the drawings", what: `${state.unread} not read` }] : [];
+  const always = known.filter((m) => m.of === "always");
+  return [...known.filter((m) => m.of !== "always"), ...concrete, ...unread, ...always];
 };
 
 // ---- what the total rests on ----------------------------------------------------------------------

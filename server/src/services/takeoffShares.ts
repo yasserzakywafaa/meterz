@@ -5,10 +5,14 @@
  *
  * Only the fields listed in `readSharedResult` are kept. Drawings, their pictures, positions and bar notes
  * are never among them; file names and one bar per rule only when the person who shares it chose so.
+ *
+ * A visitor of the demo makes one without an account: the numbers only, nothing to answer, and a key to stop it
+ * that the server keeps as a hash.
  */
 
-import { randomBytes } from "crypto";
+import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import { DBCollectionsEnum, database } from "../models/mongoDb";
+import { basisText, type BoqPaper, missingSteel } from "./boq/boqDocument";
 import type { SteelElement } from "./steelTakeoff/records";
 import { RULES, type RuleId } from "./steelTakeoff/rulebook";
 import { readEdits, rulebookVersion, usableEdits, withEdits, type RulebookEdits } from "./steelTakeoff/rulebookEdits";
@@ -80,6 +84,8 @@ export interface TakeoffShare {
   rulebook: Pick<RulebookEdits, "rules" | "settings"> | null;
   rulesVersion: string;
   answers: ShareAnswer[];
+  /** made on the demo, without an account: the hash of the key that stops it */
+  demo?: { stop: string };
 }
 
 export class ShareError extends Error {
@@ -166,7 +172,7 @@ export interface ShareStore {
   get(id: string): Promise<TakeoffShare | null>;
   /** the newest first */
   mine(userId: string): Promise<TakeoffShare[]>;
-  remove(where: { _id: string; userId: string } | { userId: string } | { projectId: string }): Promise<number>;
+  remove(where: { _id: string; userId: string } | { _id: string; "demo.stop": string } | { userId: string } | { projectId: string }): Promise<number>;
   /** false when it is full, closed or gone */
   answer(id: string, answer: ShareAnswer): Promise<boolean>;
 }
@@ -191,7 +197,7 @@ export const memoryShareStore = (): ShareStore => {
     get: async (id) => structuredClone(all.get(id) ?? null),
     mine: async (userId) => [...all.values()].filter((s) => s.userId === userId && s.expiresAt > new Date()).reverse(),
     remove: async (where) => {
-      const gone = [...all.values()].filter((s) => Object.entries(where).every(([k, v]) => s[k as "userId"] === v));
+      const gone = [...all.values()].filter((s) => Object.entries(where).every(([k, v]) => (k === "demo.stop" ? s.demo?.stop : s[k as "userId"]) === v));
       gone.forEach((s) => all.delete(s._id));
       return gone.length;
     },
@@ -268,6 +274,35 @@ export const createShare = async (body: unknown, userId: string, seesRules: bool
   return rowOf(share);
 };
 
+const keyHash = (key: string) => createHash("sha256").update(key).digest("hex");
+/** No account has this id. */
+const DEMO_OWNER = "demo";
+
+/** A link of a demo visitor. `stopKey` is said once, here: whoever has it can stop the link. */
+export const createDemoShare = async (body: unknown): Promise<ShareRow & { stopKey: string }> => {
+  const b = obj(body, "The request");
+  const days = SHARE_DAYS.find((d) => d === b.days) ?? invalid("The time");
+  const label = str(b.label ?? "", 120, "The name");
+  const result = { ...readSharedResult(b.result), rules: [] };
+  if (!result.items.length) return invalid("The BOQ");
+  const now = new Date();
+  const stopKey = randomBytes(24).toString("base64url");
+  const share: TakeoffShare = {
+    _id: randomBytes(24).toString("base64url"), userId: DEMO_OWNER, label, createdAt: now, expiresAt: new Date(now.getTime() + days * DAY_MS),
+    open: false, result, rulebook: null, rulesVersion: "", answers: [], demo: { stop: keyHash(stopKey) },
+  };
+  await shareStore().create(share);
+  return { ...rowOf(share), stopKey };
+};
+
+export const stopDemoShare = async (id: string, key: unknown): Promise<boolean> => {
+  if (typeof key !== "string" || !/^[\w-]{32}$/.test(key) || !/^[\w-]{32}$/.test(id)) return false;
+  const stop = (await shareStore().get(id))?.demo?.stop;
+  const given = keyHash(key);
+  if (!stop || !timingSafeEqual(Buffer.from(stop), Buffer.from(given))) return false;
+  return (await shareStore().remove({ _id: id, "demo.stop": given })) > 0;
+};
+
 export const sharesOf = async (userId: string): Promise<ShareRow[]> => (await shareStore().mine(userId)).map(rowOf);
 
 export const stopShare = async (id: string, userId: string): Promise<boolean> => (await shareStore().remove({ _id: id, userId })) > 0;
@@ -281,6 +316,8 @@ export interface ShareView {
   result: Omit<SharedResult, "rules">;
   /** the rules awaiting confirmation when it was shared, the heaviest first; null when they are not shown */
   rules: (RuleView & { weight: RuleWeight | null })[] | null;
+  /** made on the demo */
+  demo: boolean;
   /** the rules were changed since: the page shows those the numbers were calculated with */
   rulesChanged: boolean;
   answers: (Omit<ShareAnswer, "at"> & { at: string })[];
@@ -292,6 +329,23 @@ const live = async (id: string): Promise<TakeoffShare> => {
   return share;
 };
 
+/** What the Excel and PDF files of a link are made from: what its page shows. */
+export const shareFile = async (id: string): Promise<BoqPaper> => {
+  const { label, createdAt, result } = await live(id);
+  const { steel, concrete } = result;
+  return {
+    project: label || undefined,
+    files: result.files,
+    date: createdAt,
+    items: result.items.map((i) => ({ ...i, notes: "" })),
+    basis: steel ? basisText(steel) : undefined,
+    missing: [
+      ...missingSteel((steel?.open ?? []).map((o) => ({ ...o, reason: o.reason === "sections" ? "bars drawn only in the sections are not taken off" : o.reason }))),
+      ...(concrete?.missing ?? []).map((element) => ({ of: "concrete" as const, element, what: "Missing or incomplete in the figure" })),
+    ],
+  };
+};
+
 const answersOf = (s: TakeoffShare): ShareView["answers"] => s.answers.map((a) => ({ ...a, at: a.at.toISOString() }));
 
 export const readShare = async (id: string, lang: RulebookLanguage): Promise<ShareView> => {
@@ -299,7 +353,7 @@ export const readShare = async (id: string, lang: RulebookLanguage): Promise<Sha
   const { rules: weights, ...result } = s.result;
   const heavy = (w: RuleWeight | null) => (w ? w.counted + w.assumed : -1);
   return {
-    label: s.label, createdAt: s.createdAt.toISOString(), expiresAt: s.expiresAt.toISOString(), open: s.open, result,
+    label: s.label, createdAt: s.createdAt.toISOString(), expiresAt: s.expiresAt.toISOString(), open: s.open, demo: !!s.demo, result,
     rules: s.rulebook && rulebookView(usableEdits(s.rulebook), lang).topics
       .flatMap((t) => t.rules)
       .filter((r) => !r.confirmed)

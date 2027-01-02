@@ -8,6 +8,8 @@ import type { Correction, CorrectionInput } from "src/shared/types/steel";
 import { trackEvent } from "src/shared/utils/ga4";
 import { acceptFiles, byKind, isZip, kindOf } from "../uploadRules";
 import type { TakeoffConnection } from "./connection";
+import { saveFile } from "src/shared/utils/saveFile";
+import { missingOf } from "../resultFacts";
 import { jobProgress, resumeProgress, startProgress, type TakeoffKind, uploadProgress } from "./progress";
 import type { TakeoffResult } from "./state";
 import type { BulkUploadStore } from "./store";
@@ -27,8 +29,8 @@ export interface BulkUploadManager {
   correct: (changes: CorrectionInput[]) => Promise<boolean>;
   /** Calculate again when the steel rules are not the ones of this result any more (e.g. one was confirmed). */
   followSteelRules: () => Promise<void>;
-  /** All quantities as one Excel file, the steel with live formulas. Throws when it failed (a toast says so). */
-  downloadWorkbook: () => Promise<void>;
+  /** The bill of quantities as a PDF, or all quantities as one Excel file, the steel with live formulas. Throws when it failed (a toast says so). */
+  download: (file: "pdf" | "excel") => Promise<void>;
   /** Save the shown result to the project. False when it failed (a toast says why). */
   save: () => Promise<boolean>;
   formatFileSize: (bytes: number) => string;
@@ -131,7 +133,10 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
     }
     try {
       const { data } = await axios.post<AggregatedBoqResult>(zip ? api.PROCESS_ZIP : api.BULK_UPLOAD, body, { ...MULTIPART, onUploadProgress: showUpload("cad", files) });
-      if (mine === run.current) finish("cad", { aggregatedResult: data, pdfTakeoff: null, steelImages: [] });
+      if (mine === run.current) {
+        const { drawings = [], ...aggregatedResult } = data;
+        finish("cad", { aggregatedResult, pdfTakeoff: null, drawings });
+      }
     } catch (error) {
       console.error("CAD takeoff error:", error);
       if (mine === run.current) fail("cad", files, takeoffError(error, "cadFailed"));
@@ -139,7 +144,7 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
   };
 
   /** `first` is the first result of the takeoff: only it has the pictures, what the AI linked, what it did not read and where its answers came from. */
-  const pdfResult = ({ pdfTakeoff, steelImages, ...aggregated }: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "steelImages" | "limited" | "aiAnswers">): TakeoffResult => ({
+  const pdfResult = ({ pdfTakeoff, drawings, ...aggregated }: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "drawings" | "limited" | "aiAnswers">): TakeoffResult => ({
     aggregatedResult: {
       ...aggregated,
       ...(aggregated.steel && first ? { steel: { ...aggregated.steel, ai: first.steel?.ai ?? null } } : {}),
@@ -147,7 +152,7 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
       ...(first?.aiAnswers ? { aiAnswers: first.aiAnswers } : {}),
     },
     pdfTakeoff: pdfTakeoff ? { ...pdfTakeoff, files: (pdfTakeoff.files || []).map((f) => ({ ...f, draft: withoutPictures(f.draft) })) } : null,
-    steelImages: first?.steelImages ?? steelImages ?? [],
+    drawings: first?.drawings ?? drawings ?? [],
   });
 
   /** PDF drawings are a job on the server: a set takes minutes, longer than the hosting proxy keeps a request open. */
@@ -293,22 +298,23 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
     return body;
   };
 
-  const downloadWorkbook = async (): Promise<void> => {
+  const download = async (file: "pdf" | "excel"): Promise<void> => {
     const { pdfTakeoff, aggregatedResult } = store.state;
     if (!aggregatedResult) return;
     // PDF drawings are calculated again from the drafts, so that the steel keeps its formulas
-    const body = pdfTakeoff ? draftsBody(pdfTakeoff, aggregatedResult.corrections) : new FormData();
-    if (!pdfTakeoff) body.append("items", JSON.stringify(aggregatedResult.mergedBoq.items));
+    const body = pdfTakeoff ? draftsBody(pdfTakeoff, aggregatedResult.corrections) : withTender(new FormData());
+    if (!pdfTakeoff) {
+      body.append("items", JSON.stringify(aggregatedResult.mergedBoq.items));
+      body.append("files", JSON.stringify([...new Set(aggregatedResult.fileResults.map((f) => f.fileName))]));
+    }
+    body.append("missing", JSON.stringify(missingOf(aggregatedResult, pdfTakeoff)));
+    if (project?.name) body.append("projectName", project.name);
     try {
-      const { data } = await axios.post<Blob>(api.WORKBOOK, body, { ...MULTIPART, responseType: "blob" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(data);
-      link.download = "meterz-quantities.xlsx";
-      link.click();
-      URL.revokeObjectURL(link.href);
+      const { data } = await axios.post<Blob>(file === "pdf" ? api.BOQ_PDF : api.WORKBOOK, body, { ...MULTIPART, responseType: "blob" });
+      saveFile(data, file === "pdf" ? "meterz-quantities.pdf" : "meterz-quantities.xlsx");
     } catch (error) {
-      console.error("Workbook error:", error);
-      say(i18n.t("dashboard:bulkUpload.quantities.excelFailed"), ToastTypes.Error);
+      console.error("Download error:", error);
+      say(i18n.t("dashboard:bulkUpload.quantities.fileFailed"), ToastTypes.Error);
       throw error;
     }
   };
@@ -322,13 +328,13 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
   };
 
   const correct = async (changes: CorrectionInput[]): Promise<boolean> => {
-    const { pdfTakeoff, aggregatedResult, steelImages } = store.state;
+    const { pdfTakeoff, aggregatedResult, drawings } = store.state;
     if (!pdfTakeoff) return false;
     const mine = run.current;
     store.setIsProcessing(true);
     try {
       const data = await recalculate(pdfTakeoff, aggregatedResult?.corrections, changes);
-      if (mine === run.current) store.setResult("pdf", pdfResult(data, { steel: aggregatedResult?.steel ?? null, steelImages, limited: aggregatedResult?.limited, aiAnswers: aggregatedResult?.aiAnswers }));
+      if (mine === run.current) store.setResult("pdf", pdfResult(data, { steel: aggregatedResult?.steel ?? null, drawings, limited: aggregatedResult?.limited, aiAnswers: aggregatedResult?.aiAnswers }));
       return true;
     } catch (error) {
       console.error("PDF takeoff recompute error:", error);
@@ -360,7 +366,7 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
     return saved;
   };
 
-  return { handleFilesSelected, start, open, stopFollowing, startOver, correct, followSteelRules, downloadWorkbook, save, formatFileSize };
+  return { handleFilesSelected, start, open, stopFollowing, startOver, correct, followSteelRules, download, save, formatFileSize };
 };
 
 /** The preview images are not sent back with every calculation. */

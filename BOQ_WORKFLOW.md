@@ -105,16 +105,21 @@ Configure per-element steel uplift percentages in **Project Settings → Steel u
 Upload **vector PDF** drawings instead of DWG/DXF, or together with them in one upload (each kind is a takeoff of its own). The flow is the same: **files → reading → quantities**, with no decision before the numbers:
 
 1. **Get quantities:** the server extracts closed shapes, text and scale text from each sheet (Python + PyMuPDF, pages in parallel, cached). All uploaded files are read as **one drawing set**. Plans the software can read completely (scale, beams, slabs, columns, footings, schedules) are measured without AI. For the others the AI first reads every sheet (views, scales, schedules, levels, section heights, general notes), then labels each plan view with that whole-set context — the numbered shapes (slab, wall, column, opening, …), dashed lines (beams, strip footings), written thicknesses/heights/widths, the storey height of the plan, mesh callouts — and points at elements it can see that have no outline (software draws them at the scheduled size). Finally the AI checks the computed takeoff drawn over the sheets where something looks wrong. The steel is read by code and shown while the concrete is still being measured. The model never measures; areas and volumes are computed from the PDF geometry.
-2. **Quantities** open by themselves: counted steel with its "Partial" label while any kind of bar is open, **assumed** steel (filled in by Meterz rules that are still awaiting confirmation; its own figure, each rule listed, never added to the counted one), the **allowance** beside it (a rough weight for bars the drawings do not fully describe; never added to the counted figure, each kind listed), concrete, steel by element. **Download Excel** and **Save to project** are at the top.
-3. **Optional, folded below:** the BOQ (assumed steel and the allowance are its last lines and are not priced automatically); *Check or change a number*: the scales, heights and sizes the concrete needs, then **Mesh → Additional bars → Beams → Columns and footings → Total**, each with the plan and the same numbers as a table that can be corrected, recalculated without AI, with a record of every correction (they count for this takeoff only); *How it was measured*. Last, a comparison with the client's BOQ.
+2. **Quantities** open by themselves, and the bill of quantities is ready. Nothing is asked. Every number is one of three: **counted** (printed or measured; the total), **assumed** (a value is missing and a Meterz rule fills it in; its own figure, never added to the counted one) or **missing** (listed by element, without a number, or with a rough allowance that is never added). At the top: **Download PDF**, **Download Excel**, **Create link** (demo) and **Save to project**.
+3. **Your drawings:** one tab per drawing, one per element (footings, tie beams, columns, walls, beams, slabs, stairs). The chosen element is shown in its own colour with the rest dimmed, and its bars, sizes and volumes stand beside it. A bar set can be corrected there.
+4. **Below:** the BOQ, steel by element, what is assumed or missing; folded: *Correct a number* (recalculated without AI, recorded, for this takeoff only) and *How it was measured*. Last, a comparison with the client's BOQ and a review link for an engineer.
 
 Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam depth 500 mm, foundation 500 mm) are flagged low-confidence; a default storey height is never counted. The same plan on two sheets is counted once and typical floors are multiplied. Steel comes from bar schedules (no uplift) and mesh callouts (with the project's uplift factors); types with neither get a clearly labelled provisional kg/m³ line. The BOQ also lists formwork, blinding, excavation and backfill.
 
 **Technical:** `POST .../qto/pdf-takeoff` (multipart `pdfFiles`, optional `options` JSON) starts a background job (`qtoJobs.ts`); the page polls `GET .../qto/jobs/:jobId` every 3 s, the progress bar moves per sheet with a message ("Read sheet 5 of 12"), and the result comes from `.../result`; reloading the page, or closing it and coming back, resumes the running takeoff → `PdfTakeoffService.processPdfFiles()` → `pdfTakeoff/pdfExtractor.ts` (spawns `python/pdf_takeoff/pdf_extractor.py`) → `pdfTakeoff/sheetLabeller.ts` (OpenRouter, `OPENROUTER_VISION_MODEL_NAME`) → `pdfTakeoff/PdfQuantityCalculator.ts`. Review edits go to `POST .../qto/pdf-takeoff/recompute`. Details: `server/python/docs/PDF_TAKEOFF.md`.
 
-### Sharing a takeoff
+### Keeping a demo takeoff with a link
 
-**Share**, beside Excel and Save to project, makes a link to the numbers as they are now (signed-in users, in a project or in the demo). Anyone with the link can open it without an account for 7, 30 or 90 days.
+On `/demo`, **Create link** keeps the quantities without an account for 7, 30 or 90 days. The visitor is warned not to do this with confidential projects and may give it a name. The link holds numbers only: no drawings, and file names only when ticked. Anyone with the link can read it and download the PDF and the Excel file. The browser that made it lists it under **Your links** and can stop it. There is no public gallery: it would need the consent of the owners of the drawings and someone to check every entry.
+
+### Asking an engineer to review a takeoff
+
+**Send it to an engineer for review**, at the end of the quantities page, makes a link to the numbers as they are now (signed-in users, in a project or in the demo). Anyone with the link can open it without an account for 7, 30 or 90 days. This is the only place, besides the steel rules page, where rules are asked about.
 
 1. Choose what the link holds: answers and comments on or off, the steel rules awaiting confirmation (only for those who may see the rules), one real bar for each rule, the names of the files. The last two are off until ticked. Drawings, pictures of them, notes and corrections are never in it.
 2. The reader sees steel, concrete, steel by element, what is not counted, the BOQ, and each rule with its formula, defaults, example and weight here. For a rule they say **Right as it is**, **Should change** (with what is right instead) or leave a comment.
@@ -173,9 +178,8 @@ Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam d
 
 **User journey:**
 
-- **Export Excel** → single-sheet BOQ (existing behavior).
-- **Export Tender Pack (detailed)** → multi-sheet XLSX: **Cover** (project name, tender ref, date, total), **Summary** (total), **BOQ** (full items).
-- **Export PDF** → single-document BOQ.
+- **Download PDF** and **Download Excel**, first on the page → the whole bill of quantities: totals, items by section, what is not in them. Changes on the page are saved first.
+- **More → Tender pack** → multi-sheet XLSX: **Cover** (project name, tender ref, date, total), **Summary** (total), **BOQ** (full items).
 
 **Technical:** `GET .../boq/export/xlsx?template=detailed`; `BoqExportService.generateBoqTenderPackXlsx(project, 'detailed')`.
 
@@ -186,13 +190,13 @@ Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam d
 1. **New takeoff:**
    a. Drop vector PDFs, DWG, DXF, RVT, IFC, rebar schedules or a ZIP → **Get quantities**. The project is created and named after the files; no form. PDF and the other files can go together: two results, shown one at a time, never added.
    b. The quantities open by themselves. Optional: **Check or change a number**, **How it was measured**, compare with the client's BOQ.
-   c. **Download Excel** or **Save to project**.
+   c. **Download PDF** or **Excel**, or **Save to project**.
 2. **Settings** (for descriptions and prices): location, type, budget, risk, contingency %, SMM, optional steel uplift factors → Save.
 3. **Resources:** add materials/labor/plant with units and optional price URLs/default rates → Save.
 4. **BOQ:** **Generate descriptions** → review → **Apply all**.
 5. **BOQ:** **Fill rates from prices** → rates/amounts updated.
 6. **BOQ:** Review **Financial summary** and **Pareto**; optionally **Get suggestions** (value engineering).
-7. **BOQ:** **Export Tender Pack (detailed)** or Export Excel/PDF.
+7. **BOQ:** **Download PDF** or **Excel**, or **More → Tender pack**.
 
 ---
 
@@ -217,6 +221,7 @@ Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam d
 | GET | `/api/v1/qto/jobs/:jobId` | Job status and progress (stage, percent, message, per file); polled every 3 s |
 | GET | `/api/v1/qto/jobs/:jobId/result` | Finished job's result: aggregated result + reviewable drafts |
 | GET | `/api/v1/qto/jobs/active` | The user's running takeoff (`?projectId=`), to resume after a reload |
+| POST | `/api/v1/qto/boq-pdf` | The BOQ of a takeoff as a PDF (no AI call) |
 | POST | `/api/v1/qto/workbook` | The takeoff as one Excel file: BOQ, steel with live formulas, corrections (no AI call) |
 | POST | `/api/v1/qto/pdf-takeoff/recompute` | Recompute quantities from reviewed drafts (multipart text field `drafts`; no AI call) |
 | POST | `/api/v1/dashboard/projects/create` | Create project |

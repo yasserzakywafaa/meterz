@@ -93,15 +93,21 @@ const END_POINTS = {
       PDF_TAKEOFF: `${publicApiUrl}/api/v1/demo/qto/pdf-takeoff`,
       PDF_TAKEOFF_RECOMPUTE: `${publicApiUrl}/api/v1/demo/qto/pdf-takeoff/recompute`,
       WORKBOOK: `${publicApiUrl}/api/v1/demo/qto/workbook`,
+      BOQ_PDF: `${publicApiUrl}/api/v1/demo/qto/boq-pdf`,
       STEEL_RULES_VERSION: `${publicApiUrl}/api/v1/demo/qto/steel-rules-version`,
       JOB: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}`,
       JOB_RESULT: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}/result`,
     },
+    /** Links of a visitor without an account. */
+    LINKS: `${publicApiUrl}/api/v1/demo/links`,
+    LINK: (shareId: string) => `${publicApiUrl}/api/v1/demo/links/${encodeURIComponent(shareId)}`,
   },
   /** A takeoff behind a link: public, the id in the link is the key. */
   SHARE: {
     READ: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}`,
     ANSWERS: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}/answers`,
+    PDF: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}/boq.pdf`,
+    EXCEL: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}/boq.xlsx`,
   },
   DASHBOARD: {
     OVERVIEW: {
@@ -162,6 +168,7 @@ const END_POINTS = {
       PDF_TAKEOFF: `${publicApiUrl}/api/v1/qto/pdf-takeoff`,
       PDF_TAKEOFF_RECOMPUTE: `${publicApiUrl}/api/v1/qto/pdf-takeoff/recompute`,
       WORKBOOK: `${publicApiUrl}/api/v1/qto/workbook`,
+      BOQ_PDF: `${publicApiUrl}/api/v1/qto/boq-pdf`,
       STEEL_RULES_VERSION: `${publicApiUrl}/api/v1/qto/steel-rules-version`,
       SHARES: `${publicApiUrl}/api/v1/qto/shares`,
       SHARE: (shareId: string) => `${publicApiUrl}/api/v1/qto/shares/${encodeURIComponent(shareId)}`,

@@ -24,7 +24,7 @@ vi.mock("../../services/amazonS3", () => ({
   },
 }));
 vi.mock("../../services/QtoService", () => ({ default: { processMultipleFiles: h.takeoff, processZipFile: h.zip } }));
-vi.mock("../../services/PdfTakeoffService", () => ({ default: { processPdfFiles: h.pdf, recomputeFromDrafts: () => ({ ok: true }), takeoffWorkbook: async () => Buffer.from("xlsx") } }));
+vi.mock("../../services/PdfTakeoffService", () => ({ default: { processPdfFiles: h.pdf, recomputeFromDrafts: () => ({ ok: true }), takeoffFile: async () => ({ items: [] }) } }));
 vi.mock("../../middleware/authMiddleware", () => ({
   authMiddleware: (_req: any, res: any) => res.status(401).json({ message: "Unauthorized" }),
 }));
@@ -182,13 +182,15 @@ describe("demo takeoff", () => {
     const res = await ask([{ fileName: "a.pdf", pages: [] }]);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("spreadsheetml");
-    expect(await res.text()).toBe("xlsx");
+    expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(1000);
     expect((await ask([{ nothing: 1 }])).status).toBe(400);
     const body = new FormData();
     body.append("items", JSON.stringify([{ item_no: "1", description: "Reinforced concrete: slabs", quantity: 12, unit: "m³", notes: "" }]));
     const cad = await fetch(`${base}/api/v1/demo/qto/workbook`, { method: "POST", body });
     expect(cad.status).toBe(200);
     expect((await cad.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+    const pdf = await fetch(`${base}/api/v1/demo/qto/boq-pdf`, { method: "POST", body });
+    expect([pdf.status, pdf.headers.get("content-type"), (await pdf.text()).slice(0, 5)]).toEqual([200, "application/pdf", "%PDF-"]);
   });
 
   it("caps what one visitor can start", async () => {

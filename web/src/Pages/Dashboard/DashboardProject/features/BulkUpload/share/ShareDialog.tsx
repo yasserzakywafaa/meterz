@@ -10,11 +10,8 @@ import type { ShareRow } from "src/shared/types/share";
 import type { ConcreteState } from "../resultFacts";
 import type { TakeoffConnection } from "../store/connection";
 import SharedLinks, { shareUrl } from "./SharedLinks";
-import { sharedResultOf } from "./sharedResult";
+import { SHARE_DAYS, sharedResultOf } from "./sharedResult";
 import { useShares } from "./useShares";
-
-/** As on the server (SHARE_DAYS). */
-const DAYS = [7, 30, 90];
 
 interface ShareDialogProps {
   result: AggregatedBoqResult;
@@ -80,7 +77,7 @@ const ShareDialog = ({ result, concrete, share, projectId, onClose }: ShareDialo
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) 170px" }, gap: 2 }}>
               <TextField label={t("share.name")} helperText={t("share.nameHint")} value={label} onChange={(e) => setLabel(e.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} />
               <TextField select label={t("share.works")} value={days} onChange={(e) => setDays(Number(e.target.value))}>
-                {DAYS.map((d) => (
+                {SHARE_DAYS.map((d) => (
                   <MenuItem key={d} value={d}>
                     {t("share.days", { count: d })}
                   </MenuItem>

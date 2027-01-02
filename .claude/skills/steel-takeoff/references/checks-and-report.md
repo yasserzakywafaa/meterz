@@ -13,7 +13,7 @@ Before you report:
 
 Report, in this order:
 
-1. The total **with its label**, e.g. "12,300 kg (partial: 4 kinds of bars still open)", and the sentence the command prints, e.g. "Follows the Meterz method. Some of its rules are awaiting confirmation."
+1. The total **with its label**, e.g. "12,300 kg (partial: 4 kinds of bars still open)", and the sentence the command prints, e.g. "Follows the Meterz method. Some of its rules are still being verified."
 2. The decisions needed, the largest weight first, as the command lists them. "About" is an indication and not in the total.
 3. The table by floor and element, with the number of read, estimated and open lines.
 4. What is open and why. The number in front counts members: 37 column links can be 11 lines.

@@ -1,44 +1,19 @@
-import {
-  AnalysisExportSection,
-  OverviewSection,
-  PricingSection,
-  ProjectSetupSection,
-  QuantityTakeoffSection,
-  DescriptionsSection,
-  TipsFAQSection,
-} from "./sections";
+import { BoqSection, DrawingSection, OverviewSection, PricesSection, QuantitiesSection, QuestionsSection } from "./sections";
 import { Box, Container, Tab, Tabs } from "@mui/material";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-const SECTION_IDS = [
-  "overview",
-  "quantity-takeoff",
-  "project-setup",
-  "descriptions",
-  "pricing",
-  "analysis-export",
-  "tips-faq",
-] as const;
+/** In the order of a takeoff; each has its name under `howItWorks.tabs`. */
+const SECTION_IDS = ["overview", "quantities", "drawing", "boq", "prices", "questions"] as const;
 
+/** How Meterz works, the same on the public page and in the dashboard. `publicPage` only adds the animated head and the demo. */
 const HowItWorksContent = ({ publicPage = false }: { publicPage?: boolean }) => {
   const { t } = useTranslation("page");
   const [activeTab, setActiveTab] = useState(0);
   const isClickScrolling = useRef(false);
-  const clickTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const clickTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const sections = useMemo(
-    () => [
-      { label: t("howItWorks.tabs.overview"), id: SECTION_IDS[0] },
-      { label: t("howItWorks.tabs.quantityTakeoff"), id: SECTION_IDS[1] },
-      { label: t("howItWorks.tabs.projectSetup"), id: SECTION_IDS[2] },
-      { label: t("howItWorks.tabs.descriptions"), id: SECTION_IDS[3] },
-      { label: t("howItWorks.tabs.pricing"), id: SECTION_IDS[4] },
-      { label: t("howItWorks.tabs.analysisExport"), id: SECTION_IDS[5] },
-      { label: t("howItWorks.tabs.tipsFaq"), id: SECTION_IDS[6] },
-    ],
-    [t],
-  );
+  const sections = useMemo(() => SECTION_IDS.map((id) => ({ id, label: t(`howItWorks.tabs.${id}`) })), [t]);
 
   const handleTabClick = useCallback(
     (_: React.SyntheticEvent, newValue: number) => {
@@ -118,12 +93,11 @@ const HowItWorksContent = ({ publicPage = false }: { publicPage?: boolean }) => 
 
       <Box sx={{ "& section": { scrollMarginTop: "calc(var(--header-height) + 48px)" } }}>
         <OverviewSection publicPage={publicPage} />
-        <QuantityTakeoffSection />
-        <ProjectSetupSection />
-        <DescriptionsSection />
-        <PricingSection />
-        <AnalysisExportSection />
-        <TipsFAQSection />
+        <QuantitiesSection />
+        <DrawingSection />
+        <BoqSection />
+        <PricesSection />
+        <QuestionsSection />
       </Box>
     </Box>
   );

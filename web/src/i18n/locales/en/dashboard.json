@@ -224,7 +224,8 @@
     "boqDescriptionsGenerated": "Descriptions generated",
     "boqDescriptionsFailed": "Failed to generate descriptions",
     "boqLearned": "Learned {{count}} entries from this project",
-    "boqLearnFailed": "Failed to learn from project"
+    "boqLearnFailed": "Failed to learn from project",
+    "boqExportFailed": "The file could not be made. Try again."
   },
   "workspace": {
     "title": "Workspace",
@@ -360,19 +361,17 @@
     "displayedRows": "{{from}}–{{to}} of {{count}}"
   },
   "boq": {
-    "title": "Bill of Quantities",
-    "subtitle": "Add items from the Quantity Takeoff tab (upload drawings or a model and save to project) or add rows in the table below. Then generate descriptions, fill rates, and export.",
+    "title": "Bill of quantities",
+    "subtitle": "Ready to download. Change anything in the table; descriptions and rates are optional.",
     "generateDescriptions": "Generate descriptions",
     "generating": "Generating…",
     "generateDescriptionsTooltip": "AI generates SMM-compliant descriptions for each BOQ item.",
     "fillRates": "Fill rates",
     "filling": "Filling…",
     "fillRatesTooltip": "Matches BOQ items to resources in your Resource Library (Settings tab), fetches prices from configured URLs, applies contingency, and fills rates. Configure resources in Settings for best results.",
-    "export": "Export",
-    "exportTooltip": "Export BOQ as Excel, Tender Pack, or PDF.",
-    "exportExcel": "Export Excel",
-    "exportTenderPack": "Export Tender Pack (detailed)",
-    "exportPdf": "Export PDF",
+    "exportExcel": "Download Excel",
+    "exportTenderPack": "Tender pack (Excel with cover and summary)",
+    "exportPdf": "Download PDF",
     "learnFromProject": "Learn from this project",
     "learning": "Learning...",
     "learnFromProjectSecondary": "Save knowledge to workspace KB",
@@ -431,7 +430,9 @@
         "dropped": "Row dropped at position {{to}} of {{total}}.",
         "cancelled": "Move cancelled. The row is back at position {{from}}."
       }
-    }
+    },
+    "more": "More",
+    "subtitleEmpty": "Start in the Quantity Takeoff tab, or add rows below."
   },
   "bulkUpload": {
     "title": "Get the quantities from your drawings",
@@ -462,10 +463,7 @@
       "title": "Your quantities",
       "read_one": "{{count}} file read.",
       "read_other": "{{count}} files read.",
-      "preliminary_one": "Preliminary: {{percent}}% of the counted steel ({{t}} t) uses {{count}} Meterz rule we are still verifying.",
-      "preliminary_other": "Preliminary: {{percent}}% of the counted steel ({{t}} t) uses {{count}} Meterz rules we are still verifying.",
       "excel": "Download Excel",
-      "excelFailed": "The Excel file could not be made. Please try again.",
       "startOver": "New drawings",
       "tonnesCounted": "t counted",
       "noSteel": "No steel was found in these files.",
@@ -473,32 +471,23 @@
       "plus": "+ {{about}} allowance",
       "allowanceFor": "for bars the drawings do not fully describe. Not in the counted figure.",
       "changedByLinks": "While your drawings were read this showed {{before}} t. It changed when the AI joined bars with their schedules.",
-      "fillIn": "Fill in what is missing",
-      "seeMissing": "See what is missing",
       "ratio": "{{kg}} kg of steel per m³ of concrete. Usual is 80 to 150.",
       "counted": "Counted",
       "allowanceRow": "Allowance, not in the figure above",
       "notRead_one": "{{count}} plan was not read by the AI, because one takeoff has a limit. What only the AI would have found on it is missing here.",
       "notRead_other": "{{count}} plans were not read by the AI, because one takeoff has a limit. What only the AI would have found on them is missing here.",
-      "floors": "A plan may stand for several floors. The steel is for one floor until you say so under “Check or change a number”.",
+      "floors": "One plan may stand for several floors. Its steel is counted for one floor.",
       "nothing": "Nothing could be measured in these files. Try a structural drawing or model.",
       "boq_one": "Bill of quantities, {{count}} line",
       "boq_other": "Bill of quantities, {{count}} lines",
-      "check": "Check or change a number",
-      "checkHint": "Optional. Every bar on the drawing, as a row you can correct.",
-      "checkConcreteHint": "Optional. Heights, sizes and scales you can fill in or correct.",
-      "checkCadHint": "Optional. Points worth a look before you use the numbers.",
       "how": "How it was measured",
-      "howHint": "What was printed, what was measured, and which of our rules we are still verifying.",
-      "rulesTitle": "Rules we are still verifying",
-      "rulesText": "Their weight is counted. Until a rule is verified, treat its part as preliminary. The assumed steel is separate and not in these figures.",
+      "howHint": "What was printed, what was measured, and what follows a rule still being verified.",
       "open": "Open",
       "close": "Close",
       "plusAssumed": "+ {{t}} t assumed",
       "assumedFor": "on top, for bars with a value missing in the drawings. Not in the counted figure.",
       "assumedRow": "Assumed, not in the figure above",
-      "seeNotCounted": "See what is not counted yet",
-      "hideNotCounted": "Hide what is not counted yet",
+      "seeNotCounted": "See what is assumed or missing",
       "boqHint_one": "The last line is steel that is not counted.",
       "boqHint_other": "The last {{count}} lines are steel that is not counted.",
       "storedAll": "The AI has read these sheets before, so its stored answers were used. The quantities were calculated again.",
@@ -506,10 +495,15 @@
       "notReadPages": "Pages: {{pages}}. To have them read, upload these pages as a takeoff of their own.",
       "provisionalRow": "Not read from the drawings, at a rate per m³",
       "provisionalWarning": "Only {{counted}} t was counted from the drawings. Another {{t}} t is only a rate per m³ of concrete, because those bars could not be read. Do not price it as a takeoff.",
-      "provisionalOnly": "No bars could be counted. The {{t}} t in the BOQ is only a rate per m³ of concrete. Do not price it as a takeoff."
+      "provisionalOnly": "No bars could be counted. The {{t}} t in the BOQ is only a rate per m³ of concrete. Do not price it as a takeoff.",
+      "preliminary": "{{percent}}% of the counted steel ({{t}} t) follows Meterz rules that are still being verified.",
+      "checks": "What the checks found",
+      "checksHint": "Notes from the software and the AI about this drawing.",
+      "pdf": "Download PDF",
+      "fileFailed": "The file could not be made. Please try again."
     },
     "allowance": {
-      "title": "What the allowance covers",
+      "title": "Missing steel, with an allowance",
       "intro": "These bars are on your drawings, but a size or a length is missing. We estimated them from similar bars, and kept them out of the counted total.",
       "bars": "Bars",
       "missing": "What is missing on the drawings",
@@ -520,15 +514,14 @@
       "total": "Allowance",
       "without_one": "{{count}} kind of bars has no figure yet and is not in this sum.",
       "without_other": "{{count}} kinds of bars have no figure yet and are not in this sum.",
-      "openTitle": "What is still open",
-      "openIntro": "These bars are on your drawings, but something is missing that no rule can fill in. They have no weight yet. Fill in what you know, or confirm what you compared."
+      "openTitle": "Missing steel",
+      "openIntro": "These bars are on your drawings, but something is missing that no rule can fill in. They have no weight."
     },
     "assumed": {
-      "title": "What is assumed",
-      "intro": "Your drawings show these bars but leave one thing out, such as a length. Meterz filled it in with a rule of its own that is still being verified, so the weight is not in the counted figure. Enter the real value and it is counted.",
+      "title": "Assumed steel",
+      "intro": "Your drawings show these bars but leave one value out, such as a length. A Meterz rule fills it in. The weight is listed here and is not in the counted figure.",
       "rule": "Rule",
       "weight": "Weight",
-      "see": "See the bars",
       "total": "Assumed",
       "onTop": "This is not the preliminary share named at the top: that steel is worked out from your drawings and counted, this comes on top of it."
     },
@@ -584,47 +577,12 @@
       "partial_one": "Partial: {{count}} kind of bars still open",
       "partial_other": "Partial: {{count}} kinds of bars still open",
       "partialShort": "partial",
-      "noPicture": "There is no picture of this plan. The bars are in the table.",
       "zoom": "Zoom",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "drawing": "Plan with numbered bars",
-      "legend": "Click a number to find it in the table. A dashed frame means something is still open.",
-      "plans": "Plans",
-      "steps": "Steps of the steel check",
       "step": {
-        "decisions": "Decisions",
-        "mesh": "Mesh",
-        "additional": "Additional bars",
-        "beams": "Beams",
-        "columns": "Columns, walls and footings",
         "total": "Total"
       },
-      "found": {
-        "mesh_one": "{{count}} mesh area found",
-        "mesh_other": "{{count}} mesh areas found",
-        "additional_one": "{{count}} additional set found",
-        "additional_other": "{{count}} additional sets found",
-        "beams_one": "{{count}} beam found",
-        "beams_other": "{{count}} beams found",
-        "columns_one": "{{count}} column, wall or footing found",
-        "columns_other": "{{count}} columns, walls or footings found"
-      },
-      "help": {
-        "mesh": "The general bars of the slab, top and bottom, both ways. Check the area and the spacing.",
-        "additional": "Extra bars over supports and around openings. Each number on the drawing is one row in the table.",
-        "beams": "Every beam mark on the plan, joined with its row in the schedule. Open a row to see its bars.",
-        "columns": "Marks counted on the plan, with bars and links from the schedules."
-      },
-      "none": {
-        "mesh": "No mesh was read on these drawings.",
-        "additional": "No additional bars were read on these drawings.",
-        "beams": "No beams were read on these drawings.",
-        "columns": "No columns, walls or footings were read on these drawings."
-      },
-      "stepTotal": "This plan: {{kg}} kg",
-      "onlyOpen": "Show only what is open ({{count}})",
-      "openCount": "{{count}} open",
       "status": {
         "read": "Read",
         "estimated": "Estimated",
@@ -633,7 +591,6 @@
         "assumed": "Assumed"
       },
       "close": "Close",
-      "complete": "Fill in",
       "correct": "Correct",
       "apply": "Recalculate",
       "undo": "Undo my change",
@@ -772,10 +729,7 @@
         "rateKept": "{{element}}: the main bars could not be read, so the BOQ keeps a rate for the rest of this steel."
       },
       "total": {
-        "title": "Reinforcement steel",
-        "byElement": "By element",
         "byFloor": "By floor",
-        "byDia": "By bar size",
         "notIncluded": "Not included: laps, hooks and bends, starter bars, column bars below the top of the tie beams, chairs and waste.",
         "notIncludedExtra": "Laps and waste are added as an extra percentage. Not included: hooks and bends, starter bars, column bars below the top of the tie beams, and chairs.",
         "ai": "The AI only joins what belongs together; every number is read or calculated by code. Links used: {{applied}}. Links refused by the check: {{refused}}."
@@ -798,12 +752,12 @@
       },
       "rulesChanged": "The steel rules have changed, so this takeoff was calculated again.",
       "claim": {
-        "awaiting": "Follows the Meterz method. Some of its rules are awaiting confirmation.",
+        "awaiting": "Follows the Meterz method. Some of its rules are still being verified.",
         "confirmed": "Follows the Meterz method with confirmed rules. Not checked against a reference total.",
         "checked": "Checked against a reference total."
       },
       "decide": {
-        "sectionsText": "Drawn in the sections: {{what}}. Confirm when all of it is also on the plans.",
+        "sectionsText": "Drawn in the sections: {{what}}. Not compared with the plans, so some of it may be missing.",
         "compared": "Compared, nothing missing",
         "comparedDone": "{{sheet}}: sections compared, nothing missing.",
         "undo": "Undo",
@@ -840,10 +794,10 @@
         "once": "Each kilogram is in one row only; the rows add up to the total.",
         "printed": "Printed on the drawings, confirmed rules",
         "measured": "Measured on the drawings or a default, confirmed rules",
-        "printed_unconfirmed": "Printed on the drawings, rule awaiting confirmation",
-        "measured_unconfirmed": "Measured on the drawings or a default, rule awaiting confirmation",
+        "printed_unconfirmed": "Printed on the drawings, rule still being verified",
+        "measured_unconfirmed": "Measured on the drawings or a default, rule still being verified",
         "rules": "Rules awaiting confirmation: {{rules}}.",
-        "overlap": "{{measured}} kg uses measured lengths or areas, or a default. {{awaiting}} kg uses rules awaiting confirmation. These two overlap, because the same bar can be in both, so do not add them."
+        "overlap": "{{measured}} kg uses measured lengths or areas, or a default. {{awaiting}} kg uses rules still being verified. These two overlap, because the same bar can be in both, so do not add them."
       },
       "partialAssumed": "Partial: some steel is only assumed",
       "assumedKg": "+ {{kg}} kg assumed"
@@ -857,8 +811,8 @@
       },
       "levelText": {
         "high": "The numbers are ready to compare or price.",
-        "medium": "Usable, but check the points below.",
-        "low": "Fix the points below before relying on these numbers."
+        "medium": "Usable. These points lower the confidence.",
+        "low": "Not reliable yet, because of these points."
       },
       "why": "Why: {{reasons}}.",
       "concrete": "Concrete",
@@ -871,36 +825,29 @@
         "Foundations": "Foundations",
         "Stairs": "Stairs"
       },
-      "needs": "Needs your input",
-      "nothing": "Nothing needs your input.",
       "sheet": "sheet {{n}}",
       "andMore": "and {{count}} more",
-      "scale": "The scale could not be confirmed on {{sheets}}. The areas there may be wrong: type the scale written under the view.",
+      "scale": "The scale could not be confirmed on {{sheets}}. The areas there may be wrong.",
       "scaleField": "Scale",
       "apply": "Apply",
       "applyAll": "Apply to all",
       "applyTo": "Apply to {{count}}",
-      "height": "{{count}} columns or walls have no height on the drawings, so they are not counted. Enter the storey height to count them all.",
+      "height": "{{count}} columns or walls have no height on the drawings, so they are not counted.",
       "heightField": "Height ({{unit}})",
       "widthField": "Width ({{unit}})",
       "lengthField": "Length ({{unit}})",
-      "placed_one": "{{count}} element was added by the AI where the drawing had no outline. It is counted; accept it or take it out.",
-      "placed_other": "{{count}} elements were added by the AI where the drawing had no outline. They are counted; accept them or take them out.",
-      "acceptAll": "Accept all",
-      "rejectAll": "Reject all",
-      "size_one": "{{count}} element needs a width and length before it can be counted.",
-      "size_other": "{{count}} elements need a width and length before they can be counted.",
+      "placed_one": "{{count}} element was added by the AI where the drawing has no outline. It is counted.",
+      "placed_other": "{{count}} elements were added by the AI where the drawing has no outline. They are counted.",
+      "rejectAll": "Take them out",
+      "size_one": "{{count}} element has no size on the drawings, so it is not counted.",
+      "size_other": "{{count}} elements have no size on the drawings, so they are not counted.",
       "sizeMore": "{{count}} more after these are filled in.",
-      "aiPoints_one": "The AI check of the finished takeoff raised {{count}} point.",
-      "aiPoints_other": "The AI check of the finished takeoff raised {{count}} points.",
-      "sheetNotes_one": "{{count}} sheet has notes that may affect the quantities.",
-      "sheetNotes_other": "{{count}} sheets have notes that may affect the quantities.",
       "gapTitle": "Usual reasons for a gap:",
       "reason": {
         "scale": "sheets with a scale that could not be confirmed: {{count}}",
         "missing": "elements not counted yet (no height or size): {{count}}",
         "aiErrors": "possible errors found by the AI check: {{count}}",
-        "placed": "elements placed by the AI, not yet accepted: {{count}}",
+        "placed": "elements placed by the AI: {{count}}",
         "defaults": "elements using a default thickness or height: {{count}}",
         "unsure": "elements the AI was unsure about: {{count}}",
         "scaleStated": "sheets with a scale that was read but not cross-checked: {{count}}",
@@ -1130,6 +1077,64 @@
       "cad": "DWG files and models",
       "hint": "Two separate takeoffs, never added together: both may show the same building. Excel and saving use the one you see; saving replaces the project's BOQ.",
       "reading": "{{files}}: still being read. The result appears here."
+    },
+    "drawings": {
+      "title_one": "Your drawing",
+      "title_other": "Your drawings",
+      "hint": "Choose an element to see it in its colour on the drawing, with everything counted there.",
+      "nav": "Drawings",
+      "tabs": "Elements on this drawing",
+      "all": "All",
+      "drawing": "The drawing. Click an element to see its quantities.",
+      "see": "Show on the drawing",
+      "counted": "Steel, counted",
+      "assumed": "Steel, assumed",
+      "assumedHint": "A value is missing on the drawings and a Meterz rule fills it in. Not in the counted figure.",
+      "missing": "Steel, missing",
+      "missingCount_one": "{{count}} missing",
+      "missingCount_other": "{{count}} missing",
+      "concreteOf": "Concrete, {{count}} pieces",
+      "missingConcrete": "Concrete, missing",
+      "noHeight": "The drawings give no height.",
+      "noSize": "The drawings give no size.",
+      "table": "This sheet holds the schedule for this element.",
+      "elsewhere": "Shown here, counted on {{drawing}}.",
+      "openThat": "Open that drawing",
+      "seen": "Shown on this drawing. Nothing was counted here.",
+      "onThis": "On this drawing",
+      "onThisHint": "Steel and concrete counted here, by element.",
+      "schedule": "schedule",
+      "shown": "shown",
+      "places": "A dashed frame marks the place only. The outline is not known.",
+      "boxes": "A dashed frame marks the extent only. The model does not give the outline.",
+      "mesh": "Mesh",
+      "additional": "Additional bars",
+      "noPicture": "There is no picture of this drawing. Everything counted on it is listed beside it.",
+      "nothing": "Nothing was counted on this drawing.",
+      "numbered": "Drawing {{n}}"
+    },
+    "notCounted": {
+      "title": "Assumed and missing",
+      "hint": "Everything that is not in the counted figures, and why.",
+      "concrete": "Missing concrete",
+      "height_one": "{{count}} column or wall: the drawings give no height.",
+      "height_other": "{{count}} columns or walls: the drawings give no height.",
+      "size_one": "{{count}} element: the drawings give no size.",
+      "size_other": "{{count}} elements: the drawings give no size.",
+      "outline_one": "{{count}} element was seen but has no clear outline.",
+      "outline_other": "{{count}} elements were seen but have no clear outline.",
+      "scale_one": "{{count}} sheet has a scale that could not be confirmed. Its areas may be wrong.",
+      "scale_other": "{{count}} sheets have a scale that could not be confirmed. Their areas may be wrong.",
+      "parts_one": "{{count}} thing was not found in the drawings:",
+      "parts_other": "{{count}} things were not found in the drawings:",
+      "never": "Never part of these quantities"
+    },
+    "corrections": {
+      "title": "Correct a number",
+      "titleCount_one": "Correct a number ({{count}} correction)",
+      "titleCount_other": "Correct a number ({{count}} corrections)",
+      "hint": "Optional. The bill of quantities is ready without it.",
+      "bars": "To correct a bar, open its row beside the drawing and choose “Correct”."
     }
   },
   "steelRules": {
@@ -1210,8 +1215,7 @@
     "demoNotKept": "Your demo takeoff could not be saved yet. Reload this page to try again."
   },
   "share": {
-    "button": "Share",
-    "title": "Share this takeoff",
+    "title": "Ask an engineer to review this takeoff",
     "pageTitle": "Shared takeoff",
     "intro": "You get a link to these numbers as they are now. Anyone who has the link can open it without signing in. It never holds the drawings or pictures of them.",
     "name": "Name of the takeoff",
@@ -1251,7 +1255,7 @@
     "asOf": "Quantities as they were on {{date}}.",
     "untilSentence": "This link works until {{date}}.",
     "files": "From the files:",
-    "preliminary": "Preliminary: {{percent}}% of the counted steel ({{t}} t) uses Meterz rules awaiting confirmation.",
+    "preliminary": "{{percent}}% of the counted steel ({{t}} t) follows Meterz rules that are still being verified.",
     "openTitle": "Not counted: bars the drawings do not fully describe",
     "sections": "Steel drawn in sections",
     "sectionsText": "Shown only in sections, and not compared with the plans yet",
@@ -1290,6 +1294,24 @@
     "home": "Go to Meterz",
     "loadFailed": "The takeoff could not be loaded",
     "loadFailedText": "Please check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "visitor": {
+      "button": "Create link",
+      "title": "Keep these quantities with a link",
+      "madeTitle": "Your link is ready",
+      "intro": "Open the link later to see these quantities again, or send it to somebody. It shows the steel, the concrete and the bill of quantities as they are now, never your drawings.",
+      "confidential": "Anyone who has the link can see these quantities. Do not make one for a confidential project.",
+      "files": "Show the names of my files",
+      "made": "Copy it now and keep it. It works until the time you chose, then it is deleted. You can stop it earlier here or on the demo page, in this browser.",
+      "mine": "Your links",
+      "mineHint": "Quantities you kept by link in this browser.",
+      "label": "Quantities from the Meterz demo",
+      "cta": "Measure your own drawings",
+      "ctaText": "Made with Meterz: drop a set of drawings and get the steel, the concrete and a bill of quantities."
+    },
+    "review": {
+      "button": "Send it to an engineer for review",
+      "hint": "Want an engineer to look at the numbers?"
+    }
   }
 }

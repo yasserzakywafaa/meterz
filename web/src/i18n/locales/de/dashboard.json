@@ -224,7 +224,8 @@
     "boqDescriptionsGenerated": "Beschreibungen generiert",
     "boqDescriptionsFailed": "Beschreibungen konnten nicht generiert werden",
     "boqLearned": "{{count}} Einträge aus diesem Projekt gelernt",
-    "boqLearnFailed": "Lernen aus Projekt fehlgeschlagen"
+    "boqLearnFailed": "Lernen aus Projekt fehlgeschlagen",
+    "boqExportFailed": "Die Datei konnte nicht erstellt werden. Versuchen Sie es noch einmal."
   },
   "workspace": {
     "title": "Arbeitsbereich",
@@ -360,19 +361,17 @@
     "displayedRows": "{{from}}–{{to}} von {{count}}"
   },
   "boq": {
-    "title": "Bill of Quantities",
-    "subtitle": "Fügen Sie Positionen aus dem Tab Mengenermittlung hinzu (Zeichnungen oder ein Modell hochladen und im Projekt speichern) oder fügen Sie Zeilen in der Tabelle unten hinzu. Dann Beschreibungen generieren, Preise ausfüllen und exportieren.",
+    "title": "Leistungsverzeichnis",
+    "subtitle": "Fertig zum Herunterladen. In der Tabelle können Sie alles ändern; Beschreibungen und Preise sind freiwillig.",
     "generateDescriptions": "Beschreibungen generieren",
     "generating": "Wird generiert…",
     "generateDescriptionsTooltip": "KI generiert SMM-konforme Beschreibungen für jede BOQ-Position.",
     "fillRates": "Preise ausfüllen",
     "filling": "Wird ausgefüllt…",
     "fillRatesTooltip": "Ordnet BOQ-Positionen Ressourcen in Ihrer Ressourcenbibliothek (Tab Einstellungen) zu, ruft Preise von konfigurierten URLs ab, wendet Risikozuschlag an und füllt Preise. Konfigurieren Sie Ressourcen in Einstellungen für beste Ergebnisse.",
-    "export": "Exportieren",
-    "exportTooltip": "BOQ als Excel, Tender Pack oder PDF exportieren.",
-    "exportExcel": "Excel exportieren",
-    "exportTenderPack": "Tender Pack exportieren (detailliert)",
-    "exportPdf": "PDF exportieren",
+    "exportExcel": "Excel herunterladen",
+    "exportTenderPack": "Tender Pack (Excel mit Deckblatt und Zusammenfassung)",
+    "exportPdf": "PDF herunterladen",
     "learnFromProject": "Aus diesem Projekt lernen",
     "learning": "Wird gelernt...",
     "learnFromProjectSecondary": "Wissen in Arbeitsbereich-KB speichern",
@@ -431,7 +430,9 @@
         "dropped": "Zeile an Position {{to}} von {{total}} abgelegt.",
         "cancelled": "Verschieben abgebrochen. Die Zeile ist wieder an Position {{from}}."
       }
-    }
+    },
+    "more": "Mehr",
+    "subtitleEmpty": "Beginnen Sie im Tab Mengenermittlung oder fügen Sie unten Zeilen hinzu."
   },
   "bulkUpload": {
     "title": "Die Mengen aus Ihren Plänen",
@@ -462,10 +463,7 @@
       "title": "Ihre Mengen",
       "read_one": "{{count}} Datei gelesen.",
       "read_other": "{{count}} Dateien gelesen.",
-      "preliminary_one": "Vorläufig: {{percent}} % des gezählten Stahls ({{t}} t) beruhen auf {{count}} Meterz-Regel, die wir noch prüfen.",
-      "preliminary_other": "Vorläufig: {{percent}} % des gezählten Stahls ({{t}} t) beruhen auf {{count}} Meterz-Regeln, die wir noch prüfen.",
       "excel": "Excel herunterladen",
-      "excelFailed": "Die Excel-Datei konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
       "startOver": "Neue Pläne",
       "tonnesCounted": "t gezählt",
       "noSteel": "In diesen Dateien wurde kein Stahl gefunden.",
@@ -473,32 +471,23 @@
       "plus": "+ {{about}} Zuschlag",
       "allowanceFor": "für Stäbe, die die Pläne nicht vollständig beschreiben. Nicht in der gezählten Menge.",
       "changedByLinks": "Während des Lesens standen hier {{before}} t. Der Wert änderte sich, als die KI Stäbe mit ihren Listen verbunden hat.",
-      "fillIn": "Fehlendes ergänzen",
-      "seeMissing": "Zeigen, was fehlt",
       "ratio": "{{kg}} kg Stahl pro m³ Beton. Üblich sind 80 bis 150.",
       "counted": "Gezählt",
       "allowanceRow": "Zuschlag, nicht in der Zahl darüber",
       "notRead_one": "{{count}} Plan wurde nicht von der KI gelesen, weil eine Mengenermittlung eine Grenze hat. Was nur die KI darin gefunden hätte, fehlt hier.",
       "notRead_other": "{{count}} Pläne wurden nicht von der KI gelesen, weil eine Mengenermittlung eine Grenze hat. Was nur die KI darin gefunden hätte, fehlt hier.",
-      "floors": "Ein Grundriss steht vielleicht für mehrere Geschosse. Der Stahl gilt für ein Geschoss, bis Sie es unter «Eine Zahl prüfen oder ändern» angeben.",
+      "floors": "Ein Plan kann für mehrere Geschosse gelten. Sein Stahl ist für ein Geschoss gezählt.",
       "nothing": "In diesen Dateien konnte nichts gemessen werden. Versuchen Sie es mit einem Tragwerksplan oder einem Modell.",
       "boq_one": "Leistungsverzeichnis, {{count}} Position",
       "boq_other": "Leistungsverzeichnis, {{count}} Positionen",
-      "check": "Eine Zahl prüfen oder ändern",
-      "checkHint": "Freiwillig. Jeder Stab im Plan als Zeile, die Sie korrigieren können.",
-      "checkConcreteHint": "Freiwillig. Höhen, Masse und Massstäbe, die Sie ergänzen oder korrigieren können.",
-      "checkCadHint": "Freiwillig. Punkte, die einen Blick wert sind, bevor Sie die Zahlen verwenden.",
       "how": "So wurde gemessen",
-      "howHint": "Was angeschrieben war, was gemessen wurde und welche unserer Regeln wir noch prüfen.",
-      "rulesTitle": "Regeln, die wir noch prüfen",
-      "rulesText": "Ihr Gewicht ist mitgezählt. Betrachten Sie diesen Teil als vorläufig, bis die Regel geprüft ist. Der angenommene Stahl ist davon getrennt und hier nicht enthalten.",
+      "howHint": "Was gedruckt war, was gemessen wurde und was einer noch geprüften Regel folgt.",
       "open": "Öffnen",
       "close": "Schliessen",
       "plusAssumed": "+ {{t}} t angenommen",
       "assumedFor": "zusätzlich, für Stäbe, bei denen in den Plänen eine Angabe fehlt. Nicht in der gezählten Menge.",
       "assumedRow": "Angenommen, nicht in der Zahl darüber",
-      "seeNotCounted": "Zeigen, was noch nicht gezählt ist",
-      "hideNotCounted": "Ausblenden, was noch nicht gezählt ist",
+      "seeNotCounted": "Ansehen, was angenommen ist oder fehlt",
       "boqHint_one": "Die letzte Position ist nicht gezählter Stahl.",
       "boqHint_other": "Die letzten {{count}} Positionen sind nicht gezählter Stahl.",
       "storedAll": "Die KI hat diese Blätter schon einmal gelesen, daher wurden ihre gespeicherten Antworten verwendet. Die Mengen wurden neu berechnet.",
@@ -506,10 +495,15 @@
       "notReadPages": "Seiten: {{pages}}. Damit sie gelesen werden, laden Sie diese Seiten als eigene Mengenermittlung hoch.",
       "provisionalRow": "Nicht aus den Plänen gelesen, Richtwert je m³",
       "provisionalWarning": "Nur {{counted}} t sind aus den Plänen gezählt. Weitere {{t}} t sind nur ein Richtwert je m³ Beton, weil diese Stäbe nicht gelesen werden konnten. Nicht als Mengenermittlung kalkulieren.",
-      "provisionalOnly": "Es konnten keine Stäbe gezählt werden. Die {{t}} t im Leistungsverzeichnis sind nur ein Richtwert je m³ Beton. Nicht als Mengenermittlung kalkulieren."
+      "provisionalOnly": "Es konnten keine Stäbe gezählt werden. Die {{t}} t im Leistungsverzeichnis sind nur ein Richtwert je m³ Beton. Nicht als Mengenermittlung kalkulieren.",
+      "preliminary": "{{percent}} % des gezählten Stahls ({{t}} t) folgen Meterz-Regeln, die noch geprüft werden.",
+      "checks": "Ergebnis der Prüfungen",
+      "checksHint": "Hinweise der Software und der KI zu dieser Zeichnung.",
+      "pdf": "PDF herunterladen",
+      "fileFailed": "Die Datei konnte nicht erstellt werden. Bitte versuchen Sie es noch einmal."
     },
     "allowance": {
-      "title": "Was der Zuschlag umfasst",
+      "title": "Fehlender Stahl, mit Zuschlag",
       "intro": "Diese Stäbe stehen in Ihren Plänen, aber ein Mass oder eine Länge fehlt. Wir haben sie anhand ähnlicher Stäbe geschätzt und nicht mitgezählt.",
       "bars": "Stäbe",
       "missing": "Was in den Plänen fehlt",
@@ -520,15 +514,14 @@
       "total": "Zuschlag",
       "without_one": "{{count}} Stabart hat noch keinen Wert und ist nicht in dieser Summe.",
       "without_other": "{{count}} Stabarten haben noch keinen Wert und sind nicht in dieser Summe.",
-      "openTitle": "Was noch offen ist",
-      "openIntro": "Diese Stäbe stehen in Ihren Plänen, aber es fehlt etwas, das keine Regel ergänzen kann. Sie haben noch kein Gewicht. Ergänzen Sie, was Sie wissen, oder bestätigen Sie, was Sie verglichen haben."
+      "openTitle": "Fehlender Stahl",
+      "openIntro": "Diese Stäbe sind auf Ihren Zeichnungen, aber es fehlt etwas, das keine Regel ergänzen kann. Sie haben kein Gewicht."
     },
     "assumed": {
-      "title": "Was angenommen ist",
-      "intro": "Ihre Pläne zeigen diese Stäbe, lassen aber eine Angabe weg, zum Beispiel eine Länge. Meterz hat sie mit einer eigenen Regel ergänzt, die noch geprüft wird. Darum ist das Gewicht nicht in der gezählten Menge. Geben Sie den richtigen Wert ein, dann zählt es mit.",
+      "title": "Angenommener Stahl",
+      "intro": "Ihre Zeichnungen zeigen diese Stäbe, lassen aber einen Wert weg, etwa eine Länge. Eine Meterz-Regel ergänzt ihn. Das Gewicht steht hier und nicht in der gezählten Menge.",
       "rule": "Regel",
       "weight": "Gewicht",
-      "see": "Stäbe ansehen",
       "total": "Angenommen",
       "onTop": "Das ist nicht der oben genannte vorläufige Anteil: Jener Stahl ist aus Ihren Plänen ermittelt und gezählt, dieser kommt hinzu."
     },
@@ -584,47 +577,12 @@
       "partial_one": "Teilsumme: {{count}} Stabart noch offen",
       "partial_other": "Teilsumme: {{count}} Stabarten noch offen",
       "partialShort": "Teilsumme",
-      "noPicture": "Von diesem Plan gibt es kein Bild. Die Stäbe stehen in der Tabelle.",
       "zoom": "Zoom",
       "zoomIn": "Vergrössern",
       "zoomOut": "Verkleinern",
-      "drawing": "Plan mit nummerierten Stäben",
-      "legend": "Klicken Sie auf eine Nummer, um sie in der Tabelle zu finden. Gestrichelter Rahmen: etwas ist noch offen.",
-      "plans": "Pläne",
-      "steps": "Schritte der Stahlprüfung",
       "step": {
-        "decisions": "Entscheidungen",
-        "mesh": "Netzbewehrung",
-        "additional": "Zulagen",
-        "beams": "Balken",
-        "columns": "Stützen, Wände und Fundamente",
         "total": "Summe"
       },
-      "found": {
-        "mesh_one": "{{count}} Netzbereich gefunden",
-        "mesh_other": "{{count}} Netzbereiche gefunden",
-        "additional_one": "{{count}} Zulage gefunden",
-        "additional_other": "{{count}} Zulagen gefunden",
-        "beams_one": "{{count}} Balken gefunden",
-        "beams_other": "{{count}} Balken gefunden",
-        "columns_one": "{{count}} Stütze, Wand oder Fundament gefunden",
-        "columns_other": "{{count}} Stützen, Wände oder Fundamente gefunden"
-      },
-      "help": {
-        "mesh": "Die Grundbewehrung der Decke, oben und unten, in beide Richtungen. Prüfen Sie Fläche und Abstand.",
-        "additional": "Zusätzliche Stäbe über Auflagern und an Öffnungen. Jede Nummer im Plan ist eine Zeile der Tabelle.",
-        "beams": "Jede Balkenmarke im Plan, verbunden mit ihrer Zeile in der Stahlliste. Öffnen Sie eine Zeile, um die Stäbe zu sehen.",
-        "columns": "Im Plan gezählte Marken, mit Stäben und Bügeln aus den Listen."
-      },
-      "none": {
-        "mesh": "Auf diesen Plänen wurde keine Netzbewehrung gelesen.",
-        "additional": "Auf diesen Plänen wurden keine Zulagen gelesen.",
-        "beams": "Auf diesen Plänen wurden keine Balken gelesen.",
-        "columns": "In diesen Plänen wurden keine Stützen, Wände oder Fundamente gelesen."
-      },
-      "stepTotal": "Dieser Plan: {{kg}} kg",
-      "onlyOpen": "Nur Offenes zeigen ({{count}})",
-      "openCount": "{{count}} offen",
       "status": {
         "read": "Gelesen",
         "estimated": "Geschätzt",
@@ -633,7 +591,6 @@
         "assumed": "Angenommen"
       },
       "close": "Schliessen",
-      "complete": "Ergänzen",
       "correct": "Korrigieren",
       "apply": "Neu berechnen",
       "undo": "Meine Änderung zurücknehmen",
@@ -772,10 +729,7 @@
         "rateKept": "{{element}}: Die Hauptstäbe konnten nicht gelesen werden, daher behält das Leistungsverzeichnis für den Rest dieses Stahls einen Richtwert."
       },
       "total": {
-        "title": "Bewehrungsstahl",
-        "byElement": "Nach Bauteil",
         "byFloor": "Nach Geschoss",
-        "byDia": "Nach Durchmesser",
         "notIncluded": "Nicht enthalten: Übergreifungen, Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken, Abstandhalter und Verschnitt.",
         "notIncludedExtra": "Übergreifungen und Verschnitt sind als Zuschlag in Prozent enthalten. Nicht enthalten: Haken und Biegungen, Anschlussstäbe, Stützenstäbe unter der Oberkante der Zerrbalken und Abstandhalter.",
         "ai": "Die KI verbindet nur, was zusammengehört; jede Zahl wird vom Code gelesen oder berechnet. Verwendete Zuordnungen: {{applied}}. Von der Prüfung abgelehnt: {{refused}}."
@@ -798,12 +752,12 @@
       },
       "rulesChanged": "Die Stahlregeln haben sich geändert, deshalb wurde dieser Auszug neu berechnet.",
       "claim": {
-        "awaiting": "Folgt der Meterz-Methode. Einige Regeln warten noch auf Bestätigung.",
+        "awaiting": "Folgt der Meterz-Methode. Einige ihrer Regeln werden noch geprüft.",
         "confirmed": "Folgt der Meterz-Methode mit bestätigten Regeln. Nicht mit einer Referenzsumme verglichen.",
         "checked": "Mit einer Referenzsumme verglichen."
       },
       "decide": {
-        "sectionsText": "In den Schnitten gezeichnet: {{what}}. Bestätigen Sie, wenn alles davon auch in den Grundrissen steht.",
+        "sectionsText": "In den Schnitten gezeichnet: {{what}}. Nicht mit den Grundrissen verglichen, ein Teil kann also fehlen.",
         "compared": "Verglichen, nichts fehlt",
         "comparedDone": "{{sheet}}: Schnitte verglichen, nichts fehlt.",
         "undo": "Zurücknehmen",
@@ -840,10 +794,10 @@
         "once": "Jedes Kilogramm steht nur in einer Zeile; die Zeilen ergeben die Summe.",
         "printed": "In den Plänen angeschrieben, bestätigte Regeln",
         "measured": "In den Plänen gemessen oder Standardwert, bestätigte Regeln",
-        "printed_unconfirmed": "In den Plänen angeschrieben, Regel wartet auf Bestätigung",
-        "measured_unconfirmed": "In den Plänen gemessen oder Standardwert, Regel wartet auf Bestätigung",
+        "printed_unconfirmed": "Auf den Zeichnungen gedruckt, Regel wird noch geprüft",
+        "measured_unconfirmed": "Auf den Zeichnungen gemessen oder Standardwert, Regel wird noch geprüft",
         "rules": "Regeln, die auf Bestätigung warten: {{rules}}.",
-        "overlap": "{{measured}} kg beruhen auf gemessenen Längen oder Flächen oder auf einem Standardwert, {{awaiting}} kg auf Regeln, die auf Bestätigung warten. Beide überschneiden sich, weil derselbe Stab in beiden stehen kann. Zählen Sie sie nicht zusammen."
+        "overlap": "{{measured}} kg beruhen auf gemessenen Längen oder Flächen oder einem Standardwert. {{awaiting}} kg beruhen auf Regeln, die noch geprüft werden. Beide überschneiden sich, weil ein Stab in beiden stecken kann. Nicht addieren."
       },
       "partialAssumed": "Teilsumme: ein Teil des Stahls ist nur angenommen",
       "assumedKg": "+ {{kg}} kg angenommen"
@@ -857,8 +811,8 @@
       },
       "levelText": {
         "high": "Die Zahlen sind bereit zum Vergleichen oder Bepreisen.",
-        "medium": "Brauchbar, aber prüfen Sie die Punkte unten.",
-        "low": "Klären Sie die Punkte unten, bevor Sie sich auf diese Zahlen verlassen."
+        "medium": "Verwendbar. Diese Punkte senken die Sicherheit.",
+        "low": "Wegen dieser Punkte noch nicht verlässlich."
       },
       "why": "Grund: {{reasons}}.",
       "concrete": "Beton",
@@ -871,35 +825,29 @@
         "Foundations": "Fundamente",
         "Stairs": "Treppen"
       },
-      "needs": "Ihre Eingabe",
-      "nothing": "Es ist keine Eingabe nötig.",
       "sheet": "Blatt {{n}}",
       "andMore": "und {{count}} weitere",
-      "scale": "Der Massstab konnte auf {{sheets}} nicht bestätigt werden. Die Flächen dort können falsch sein: Tippen Sie den Massstab ein, der unter dem Plan steht.",
+      "scale": "Der Maßstab ließ sich auf {{sheets}} nicht bestätigen. Die Flächen dort können falsch sein.",
       "scaleField": "Massstab",
       "apply": "Anwenden",
       "applyAll": "Auf alle anwenden",
       "applyTo": "Auf {{count}} anwenden",
-      "height": "{{count}} Stützen oder Wände haben in den Plänen keine Höhe und sind nicht gezählt. Geben Sie die Geschosshöhe ein, um alle zu zählen.",
+      "height": "{{count}} Stützen oder Wände haben auf den Zeichnungen keine Höhe und sind nicht gezählt.",
       "heightField": "Höhe ({{unit}})",
       "widthField": "Breite ({{unit}})",
       "lengthField": "Länge ({{unit}})",
-      "placed_one": "{{count}} Element hat die KI ergänzt, wo der Plan keinen Umriss hatte. Es ist gezählt: annehmen oder herausnehmen.",
-      "placed_other": "{{count}} Elemente hat die KI ergänzt, wo der Plan keinen Umriss hatte. Sie sind gezählt: annehmen oder herausnehmen.",
-      "acceptAll": "Alle annehmen",
-      "rejectAll": "Alle ablehnen",
-      "size_one": "{{count}} Element braucht Breite und Länge, bevor es gezählt wird.",
-      "size_other": "{{count}} Elemente brauchen Breite und Länge, bevor sie gezählt werden.",
+      "placed_one": "{{count}} Bauteil hat die KI ergänzt, wo die Zeichnung keinen Umriss hat. Es ist gezählt.",
+      "placed_other": "{{count}} Bauteile hat die KI ergänzt, wo die Zeichnung keinen Umriss hat. Sie sind gezählt.",
+      "rejectAll": "Herausnehmen",
+      "size_one": "{{count}} Bauteil hat auf den Zeichnungen keine Maße und ist nicht gezählt.",
+      "size_other": "{{count}} Bauteile haben auf den Zeichnungen keine Maße und sind nicht gezählt.",
       "sizeMore": "{{count}} weitere, wenn diese ausgefüllt sind.",
-      "aiPoints_one": "Die KI-Prüfung des fertigen Auszugs hat {{count}} Punkt ergeben.",
-      "aiPoints_other": "Die KI-Prüfung des fertigen Auszugs hat {{count}} Punkte ergeben.",
-      "sheetNotes": "{{count}} Blatt/Blätter haben Hinweise, die die Mengen beeinflussen können.",
       "gapTitle": "Übliche Gründe für eine Abweichung:",
       "reason": {
         "scale": "Blätter mit unbestätigtem Massstab: {{count}}",
         "missing": "noch nicht gezählte Elemente (Höhe oder Grösse fehlt): {{count}}",
         "aiErrors": "mögliche Fehler laut KI-Prüfung: {{count}}",
-        "placed": "von der KI gesetzte, noch nicht angenommene Elemente: {{count}}",
+        "placed": "von der KI platzierte Bauteile: {{count}}",
         "defaults": "Elemente mit Standardstärke oder -höhe: {{count}}",
         "unsure": "Elemente, bei denen die KI unsicher war: {{count}}",
         "scaleStated": "Blätter mit gelesenem, aber nicht gegengeprüftem Massstab: {{count}}",
@@ -1129,6 +1077,64 @@
       "cad": "DWG-Dateien und Modelle",
       "hint": "Zwei getrennte Aufmaße, die nie addiert werden: Beide können dasselbe Gebäude zeigen. Excel und Speichern nehmen das sichtbare; Speichern ersetzt das LV des Projekts.",
       "reading": "{{files}}: werden noch gelesen. Das Ergebnis erscheint hier."
+    },
+    "drawings": {
+      "title_one": "Ihre Zeichnung",
+      "title_other": "Ihre Zeichnungen",
+      "hint": "Wählen Sie ein Bauteil: Es erscheint farbig auf der Zeichnung, daneben steht alles, was dort gezählt wurde.",
+      "nav": "Zeichnungen",
+      "tabs": "Bauteile auf dieser Zeichnung",
+      "all": "Alle",
+      "drawing": "Die Zeichnung. Klicken Sie auf ein Bauteil, um seine Mengen zu sehen.",
+      "see": "Auf der Zeichnung zeigen",
+      "counted": "Stahl, gezählt",
+      "assumed": "Stahl, angenommen",
+      "assumedHint": "Auf den Zeichnungen fehlt ein Wert, eine Meterz-Regel ergänzt ihn. Nicht in der gezählten Menge.",
+      "missing": "Stahl, fehlend",
+      "missingCount_one": "{{count}} fehlt",
+      "missingCount_other": "{{count}} fehlen",
+      "concreteOf": "Beton, {{count}} Stück",
+      "missingConcrete": "Beton, fehlend",
+      "noHeight": "Auf den Zeichnungen steht keine Höhe.",
+      "noSize": "Auf den Zeichnungen stehen keine Maße.",
+      "table": "Auf diesem Blatt steht die Liste für dieses Bauteil.",
+      "elsewhere": "Hier dargestellt, gezählt auf {{drawing}}.",
+      "openThat": "Diese Zeichnung öffnen",
+      "seen": "Auf dieser Zeichnung dargestellt. Hier wurde nichts gezählt.",
+      "onThis": "Auf dieser Zeichnung",
+      "onThisHint": "Hier gezählter Stahl und Beton, nach Bauteil.",
+      "schedule": "Liste",
+      "shown": "dargestellt",
+      "places": "Ein gestrichelter Rahmen zeigt nur die Lage. Der Umriss ist nicht bekannt.",
+      "boxes": "Ein gestrichelter Rahmen zeigt nur die Ausdehnung. Das Modell gibt keinen Umriss an.",
+      "mesh": "Grundbewehrung",
+      "additional": "Zulagen",
+      "noPicture": "Von dieser Zeichnung gibt es kein Bild. Alles dort Gezählte steht daneben.",
+      "nothing": "Auf dieser Zeichnung wurde nichts gezählt.",
+      "numbered": "Zeichnung {{n}}"
+    },
+    "notCounted": {
+      "title": "Angenommen und fehlend",
+      "hint": "Alles, was nicht in den gezählten Mengen steckt, und warum.",
+      "concrete": "Fehlender Beton",
+      "height_one": "{{count}} Stütze oder Wand: keine Höhe auf den Zeichnungen.",
+      "height_other": "{{count}} Stützen oder Wände: keine Höhe auf den Zeichnungen.",
+      "size_one": "{{count}} Bauteil: keine Maße auf den Zeichnungen.",
+      "size_other": "{{count}} Bauteile: keine Maße auf den Zeichnungen.",
+      "outline_one": "{{count}} Bauteil wurde erkannt, hat aber keinen klaren Umriss.",
+      "outline_other": "{{count}} Bauteile wurden erkannt, haben aber keinen klaren Umriss.",
+      "scale_one": "Bei {{count}} Blatt ließ sich der Maßstab nicht bestätigen. Die Flächen dort können falsch sein.",
+      "scale_other": "Bei {{count}} Blättern ließ sich der Maßstab nicht bestätigen. Die Flächen dort können falsch sein.",
+      "parts_one": "{{count}} Angabe fehlt in den Zeichnungen:",
+      "parts_other": "{{count}} Angaben fehlen in den Zeichnungen:",
+      "never": "Nie Teil dieser Mengen"
+    },
+    "corrections": {
+      "title": "Eine Zahl korrigieren",
+      "titleCount_one": "Eine Zahl korrigieren ({{count}} Korrektur)",
+      "titleCount_other": "Eine Zahl korrigieren ({{count}} Korrekturen)",
+      "hint": "Optional. Das BOQ ist auch ohne fertig.",
+      "bars": "Um einen Stab zu korrigieren, öffnen Sie seine Zeile neben der Zeichnung und wählen „Korrigieren“."
     }
   },
   "steelRules": {
@@ -1209,8 +1215,7 @@
     "demoNotKept": "Ihr Demo-Aufmaß konnte noch nicht gespeichert werden. Seite neu laden und erneut versuchen."
   },
   "share": {
-    "button": "Teilen",
-    "title": "Mengen teilen",
+    "title": "Diese Mengen prüfen lassen",
     "pageTitle": "Geteilte Mengen",
     "intro": "Sie erhalten einen Link zu diesen Zahlen, so wie sie jetzt sind. Wer den Link hat, kann ihn ohne Anmeldung öffnen. Er enthält nie die Pläne oder Bilder davon.",
     "name": "Name der Mengenermittlung",
@@ -1250,7 +1255,7 @@
     "asOf": "Mengen mit Stand vom {{date}}.",
     "untilSentence": "Dieser Link gilt bis {{date}}.",
     "files": "Aus den Dateien:",
-    "preliminary": "Vorläufig: {{percent}} % des gezählten Stahls ({{t}} t) beruhen auf Meterz-Regeln, die auf Bestätigung warten.",
+    "preliminary": "{{percent}} % des gezählten Stahls ({{t}} t) folgen Meterz-Regeln, die noch geprüft werden.",
     "openTitle": "Nicht gezählt: Stäbe, die die Pläne nicht vollständig beschreiben",
     "sections": "Stahl in Schnitten",
     "sectionsText": "Nur in Schnitten gezeichnet und noch nicht mit den Plänen verglichen",
@@ -1289,6 +1294,24 @@
     "home": "Zu Meterz",
     "loadFailed": "Die Mengen konnten nicht geladen werden",
     "loadFailedText": "Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "visitor": {
+      "button": "Link erstellen",
+      "title": "Diese Mengen mit einem Link behalten",
+      "madeTitle": "Ihr Link ist fertig",
+      "intro": "Öffnen Sie den Link später, um diese Mengen wieder zu sehen, oder schicken Sie ihn weiter. Er zeigt Stahl, Beton und Leistungsverzeichnis, wie sie jetzt sind, nie Ihre Zeichnungen.",
+      "confidential": "Wer den Link hat, kann diese Mengen sehen. Erstellen Sie keinen für ein vertrauliches Projekt.",
+      "files": "Namen meiner Dateien zeigen",
+      "made": "Kopieren Sie ihn jetzt und bewahren Sie ihn auf. Er funktioniert für die gewählte Zeit und wird dann gelöscht. Früher beenden können Sie ihn hier oder auf der Demo-Seite, in diesem Browser.",
+      "mine": "Ihre Links",
+      "mineHint": "Mengen, die Sie in diesem Browser per Link behalten haben.",
+      "label": "Mengen aus der Meterz-Demo",
+      "cta": "Eigene Zeichnungen messen",
+      "ctaText": "Erstellt mit Meterz: Zeichnungen ablegen und Stahl, Beton und ein Leistungsverzeichnis erhalten."
+    },
+    "review": {
+      "button": "Zur Prüfung an eine Fachperson senden",
+      "hint": "Soll jemand aus der Tragwerksplanung die Zahlen ansehen?"
+    }
   }
 }

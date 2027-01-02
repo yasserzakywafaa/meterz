@@ -214,9 +214,6 @@ export const takeoffFacts = (block: PdfTakeoffBlock): TakeoffFacts => {
   return f;
 };
 
-/** Something is missing that a person can type in: a scale, a height, a size, or a yes to what the AI placed. */
-export const needsInput = (f: TakeoffFacts): boolean => f.scaleProblems.length + f.needsHeight.length + f.needsSize.length + f.aiPlaced.length > 0;
-
 // ---------------------------------------------------------------------------
 // Confidence
 // ---------------------------------------------------------------------------

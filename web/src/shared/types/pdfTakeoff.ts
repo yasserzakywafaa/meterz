@@ -1,7 +1,7 @@
 // Types for the PDF + AI takeoff flow (mirror of server/src/models/types/pdfTakeoff.ts)
 
 import { AggregatedBoqResult } from "./bulkUpload";
-import { Correction, SteelImage } from "./steel";
+import { Correction } from "./steel";
 
 export type PdfElementType =
   | "slab"
@@ -237,8 +237,6 @@ export interface PdfTakeoffBlock {
 
 export interface PdfTakeoffResponse extends AggregatedBoqResult {
   pdfTakeoff: PdfTakeoffBlock;
-  /** Pictures of the plans for the steel steps: with the first result only. */
-  steelImages?: SteelImage[];
 }
 
 export interface PdfTakeoffOptions {
