@@ -12,12 +12,20 @@ export interface ReadBar {
 
 export interface ScheduleRow {
   mark: string;
+  /** the AI copied this row from the sheet; the software found its values printed there */
+  copied?: true;
   unread: string[];
   bottom?: ReadBar[];
   top?: ReadBar[];
   top_external?: ReadBar[];
   hangers?: ReadBar[];
   side?: ReadBar[];
+  /** more top bars near the supports: over inner supports, at outer ends, over a cantilever, or by side */
+  top_inner?: ReadBar[];
+  top_outer?: ReadBar[];
+  top_cantilever?: ReadBar[];
+  top_left?: ReadBar[];
+  top_right?: ReadBar[];
   links?: ReadBar[];
   links_ends?: ReadBar[];
   links_middle?: ReadBar[];
@@ -31,11 +39,28 @@ export interface ScheduleRow {
   /** reinforced concrete length, width, depth */
   rc_mm?: number[];
   pc_mm?: number[];
-  storeys?: { span: string; bars: ReadBar[]; b_mm: number | null; h_mm: number | null; shape: string | null }[];
+  storeys?: ReadStorey[];
+}
+
+/** One storey of a column or a wall. */
+export interface ReadStorey {
+  span: string;
+  bars: ReadBar[];
+  b_mm: number | null;
+  h_mm: number | null;
+  shape: string | null;
+  /** stirrups written in the cell itself; count = stirrups at each place, the first around all bars */
+  links?: ReadBar[];
+  /** "drawn": the schedule prints no size, it was measured from its sketch */
+  size_from?: "drawn";
+  /** of a wall: bars up, bars along, ties through it */
+  vertical?: ReadBar[];
+  horizontal?: ReadBar[];
+  ties?: ReadBar[];
 }
 
 export interface ReadSchedule {
-  kind: "beam" | "tie_beam" | "slab" | "column" | "footing";
+  kind: "beam" | "tie_beam" | "slab" | "column" | "footing" | "wall";
   title: string;
   table_id: string;
   bbox: number[];
@@ -46,6 +71,10 @@ export interface ReadNotes {
   side_bars?: { count: number; dia: number; spacing: number; over_depth_mm: number; text: string };
   c1_external_only?: { text: string };
   four_branches?: { from_width_mm: number; text: string };
+  /** "ALL TIE BEAMS ARE TB1 UNLESS NOTED OTHERWISE" */
+  all_tie_beams?: { mark: string; text: string };
+  /** "FOUNDATION LEVEL IS (-1.50) FROM GROUND FLOOR LEVEL" */
+  foundation_below_ground_m?: { value: number; text: string };
   broken_beams?: { text: string; side?: { count: number; dia: number; spacing: number } };
 }
 
@@ -63,6 +92,8 @@ export interface LinkedRow extends Linked {
 export interface ReadMark extends LinkedRow {
   mark: string;
   bbox: Box;
+  /** a footing without a mark: its type is the only one with the drawn size */
+  by_size?: boolean;
 }
 
 export interface ReadSet extends Linked {
@@ -86,6 +117,8 @@ export interface ReadSet extends Linked {
   drawn_count?: number;
   /** it lies beside the measured stair: the same note as one in it */
   stair_by_note?: boolean;
+  /** one layer of bars over the whole stair, in one direction */
+  stair_layer?: boolean;
   bbox: Box;
 }
 
@@ -107,6 +140,8 @@ export interface ReadBeam extends LinkedRow {
   /** sizes like 120/250X1000: the section has a step */
   stepped: boolean;
   tie: boolean;
+  /** a tie beam without a mark: its type is the only one with the drawn width */
+  by_width?: boolean;
   bbox: Box;
   length_clear_mm?: number | null;
   length_centre_mm?: number | null;
@@ -124,9 +159,14 @@ export interface ReadBeam extends LinkedRow {
 export interface ReadView {
   view_id: string;
   title: string;
-  scale: { pt_per_mm: number; ratio: number; agreeing: number; stated: number | null; differs: boolean } | null;
+  /** from: "bars" = bars drawn beside their printed length; "set" = as the other sheets were printed; else written dimensions */
+  scale: { pt_per_mm: number; ratio: number; agreeing: number; stated: number | null; differs: boolean; from?: "bars" | "set" } | null;
   thickness: { mm: number; at: [number, number] }[];
-  marks: { footing: ReadMark[]; column: ReadMark[]; slab: ReadMark[] };
+  marks: { footing: ReadMark[]; column: ReadMark[]; slab: ReadMark[]; wall?: ReadMark[] };
+  /** of a foundation plan without marks: reinforced concrete inside plain concrete, and how far that reaches past it */
+  footprints?: { size_mm: [number, number]; plain_mm: number; corners: number; bbox: Box }[];
+  /** of a foundation plan whose tie beams have no mark: pairs of parallel lines */
+  strips?: { width_mm: number; length_mm: number; bbox: Box }[];
   levels: number[];
   mesh: { top: MeshLayer | null; bottom: MeshLayer | null; bbox: Box; zones?: string[] }[];
   sets: ReadSet[];
@@ -139,7 +179,8 @@ export interface ReadView {
     stairs_m2: number;
     mesh_m2: number;
     /** floor less voids and stairs, by printed thickness; split: shared out to the nearest figure */
-    by_thickness?: { mm: number; area_m2: number; split: boolean }[];
+    /** drop: so many drop panels around columns */
+    by_thickness?: { mm: number; area_m2: number; split: boolean; drop?: number }[];
     panels: ({ mark: string; area_m2: number; bbox: Box } & LinkedRow)[];
     /** the rest of the floor between the beams, in parts */
     rooms?: { id: string; area_m2: number; bbox: Box }[];
@@ -171,6 +212,8 @@ export interface SheetRebar {
   notes: ReadNotes;
   /** written lines about reinforcement */
   note_lines?: string[];
+  /** printed levels of every plan, also of those without bars */
+  levels?: { title: string; levels: number[] }[];
   /** bar notes outside every plan and table: steel drawn in sections and details, not taken off */
   section_bars?: { sections: string[]; bars: string[]; notes: number; bbox: Box } | null;
   views: ReadView[];

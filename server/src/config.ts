@@ -81,12 +81,18 @@ const CONFIG = {
 
   /** What the AI of a takeoff may cost (USD), and how long its records are kept. Models and thinking per pass: services/ai/router.ts. */
   AI: {
-    /** One takeoff on /demo. */
-    DEMO_LIMIT_USD: Number(process.env.AI_DEMO_LIMIT_USD) || 1.5,
-    /** Of that, for each PDF sheet the AI has to read; sheets the software reads add nothing. */
+    /** One PDF takeoff on /demo. */
+    DEMO_LIMIT_USD: Number(process.env.AI_DEMO_LIMIT_USD) || 4,
+    /** One takeoff of DWG files or models on /demo. */
+    DEMO_LIMIT_USD_CAD: Number(process.env.AI_DEMO_LIMIT_USD_CAD) || 1.5,
+    /** All demo takeoffs of 24 hours together; after that they carry on without AI. */
+    DEMO_LIMIT_USD_PER_DAY: Number(process.env.AI_DEMO_LIMIT_USD_PER_DAY) || 60,
+    /** Of that, for each PDF plan the AI has to read; plans the software covers, notes and details add nothing. */
     DEMO_LIMIT_USD_PER_SHEET: Number(process.env.AI_DEMO_LIMIT_USD_PER_SHEET) || 0.5,
-    /** Each sheet of a signed-in user's takeoff (for a DWG: each view that is read). */
-    LIMIT_USD_PER_SHEET: Number(process.env.AI_LIMIT_USD_PER_SHEET) || 0.35,
+    /** One takeoff of a signed-in user, however many sheets it has. */
+    LIMIT_USD: Number(process.env.AI_LIMIT_USD) || 15,
+    /** Of that, for each plan the AI has to read (for a DWG: each view). */
+    LIMIT_USD_PER_SHEET: Number(process.env.AI_LIMIT_USD_PER_SHEET) || 0.5,
     /** Same sheet, same question: answer from the store. */
     STORE_ANSWERS: process.env.AI_STORE_ANSWERS !== "false",
     KEEP_ANSWERS_DAYS: Number(process.env.AI_KEEP_ANSWERS_DAYS) || 30,
@@ -139,7 +145,7 @@ const CONFIG = {
     /** Takeoffs all visitors together can start per day. */
     TAKEOFFS_PER_DAY: Number(process.env.DEMO_TAKEOFFS_PER_DAY) || 100,
     /** Sheets of one demo takeoff the AI reads (see PDF_TAKEOFF.MAX_SHEETS). */
-    MAX_SHEETS: Number(process.env.DEMO_MAX_SHEETS) || 12,
+    MAX_SHEETS: Number(process.env.DEMO_MAX_SHEETS) || 20,
     /** Takeoffs running at once, so demo visitors can't starve signed-in users. */
     MAX_CONCURRENT: Number(process.env.DEMO_MAX_CONCURRENT) || 2,
   },

@@ -32,6 +32,7 @@ const stairs = structuredClone(sheets);
   const v = stairs[0].rebar.views[0];
   const [set] = v.sets;
   v.slab = { gross_m2: 50, openings_m2: 0, stairs_m2: 6, mesh_m2: 44, panels: [{ mark: "S1", area_m2: 10, bbox: [0, 0, 100, 100] }], openings: [], outline: [] };
+  stairs[0].rebar.schedules[0].rows[0].top_outer = [bar("2T16", 16, 2)];
   v.scale = { ratio: 100, pt_per_mm: 0.02835 } as never;
   v.sets.push({ ...set, stair: true, length_mm: null, width_mm: null }, { ...set, starter: true, drawn_count: 6, length_mm: null, width_mm: null });
   stairs[0].rebar.schedules.push({ kind: "slab", title: "", table_id: "s", bbox: [], rows: [{ mark: "S1", unread: [], bottom: [], top: [{ text: "T10-200", grade: "T", dia: 10, spacing: 200, count: null }] }] });
@@ -103,7 +104,7 @@ describe("edits", () => {
     ["linkSize", "cover_and_hooks", { cover_mm: 40 }], ["cover_mm", 40, { linkSize: "cover_and_hooks" }], ["linkHooks_mm", 100, { linkSize: "cover_and_hooks" }],
     ["closeZonePercent", 25], ["fourBranchesFrom_mm", 250], ["hangerDefault", { count: 2, dia_mm: 12 }],
     ["sideBars", { count: 2, dia_mm: 12, spacing_mm: 300, over_depth_mm: 600 }], ["lapsAndWastePercent", 5],
-    ["supportReach_m", 1.5], ["stairSlopePercent", 30], ["starterDiameters", 60],
+    ["supportReach_m", 1.5], ["stairSlopePercent", 30], ["starterDiameters", 60], ["supportShare", { inner: 40, outer: 30, cantilever: 200 }],
   ];
   it("tries every default there is", () => expect(changes.map(([k]) => k).sort()).toEqual(SETTING_SPECS.map((s) => s.key).sort()));
   it.each(changes)("an edited %s changes the calculated steel, and taking it back restores it", async (key, value, from) => {
@@ -174,7 +175,7 @@ describe("edits", () => {
     expect(admin.note).toBe("Ask about the top bars.");
     expect(admin.edited.note).toMatchObject({ by: "Test Admin", at: expect.stringMatching(/^\d{4}-/) });
     expect(admin.settings[0]).toMatchObject({ value: "round_up_plus_one", standard: "exact", edited: { by: "Test Admin" } });
-    expect(admin.settings[0].alsoUsedBy).toEqual(["أسياخ إضافية موزعة على عرض", "أسياخ إضافية بلا طول مكتوب"]);
+    expect(admin.settings[0].alsoUsedBy).toEqual(["أسياخ إضافية موزعة على عرض", "أسياخ إضافية بلا طول مكتوب", "أسياخ الحوائط"]);
     expect(JSON.stringify(rulebookView(await readEdits(), "en", false))).not.toContain("Test Admin");
   });
 

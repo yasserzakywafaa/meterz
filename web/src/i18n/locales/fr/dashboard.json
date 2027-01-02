@@ -478,8 +478,8 @@
       "ratio": "{{kg}} kg d'acier par m³ de béton. Habituellement 80 à 150.",
       "counted": "Compté",
       "allowanceRow": "Provision, hors du chiffre ci-dessus",
-      "notRead_one": "{{count}} partie de vos plans n'a pas été lue, car un métré a une limite. Ses quantités manquent ici. Envoyez moins de fichiers à la fois pour que tout soit lu.",
-      "notRead_other": "{{count}} parties de vos plans n'ont pas été lues, car un métré a une limite. Leurs quantités manquent ici. Envoyez moins de fichiers à la fois pour que tout soit lu.",
+      "notRead_one": "{{count}} plan n'a pas été lu par l'IA, car un métré a une limite. Ce que seule l'IA y aurait trouvé manque ici.",
+      "notRead_other": "{{count}} plans n'ont pas été lus par l'IA, car un métré a une limite. Ce que seule l'IA y aurait trouvé manque ici.",
       "floors": "Un plan représente peut-être plusieurs étages. L'acier vaut pour un étage tant que vous ne l'indiquez pas sous « Vérifier ou modifier un chiffre ».",
       "nothing": "Rien n'a pu être mesuré dans ces fichiers. Essayez un plan de structure ou une maquette.",
       "boq_one": "Bordereau de quantités, {{count}} ligne",
@@ -502,7 +502,11 @@
       "boqHint_one": "La dernière ligne est de l'acier non compté.",
       "boqHint_other": "Les {{count}} dernières lignes sont de l'acier non compté.",
       "storedAll": "L'IA a déjà lu ces feuilles : ses réponses enregistrées ont été utilisées. Les quantités ont été recalculées.",
-      "storedSome": "Réponses de l'IA venant d'une lecture précédente : {{stored}} sur {{total}}. Les quantités ont été recalculées."
+      "storedSome": "Réponses de l'IA venant d'une lecture précédente : {{stored}} sur {{total}}. Les quantités ont été recalculées.",
+      "notReadPages": "Pages : {{pages}}. Pour les faire lire, chargez ces pages dans un métré à part.",
+      "provisionalRow": "Non lu sur les plans, au ratio par m³",
+      "provisionalWarning": "Seules {{counted}} t ont été comptées sur les plans. {{t}} t de plus ne sont qu'un ratio par m³ de béton, car ces barres n'ont pas pu être lues. À ne pas chiffrer comme un métré.",
+      "provisionalOnly": "Aucune barre n'a pu être comptée. Les {{t}} t du bordereau ne sont qu'un ratio par m³ de béton. À ne pas chiffrer comme un métré."
     },
     "allowance": {
       "title": "Ce que couvre la provision",
@@ -592,7 +596,7 @@
         "mesh": "Treillis",
         "additional": "Barres additionnelles",
         "beams": "Poutres",
-        "columns": "Poteaux et semelles",
+        "columns": "Poteaux, voiles et semelles",
         "total": "Total"
       },
       "found": {
@@ -602,8 +606,8 @@
         "additional_other": "{{count}} groupes de barres additionnelles trouvés",
         "beams_one": "{{count}} poutre trouvée",
         "beams_other": "{{count}} poutres trouvées",
-        "columns_one": "{{count}} poteau ou semelle trouvé",
-        "columns_other": "{{count}} poteaux ou semelles trouvés"
+        "columns_one": "{{count}} poteau, voile ou semelle trouvé",
+        "columns_other": "{{count}} poteaux, voiles ou semelles trouvés"
       },
       "help": {
         "mesh": "Les barres générales de la dalle, en haut et en bas, dans les deux sens. Vérifiez la surface et l'espacement.",
@@ -615,7 +619,7 @@
         "mesh": "Aucun treillis lu sur ces plans.",
         "additional": "Aucune barre additionnelle lue sur ces plans.",
         "beams": "Aucune poutre lue sur ces plans.",
-        "columns": "Aucun poteau ni semelle lu sur ces plans."
+        "columns": "Aucun poteau, voile ou semelle n'a été lu sur ces plans."
       },
       "stepTotal": "Ce plan : {{kg}} kg",
       "onlyOpen": "Afficher seulement ce qui est ouvert ({{count}})",
@@ -670,7 +674,8 @@
         "column": "Poteaux",
         "footing": "Semelles",
         "stair": "Escaliers",
-        "other": "Autres"
+        "other": "Autres",
+        "wall": "Voiles"
       },
       "reason": {
         "measured": "longueur mesurée sur le plan",
@@ -732,14 +737,39 @@
         "commonLength": "aucune longueur donnée : {{m}} m d'appui et {{reach}} m de chaque côté",
         "commonPair": "la nomenclature ne cite pas de barres supérieures communes (C5) pour ces deux poutres",
         "innerLinkSize": "{{n}} barres sur chaque grand côté : cadre intérieur {{a}} × {{b}} mm",
-        "tie": "une épingle à travers le côté de {{mm}} mm"
+        "tie": "une épingle à travers le côté de {{mm}} mm",
+        "onlyTie": "pas de repère sur le plan : {{mark}} est la seule longrine de la largeur dessinée",
+        "onlySize": "pas de repère sur le plan : le seul type de la nomenclature de la taille dessinée",
+        "severalSizes": "pas de repère sur le plan, et plusieurs types de la nomenclature ont cette taille",
+        "noTypeSize": "aucun type de la nomenclature n'a la taille dessinée",
+        "noNumber": "le repère n'a pas de numéro : {{mark}} d'après la note ou la taille",
+        "shareInner": "aucune longueur donnée : {{pct}} % de la portée à chaque appui intérieur",
+        "shareOuter": "aucune longueur donnée : {{pct}} % de la portée à chaque appui de rive",
+        "shareCantilever": "aucune longueur donnée : {{pct}} % de la longueur d'un porte-à-faux",
+        "shareEnd": "aucune longueur donnée : {{pct}} % de la portée à ce bout",
+        "drawnSection": "la section est mesurée sur son dessin dans la nomenclature",
+        "evenStoreys": "un niveau n'est pas écrit : étages égaux entre les niveaux {{from}} et {{to}}",
+        "wallEnds": "aux deux bouts du voile",
+        "bothFaces": "sur les deux faces",
+        "wallTies": "l'espacement vaut en longueur et en hauteur",
+        "notMarked": "dans la nomenclature, mais repéré sur aucun plan",
+        "innerLinksShared": "{{n}} barres sur chaque grand côté, réparties entre {{links}} cadres intérieurs : cadre intérieur {{a}} × {{b}} mm",
+        "openEdge": "le bord de la dalle n'est pas fermé",
+        "openPanel": "son panneau n'est pas fermé par des poutres",
+        "fewDimensions": "moins de 3 cotes écrites correspondent à leurs lignes",
+        "twoSchedules": "deux nomenclatures donnent des barres différentes pour ce repère ; la première est utilisée",
+        "cell": "cellule non comprise : {{cell}}"
       },
       "remark": {
         "scale": "{{where}} : la feuille indique 1:{{stated}}, mais {{count}} cotes écrites montrent une impression au 1:{{ratio}}. L'échelle mesurée est utilisée.",
         "once": "{{where}} : même plan que sur {{other}} ; compté une fois.",
         "repeat": "{{where}} : ce plan vaut pour {{count}} étages identiques, ses barres comptent {{count}} fois.",
         "note": "{{where}} : vérifiez cette note, elle peut changer le décompte : {{note}}",
-        "slabLinked": "{{where}} : l'IA a relié une dalle de {{mm}} mm à {{beam}}, ce qui détermine ses barres de peau. À vérifier."
+        "slabLinked": "{{where}} : l'IA a relié une dalle de {{mm}} mm à {{beam}}, ce qui détermine ses barres de peau. À vérifier.",
+        "scaleSet": "{{where}} : le plan indique 1:{{stated}}, mais les autres plans montrent qu'ils sont imprimés au 1:{{ratio}}. L'échelle mesurée est utilisée.",
+        "scaleBars": "{{where}} : le plan indique 1:{{stated}}, mais {{count}} barres de longueur écrite montrent qu'il est imprimé au 1:{{ratio}}. L'échelle mesurée est utilisée.",
+        "concreteMissing": "Béton, {{element}} : {{count}} sur {{of}} n'ont pas pu être mesurés et manquent dans le chiffre : {{what}}.",
+        "rateKept": "{{element}} : les barres principales n'ont pas pu être lues, le bordereau garde donc un ratio pour le reste de cet acier."
       },
       "total": {
         "title": "Acier d'armature",
@@ -926,7 +956,8 @@
         "Other": "autres"
       },
       "share": "Part de l'acier compté",
-      "element": "Élément"
+      "element": "Élément",
+      "byDiaPart": "Par diamètre, pour les {{t}} t métrées barre par barre :"
     },
     "progress": {
       "title": {

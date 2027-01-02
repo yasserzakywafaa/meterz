@@ -13,7 +13,7 @@ export const inTotal = ({ status }: Pick<SteelLine, "status">) => status !== "op
 
 /** Steel drawn only in sections has no place on a plan, so it is in no step but in the list of the total. */
 export const stepOf = ({ rule, element }: Pick<SteelLine, "rule" | "element">): SteelStep | null =>
-  element === "other" ? null : rule === "MESH" || rule === "SLAB-TOP" ? "mesh" : rule.startsWith("ADD-") || rule === "STAIR" || rule === "STARTER" ? "additional" : rule.startsWith("COLUMN-") || rule === "FOOTING" ? "columns" : "beams";
+  element === "other" ? null : rule === "MESH" || rule === "SLAB-TOP" ? "mesh" : rule.startsWith("ADD-") || rule === "STAIR" || rule === "STARTER" ? "additional" : rule.startsWith("COLUMN-") || rule.startsWith("WALL") || rule === "FOOTING" ? "columns" : "beams";
 
 /** The values of each kind of line, in the order of its formula. */
 export const FIELDS: Record<SteelKind, SteelField[]> = {

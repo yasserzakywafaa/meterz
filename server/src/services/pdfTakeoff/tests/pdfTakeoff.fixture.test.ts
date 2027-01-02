@@ -666,6 +666,32 @@ const wholeSet = async (dir: string) => {
   console.log("✓ whole set: two files share schedules and levels; review pass on the overlay");
 };
 
+/** A schedule the software does not recognise, on a sheet where the bar reader finds nothing: the AI copies the cells, code counts. */
+const copiedSchedule = async (dir: string) => {
+  const pdf = path.join(dir, "copied.pdf");
+  execFileSync("python3", [path.join(PY_TESTS, "make_copied_schedule_fixture.py"), pdf]);
+  const file = () => [{ buffer: fs.readFileSync(pdf), originalname: "set.pdf" } as Express.Multer.File];
+  const nothing = {
+    readSheet: async (page: PdfPageExtraction) => sanitizeSheetPass({}, page),
+    labelViews: async (_: PdfPageExtraction, sheet: ReturnType<typeof sanitizeSheetPass>) => combineLabels(sheet, []),
+  };
+  const without = await processPdfFiles(file(), {}, {}, nothing);
+  assert.strictEqual(without.steel!.total_kg, 0);
+  assert.strictEqual(without.steel!.partial, true, "the bars stay open");
+
+  const rows = [["TYPE", "RC LENGTH", "RC WIDTH", "RC DEPTH", "BOTTOM", "BOTTOM"], ["F1", "1400", "1200", "400", "T12-200", "T12-150"], ["F2", "2000", "1800", "500", "T16-200", "T25-100"]];
+  const asked: unknown[] = [];
+  const r = await processPdfFiles(file(), {}, {}, { ...nothing, copySchedules: async (page, kinds) => (asked.push([page.page_number, kinds]), { tables: [{ kind: "footing", rows }] }) });
+  assert.deepStrictEqual(asked, [[2, ["footing"]]]);
+  // three footings 1.40 × 1.20 m: T12-200 and T12-150, each way
+  near(r.steel!.total_kg, 3 * ((1.2 / 0.2) * 1.4 + (1.4 / 0.15) * 1.2) * 0.888, 0.01, "steel from the copied schedule");
+  assert.ok(r.steel!.lines.every((l) => l.reason?.includes("linked by the AI")), "every line says where its row comes from");
+  assert.ok(r.pdfTakeoff.files[0].warnings.some((w) => w.includes("1 schedule cell(s)")), "the invented T25-100 is refused");
+  const again = recomputeFromDrafts(r.pdfTakeoff.files.map((f) => f.draft!), {});
+  near(again.steel!.total_kg, r.steel!.total_kg, 1e-6, "the same after a recalculation");
+  console.log("✓ schedule copied by the AI: only printed cells, counted by code");
+};
+
 /** A sheet printed at another size (fit to page): the written dimensions all say 1:110 for a stated 1:100. */
 const rescaledSheet = () => {
   const PT = 25.4 / 72;
@@ -699,6 +725,7 @@ const run = async () => {
     await imperialSheet(dir);
     await roadmapFeatures(dir);
     await wholeSet(dir);
+    await copiedSchedule(dir);
     console.log("\nAll PDF takeoff fixture tests passed.");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

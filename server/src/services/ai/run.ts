@@ -165,6 +165,20 @@ export const saveAiRunsWith = (fn: typeof save) => {
 };
 const keep = (record: AiRunRecord) => void save(record).catch((e) => console.warn("[AI] the cost record was not kept:", e instanceof Error ? e.message : e));
 
+/** What the demo takeoffs of the last 24 hours cost; the server asks the database. */
+let demoUsd: () => Promise<number> = async () => 0;
+export const readDemoCostWith = (fn: typeof demoUsd) => {
+  demoUsd = fn;
+};
+/** What is left for one more demo takeoff today. Nothing left: it carries on with what the software reads. */
+export const demoMoneyLeft = async (perTakeoff: number, perDay: number): Promise<number> => {
+  const spent = await demoUsd().catch((e) => {
+    console.warn("[AI] the demo cost of today could not be read:", e instanceof Error ? e.message : e);
+    return 0;
+  });
+  return Math.max(0, Math.min(perTakeoff, perDay - spent));
+};
+
 /** Run a takeoff with its own cost record and limit. The record is kept whether it works or not. */
 export const withAiRun = async <T>(options: AiRunOptions, work: () => Promise<T>): Promise<T> => {
   const run = new AiRun(options);

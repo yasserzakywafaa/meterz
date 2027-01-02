@@ -62,6 +62,10 @@ export const EXAMPLES: Partial<Record<RuleId, RuleExample>> = {
     bar: fixed("2R8-200"), dia_mm: fixed(8), values: { width: 250, depth: 600, bars: 12, height: 3.5, spacing: 200 },
     measure: (v, s) => ({ kind: "links", perimeter_m: linkPerimeter(v.width, innerDepth(v.depth, v.bars), s), run_m: v.height, spacing_mm: v.spacing }),
   },
+  "BEAM-SUPPORT": { bar: fixed("4T16"), dia_mm: fixed(16), values: { count: 4, length: 5 }, measure: (v, s) => ({ kind: "count", count: v.count, length_m: (v.length * s.supportShare.inner) / 100 }), times: fixed(2) },
+  "STOREY-EVEN": { bar: fixed("8T16"), dia_mm: fixed(16), values: { above: 7.2, below: 0.4, storeys: 2, count: 8 }, measure: (v) => ({ kind: "count", count: v.count, length_m: (v.above - v.below) / v.storeys }) },
+  WALL: { bar: fixed("T12-200"), dia_mm: fixed(12), values: { length: 2400, spacing: 200, height: 3.2 }, measure: (v) => ({ kind: "spread", width_mm: v.length, spacing_mm: v.spacing, length_mm: v.height * 1000 }), times: fixed(2) },
+  "WALL-TIE": { bar: fixed("T10-300"), dia_mm: fixed(10), values: { length: 2400, height: 3, thickness: 250, spacing: 300 }, measure: (v) => ({ kind: "spread", width_mm: v.length, spacing_mm: v.spacing, length_mm: ((v.height * 1000) / v.spacing) * 2 * v.thickness }) },
   COPIES: { bar: fixed("4T16"), dia_mm: fixed(16), values: { count: 4, length: 5, copies: 3 }, measure: (v) => ({ kind: "count", count: v.count, length_m: v.length }), times: (v) => v.copies },
 };
 

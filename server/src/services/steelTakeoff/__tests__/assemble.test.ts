@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ReadBar, ReadBeam, ReadView, ScheduleRow, SheetFacts } from "../facts";
+import type { ReadBar, ReadBeam, ReadSchedule, ReadView, ScheduleRow, SheetFacts } from "../facts";
 import { steelFromSheets } from "../index";
 
 const box: [number, number, number, number] = [0, 0, 1, 1];
@@ -15,7 +15,7 @@ const beam = (x: Partial<ReadBeam> = {}): ReadBeam => ({
   mark: "B2", text: "B2 (250X600)", b_mm: 250, h_mm: 600, stepped: false, tie: false, bbox: box,
   length_clear_mm: 4000, length_centre_mm: 5000, ends: ["column", "column"], continues: [false, false], ...x,
 });
-const sheet = (views: ReadView[], kind?: "beam" | "tie_beam" | "slab" | "column" | "footing", rows: ScheduleRow[] = [], more: Partial<SheetFacts["rebar"]> = {}): SheetFacts => ({
+const sheet = (views: ReadView[], kind?: ReadSchedule["kind"], rows: ScheduleRow[] = [], more: Partial<SheetFacts["rebar"]> = {}): SheetFacts => ({
   sheet: "S1", page: 1,
   rebar: { schedules: kind ? [{ kind, title: "", table_id: "t", bbox: [], rows }] : [], shape_codes: [], notes: {}, views, ...more },
 });
@@ -164,6 +164,79 @@ describe("footings and columns", () => {
     expect(t.open).toHaveLength(1);
     const noLevels = steelFromSheets([sheet([col], "column", [row], { shape_codes })]);
     expect(noLevels.total_kg).toBe(0);
+  });
+});
+
+describe("other drawing styles", () => {
+  const colPlan = view({ view_id: "v2", title: "COLUMNS PLAN", marks: { footing: [], column: [{ mark: "C1", bbox: box }], slab: [] } });
+  const storey = (span: string, x: object = {}) => ({ span, bars: [bar("4T16")], b_mm: 250, h_mm: 400, shape: null, ...x });
+
+  it("takes extra top bars as a share of the span, at the ends they belong to, as assumed", () => {
+    const row: ScheduleRow = { mark: "B2", unread: [], bottom: [bar("2T16")], hangers: [bar("2T12")], links: [bar("R8-200")], top_inner: [bar("3T16")], top_outer: [bar("2T18")] };
+    const run = (continues: [boolean, boolean]) => steelFromSheets([sheet([view({ beams: [beam({ continues })] })], "beam", [row])]).lines.filter((l) => l.rule === "BEAM-SUPPORT");
+    // a 5 m span: 30% over the inner support, 25% at the outer end
+    expect(run([true, false]).map((l) => [l.status, l.dia_mm, l.metres])).toEqual([["assumed", 16, expect.closeTo(3 * 1.5, 10)], ["assumed", 18, expect.closeTo(2 * 1.25, 10)]]);
+    expect(run([true, true]).map((l) => l.metres)).toEqual([expect.closeTo(2 * 3 * 1.5, 10)]);
+  });
+  it("does not count the same bars again when left, middle and right are one run", () => {
+    const row: ScheduleRow = { mark: "B2", unread: [], bottom: [bar("2T16")], hangers: [bar("3T16")], links: [bar("R8-200")], top_left: [bar("3T16")], top_right: [bar("5T16")] };
+    const lines = steelFromSheets([sheet([view({ beams: [beam()] })], "beam", [row])]).lines.filter((l) => l.rule === "BEAM-SUPPORT");
+    expect(lines.map((l) => l.measure)).toEqual([expect.objectContaining({ count: 5 })]);
+  });
+
+  const plan = (footprints: object[]) => view({ title: "FOUNDATION PLAN", thickness: [], footprints: footprints as never });
+  const F = (mark: string, rc_mm: number[]): ScheduleRow => ({ mark, unread: [], rc_mm, pc_mm: [rc_mm[0] + 200, rc_mm[1] + 200, 100], bottom: [bar("T12-200"), bar("T12-200")] });
+  const print = (size_mm: number[], x: object = {}) => ({ size_mm, plain_mm: 100, corners: 4, bbox: box, ...x });
+  it("gives a footing without a mark the only type with its drawn size", () => {
+    const t = steelFromSheets([sheet([plan([print([2010, 1000]), print([2000, 1000], { bbox: [5, 5, 6, 6] })])], "footing", [F("F1", [2000, 1000, 400]), F("F2", [3000, 2000, 500])])]);
+    expect(t.total_kg).toBeCloseTo(2 * (5 * 2 + 10 * 1) * 0.888, 10);
+    expect(t.lines.every((l) => l.mark === "F1" && l.status === "estimated" && /only type/.test(l.reason))).toBe(true);
+    expect(t.concrete.filter((m) => !m.plain).reduce((a, m) => a + m.m3, 0)).toBeCloseTo(1.6, 10);
+  });
+  it("never picks a type when two have the size, or none has it", () => {
+    const two = steelFromSheets([sheet([plan([print([2000, 1000])])], "footing", [F("F1", [2000, 1000, 400]), F("F2", [2000, 1000, 500])])]);
+    expect(two).toMatchObject({ total_kg: 0, partial: true });
+    expect(two.open[0].reason).toMatch(/several types/);
+    expect(steelFromSheets([sheet([plan([print([2500, 1000])])], "footing", [F("F1", [2000, 1000, 400])])]).open[0].reason).toMatch(/no type of the schedule/);
+    // plain concrete reaching further out than the schedule says: another footing
+    expect(steelFromSheets([sheet([plan([print([2000, 1000], { plain_mm: 300 })])], "footing", [F("F1", [2000, 1000, 400])])]).total_kg).toBe(0);
+  });
+
+  it("ignores the outline around two footings", () => {
+    const prints = [print([2000, 1000], { bbox: [0, 0, 20, 10] }), print([2000, 1000], { bbox: [60, 0, 80, 10] }), print([8000, 1000], { bbox: [0, 0, 80, 10] })];
+    const t = steelFromSheets([sheet([plan(prints)], "footing", [F("F1", [2000, 1000, 400])])]);
+    expect([t.open, t.concreteGaps, t.concreteMissing]).toEqual([[], [], []]);
+  });
+
+  it("takes wall bars in both faces, the end bars twice, and the ties as assumed", () => {
+    const wall = view({ view_id: "v2", title: "COLUMNS PLAN", marks: { footing: [], column: [], slab: [], wall: [{ mark: "W1", bbox: box }] } });
+    const row: ScheduleRow = { mark: "W1", unread: [], storeys: [{ span: "FROM FIRST FLOOR TO ROOF", bars: [bar("4T16")], b_mm: 250, h_mm: 3000, shape: null, vertical: [bar("T12-200")], horizontal: [bar("T10-200")], ties: [bar("T8-400")] }] };
+    const floors = [view({ levels: [10] }), view({ view_id: "v3", title: "ROOF FRAMING PLAN", levels: [14] })];
+    const t = steelFromSheets([sheet([wall, ...floors], "wall", [row, { mark: "W2", unread: [], storeys: [] }])]);
+    const metres = (id: string) => t.lines.filter((l) => l.rule === id && l.status !== "open").map((l) => l.metres);
+    expect(metres("WALL")).toEqual([2 * 4 * 4, 2 * 15 * 4, 2 * 20 * 3].map((n) => expect.closeTo(n, 8)));
+    expect(metres("WALL-TIE")).toEqual([expect.closeTo((3000 / 400) * (4000 / 400) * 2 * 0.25, 8)]);
+    expect(t.concrete.find((m) => m.element === "wall")?.m3).toBeCloseTo(3, 10);
+    expect(t.lines.find((l) => l.mark === "W2")).toMatchObject({ status: "open", kg: 0 });
+    expect(t.total_kg + (t.assumed_kg ?? 0)).toBeCloseTo(t.lines.reduce((a, l) => a + l.kg, 0), 8);
+  });
+
+  it("assumes equal storeys between two printed levels, outside the total, and only for a likely height", () => {
+    const run = (top: number) => steelFromSheets([sheet([colPlan, view({ title: "GROUND FLOOR PLAN", levels: [0] }), view({ view_id: "v3", title: "SECOND FLOOR PLAN", levels: [top] })], "column", [{ mark: "C1", unread: [], storeys: [storey("FROM GROUND FLOOR TO FIRST FLOOR")] }])]);
+    const t = run(7);
+    expect(t.total_kg).toBe(0);
+    expect(t.assumed_kg).toBeCloseTo(4 * 3.5 * 1.58, 8);
+    expect(t.assumed?.map((a) => a.rule)).toEqual(["STOREY-EVEN"]);
+    expect(t.lines[0].reason).toMatch(/equal storeys between the printed levels 0\.00 and 7\.00/);
+    expect(run(14).assumed_kg).toBe(0);
+  });
+
+  it("marks every line that rests on a row the AI copied", () => {
+    const copied = { mark: "F1", unread: [], copied: true as const, rc_mm: [2000, 1000, 400], bottom: [bar("T12-200")] };
+    const marks = { footing: [{ mark: "F1", bbox: box }], column: [], slab: [] };
+    const t = steelFromSheets([sheet([view({ title: "FOUNDATION PLAN", marks })], "footing", [copied])]);
+    expect(t.total_kg).toBeGreaterThan(0);
+    expect(t.lines.every((l) => l.status === "estimated" && l.reason.includes("linked by the AI: its schedule row"))).toBe(true);
   });
 });
 

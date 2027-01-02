@@ -478,8 +478,8 @@
       "ratio": "{{kg}} kg Stahl pro m³ Beton. Üblich sind 80 bis 150.",
       "counted": "Gezählt",
       "allowanceRow": "Zuschlag, nicht in der Zahl darüber",
-      "notRead_one": "{{count}} Teil Ihrer Pläne wurde nicht gelesen, weil eine Mengenermittlung eine Grenze hat. Die Mengen daraus fehlen hier. Senden Sie weniger Dateien auf einmal, damit alles gelesen wird.",
-      "notRead_other": "{{count}} Teile Ihrer Pläne wurden nicht gelesen, weil eine Mengenermittlung eine Grenze hat. Die Mengen daraus fehlen hier. Senden Sie weniger Dateien auf einmal, damit alles gelesen wird.",
+      "notRead_one": "{{count}} Plan wurde nicht von der KI gelesen, weil eine Mengenermittlung eine Grenze hat. Was nur die KI darin gefunden hätte, fehlt hier.",
+      "notRead_other": "{{count}} Pläne wurden nicht von der KI gelesen, weil eine Mengenermittlung eine Grenze hat. Was nur die KI darin gefunden hätte, fehlt hier.",
       "floors": "Ein Grundriss steht vielleicht für mehrere Geschosse. Der Stahl gilt für ein Geschoss, bis Sie es unter «Eine Zahl prüfen oder ändern» angeben.",
       "nothing": "In diesen Dateien konnte nichts gemessen werden. Versuchen Sie es mit einem Tragwerksplan oder einem Modell.",
       "boq_one": "Leistungsverzeichnis, {{count}} Position",
@@ -502,7 +502,11 @@
       "boqHint_one": "Die letzte Position ist nicht gezählter Stahl.",
       "boqHint_other": "Die letzten {{count}} Positionen sind nicht gezählter Stahl.",
       "storedAll": "Die KI hat diese Blätter schon einmal gelesen, daher wurden ihre gespeicherten Antworten verwendet. Die Mengen wurden neu berechnet.",
-      "storedSome": "{{stored}} von {{total}} KI-Antworten waren aus einer früheren Lesung gespeichert. Die Mengen wurden neu berechnet."
+      "storedSome": "{{stored}} von {{total}} KI-Antworten waren aus einer früheren Lesung gespeichert. Die Mengen wurden neu berechnet.",
+      "notReadPages": "Seiten: {{pages}}. Damit sie gelesen werden, laden Sie diese Seiten als eigene Mengenermittlung hoch.",
+      "provisionalRow": "Nicht aus den Plänen gelesen, Richtwert je m³",
+      "provisionalWarning": "Nur {{counted}} t sind aus den Plänen gezählt. Weitere {{t}} t sind nur ein Richtwert je m³ Beton, weil diese Stäbe nicht gelesen werden konnten. Nicht als Mengenermittlung kalkulieren.",
+      "provisionalOnly": "Es konnten keine Stäbe gezählt werden. Die {{t}} t im Leistungsverzeichnis sind nur ein Richtwert je m³ Beton. Nicht als Mengenermittlung kalkulieren."
     },
     "allowance": {
       "title": "Was der Zuschlag umfasst",
@@ -592,7 +596,7 @@
         "mesh": "Netzbewehrung",
         "additional": "Zulagen",
         "beams": "Balken",
-        "columns": "Stützen und Fundamente",
+        "columns": "Stützen, Wände und Fundamente",
         "total": "Summe"
       },
       "found": {
@@ -602,8 +606,8 @@
         "additional_other": "{{count}} Zulagen gefunden",
         "beams_one": "{{count}} Balken gefunden",
         "beams_other": "{{count}} Balken gefunden",
-        "columns_one": "{{count}} Stütze oder Fundament gefunden",
-        "columns_other": "{{count}} Stützen oder Fundamente gefunden"
+        "columns_one": "{{count}} Stütze, Wand oder Fundament gefunden",
+        "columns_other": "{{count}} Stützen, Wände oder Fundamente gefunden"
       },
       "help": {
         "mesh": "Die Grundbewehrung der Decke, oben und unten, in beide Richtungen. Prüfen Sie Fläche und Abstand.",
@@ -615,7 +619,7 @@
         "mesh": "Auf diesen Plänen wurde keine Netzbewehrung gelesen.",
         "additional": "Auf diesen Plänen wurden keine Zulagen gelesen.",
         "beams": "Auf diesen Plänen wurden keine Balken gelesen.",
-        "columns": "Auf diesen Plänen wurden keine Stützen oder Fundamente gelesen."
+        "columns": "In diesen Plänen wurden keine Stützen, Wände oder Fundamente gelesen."
       },
       "stepTotal": "Dieser Plan: {{kg}} kg",
       "onlyOpen": "Nur Offenes zeigen ({{count}})",
@@ -660,7 +664,7 @@
         "hanger": "Montagestäbe",
         "link": "Bügel",
         "side": "Seitliche Stäbe",
-        "vertical": "Längsstäbe"
+        "vertical": "Senkrechte Stäbe"
       },
       "element": {
         "slab": "Decken",
@@ -669,7 +673,8 @@
         "column": "Stützen",
         "footing": "Fundamente",
         "stair": "Treppen",
-        "other": "Andere"
+        "other": "Andere",
+        "wall": "Wände"
       },
       "reason": {
         "measured": "Länge im Plan gemessen",
@@ -731,14 +736,39 @@
         "commonLength": "keine Länge angegeben: {{m}} m Auflager und {{reach}} m nach jeder Seite",
         "commonPair": "die Liste nennt keine gemeinsamen oberen Stäbe (C5) für diese zwei Balken",
         "innerLinkSize": "{{n}} Stäbe an jeder Längsseite: innerer Bügel {{a}} × {{b}} mm",
-        "tie": "ein Querhaken über die {{mm}}-mm-Seite"
+        "tie": "ein Querhaken über die {{mm}}-mm-Seite",
+        "onlyTie": "keine Position im Plan: {{mark}} ist der einzige Zerrbalken mit der gezeichneten Breite",
+        "onlySize": "keine Position im Plan: der einzige Typ der Liste mit der gezeichneten Grösse",
+        "severalSizes": "keine Position im Plan, und mehrere Typen der Liste haben diese Grösse",
+        "noTypeSize": "kein Typ der Liste hat die gezeichnete Grösse",
+        "noNumber": "die Position hat keine Nummer: {{mark}} nach der Notiz oder der Grösse",
+        "shareInner": "keine Länge angegeben: {{pct}}% der Spannweite an jedem inneren Auflager",
+        "shareOuter": "keine Länge angegeben: {{pct}}% der Spannweite an jedem äusseren Ende",
+        "shareCantilever": "keine Länge angegeben: {{pct}}% der Länge eines Kragarms",
+        "shareEnd": "keine Länge angegeben: {{pct}}% der Spannweite an diesem Ende",
+        "drawnSection": "der Querschnitt ist an seiner Zeichnung in der Liste gemessen",
+        "evenStoreys": "eine Höhenkote fehlt: gleich hohe Geschosse zwischen den Koten {{from}} und {{to}}",
+        "wallEnds": "an beiden Enden der Wand",
+        "bothFaces": "auf beiden Seiten",
+        "wallTies": "der Abstand gilt längs der Wand und in der Höhe",
+        "notMarked": "in der Liste, aber in keinem Plan bezeichnet",
+        "innerLinksShared": "{{n}} Stäbe je Längsseite, verteilt auf {{links}} innere Bügel: innerer Bügel {{a}} × {{b}} mm",
+        "openEdge": "der Deckenrand ist nicht geschlossen",
+        "openPanel": "das Deckenfeld ist nicht durch Balken geschlossen",
+        "fewDimensions": "weniger als 3 angegebene Masse passen zu ihren Linien",
+        "twoSchedules": "zwei Listen geben für diese Position verschiedene Stäbe an; die erste gilt",
+        "cell": "Zelle nicht verstanden: {{cell}}"
       },
       "remark": {
         "scale": "{{where}}: Auf dem Blatt steht 1:{{stated}}, aber {{count}} eingetragene Masse zeigen einen Druck in 1:{{ratio}}. Der gemessene Massstab gilt.",
         "once": "{{where}}: derselbe Plan wie auf {{other}}, einmal gezählt.",
         "repeat": "{{where}}: Dieser Plan gilt für {{count}} gleiche Geschosse, seine Stäbe zählen {{count}}-mal.",
         "note": "{{where}}: Bitte diesen Hinweis prüfen, er kann die Zählung ändern: {{note}}",
-        "slabLinked": "{{where}}: Die KI hat {{beam}} eine {{mm}} mm dicke Decke zugeordnet; das bestimmt die seitlichen Stäbe. Bitte prüfen."
+        "slabLinked": "{{where}}: Die KI hat {{beam}} eine {{mm}} mm dicke Decke zugeordnet; das bestimmt die seitlichen Stäbe. Bitte prüfen.",
+        "scaleSet": "{{where}}: Im Plan steht 1:{{stated}}, die anderen Pläne zeigen aber, dass sie 1:{{ratio}} gedruckt sind. Es gilt der gemessene Massstab.",
+        "scaleBars": "{{where}}: Im Plan steht 1:{{stated}}, aber {{count}} Stäbe mit angegebener Länge zeigen, dass er 1:{{ratio}} gedruckt ist. Es gilt der gemessene Massstab.",
+        "concreteMissing": "Beton, {{element}}: {{count}} von {{of}} konnten nicht gemessen werden und fehlen in der Zahl: {{what}}.",
+        "rateKept": "{{element}}: Die Hauptstäbe konnten nicht gelesen werden, daher behält das Leistungsverzeichnis für den Rest dieses Stahls einen Richtwert."
       },
       "total": {
         "title": "Bewehrungsstahl",
@@ -924,7 +954,8 @@
         "Other": "Andere"
       },
       "share": "Anteil am gezählten Stahl",
-      "element": "Bauteil"
+      "element": "Bauteil",
+      "byDiaPart": "Nach Stabdurchmesser, für die Stab für Stab ermittelten {{t}} t:"
     },
     "progress": {
       "title": {

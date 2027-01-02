@@ -39,6 +39,8 @@ import sys
 from typing import Dict, List, Optional, Tuple
 
 import rebar_reader
+from notation import MARK_RE, clean_mark  # noqa: E402
+from page_text import keep_shx, text_lines, write_shx
 
 try:
     import pymupdf as fitz  # PyMuPDF >= 1.24
@@ -586,16 +588,8 @@ def mark_grid_runs(runs: List[dict]) -> List[dict]:
 # ---------------------------------------------------------------------------
 
 def extract_text_lines(page, max_lines: int) -> List[dict]:
-    lines = []
-    data = page.get_text("dict")
-    for block in data.get("blocks", []):
-        for line in block.get("lines", []):
-            text = "".join(span.get("text", "") for span in line.get("spans", [])).strip()
-            if not text:
-                continue
-            size = max((span.get("size", 0) for span in line.get("spans", [])), default=0)
-            lines.append({"text": text, "bbox": [round(v, 1) for v in line.get("bbox", (0, 0, 0, 0))],
-                          "size": round(size, 1)})
+    lines = [{"text": l["text"], "bbox": [round(v, 1) for v in l["bbox"]], "size": round(l["size"], 1)}
+             for l in text_lines(page)]
     return lines[:max_lines]
 
 
@@ -634,8 +628,10 @@ def detect_paper_size(width_pt: float, height_pt: float) -> Optional[str]:
 
 
 def extract_tables(page, max_rows: int = 200, drawings: Optional[list] = None,
-                   lines: Optional[List[dict]] = None) -> List[dict]:
+                   lines: Optional[List[dict]] = None, stroke_font: bool = False) -> List[dict]:
     tables = []
+    if stroke_font and drawings is not None:  # the strokes of the letters are not the lines of a table
+        drawings = [d for d in drawings if max(d["rect"].width, d["rect"].height) >= 12]
     try:
         # reuse the vector paths already read for the geometry (saves a second pass)
         found = page.find_tables(paths=drawings) if drawings is not None else page.find_tables()
@@ -663,7 +659,7 @@ def extract_tables(page, max_rows: int = 200, drawings: Optional[list] = None,
         header_text = " ".join(c for r in rows[:3] for c in r).upper()
         schedule_words = bool(re.search(r"\b(MARK|TYPE|SIZE|WIDTH|DEPTH|THICK|LENGTH|DIA|BAR|REMARKS|SCHEDULE)\b",
                                         header_text))
-        marks = sum(1 for r in rows[1:] if r and re.match(r"^[A-Z]{1,4}-?\d{1,3}[A-Z]?$", r[0].replace(" ", "")))
+        marks = sum(1 for r in rows[1:] if r and MARK_RE.match(clean_mark(r[0])))
         dense = filled / max(1, cells) >= 0.6 and header_filled >= max(2, int(0.6 * len(rows[0])))
         sparse_schedule = schedule_words and marks >= 1 and filled / max(1, cells) >= 0.25
         if ncols < 2 or not (dense or sparse_schedule):
@@ -931,19 +927,22 @@ def assign_view_metadata(views: List[dict], lines: List[dict], rect) -> None:
                 if l["bbox"][2] >= bb[0] and l["bbox"][0] <= bb[2]
                 and (bb[1] - 3 * margin) <= l["bbox"][1] <= (bb[3] + 3 * margin)]
         near = near + [l for l in band if l not in near]
+        titles = [l for l in near if VIEW_TITLE_RE.search(l["text"]) and not TITLE_BLOCK_RE.search(l["text"])]
+        titles.sort(key=lambda l: (-l["size"], l["bbox"][1]))
         anchor = v.get("anchor")
         if anchor:
-            v["title"] = anchor["title"]
+            # the scale of a title block stands away from the name of the sheet
+            v["title"] = anchor["title"] or next((l["text"] for l in titles if re.search(r"\bPLAN\b", l["text"]) and "KEY" not in l["text"].upper()), None)
             own = anchor["scale_candidates"]
             others = [c for c in find_scale_candidates(near) if c["ratio"] not in {o["ratio"] for o in own}]
             v["scale_candidates"] = (own + others)[:5]
         else:
-            titles = [l for l in near if VIEW_TITLE_RE.search(l["text"]) and not TITLE_BLOCK_RE.search(l["text"])]
-            titles.sort(key=lambda l: (-l["size"], l["bbox"][1]))
             v["title"] = titles[0]["text"] if titles else None
             v["scale_candidates"] = find_scale_candidates(near)[:5]
         t = (v["title"] or "").lower()
-        if "section" in t or "sect" in t:
+        if re.search(r"\bplan\b", t):  # also "first floor plan (reinforcement details)"
+            v["kind_hint"] = "plan"
+        elif "section" in t or "sect" in t:
             v["kind_hint"] = "section"
         elif "detail" in t or "det." in t:
             v["kind_hint"] = "detail"
@@ -955,6 +954,19 @@ def assign_view_metadata(views: List[dict], lines: List[dict], rect) -> None:
             v["kind_hint"] = "plan"
         else:
             v["kind_hint"] = None
+    title_from_block(views)
+
+
+def title_from_block(views: List[dict]) -> None:
+    """A sheet with one plan often names it in the title block only: that name belongs to the plan."""
+    size = lambda v: (v["bbox"][2] - v["bbox"][0]) * (v["bbox"][3] - v["bbox"][1])
+    largest = max(views, key=size, default=None)
+    named = [v for v in views if re.search(r"\bPLAN\b", v["title"] or "") and "KEY" not in v["title"].upper()]
+    if not largest or largest["title"] or len(named) != 1 or size(named[0]) > 0.25 * size(largest):
+        return
+    largest["title"], largest["kind_hint"] = named[0]["title"], "plan"
+    largest["scale_candidates"] = largest["scale_candidates"] or named[0]["scale_candidates"]
+    named[0]["title"], named[0]["kind_hint"] = None, None
 
 
 # ---------------------------------------------------------------------------
@@ -1032,6 +1044,7 @@ def open_pdf(path: str):
     unrotated coordinates, so views, shapes and tiles land in the wrong place. remove_rotation()
     keeps the sheet's look and puts everything in one coordinate space (in memory only)."""
     doc = fitz.open(path)
+    keep_shx(doc)
     for page in doc:
         if page.rotation:
             try:
@@ -1140,6 +1153,7 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
     page_number = i + 1
 
     drawings = page.get_drawings()
+    labels, drawings = write_shx(page, drawings)
     closed, groups, hatch, stats = collect_geometry(page, drawings)
     runs = find_line_runs(groups)
     # Dashed outlines (hidden footings, beams under slabs) close once their
@@ -1153,7 +1167,7 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
         f["source"] = "dashed-face"
         faces.append(f)
     lines = extract_text_lines(page, max_text_lines)
-    tables = extract_tables(page, drawings=drawings, lines=lines)
+    tables = extract_tables(page, drawings=drawings, lines=lines, stroke_font=bool(labels))
 
     # scanned sheet detection
     image_cover = 0.0
@@ -1164,7 +1178,9 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
     except Exception:
         pass
     image_cover_ratio = image_cover / max(1.0, page_area)
-    is_vector = stats["paths"] >= 5 and image_cover_ratio < 0.8
+    # pictures beside the plans (3D views, logos, a photo behind them) do not make a drawing with its own text a scan
+    drawn = stats["segments"] >= 200 and sum(len(l["text"]) for l in lines) >= 400
+    is_vector = stats["paths"] >= 5 and (image_cover_ratio < 0.8 or drawn)
 
     borders = detect_border(closed, rect)
     title_block = detect_title_block(lines, closed, rect)
@@ -1368,7 +1384,7 @@ def analyse_page(path: str, doc, i: int, out_dir: str, max_polygons: int, max_pe
     rebar = None
     if is_vector:
         try:
-            rebar = rebar_reader.read_page(page, drawings, views, tables, scale_candidates)
+            rebar = rebar_reader.read_page(page, drawings, views, tables, scale_candidates, polygons=polygons)
         except Exception as e:  # steel is extra information: the sheet's other quantities still count
             warnings.append(f"Page {page_number}: the steel on this sheet could not be read ({type(e).__name__}: {e}).")
 
@@ -1426,6 +1442,47 @@ def _analyse_one(job: tuple) -> Tuple[dict, List[str]]:
     return page, warnings
 
 
+def printed_factor(pages: List[dict]) -> Dict[str, float]:
+    """
+    How much smaller than its title says a set was printed, per paper size: from the sheets whose own
+    dimensions or bars show their scale. Nothing for a size on which the sheets do not agree.
+    """
+    found: Dict[str, List[float]] = {}
+    for p in pages:
+        for v in (p["rebar"] or {}).get("views", []):
+            s = v["scale"]
+            if s and s.get("stated") and s["agreeing"] >= 4:
+                found.setdefault(paper_key(p), []).append(s["ratio"] / s["stated"])
+    return {k: sorted(v)[len(v) // 2] for k, v in found.items() if max(v) - min(v) <= 0.015}
+
+
+def paper_key(p: dict) -> str:
+    return f"{round(p['width_pt'] / 10)}x{round(p['height_pt'] / 10)}"
+
+
+def _reread_steel(job: tuple) -> Optional[dict]:
+    """A sheet that could not show its own scale, read again with the one the rest of the set was printed at."""
+    path, page, factor = job
+    doc = open_pdf(path)
+    try:
+        sheet = doc[page["index"]]
+        drawings = sheet.get_drawings()
+        drawings = write_shx(sheet, drawings)[1]
+        return rebar_reader.read_page(sheet, drawings, page["views"], page["tables"], page["scale_candidates"], factor, page["polygons"])
+    except Exception:  # the first reading stands
+        return None
+    finally:
+        doc.close()
+
+
+def with_printed_scale(path: str, pages: List[dict], run=map) -> None:
+    factors = printed_factor(pages)
+    unsure = lambda r: any(not v["scale"] for v in r["views"]) or any(s["table_id"] == "standing" for s in r["schedules"])
+    again = [p for p in pages if paper_key(p) in factors and p["rebar"] and unsure(p["rebar"])]
+    for p, rebar in zip(again, run(_reread_steel, [(path, p, factors[paper_key(p)]) for p in again])):
+        p["rebar"] = rebar or p["rebar"]
+
+
 def worker_count(pages: int) -> int:
     env = os.environ.get("PDF_TAKEOFF_WORKERS")
     if env and env.isdigit():
@@ -1453,6 +1510,7 @@ def analyse_pdf(path: str, out_dir: str, max_pages: int, max_polygons: int,
             result["pages"].append(analyse_page(path, doc, i, out_dir, max_polygons, max_per_view,
                                                 max_text_lines, result["warnings"]))
         doc.close()
+        with_printed_scale(path, result["pages"])
         return result
     doc.close()
     # Sheets are independent: analyse them in parallel processes, keep page order.
@@ -1464,6 +1522,7 @@ def analyse_pdf(path: str, out_dir: str, max_pages: int, max_polygons: int,
             for w in warnings:
                 if w not in result["warnings"]:
                     result["warnings"].append(w)
+        with_printed_scale(path, result["pages"], pool.map)
     return result
 
 

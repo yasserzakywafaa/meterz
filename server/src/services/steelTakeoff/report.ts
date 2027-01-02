@@ -6,7 +6,7 @@ import { STANDARD_RULEBOOK, ruleOf, type Rulebook } from "./rulebook";
 import type { Correction } from "../pdfTakeoff/corrections";
 import type { SteelDecision, SteelTakeoff } from "./index";
 
-const ELEMENT: Record<string, string> = { slab: "Slabs", beam: "Beams", tie_beam: "Tie beams", column: "Columns", footing: "Footings", stair: "Stairs", other: "Other" };
+const ELEMENT: Record<string, string> = { slab: "Slabs", beam: "Beams", tie_beam: "Tie beams", column: "Columns", wall: "Walls", footing: "Footings", stair: "Stairs", other: "Other" };
 const CORRECTION: Record<Correction["kind"], string> = {
   steel: "value corrected", left_out: "taken out of the total", undone: "correction taken back", sections: "sections compared, nothing missing", sections_undone: "sections open again",
   height: "height entered", size: "size entered", scale: "scale entered", placed: "element placed by the AI: kept or not",

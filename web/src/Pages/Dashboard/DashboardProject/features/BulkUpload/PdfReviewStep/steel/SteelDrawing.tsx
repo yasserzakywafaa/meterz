@@ -13,6 +13,7 @@ const COLOR: Record<SteelElement, string> = {
   beam: elementColors.beam,
   tie_beam: elementColors.beam,
   column: elementColors.column,
+  wall: elementColors.slab,
   footing: elementColors.footing,
 };
 const ZOOMS = [1, 1.5, 2, 3, 4];

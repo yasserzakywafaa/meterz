@@ -478,8 +478,8 @@
       "ratio": "{{kg}} kg of steel per m³ of concrete. Usual is 80 to 150.",
       "counted": "Counted",
       "allowanceRow": "Allowance, not in the figure above",
-      "notRead_one": "{{count}} part of your drawings was not read, because one takeoff has a limit. Its quantities are missing here. Send fewer files at a time to have all of them read.",
-      "notRead_other": "{{count}} parts of your drawings were not read, because one takeoff has a limit. Their quantities are missing here. Send fewer files at a time to have all of them read.",
+      "notRead_one": "{{count}} plan was not read by the AI, because one takeoff has a limit. What only the AI would have found on it is missing here.",
+      "notRead_other": "{{count}} plans were not read by the AI, because one takeoff has a limit. What only the AI would have found on them is missing here.",
       "floors": "A plan may stand for several floors. The steel is for one floor until you say so under “Check or change a number”.",
       "nothing": "Nothing could be measured in these files. Try a structural drawing or model.",
       "boq_one": "Bill of quantities, {{count}} line",
@@ -502,7 +502,11 @@
       "boqHint_one": "The last line is steel that is not counted.",
       "boqHint_other": "The last {{count}} lines are steel that is not counted.",
       "storedAll": "The AI has read these sheets before, so its stored answers were used. The quantities were calculated again.",
-      "storedSome": "{{stored}} of {{total}} AI answers were stored from an earlier reading. The quantities were calculated again."
+      "storedSome": "{{stored}} of {{total}} AI answers were stored from an earlier reading. The quantities were calculated again.",
+      "notReadPages": "Pages: {{pages}}. To have them read, upload these pages as a takeoff of their own.",
+      "provisionalRow": "Not read from the drawings, at a rate per m³",
+      "provisionalWarning": "Only {{counted}} t was counted from the drawings. Another {{t}} t is only a rate per m³ of concrete, because those bars could not be read. Do not price it as a takeoff.",
+      "provisionalOnly": "No bars could be counted. The {{t}} t in the BOQ is only a rate per m³ of concrete. Do not price it as a takeoff."
     },
     "allowance": {
       "title": "What the allowance covers",
@@ -592,7 +596,7 @@
         "mesh": "Mesh",
         "additional": "Additional bars",
         "beams": "Beams",
-        "columns": "Columns and footings",
+        "columns": "Columns, walls and footings",
         "total": "Total"
       },
       "found": {
@@ -602,8 +606,8 @@
         "additional_other": "{{count}} additional sets found",
         "beams_one": "{{count}} beam found",
         "beams_other": "{{count}} beams found",
-        "columns_one": "{{count}} column or footing found",
-        "columns_other": "{{count}} columns or footings found"
+        "columns_one": "{{count}} column, wall or footing found",
+        "columns_other": "{{count}} columns, walls or footings found"
       },
       "help": {
         "mesh": "The general bars of the slab, top and bottom, both ways. Check the area and the spacing.",
@@ -615,7 +619,7 @@
         "mesh": "No mesh was read on these drawings.",
         "additional": "No additional bars were read on these drawings.",
         "beams": "No beams were read on these drawings.",
-        "columns": "No columns or footings were read on these drawings."
+        "columns": "No columns, walls or footings were read on these drawings."
       },
       "stepTotal": "This plan: {{kg}} kg",
       "onlyOpen": "Show only what is open ({{count}})",
@@ -660,7 +664,7 @@
         "hanger": "Stirrup hangers",
         "link": "Links / stirrups",
         "side": "Side bars",
-        "vertical": "Column bars"
+        "vertical": "Vertical bars"
       },
       "element": {
         "slab": "Slabs",
@@ -669,7 +673,8 @@
         "column": "Columns",
         "footing": "Footings",
         "stair": "Stairs",
-        "other": "Other"
+        "other": "Other",
+        "wall": "Walls"
       },
       "reason": {
         "measured": "length measured on the drawing",
@@ -731,14 +736,39 @@
         "commonLength": "no length is given: {{m}} m of support and {{reach}} m to each side",
         "commonPair": "the schedule does not name common top bars (C5) for these two beams",
         "innerLinkSize": "{{n}} bars on each long side: inner link {{a}} × {{b}} mm",
-        "tie": "a tie across the {{mm}} mm side"
+        "tie": "a tie across the {{mm}} mm side",
+        "onlyTie": "no mark on the plan: {{mark}} is the only tie beam with the drawn width",
+        "onlySize": "no mark on the plan: the only type of the schedule with the drawn size",
+        "severalSizes": "no mark on the plan, and several types of the schedule have this size",
+        "noTypeSize": "no type of the schedule has the drawn size",
+        "noNumber": "the mark has no number: {{mark}} by the note or the size",
+        "shareInner": "no length is given: {{pct}}% of the span at each inner support",
+        "shareOuter": "no length is given: {{pct}}% of the span at each outer end",
+        "shareCantilever": "no length is given: {{pct}}% of the span of a cantilever",
+        "shareEnd": "no length is given: {{pct}}% of the span at this end",
+        "drawnSection": "the section is measured on its drawing in the schedule",
+        "evenStoreys": "one level is not printed: equal storeys between the levels {{from}} and {{to}}",
+        "wallEnds": "at both ends of the wall",
+        "bothFaces": "in both faces",
+        "wallTies": "the spacing is used along the wall and up it",
+        "notMarked": "in the schedule, but not marked on a plan",
+        "innerLinksShared": "{{n}} bars on each long side, shared by {{links}} inner links: inner link {{a}} × {{b}} mm",
+        "openEdge": "the edge of the floor does not close",
+        "openPanel": "its panel is not closed by beams",
+        "fewDimensions": "fewer than 3 written dimensions agree with their lines",
+        "twoSchedules": "two schedules give this mark different bars; the first is used",
+        "cell": "cell not understood: {{cell}}"
       },
       "remark": {
         "scale": "{{where}}: the sheet says 1:{{stated}}, but {{count}} written dimensions show it is printed at 1:{{ratio}}. The measured scale is used.",
         "once": "{{where}}: the same plan as on {{other}}; counted once.",
         "repeat": "{{where}}: this plan stands for {{count}} identical floors, so its bars count {{count}} times.",
         "note": "{{where}}: please check this note, it may change how bars are counted: {{note}}",
-        "slabLinked": "{{where}}: the AI linked a {{mm}} mm slab to {{beam}}, which decides its side bars. Please check."
+        "slabLinked": "{{where}}: the AI linked a {{mm}} mm slab to {{beam}}, which decides its side bars. Please check.",
+        "scaleSet": "{{where}}: the sheet says 1:{{stated}}, but the other sheets show they are printed at 1:{{ratio}}. The measured scale is used.",
+        "scaleBars": "{{where}}: the sheet says 1:{{stated}}, but {{count}} bars with a printed length show it is printed at 1:{{ratio}}. The measured scale is used.",
+        "concreteMissing": "Concrete, {{element}}: {{count}} of {{of}} could not be measured and are not in the figure: {{what}}.",
+        "rateKept": "{{element}}: the main bars could not be read, so the BOQ keeps a rate for the rest of this steel."
       },
       "total": {
         "title": "Reinforcement steel",
@@ -925,7 +955,8 @@
         "Other": "other"
       },
       "share": "Share of counted steel",
-      "element": "Element"
+      "element": "Element",
+      "byDiaPart": "By bar size, for the {{t}} t taken off bar by bar:"
     },
     "progress": {
       "title": {
