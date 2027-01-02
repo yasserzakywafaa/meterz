@@ -53,6 +53,8 @@ export enum ProjectStatus {
 export interface SaveProjectBoqBody {
   boq: BoqDocument;
   tenderInfo?: TenderInfoEmbedded;
+  /** the takeoff these quantities come from: it stays with the project */
+  takeoffId?: string;
 }
 
 export interface UpdateProjectBody {

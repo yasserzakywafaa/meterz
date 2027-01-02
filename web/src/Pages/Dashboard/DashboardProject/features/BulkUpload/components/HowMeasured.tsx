@@ -7,6 +7,7 @@ import { useBulkUploadContext } from "../store/Provider";
 import BimTakeoffPanel from "./BimTakeoffPanel";
 import ConfidenceReport from "./ConfidenceReport";
 import HybridTakeoffPanel from "./HybridTakeoffPanel";
+import OriginalFiles from "./OriginalFiles";
 import PerFileTable from "./PerFileTable";
 
 /** How each number came about, for the reader who wants to check: nothing here changes a quantity. */
@@ -28,6 +29,7 @@ const HowMeasured = ({ result }: { result: AggregatedBoqResult }) => {
           <PerFileTable result={result} />
         </div>
       )}
+      <OriginalFiles />
     </Box>
   );
 };

@@ -9,11 +9,8 @@ import {
   updateUserInDb,
 } from "../models/mongoDb";
 import { UpdateWorkspaceBody, Workspace } from "../models/types/workspace";
-import {
-  deleteObject,
-  listObjectKeys,
-  uploadFileToS3,
-} from "./amazonS3";
+import END_POINTS from "../models/endpoints";
+import { media, putMedia, removeMedia } from "./media";
 
 import { ObjectId } from "mongodb";
 import { User } from "../models/types/user";
@@ -185,30 +182,51 @@ const regenerateJoinCode = async (
   return newCode;
 };
 
-const uploadLogo = async (
-  workspaceId: string,
-  buffer: Buffer,
-  mimeType: string,
-): Promise<string> => {
-  const logoPrefix = `workspaces/${workspaceId}/`;
+// ── Logo: a private file, which members see through the server ───────────
 
-  const existingKeys = await listObjectKeys(logoPrefix);
-  for (const key of existingKeys) {
-    await deleteObject(key);
+/** What a picture really is, whatever the browser calls it. Nothing that can carry a script (SVG). */
+const pictureType = (b: Buffer): "png" | "jpeg" | "webp" | null => {
+  if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
+  if (b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return "jpeg";
+  return b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" ? "webp" : null;
+};
+
+/** `logo` of a workspace is a key. Before January 2027 it was the public address of the same file. */
+const logoKeyOf = (workspaceId: string, logo?: string): string | null => {
+  const key = logo && /(workspaces\/[^/?#]+\/logo-[^/?#]+)$/.exec(logo)?.[1];
+  return key?.startsWith(`workspaces/${workspaceId}/`) ? key : null;
+};
+
+/** A workspace as its members get it: the address of the logo on this server, never where the file is. */
+export const shownWorkspace = <T extends Workspace | null>(workspace: T): T => {
+  if (!workspace) return workspace;
+  const key = logoKeyOf(String(workspace._id), workspace.logo);
+  const version = key?.replace(/^.*logo-|\.\w+$/g, "");
+  return { ...workspace, logo: key ? `${END_POINTS.WORKSPACE.LOGO}?v=${version}` : undefined };
+};
+
+const readLogo = async (workspaceId: string): Promise<{ picture: Buffer; type: string } | null> => {
+  const key = logoKeyOf(workspaceId, (await getWorkspaceById(workspaceId))?.logo);
+  const picture = key && (await media().read(key));
+  const type = picture && pictureType(picture);
+  return picture && type ? { picture, type: `image/${type}` } : null;
+};
+
+/** The new one is stored and written down before the old one goes, and nothing but the old one goes. Null: not a picture we take. */
+const uploadLogo = async (workspaceId: string, picture: Buffer): Promise<string | null> => {
+  const type = pictureType(picture);
+  if (!type) return null;
+  const before = logoKeyOf(workspaceId, (await getWorkspaceById(workspaceId))?.logo);
+  const key = `workspaces/${workspaceId}/logo-${Date.now()}.${type}`;
+  await putMedia(key, picture, `image/${type}`);
+  try {
+    await updateDocument<Workspace>(workspaceId, { logo: key, updatedAt: new Date() }, DBCollectionsEnum.workspaces);
+  } catch (error) {
+    await removeMedia(key);
+    throw error;
   }
-
-  const ext = mimeType.split("/")[1] || "png";
-  const fileName = `logo-${Date.now()}.${ext}`;
-  const key = `${logoPrefix}${fileName}`;
-  const url = await uploadFileToS3(key, buffer, mimeType);
-
-  await updateDocument<Workspace>(
-    workspaceId,
-    { logo: url, updatedAt: new Date() },
-    DBCollectionsEnum.workspaces,
-  );
-
-  return url;
+  if (before && before !== key) await removeMedia(before);
+  return shownWorkspace({ _id: workspaceId, logo: key } as unknown as Workspace).logo!;
 };
 
 const WorkspaceService = {
@@ -221,6 +239,7 @@ const WorkspaceService = {
   removeMember,
   regenerateJoinCode,
   uploadLogo,
+  readLogo,
 };
 
 export default WorkspaceService;

@@ -3,10 +3,9 @@ import END_POINTS from "src/application/shared/endpoints";
 import { Notify, ToastTypes } from "src/components/shared/Notification/Notification";
 import { takeFiles } from "src/Pages/Dashboard/DashboardNewTakeoff/filesOnTheWay";
 import i18n from "src/i18n/init";
-import type { QtoJobView } from "src/shared/types/pdfTakeoff";
 import type { Project } from "src/shared/types/project";
 import { boqFromTakeoff } from "./boqFromTakeoff";
-import { jobMemory, type TakeoffConnection, takeoffError } from "./features/BulkUpload";
+import { type FoundTakeoff, type TakeoffConnection, takeoffError } from "./features/BulkUpload";
 
 /** As on the server (PDF_TAKEOFF_MAX_FILES, PDF_TAKEOFF_MAX_FILE_SIZE_MB). */
 export const PROJECT_LIMITS: TakeoffConnection["limits"] = { maxFiles: 30, maxPdfs: 10, maxPdfMB: 50 };
@@ -18,22 +17,17 @@ export const projectTakeoffConnection = (
   onSaved: () => Promise<void>,
   isAdmin: boolean,
 ): TakeoffConnection => {
-  const job = jobMemory(`meterz-takeoff-job-${projectId}`, END_POINTS.DASHBOARD.QTO.JOB);
   return {
     endpoints: END_POINTS.DASHBOARD.QTO,
     limits: PROJECT_LIMITS,
     project: { id: projectId, name: project.name, tenderInfo: project.tenderInfo, country: project.settings?.location?.country, steelUpliftFactors: project.settings?.steelUpliftFactors },
     share: { rules: isAdmin },
     incoming: () => takeFiles(projectId),
-    rememberJob: job.remember,
-    // the server also knows a takeoff the account started in another tab or browser, while it runs
-    findJob: async () => {
-      const { data } = await axios.get<{ job: QtoJobView | null }>(END_POINTS.DASHBOARD.QTO.JOBS_ACTIVE, { params: { projectId } });
-      return data.job ?? job.find();
-    },
-    save: async (result) => {
+    // the project keeps its takeoffs with their drawings, for everybody who may open it
+    findJobs: async () => (await axios.get<{ takeoffs: FoundTakeoff[] }>(END_POINTS.DASHBOARD.PROJECTS.TAKEOFFS(projectId))).data.takeoffs,
+    save: async (result, takeoffId) => {
       try {
-        await axios.put(END_POINTS.DASHBOARD.PROJECTS.SAVE_PROJECT_BOQ(projectId), { boq: boqFromTakeoff(result) });
+        await axios.put(END_POINTS.DASHBOARD.PROJECTS.SAVE_PROJECT_BOQ(projectId), { boq: boqFromTakeoff(result), takeoffId });
       } catch (error) {
         console.error("Save BOQ to project failed:", error);
         Notify({ content: takeoffError(error, "saveFailed"), type: ToastTypes.Error });

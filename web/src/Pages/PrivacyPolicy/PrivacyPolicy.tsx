@@ -13,13 +13,15 @@ import { createWebPageSchema, useSchemaOrg } from "src/shared/utils/schemaOrg";
 import Page from "src/components/shared/Page/Page";
 import { routes } from "src/application/routes";
 import { useLocalizedPath } from "@yasserzakywafaa/client-core/web/i18n";
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   formatLocalizedDate,
   localeFromLanguage,
 } from "@yasserzakywafaa/client-core";
+
+const LAST_UPDATED = new Date("2027-01-02T12:00:00Z");
 
 const PrivacyPolicyPage = () => {
   const { t, i18n } = useTranslation("page");
@@ -40,7 +42,7 @@ const PrivacyPolicyPage = () => {
       "Privacy Policy",
       "This Privacy Policy describes Our policies and procedures on the collection, use, and disclosure of your information when you use the Service and tells you about your privacy rights and how the law protects you.",
       localizedPath(routes.privacyPolicy),
-      new Date("01/07/2024"),
+      LAST_UPDATED,
     );
   }, [localizedPath]);
 
@@ -66,7 +68,7 @@ const PrivacyPolicyPage = () => {
         <Typography variant="subtitle1" gutterBottom>
           {t("legal.lastUpdated")}{" "}
           <span className="bold">
-            {formatLocalizedDate(new Date("01/07/2024"), locale, {
+            {formatLocalizedDate(LAST_UPDATED, locale, {
               dateStyle: "short",
             })}
           </span>
@@ -82,6 +84,21 @@ const PrivacyPolicyPage = () => {
           the Service, you agree to the collection and use of information in
           accordance with this Privacy Policy.
         </Typography>
+
+        <Box component="section" id="files" sx={{ my: 4, maxWidth: "80ch" }}>
+          <Typography variant="h5" component="h2" gutterBottom>
+            {t("legal.files.title")}
+          </Typography>
+          <Typography sx={{ mb: 2 }}>{t("legal.files.intro")}</Typography>
+          <Box component="dl" sx={{ m: 0, "& dt": { fontWeight: 600 }, "& dd": { m: 0, mb: 2 } }}>
+            {(t("legal.files.items", { returnObjects: true }) as Array<{ title: string; text: string }>).map(({ title, text }) => (
+              <Fragment key={title}>
+                <dt>{title}</dt>
+                <dd>{text}</dd>
+              </Fragment>
+            ))}
+          </Box>
+        </Box>
 
         <Box sx={{
           my: 4

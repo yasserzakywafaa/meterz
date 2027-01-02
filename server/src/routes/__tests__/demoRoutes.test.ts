@@ -16,14 +16,6 @@ const h = vi.hoisted(() => {
     pdf: vi.fn(),
   };
 });
-vi.mock("../../services/amazonS3", () => ({
-  uploadFileToS3: async (key: string, _b: Buffer, type: string) => {
-    if (h.s3Down) throw new Error("S3 down");
-    await h.s3Wait;
-    h.stored.push({ key, type });
-    return `https://bucket/${key}`;
-  },
-}));
 vi.mock("../../services/QtoService", () => ({ default: { processMultipleFiles: h.takeoff, processZipFile: h.zip } }));
 vi.mock("../../services/PdfTakeoffService", () => ({ default: { processPdfFiles: h.pdf, recomputeFromDrafts: () => ({ ok: true }), takeoffFile: async () => ({ items: [] }) } }));
 vi.mock("../../middleware/authMiddleware", () => ({
@@ -36,7 +28,9 @@ import { type AiRunRecord, recordAiCall, saveAiRunsWith } from "../../services/a
 import { countDemoWith } from "../../services/demoDays";
 import { readSamplesWith } from "../../services/demoSamples";
 import { createMarketPriceService, memoryPriceStore, setMarketPrices, today } from "../../services/marketPrices/MarketPriceService";
+import { memoryMediaStore, setMediaStore } from "../../services/media";
 import { jobStore, newJob } from "../../services/qtoJobs";
+import { Refusal } from "../../utils/refusal";
 import demoRoutes from "../demoRoutes";
 
 let server: Server;
@@ -55,6 +49,17 @@ const zipOf = (...names: string[]) => {
   names.forEach((n) => zip.addFile(n, Buffer.from("x")));
   return zip.toBuffer();
 };
+
+const files = memoryMediaStore();
+setMediaStore({
+  ...files,
+  put: async (key, body, type) => {
+    if (h.s3Down) throw new Error("S3 down");
+    if (key.includes("/files/")) await h.s3Wait;
+    await files.put(key, body, type);
+    h.stored.push({ key, type });
+  },
+});
 
 beforeAll(async () => {
   (CONFIG as any).OPENROUTER_API_KEY = "test";
@@ -80,10 +85,13 @@ describe("demo takeoff", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject(RESULT);
     expect(h.takeoff.mock.calls[0][0]).toHaveLength(2);
-    expect(h.stored.map((s) => s.key)).toEqual([
-      expect.stringMatching(/^demo\/\d{4}-\d\d-\d\d\/[0-9a-f-]{36}\/1-Plan_1\.dwg$/),
-      expect.stringMatching(/^demo\/.*\/2-model\.rvt$/),
+    expect(h.stored.map((s) => s.key).sort()).toEqual([
+      expect.stringMatching(/^demo\/\d{4}-\d\d-\d\d\/[0-9a-f-]{36}\/files\/1-Plan_1\.dwg$/),
+      expect.stringMatching(/^demo\/.*\/files\/2-model\.rvt$/),
+      expect.stringMatching(/^demo\/.*\/result\.json\.gz$/),
     ]);
+    // one takeoff, one folder
+    expect(new Set(h.stored.map((s) => s.key.split("/").slice(0, 3).join("/"))).size).toBe(1);
   });
 
   it("leaves a record for the admin pages, also without AI and when it failed, and never a file name", async () => {
@@ -152,9 +160,39 @@ describe("demo takeoff", () => {
     expect(h.stored).toEqual([]);
   });
 
-  it("still answers when S3 fails", async () => {
+  it("reads DWG files and ZIPs in the background too, when the page can follow", async () => {
+    const start = async (path: string, field: string, name: string, data: Buffer | string) => {
+      const body = new FormData();
+      body.append("background", "1");
+      body.append(field, new Blob([data as BlobPart]), name);
+      const r = await fetch(`${base}/api/v1/demo/qto/${path}`, { method: "POST", body, headers: { "X-Forwarded-For": `10.0.0.${++visitor}` } });
+      return { status: r.status, job: ((await r.json()) as any).job };
+    };
+    const ended = (jobId: string) =>
+      vi.waitFor(async () => {
+        const { job } = await (await fetch(`${base}/api/v1/demo/qto/jobs/${jobId}`)).json();
+        expect(job.status).toMatch(/done|failed/);
+        return job;
+      });
+    const dwg = await start("bulk-upload", "dwgFiles", "مخطط الأساسات.dwg", "drawing");
+    expect([dwg.status, dwg.job.kind]).toEqual([202, "cad-takeoff"]);
+    // the name is kept as it was typed, the files can be had again, and no answer says where they are
+    expect(await ended(dwg.job.jobId)).toMatchObject({ status: "done", files: [{ name: "مخطط الأساسات.dwg", size: 7 }] });
+    expect(JSON.stringify(await ended(dwg.job.jobId))).not.toMatch(/demo\/|s3|key/i);
+    const file = await fetch(`${base}/api/v1/demo/qto/jobs/${dwg.job.jobId}/files/1`);
+    expect([file.status, await file.text(), file.headers.get("cache-control"), file.headers.get("x-content-type-options")]).toEqual([200, "drawing", "private, no-store", "nosniff"]);
+    expect(file.headers.get("content-disposition")).toMatch(/^attachment/);
+    for (const n of ["2", "0", "..%2F1", "x"]) expect((await fetch(`${base}/api/v1/demo/qto/jobs/${dwg.job.jobId}/files/${n}`)).status).toBe(404);
+
+    h.zip.mockRejectedValueOnce(new Refusal("zipNothing", "nothing in it"));
+    const zip = await start("process-zip", "zipFile", "a.zip", zipOf("a.dwg"));
+    expect(await ended(zip.job.jobId)).toMatchObject({ status: "failed", code: "zipNothing" });
+  });
+
+  it("says so when S3 fails, and keeps the result nowhere else", async () => {
     h.s3Down = true;
-    expect((await post("bulk-upload", "dwgFiles", [["a.dxf", "a"]])).status).toBe(200);
+    const res = await post("bulk-upload", "dwgFiles", [["a.dxf", "a"]]);
+    expect([res.status, (await res.json()).code]).toEqual([503, "notStored"]);
   });
 
   it("refuses other file types and uploads over the size limit", async () => {
@@ -297,7 +335,7 @@ describe("demo takeoff", () => {
     });
     expect(await (await fetch(`${base}/api/v1/demo/qto/jobs/${job.jobId}/result`)).json()).toMatchObject(RESULT);
 
-    const priv = newJob("user-1", "pdf-takeoff", ["private.pdf"]);
+    const priv = newJob({ userId: "user-1", kind: "pdf-takeoff", fileNames: ["private.pdf"], folder: (id) => `users/user-1/takeoffs/${id}` });
     await jobStore().create(priv);
     expect((await fetch(`${base}/api/v1/demo/qto/jobs/${priv._id}`)).status).toBe(404);
     // the dashboard's own routes stay behind the login

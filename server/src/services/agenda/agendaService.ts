@@ -4,6 +4,7 @@ import { MongoClient } from "mongodb";
 import { getDatabaseName, getMongoDbUri } from "../../models/mongoDb";
 import testScheduleJob from "./jobs/testSchedule";
 import CONFIG from "../../config";
+import { cleanStorage } from "../storageCleanup";
 import { marketPrices } from "../marketPrices/MarketPriceService";
 
 // import cron from "node-cron";
@@ -22,6 +23,7 @@ import { marketPrices } from "../marketPrices/MarketPriceService";
 export enum AgendaJobsEnum {
   Test = "test",
   MarketPrices = "market-prices-daily",
+  StorageCleanup = "storage-cleanup-daily",
 }
 
 let agenda: Agenda | undefined;
@@ -57,7 +59,10 @@ const agendaInit = async (): Promise<void> => {
         }
       }, { lockLifetime: 60 * 60_000 });
 
+      agenda.define(AgendaJobsEnum.StorageCleanup, async () => void (await cleanStorage()), { lockLifetime: 60 * 60_000 });
+
       await agenda.start();
+      await agenda.every("17 2 * * *", AgendaJobsEnum.StorageCleanup, {}, { timezone: "UTC" });
 
       if (CONFIG.MARKET_PRICES_DAILY && CONFIG.OPENROUTER_API_KEY) {
         // From 03:00 UTC every 4 h (one stored job, whatever the number of server instances). A country

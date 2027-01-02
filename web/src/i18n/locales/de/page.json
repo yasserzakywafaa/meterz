@@ -245,7 +245,53 @@
     "privacyTitle": "Datenschutzerklärung",
     "termsPageTitle": "Allgemeine Geschäftsbedingungen | Meterz",
     "termsTitle": "Allgemeine Geschäftsbedingungen für Meterz",
-    "lastUpdated": "Zuletzt aktualisiert:"
+    "lastUpdated": "Zuletzt aktualisiert:",
+    "files": {
+      "title": "Ihre Zeichnungen und Dateien",
+      "intro": "Was wir aufbewahren, wenn Sie Zeichnungen oder andere Dateien hochladen, wie lange, und wie Sie es löschen.",
+      "items": [
+        {
+          "title": "Was wir aufbewahren",
+          "text": "Die Dateien, die Sie hochladen (Zeichnungen, Modelle, Stahllisten, Dokumente der Wissensdatenbank, ein Logo des Arbeitsbereichs), und das Ergebnis jedes Aufmaßes, zu dem auch Bilder Ihrer Zeichnungen gehören."
+        },
+        {
+          "title": "Wo",
+          "text": "In einem privaten Speicher von Amazon Web Services in Frankfurt, Deutschland. Die Dateien haben keine öffentliche Adresse. In unserer Datenbank stehen die Mengen und der Ablageort jeder Datei, nicht die Dateien."
+        },
+        {
+          "title": "Wer sie öffnen kann",
+          "text": "Sie, und die Mitglieder Ihres Arbeitsbereichs bei Projekten, die zu ihm gehören. Das Meterz-Team kann sie öffnen, um den Dienst zu betreiben und Ihnen zu helfen."
+        },
+        {
+          "title": "Aufmaße in einem Projekt",
+          "text": "Bleiben, bis Sie das Projekt oder Ihr Konto löschen. Ein Projekt behält das letzte Aufmaß jeder Art (PDF; DWG und Modelle) und das des gespeicherten BOQ. Ältere werden gelöscht, sobald ein neueres fertig ist."
+        },
+        {
+          "title": "Aufmaße ausserhalb eines Projekts",
+          "text": "Werden nach einem Tag gelöscht."
+        },
+        {
+          "title": "Demo ohne Konto",
+          "text": "Dateien und Ergebnisse werden nach 30 Tagen gelöscht. Machen Sie aus einem Demo-Aufmaß ein Projekt, gehört eine Kopie zu diesem Projekt."
+        },
+        {
+          "title": "Links, die Sie teilen",
+          "text": "Enthalten nur die Mengen, nie die Zeichnungen. Dateinamen stehen nur darin, wenn Sie es so wählen. Ein Link wird gelöscht, wenn seine 7, 30 oder 90 Tage um sind, oder früher, wenn Sie ihn beenden."
+        },
+        {
+          "title": "Wissensdatenbank und Logo",
+          "text": "Bleiben, bis Sie das Dokument löschen oder das Logo ersetzen, oder bis der Arbeitsbereich mit dem Konto der Person, der er gehört, gelöscht wird."
+        },
+        {
+          "title": "Antworten der KI",
+          "text": "Um eine Zeichnung zu lesen, werden ihr Text und ihre Bilder an KI-Anbieter gesendet. Deren Antworten bewahren wir bis zu 30 Tage auf, damit dieselbe Zeichnung nicht noch einmal gelesen werden muss. Aufzeichnungen der Kosten, ohne Dateinamen, bleiben 180 Tage."
+        },
+        {
+          "title": "Löschen",
+          "text": "Löschen Sie ein Projekt, ein Dokument oder Ihr Konto, werden die Dateien dazu gleichzeitig aus unserem Speicher gelöscht. Gelingt das einmal nicht sofort, wird es täglich wiederholt, bis es erledigt ist. Soll ein Demo-Upload früher gelöscht werden, schreiben Sie uns."
+        }
+      ]
+    }
   },
   "paymentStatus": {
     "pageTitle": "Zahlung erfolgreich | Meterz",
@@ -431,7 +477,7 @@
         },
         {
           "question": "Wer kann meine Zeichnungen sehen?",
-          "answer": "Im Projekt nur Sie, oder die Mitglieder Ihres Arbeitsbereichs, sobald das Projekt zu einem gehört. Dateien der öffentlichen Demo können öffentlich sein, laden Sie dort also keine vertraulichen Zeichnungen hoch."
+          "answer": "Im Projekt Sie, und die Mitglieder Ihres Arbeitsbereichs, sobald das Projekt zu einem gehört. Das Meterz-Team kann Dateien öffnen, um den Dienst zu betreiben und Ihnen zu helfen. Dateien der Demo sind nicht öffentlich und werden nach 30 Tagen gelöscht; laden Sie dort trotzdem keine vertraulichen Zeichnungen hoch."
         },
         {
           "question": "Wie tritt mein Team bei?",
@@ -477,7 +523,7 @@
     "pageTitle": "Kostenlose Demo | Meterz",
     "title": "Testen Sie Meterz mit Ihren eigenen Plänen",
     "subtitle": "Laden Sie eine Zeichnung oder ein Modell hoch und erhalten Sie Stahl, Beton und ein Leistungsverzeichnis. Ohne Konto.",
-    "publicNotice": "Demo-Dateien können öffentlich sein. Laden Sie keine vertraulichen Pläne hoch.",
+    "publicNotice": "Laden Sie keine vertraulichen Pläne in die Demo. Ihre Dateien sind nicht öffentlich: Das Meterz-Team kann sie öffnen, und nach 30 Tagen werden sie gelöscht.",
     "fileLimits": "Bis zu 10 Zeichnungen oder Modelle, 20 Stahllisten (Excel) und insgesamt 200 MB",
     "cta": {
       "keep": "Konto erstellen und speichern",

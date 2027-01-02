@@ -16,7 +16,7 @@ export const useKeptDemoResult = (userId?: string): void => {
     const waiting = userId ? takeKeptResult() : null;
     if (!waiting) return;
     const { kept, back } = waiting;
-    createProject({ name: kept.name || t("project.untitledProject"), boq: kept.boq }, "demo").then(
+    createProject({ name: kept.name || t("project.untitledProject"), boq: kept.boq }, "demo", kept.takeoffId).then(
       (projectId) => {
         Notify({ content: t("newTakeoff.demoKept"), type: ToastTypes.Success });
         navigate(routes.dashboard.projects.projectById(projectId));

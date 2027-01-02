@@ -48,11 +48,18 @@ workspaceRoutes.post(
   WorkspaceController.regenerateJoinCode,
 );
 
+const LOGO_MAX_MB = 2;
+const logoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: LOGO_MAX_MB * 1024 * 1024, files: 1 } }).single("logo");
 workspaceRoutes.post(
-  END_POINTS.WORKSPACE.UPLOAD_LOGO,
+  END_POINTS.WORKSPACE.LOGO,
   authMiddleware,
-  multer({ storage: multer.memoryStorage() }).single("logo"),
+  (req, res, next) =>
+    logoUpload(req, res, (error: unknown) => {
+      if (error) res.status(400).json({ message: `The logo must be one picture of up to ${LOGO_MAX_MB} MB` });
+      else next();
+    }),
   WorkspaceController.uploadLogo,
 );
+workspaceRoutes.get(END_POINTS.WORKSPACE.LOGO, authMiddleware, WorkspaceController.getLogo);
 
 export default workspaceRoutes;

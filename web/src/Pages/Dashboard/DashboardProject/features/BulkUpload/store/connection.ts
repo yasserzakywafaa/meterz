@@ -4,6 +4,7 @@ import type { PdfTakeoffResponse, QtoJobView } from "src/shared/types/pdfTakeoff
 import type { SharedResult, ShareRow } from "src/shared/types/share";
 import type { Project } from "src/shared/types/project";
 import type { UploadLimits } from "../uploadRules";
+import type { TakeoffKind } from "./progress";
 
 /** Links a visitor made in this browser, and how to make and stop one. */
 export interface ResultLinks {
@@ -34,6 +35,12 @@ export interface SampleDrawings {
   licenceUrl: string;
 }
 
+/** `saved`: an older takeoff, when what was saved comes from that one. */
+export interface FoundTakeoff {
+  job: QtoJobView;
+  saved?: QtoJobView | null;
+}
+
 /**
  * What the takeoff is connected to. The upload, the progress and the quantities are the same on every page;
  * a page only brings its own connection: where the data comes from, its limits, and whether and where
@@ -55,16 +62,16 @@ export interface TakeoffConnection {
   readOnly?: boolean;
   /** Files brought along from another page, once: the takeoff starts with them at once. */
   incoming?: () => File[] | null;
-  /** The PDF takeoff to go on with after a reload, running or just finished. Throws when the server cannot be asked. */
-  findJob: () => Promise<QtoJobView | null>;
-  /** Called with the id of a started PDF takeoff, and with null once it is not needed any more. */
-  rememberJob: (jobId: string | null) => void;
-  /** Saves the result and resolves with false when it failed (a toast says why). Left out: no save button. */
-  save?: (result: AggregatedBoqResult) => Promise<boolean>;
+  /** The takeoffs to go on with when the page is opened, running or finished, at most one of each kind. Throws when the server cannot be asked. */
+  findJobs: () => Promise<FoundTakeoff[]>;
+  /** Called with the id of a started takeoff, and with null once it is not needed any more. Left out: the server knows them. */
+  rememberJob?: (kind: TakeoffKind, jobId: string | null) => void;
+  /** Saves the result and resolves with false when it failed (a toast says why). `jobId`: its takeoff, so that its drawings stay with it. Left out: no save button. */
+  save?: (result: AggregatedBoqResult, jobId?: string) => Promise<boolean>;
   /** A review by an engineer: a link with the steel rules and room for answers. `rules`: may see the steel rules, so may send them. Left out: no such link. */
   share?: { rules: boolean };
   /** Links to the numbers for readers without an account. Left out: this page keeps results in another way. */
   links?: ResultLinks;
   /** Instead of saving: what a reader without a project can do to keep the result. */
-  keep?: { label: string; open: (result: AggregatedBoqResult) => void };
+  keep?: { label: string; open: (result: AggregatedBoqResult, jobId?: string) => void };
 }

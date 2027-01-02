@@ -9,8 +9,6 @@ export interface KnowledgeDocument {
   fileName: string;
   fileType: KBDocumentType;
   fileSize: number;
-  s3Key: string;
-  s3Url: string;
   status: KBDocumentStatus;
   tags?: string[];
   projectName?: string;

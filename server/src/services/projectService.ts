@@ -14,6 +14,7 @@ import {
   SaveProjectBoqBody,
   UpdateProjectBody,
 } from "src/models/types/project";
+import { deleteTakeoffsOfProject } from "./takeoffs";
 import { removeSharesOf } from "./takeoffShares";
 
 const getProjectsCount = async () => {
@@ -87,13 +88,19 @@ const moveToWorkspace = async (
   return modifiedCount;
 };
 
+/** Links to its takeoffs, its drawings and results: they go before the project, so that none is left without one. */
+export const deleteWhatBelongsTo = async (projectId: string): Promise<void> => {
+  await removeSharesOf({ projectId });
+  await deleteTakeoffsOfProject(projectId);
+};
+
 /** With the account of a person: the projects that belong to nobody else. */
 const deletePersonalProjects = async (userId: string): Promise<number> => {
   if (!userId) return 0;
   const mine = await projectsCollection()
     .find(personalOf(userId), { projection: { _id: 1 } })
     .toArray();
-  for (const { _id } of mine) await removeSharesOf({ projectId: String(_id) });
+  for (const { _id } of mine) await deleteWhatBelongsTo(String(_id));
   return (await projectsCollection().deleteMany(personalOf(userId))).deletedCount;
 };
 
@@ -113,7 +120,7 @@ const getProjectById = async (projectId: string) => {
 };
 
 const deleteProject = async (projectId: string) => {
-  await removeSharesOf({ projectId });
+  await deleteWhatBelongsTo(projectId);
   return await deleteDocument(projectId, DBCollectionsEnum.projects);
 };
 

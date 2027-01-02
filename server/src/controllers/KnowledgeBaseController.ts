@@ -6,7 +6,13 @@ import KnowledgeProcessingService from "../services/KnowledgeProcessingService";
 import KnowledgeSuggestionService from "../services/KnowledgeSuggestionService";
 import ProjectServices from "../services/projectService";
 import { Project } from "../models/types/project";
-import { KnowledgeEntry } from "../models/types/knowledgeBase";
+import { KnowledgeDocument, KnowledgeEntry } from "../models/types/knowledgeBase";
+
+/** A document as its workspace sees it: where the file is stays on the server. */
+const shown = (doc: KnowledgeDocument) => {
+  const { s3Key, s3Url, ...rest } = doc as KnowledgeDocument & { s3Url?: string };
+  return rest;
+};
 
 function getWorkspaceId(req: Request): string {
   const user = (req as AuthenticatedRequest).user as User;
@@ -50,7 +56,7 @@ const uploadDocument = async (
       { projectName, notes, tags: parsedTags },
     );
 
-    return res.status(201).json({ results: doc });
+    return res.status(201).json({ results: shown(doc) });
   } catch (error) {
     return next(error);
   }
@@ -64,7 +70,7 @@ const listDocuments = async (
   try {
     const workspaceId = getWorkspaceId(req);
     const docs = await KnowledgeBaseService.listDocuments(workspaceId);
-    return res.json({ results: docs });
+    return res.json({ results: docs.map(shown) });
   } catch (error) {
     return next(error);
   }
@@ -87,7 +93,7 @@ const getDocument = async (
       req.params.docId,
     );
 
-    return res.json({ results: { ...doc, entries } });
+    return res.json({ results: { ...shown(doc), entries } });
   } catch (error) {
     return next(error);
   }
@@ -109,7 +115,7 @@ const updateDocument = async (
       req.params.docId,
       req.body,
     );
-    return res.json({ results: updated });
+    return res.json({ results: updated && shown(updated) });
   } catch (error) {
     return next(error);
   }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { keepPriceCountry, readPriceCountry } from "src/shared/utils/priceCountry";
 import { type AggregatedBoqResult, FileUploadStatus, type StagedFile } from "src/shared/types/bulkUpload";
+import type { QtoJobView } from "src/shared/types/pdfTakeoff";
 import type { TakeoffKind, TakeoffProgress } from "./progress";
 import { type BulkUploadData, type BulkUploadState, getBulkUploadInitialState, type TakeoffResult, withShown } from "./state";
 
@@ -15,6 +16,8 @@ export interface BulkUploadStore {
   setFileStatus: (fileIds: string[], status: FileUploadStatus, error?: string) => void;
   // Takeoffs
   setIsProcessing: (isProcessing: boolean) => void;
+  setOpening: (opening: boolean) => void;
+  setOther: (kind: TakeoffKind, other: { job: QtoJobView; newer: boolean } | null) => void;
   /** Starts, changes or (null) ends the progress of one takeoff. */
   setProgress: (kind: TakeoffKind, change: TakeoffProgress | null | ((progress: TakeoffProgress) => TakeoffProgress)) => void;
   /** The first result is shown; one that comes later waits until the reader looks at it. */
@@ -43,6 +46,8 @@ const useBulkUploadStore = (ownCountry?: string): BulkUploadStore => {
     setFileStatus: (fileIds, status, error) =>
       change((p) => ({ stagedFiles: p.stagedFiles.map((f) => (fileIds.includes(f.id) ? { ...f, status, error } : f)) })),
     setIsProcessing: (isProcessing) => change(() => ({ isProcessing })),
+    setOpening: (opening) => change(() => ({ opening })),
+    setOther: (kind, other) => change((p) => ({ other: { ...p.other, [kind]: other ?? undefined } })),
     setProgress: (kind, to) =>
       change(({ progress }) => {
         const { [kind]: now, ...others } = progress;
@@ -58,7 +63,7 @@ const useBulkUploadStore = (ownCountry?: string): BulkUploadStore => {
       keepPriceCountry(country);
       change(() => ({ country }));
     },
-    clearResults: () => change(() => ({ results: {}, shown: null, failed: {} })),
+    clearResults: () => change(() => ({ results: {}, shown: null, failed: {}, other: {} })),
     reset: () => setData((p) => getBulkUploadInitialState(p.country)),
   };
 };

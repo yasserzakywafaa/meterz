@@ -126,7 +126,10 @@
     │   │   │   │   ├── templates/                 # Handlebars email templates
     │   │   │   │   └── utils/                     # Plain text generator
     │   │   │   ├── contact/                       # Contact form service
-    │   │   │   ├── amazonS3/                      # S3 upload service (server-core S3: workspace logos, KB files)
+    │   │   │   ├── amazonS3/                      # S3 client (server-core)
+    │   │   │   ├── media.ts                       # Every stored file: private S3 objects, keys in MongoDB
+    │   │   │   ├── takeoffs.ts                    # Takeoffs kept with their project, restart, deletion
+    │   │   │   ├── storageCleanup.ts              # Daily deletion of what is over its time
     │   │   │   ├── agenda/                        # Job scheduling (Agenda)
     │   │   │   │   ├── agendaService.ts
     │   │   │   │   └── jobs/

@@ -19,7 +19,7 @@ const KeptTakeoff = ({ runId }: { runId: string }) => {
   const { t } = useTranslation("dashboard");
   const { data, failed, retry } = useAdminData<AggregatedBoqResult>(END_POINTS.DASHBOARD.ADMIN.DEMOS.RESULT(runId));
   const connection = useMemo<TakeoffConnection>(
-    () => ({ endpoints: END_POINTS.DASHBOARD.QTO, limits: { maxFiles: 0, maxTotalMB: 0 }, readOnly: true, findJob: async () => null, rememberJob: () => undefined }),
+    () => ({ endpoints: END_POINTS.DASHBOARD.QTO, limits: { maxFiles: 0, maxTotalMB: 0 }, readOnly: true, findJobs: async () => [] }),
     [],
   );
   if (failed)

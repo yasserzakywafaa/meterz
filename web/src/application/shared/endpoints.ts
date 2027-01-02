@@ -62,7 +62,7 @@ const END_POINTS = {
     REMOVE_MEMBER: (memberId: string) =>
       `${publicApiUrl}/api/v1/workspace/members/${memberId}`,
     REGENERATE_JOIN_CODE: `${publicApiUrl}/api/v1/workspace/regenerate-join-code`,
-    UPLOAD_LOGO: `${publicApiUrl}/api/v1/workspace/logo`,
+    LOGO: `${publicApiUrl}/api/v1/workspace/logo`,
     KNOWLEDGE_BASE: {
       UPLOAD: `${publicApiUrl}/api/v1/workspace/knowledge-base/upload`,
       LIST_DOCUMENTS: `${publicApiUrl}/api/v1/workspace/knowledge-base/documents`,
@@ -98,6 +98,8 @@ const END_POINTS = {
       STEEL_RULES_VERSION: `${publicApiUrl}/api/v1/demo/qto/steel-rules-version`,
       JOB: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}`,
       JOB_RESULT: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}/result`,
+      /** `place`: 1 for the first uploaded file */
+      JOB_FILE: (jobId: string, place: number) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}/files/${place}`,
     },
     /** The demo page was opened: a count for the day, nothing about the visitor. */
     VISITS: `${publicApiUrl}/api/v1/demo/visits`,
@@ -166,6 +168,7 @@ const END_POINTS = {
       GET_USER_PROJECTS: `${publicApiUrl}/api/v1/dashboard/projects/get-user-projects`,
       DELETE_PROJECT: (projectId: string) =>
         `${publicApiUrl}/api/v1/dashboard/projects/delete/${projectId}`,
+      TAKEOFFS: (projectId: string) => `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/takeoffs`,
       SAVE_PROJECT_BOQ: (projectId: string) =>
         `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/boq`,
       SUGGEST_BOQ_DESCRIPTIONS: (projectId: string) =>
@@ -193,9 +196,9 @@ const END_POINTS = {
       STEEL_RULES_VERSION: `${publicApiUrl}/api/v1/qto/steel-rules-version`,
       SHARES: `${publicApiUrl}/api/v1/qto/shares`,
       SHARE: (shareId: string) => `${publicApiUrl}/api/v1/qto/shares/${encodeURIComponent(shareId)}`,
-      JOBS_ACTIVE: `${publicApiUrl}/api/v1/qto/jobs/active`,
       JOB: (jobId: string) => `${publicApiUrl}/api/v1/qto/jobs/${encodeURIComponent(jobId)}`,
       JOB_RESULT: (jobId: string) => `${publicApiUrl}/api/v1/qto/jobs/${encodeURIComponent(jobId)}/result`,
+      JOB_FILE: (jobId: string, place: number) => `${publicApiUrl}/api/v1/qto/jobs/${encodeURIComponent(jobId)}/files/${place}`,
     },
     STEEL_RULEBOOK: {
       GET: `${publicApiUrl}/api/v1/dashboard/steel-rulebook`,

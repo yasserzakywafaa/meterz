@@ -124,7 +124,7 @@ export const useDashboardWorkspaceManager = (
     try {
       const formData = new FormData();
       formData.append("logo", file);
-      const res = await axios.post(END_POINTS.WORKSPACE.UPLOAD_LOGO, formData, {
+      const res = await axios.post(END_POINTS.WORKSPACE.LOGO, formData, {
         withCredentials: true,
         headers: { "Content-Type": "multipart/form-data" },
       });

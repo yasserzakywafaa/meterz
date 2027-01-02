@@ -13,11 +13,9 @@ import {
   BulkUploadContextProvider,
   BulkUploadFeature,
   MyLinks,
-  useBulkUploadContext,
-} from "src/Pages/Dashboard/DashboardProject/features/BulkUpload";
+  useBulkUploadContext, type TakeoffConnection } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 import { useCountOnce } from "src/shared/hooks/useCountOnce";
 import { trackEvent } from "src/shared/utils/ga4";
-import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import { demoTakeoffConnection } from "./demoTakeoffConnection";
 import { keepResult } from "./keptResult";
 
@@ -84,15 +82,15 @@ const DemoPage = () => {
   useCountOnce(END_POINTS.DEMO.VISITS);
   const limitsHint = t("demo.fileLimits");
   const label = t(signedIn ? "demo.cta.projects" : "demo.cta.keep");
-  const open = useRef<(result: AggregatedBoqResult) => void>(() => {});
+  const open = useRef<NonNullable<TakeoffConnection["keep"]>["open"]>(() => {});
   // kept in this browser; the dashboard makes a project of it, at once or after signing up
-  open.current = (result) => {
-    keepResult(result);
+  open.current = (result, jobId) => {
+    keepResult(result, jobId);
     trackEvent("cta_click", { cta: signedIn ? "demo_projects" : "demo_sign_up", source: "demo" });
     if (signedIn) navigate(routes.dashboard.projects.base);
     else handleToggleRegisterModal();
   };
-  const connection = useMemo(() => demoTakeoffConnection(limitsHint, { label, open: (result) => open.current(result) }), [limitsHint, label]);
+  const connection = useMemo(() => demoTakeoffConnection(limitsHint, { label, open: (...kept) => open.current(...kept) }), [limitsHint, label]);
   return (
     <Page title={t("demo.pageTitle")} className="demo-page">
       <BulkUploadContextProvider connection={connection}>

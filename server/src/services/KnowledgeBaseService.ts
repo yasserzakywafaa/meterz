@@ -15,7 +15,7 @@ import {
   UpdateKBDocumentBody,
   UploadKBDocumentBody,
 } from "../models/types/knowledgeBase";
-import { deleteObject, uploadFileToS3 } from "./amazonS3";
+import { contentTypeOf, putMedia, removeMedia, safeName } from "./media";
 
 import CONFIG from "../config";
 import { ObjectId } from "mongodb";
@@ -67,10 +67,9 @@ async function uploadDocument(
   }
 
   const docId = new ObjectId();
-  const s3Key = `workspaces/${workspaceId}/knowledgeBase/${docId.toString()}/${file.originalname}`;
+  const s3Key = `workspaces/${workspaceId}/knowledgeBase/${docId.toString()}/${safeName(file.originalname)}`;
 
-  // Upload to S3
-  const s3Url = await uploadFileToS3(s3Key, file.buffer, file.mimetype);
+  await putMedia(s3Key, file.buffer, contentTypeOf(file.originalname));
 
   const now = new Date();
   const doc: KnowledgeDocument = {
@@ -81,7 +80,6 @@ async function uploadDocument(
     fileType: resolveFileType(file.mimetype, file.originalname),
     fileSize: file.size,
     s3Key,
-    s3Url,
     status: "uploaded",
     tags: body.tags ?? [],
     projectName: body.projectName,
@@ -138,13 +136,7 @@ async function deleteDocumentAndEntries(docId: string): Promise<boolean> {
     DBCollectionsEnum.knowledgeDocuments,
   )) as KnowledgeDocument | null;
 
-  if (doc?.s3Key) {
-    try {
-      await deleteObject(doc.s3Key);
-    } catch {
-      // Ignore 404 / NoSuchKey; object may already be deleted
-    }
-  }
+  if (doc?.s3Key) await removeMedia(doc.s3Key);
 
   // Delete all associated knowledge entries
   await deleteDocumentByQuery(

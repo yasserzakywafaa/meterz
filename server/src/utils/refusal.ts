@@ -23,6 +23,7 @@ export type RefusalCode =
   | "zipTooLarge"
   | "zipNothing"
   | "failed"
+  | "notStored"
   | "sampleGone";
 
 /** `message` is English, for logs and other clients; the app uses `code` and `params`. */

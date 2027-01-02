@@ -256,7 +256,6 @@ export interface PdfTakeoffOptions {
   };
 }
 
-/** A background PDF takeoff job as returned by GET /api/v1/qto/jobs/:jobId (polled). */
 /** The steel while the concrete is still being measured. */
 export interface SteelPreview {
   kg: number;
@@ -264,9 +263,11 @@ export interface SteelPreview {
   allowanceKg: number | null;
 }
 
+/** A takeoff on the server, as GET /api/v1/qto/jobs/:jobId gives it. */
 export interface QtoJobView {
   jobId: string;
-  kind: "pdf-takeoff";
+  kind: "pdf-takeoff" | "cad-takeoff";
+  projectId?: string | null;
   status: "queued" | "running" | "done" | "failed";
   progress: {
     stage: string;
@@ -279,7 +280,14 @@ export interface QtoJobView {
     steel?: SteelPreview;
   };
   error: string | null;
+  /** why it was refused; a sentence for it is in `bulkUpload.errors` */
+  code?: string;
+  params?: Record<string, string | number>;
   fileNames: string[];
+  /** the uploaded files that can be downloaded, by their place in this list */
+  files?: Array<{ name: string; size: number }>;
+  /** the bill of quantities of the project comes from it */
+  saved?: boolean;
   /** what was corrected since it finished */
   corrections?: Correction[];
   createdAt: string;

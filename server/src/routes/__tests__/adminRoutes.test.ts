@@ -1,5 +1,6 @@
 import type { Server } from "http";
 import type { AddressInfo } from "net";
+import { gzipSync } from "zlib";
 import express from "express";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -26,7 +27,9 @@ vi.mock("../../services/adminService", async (original) => ({
 import { apiGuard } from "../../middleware/apiGuards";
 import END_POINTS from "../../models/endpoints";
 import { listProjects, readPage } from "../../services/adminService";
-import { demoResults, keepDemoResult, memoryDemoResults, setDemoResults } from "../../services/demoResults";
+import { memoryMediaStore, setMediaStore } from "../../services/media";
+import { jobStore } from "../../services/qtoJobs";
+import { bringOver, deleteTakeoffs, demoTakeoffOf } from "../../services/takeoffs";
 import dashboardRoutes from "../dashboardRoutes";
 
 let server: Server;
@@ -35,9 +38,11 @@ const get = (path: string, role?: string) => fetch(base + path, { headers: role 
 const { PROJECTS, WORKSPACES, DEMOS } = END_POINTS.DASHBOARD.ADMIN;
 const PATHS = [PROJECTS.GET_ALL_PROJECTS, WORKSPACES, DEMOS.SUMMARY, DEMOS.RUNS, DEMOS.RUN.replace(":runId", "known"), DEMOS.RESULT.replace(":runId", "known"), DEMOS.LINKS];
 
+const keep = () => bringOver({ userId: "demo", runId: "known", kind: "cad-takeoff", fileNames: [], createdAt: new Date() }, gzipSync(JSON.stringify({ totalSteel: { weight_tonnes: 2 } })));
+
 beforeAll(async () => {
-  setDemoResults(memoryDemoResults());
-  await keepDemoResult("known", { totalSteel: { weight_tonnes: 2 } });
+  setMediaStore(memoryMediaStore());
+  await keep();
   const app = express();
   app.use(apiGuard);
   app.use(dashboardRoutes);
@@ -70,9 +75,10 @@ describe("the admin pages", () => {
     const read = (id: string) => get(DEMOS.RESULT.replace(":runId", id), "admin");
     expect(await (await read("known")).json()).toEqual({ totalSteel: { weight_tonnes: 2 } });
     expect((await read("other")).status).toBe(404);
-    await demoResults().removeBefore(new Date(Date.now() + 1000));
+    await deleteTakeoffs([(await demoTakeoffOf("known"))!]);
+    expect(await jobStore().list({ userId: "demo" })).toEqual([]);
     expect((await read("known")).status).toBe(404);
-    await keepDemoResult("known", { totalSteel: { weight_tonnes: 2 } });
+    await keep();
   });
 });
 

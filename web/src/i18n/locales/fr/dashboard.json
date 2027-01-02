@@ -362,7 +362,8 @@
     "boqDescriptionsFailed": "Échec de la génération des descriptions",
     "boqLearned": "{{count}} entrées apprises depuis ce projet",
     "boqLearnFailed": "Échec de l'apprentissage depuis le projet",
-    "boqExportFailed": "Le fichier n'a pas pu être créé. Réessayez."
+    "boqExportFailed": "Le fichier n'a pas pu être créé. Réessayez.",
+    "logoRefused": "Choisissez une image PNG, JPG ou WebP de {{mb}} Mo au maximum."
   },
   "workspace": {
     "title": "Espace de travail",
@@ -1105,7 +1106,7 @@
       "expect": {
         "upload": "Gardez cette page ouverte pendant l'envoi de vos fichiers.",
         "pdf": "Cela prend quelques minutes, davantage pour un grand jeu. Vous pouvez fermer cette page et revenir.",
-        "cad": "La plupart des fichiers prennent quelques minutes, les grands jeux davantage. Gardez cette page ouverte jusqu'à la fin."
+        "cad": "La plupart des fichiers prennent quelques minutes, les grands jeux davantage. Vous pouvez fermer cette page et revenir."
       },
       "steelReady": "L'acier est prêt. Le béton est encore en cours de mesure.",
       "counted": "Compté sur vos plans",
@@ -1206,7 +1207,7 @@
       "lostContact": "La connexion a été perdue, mais le métré continue. Rechargez la page pour le suivre.",
       "resultFailed": "Le métré est terminé, mais son résultat n'a pas pu être chargé. Rechargez la page pour réessayer.",
       "findJobFailed": "Impossible de vérifier si un métré est en cours. Rechargez la page pour réessayer.",
-      "takeoffRunning": "Un métré PDF est encore en cours sur votre compte. Il s'affiche ici ; lancez le suivant ensuite.",
+      "takeoffRunning": "Un métré est encore en cours sur votre compte. Il s'affiche ici ; lancez le suivant ensuite.",
       "takeoffHour": "Vous avez atteint {{n}} métrés par heure. Réessayez plus tard.",
       "takeoffDay": "Vous avez atteint {{n}} métrés par jour. Réessayez demain.",
       "tooManyRequests": "Trop de requêtes en peu de temps. Patientez une minute.",
@@ -1226,7 +1227,10 @@
       "more_one": "{{count}} autre fichier n'a pas été ajouté.",
       "more_other": "{{count}} autres fichiers n'ont pas été ajoutés.",
       "tooManySchedules": "Au plus {{n}} nomenclatures d'acier par métré.",
-      "sampleGone": "Cet exemple ne peut pas être ouvert pour le moment. Réessayez dans une minute ou utilisez vos propres plans."
+      "sampleGone": "Cet exemple ne peut pas être ouvert pour le moment. Réessayez dans une minute ou utilisez vos propres plans.",
+      "takeoffElsewhere": "Un métré est encore en cours dans un autre de vos projets. Lancez celui-ci ensuite ; vos fichiers sont toujours là.",
+      "notStored": "Le métré est terminé, mais son résultat n'a pas pu être enregistré. Relancez-le dans quelques minutes.",
+      "originalGone": "Ce fichier n'a pas pu être téléchargé. Veuillez réessayer."
     },
     "both": {
       "label": "Fichiers d'où viennent les chiffres",
@@ -1310,6 +1314,21 @@
       "prepared": "Ceci est un projet d’exemple, pas le vôtre. Ses plans ont été lus et mesurés à l’avance ; rien n’a été envoyé ni lu maintenant. Vous pouvez tout essayer sur cette page.",
       "source": "Plans :",
       "drawings": "Voir les {{n}} plans (PDF)"
+    },
+    "opening": "Ouverture du métré",
+    "other": {
+      "last": {
+        "text": "Le BOQ enregistré vient d'un métré précédent du {{date}}. Celui-ci est le dernier.",
+        "open": "Ouvrir celui du BOQ"
+      },
+      "saved": {
+        "text": "Voici le métré du BOQ enregistré. Il en existe un plus récent du {{date}}.",
+        "open": "Ouvrir le plus récent"
+      }
+    },
+    "originals": {
+      "title": "Fichiers importés",
+      "hint": "Les fichiers dont vient ce métré, à télécharger de nouveau."
     }
   },
   "steelRules": {

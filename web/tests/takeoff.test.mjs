@@ -163,6 +163,31 @@ describe("links a visitor made", () => {
   });
 });
 
+describe("takeoffs found again", async () => {
+  const { readJobs, rememberJob } = await import(`${feature}/store/rememberedJobs.ts`);
+  const { kindOfJob } = await import(`${feature}/store/progress.ts`);
+  it("knows what older pages kept: the id of a PDF takeoff", () => {
+    assert.deepEqual([readJobs(null), readJobs("abc"), readJobs("{broken"), readJobs('{"cad":"x"}')], [{}, { pdf: "abc" }, {}, { cad: "x" }]);
+  });
+  it("remembers one of each kind and forgets each for itself", () => {
+    const kept = new Map();
+    globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+    rememberJob("k", "pdf", "1");
+    rememberJob("k", "cad", "2");
+    assert.deepEqual(readJobs(kept.get("k")), { pdf: "1", cad: "2" });
+    rememberJob("k", "pdf", null);
+    assert.deepEqual(readJobs(kept.get("k")), { cad: "2" });
+    rememberJob("k", "cad", null);
+    assert.equal(kept.size, 0);
+  });
+  it("goes on with DWG files and models without a made-up percentage", () => {
+    const job = { kind: "cad-takeoff", createdAt: new Date(1000).toISOString(), progress: { stage: "measure", percent: 1, files: [] } };
+    const p = resumeProgress(job, 60_000);
+    assert.deepEqual([kindOfJob(job), p.kind, p.stage, p.percent, p.startedAt], ["cad", "cad", "measure", null, 1000]);
+    assert.equal(jobProgress(p, { progress: { stage: "done", percent: 100 } }).stage, "measure");
+  });
+});
+
 describe("progress of a takeoff", () => {
   const job = (stage, percent, step) => ({ createdAt: "2027-01-01T10:00:00Z", progress: { stage, percent, step, message: "", files: [] } });
   it("goes from sending to reading, and only forward", () => {

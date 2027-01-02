@@ -16,7 +16,7 @@ import {
   getValueEngineeringSuggestions,
 } from "../services/FinancialAdvisorService";
 import DashboardServices from "../services/dashboardService";
-import { projectScopeOf } from "../middleware/ownership";
+import { canAccessProject, projectScopeOf } from "../middleware/ownership";
 import ProjectServices, { pickProjectUpdate } from "../services/projectService";
 import type { Project } from "../models/types/project";
 import QtoService from "../services/QtoService";
@@ -30,13 +30,14 @@ import type { BoqItem } from "../models/types/boq";
 import { buildTakeoffWorkbook, type TakeoffFile } from "../services/boq/takeoffWorkbook";
 import { buildBoqPdf } from "../services/boq/boqPdf";
 import { readMissing } from "../services/boq/boqDocument";
-import { withAiRun, type AiRunOptions } from "../services/ai/run";
-import { jobStore, newJob, publicJob, QtoJob, runJob } from "../services/qtoJobs";
+import { media } from "../services/media";
+import { jobStore, publicJob, type QtoJob, readResult } from "../services/qtoJobs";
+import { keepWithProject, startTakeoff, type StartTakeoff, takeoffsOf } from "../services/takeoffs";
 import CONFIG from "../config";
 import { userName } from "../models/types/user";
 import { currentRulebook, rulebookVersion } from "../services/steelTakeoff/rulebookEdits";
 import WorkspaceService from "../services/workspaceService";
-import { Refusal, refuse } from "../utils/refusal";
+import { Refusal, type RefusalCode, refuse } from "../utils/refusal";
 
 const getUsersCount = async (
   request: Request,
@@ -348,6 +349,15 @@ const updateProject = async (
 /**
  * Save or update BOQ (and optional tender info, QTO summary) for a project.
  */
+/** The takeoff behind the saved quantities stays with the project. The quantities are saved either way. */
+const keepTakeoff = async (projectId: string, userId: string, takeoffId: string) => {
+  try {
+    await keepWithProject(projectId, userId, takeoffId);
+  } catch (error) {
+    console.error(`❌ [takeoff ${takeoffId.slice(0, 40)}] not kept with the project:`, error instanceof Error ? error.message : error);
+  }
+};
+
 const saveProjectBoq = async (
   request: Request,
   response: Response,
@@ -363,6 +373,7 @@ const saveProjectBoq = async (
       return;
     }
     const project = await ProjectServices.updateProjectBoq(projectId, body);
+    if (project && typeof body.takeoffId === "string") await keepTakeoff(projectId, jobUserId(request), body.takeoffId);
     response.status(200).json(project);
   } catch (error) {
     next(error);
@@ -578,73 +589,71 @@ const preScanQto = async (
 };
 
 /**
- * Bulk upload multiple DWG/DXF files (or a single file)
+ * The project a takeoff is for: its id, undefined when none is named, or null with a 404 already sent
+ * when the project is not one the caller may open.
  */
-const bulkUploadQto = async (
-  request: MulterRequest,
-  response: Response,
-  next: NextFunction,
-) => {
-  console.log("⌛︎ Bulk Upload QTO...", {
-    filesCount: request.files?.length || 0,
-  });
+const projectFor = async (request: Request, response: Response): Promise<string | undefined | null> => {
+  const id = request.body?.projectId;
+  if (typeof id !== "string" || !id) return undefined;
+  if (await mayOpen(request, id)) return id;
+  response.status(404).json({ message: "Project not found" });
+  return null;
+};
+const mayOpen = async (request: Request, projectId: string): Promise<boolean> =>
+  ObjectId.isValid(projectId) && canAccessProject(request, (await ProjectServices.getProjectById(projectId)) as Project | null);
 
-  try {
-    const files = request.files as Express.Multer.File[];
-    if (!files || files.length === 0) {
-      refuse(response, 400, new Refusal("noFiles", "No files uploaded"));
-      return;
-    }
-
-    const metadata = {
-      tenderReferenceId: request.body.tenderReferenceId,
-      submissionDeadline: request.body.submissionDeadline,
-      discipline: request.body.discipline,
-    };
-    const overrides = parseOverrides(request.body);
-
-    const result = await withAiRun(userRun(request, "cad", files.length), () => QtoService.processMultipleFiles(files, metadata, overrides));
-    response.status(200).json(result);
-  } catch (error) {
-    console.error("❌ Failed to bulk upload QTO:", error);
-    next(error);
-  }
+/** One takeoff of a kind at a time for an account: 409 with the one that runs, which the page then follows. */
+const answeredRunning = async (request: Request, response: Response, kind: QtoJob["kind"]): Promise<boolean> => {
+  const running = (await jobStore().list({ userId: jobUserId(request), kind, active: true })).map((j) => publicJob(j)).find((j) => j.status !== "failed");
+  if (running) response.status(409).json({ ...new Refusal("takeoffRunning", "A takeoff is already running for your account. Showing its progress.").body, job: running });
+  return !!running;
 };
 
 /**
- * Process a ZIP archive containing DWG/DXF files
+ * Starts a takeoff and answers. The web app asks for it in the background (`background`) and gets 202 with the
+ * job to follow. A page opened before that was possible waits for the result of a DWG or model takeoff, as it
+ * always did; the files and the result are kept just the same.
  */
-const processZipQto = async (
-  request: MulterRequest,
-  response: Response,
-  next: NextFunction,
-) => {
-  console.log("⌛︎ Processing ZIP for QTO...", {
-    fileName: request.file?.originalname,
-  });
+export const answerTakeoff = async (request: Request, response: Response, takeoff: StartTakeoff, ended?: () => void): Promise<void> => {
+  const { job, finished, over } = await startTakeoff(takeoff);
+  void over.then(ended);
+  if (takeoff.kind === "pdf-takeoff" || request.body?.background) {
+    response.status(202).json({ job: publicJob(job) });
+    return;
+  }
+  await finished;
+  const now = await jobStore().get(job._id);
+  const gz = now?.status === "done" ? await readResult(now) : null;
+  if (gz) sendGzippedJson(response, gz);
+  else if (now?.refusal) refuse(response, now.refusal.code === "notStored" ? 503 : 400, new Refusal(now.refusal.code as RefusalCode, now.error ?? "", now.refusal.params));
+  else refuse(response, 500, new Refusal("failed", "The takeoff could not be finished. Please try again or use other files."));
+};
 
+/** DWG / DXF drawings, models and bar schedules, or one ZIP of them. */
+const cadTakeoff = (zip: boolean) => async (request: MulterRequest, response: Response, next: NextFunction) => {
   try {
-    if (!request.file) {
-      refuse(response, 400, new Refusal("noFiles", "No ZIP file uploaded"));
+    const uploads = (zip ? [request.file].filter(Boolean) : request.files ?? []) as Express.Multer.File[];
+    console.log("⌛︎ DWG / model takeoff...", { files: uploads.length, zip });
+    if (!uploads.length) {
+      refuse(response, 400, new Refusal("noFiles", "No files uploaded"));
       return;
     }
-
-    const metadata = {
-      tenderReferenceId: request.body.tenderReferenceId,
-      submissionDeadline: request.body.submissionDeadline,
-      discipline: request.body.discipline,
-    };
-    const overrides = parseOverrides(request.body);
-
-    const zip = request.file;
-    const result = await withAiRun(userRun(request, "cad", 1), () => QtoService.processZipFile(zip, metadata, overrides));
-    response.status(200).json(result);
+    const projectId = await projectFor(request, response);
+    if (projectId === null || (await answeredRunning(request, response, "cad-takeoff"))) return;
+    await answerTakeoff(request, response, {
+      userId: jobUserId(request),
+      projectId,
+      kind: "cad-takeoff",
+      uploads,
+      input: { zip, metadata: tenderMetadataFrom(request.body), overrides: parseOverrides(request.body) },
+    });
   } catch (error) {
-    console.error("❌ Failed to process ZIP for QTO:", error);
-    if (error instanceof Refusal) refuse(response, 400, error);
-    else next(error);
+    console.error("❌ Failed to start the DWG / model takeoff:", error);
+    next(error);
   }
 };
+const bulkUploadQto = cadTakeoff(false);
+const processZipQto = cadTakeoff(true);
 
 /**
  * Parse PDF takeoff options (uplift factors, default dimensions) from a
@@ -715,81 +724,92 @@ const pdfTakeoffQto = async (
       refuse(response, 400, new Refusal("noFiles", "No PDF files uploaded"));
       return;
     }
-    const userId = jobUserId(request);
-    const store = jobStore();
-    const active = await store.findActive(userId, "pdf-takeoff");
-    if (active && publicJob(active).status !== "failed") {
-      response.status(409).json({
-        ...new Refusal("takeoffRunning", "An AI takeoff is already running for your account. Showing its progress.").body,
-        job: publicJob(active),
-      });
-      return;
-    }
-    const metadata = tenderMetadataFrom(request.body);
-    const options = await pdfTakeoffOptionsFor(request.body);
-    const projectId = typeof request.body?.projectId === "string" ? request.body.projectId.slice(0, 64) : undefined;
-    const job = newJob(userId, "pdf-takeoff", files.map((f) => f.originalname), projectId);
-    await store.create(job);
-    // not awaited: runs after the response; progress and result go to the job
-    void runJob(job._id, (report) =>
-      withAiRun({ ...userRun(request, "pdf", files.length), jobId: job._id }, () =>
-        PdfTakeoffService.processPdfFiles(files, metadata, options, undefined, report),
-      ),
-    );
-    response.status(202).json({ job: publicJob(job) });
+    const projectId = await projectFor(request, response);
+    if (projectId === null || (await answeredRunning(request, response, "pdf-takeoff"))) return;
+    await answerTakeoff(request, response, {
+      userId: jobUserId(request),
+      projectId,
+      kind: "pdf-takeoff",
+      uploads: files,
+      input: { metadata: tenderMetadataFrom(request.body), options: parsePdfTakeoffOptions(request.body) },
+    });
   } catch (error) {
     console.error("❌ Failed to start PDF takeoff:", error);
     next(error);
   }
 };
 
-/** The authenticated user's id (jobs are private to their owner). */
+/** The authenticated user's id. */
 const jobUserId = (request: Request): string => {
   const user = (request as AuthenticatedRequest).user as { _id?: { toString(): string } } | undefined;
   return user?._id?.toString() || "anonymous";
 };
 
-/** What the AI may cost in a takeoff of a signed-in user. */
-const userRun = (request: Request, kind: AiRunOptions["kind"], files: number): AiRunOptions => ({
-  surface: "app",
-  kind,
-  files,
-  userId: jobUserId(request),
-  limitUsd: CONFIG.AI.LIMIT_USD,
-  limitUsdPerSheet: CONFIG.AI.LIMIT_USD_PER_SHEET,
-  lastPlanMayGoOver: true,
-  maxSheets: CONFIG.PDF_TAKEOFF.MAX_SHEETS,
-});
+/**
+ * May the caller open this takeoff? One in a project: whoever may open the project. Any other: who started it
+ * (for the demo: whoever knows its random id).
+ */
+const mayOpenJob = async (request: Request, job: QtoJob): Promise<boolean> => {
+  if (job.expiresAt && +job.expiresAt <= Date.now()) return false;
+  return job.projectId ? mayOpen(request, job.projectId) : job.userId === jobUserId(request);
+};
 
-/** A job the requesting user owns, or a 404 already sent. */
-const ownedJob = async (request: Request, response: Response): Promise<QtoJob | null> => {
+/** A job the caller may open, or a 404 already sent. */
+const openedJob = async (request: Request, response: Response): Promise<QtoJob | null> => {
   const job = await jobStore().get(String(request.params.jobId || ""));
-  const userId = jobUserId(request);
-  if (!job || job.userId !== userId) {
-    response.status(404).json({ message: "Job not found (jobs are kept for 24 hours)" });
-    return null;
-  }
-  return job;
+  if (job && (await mayOpenJob(request, job))) return job;
+  response.status(404).json({ message: "Takeoff not found" });
+  return null;
 };
 
 /** Status and progress of a background QTO job (polled every few seconds). */
 const getQtoJob = async (request: Request, response: Response, next: NextFunction) => {
   try {
-    const job = await ownedJob(request, response);
+    const job = await openedJob(request, response);
     if (job) response.status(200).json({ job: publicJob(job) });
   } catch (error) {
     next(error);
   }
 };
 
-/** The user's running job, if any (to resume progress after a page reload). */
+/** The user's running PDF takeoff, if any: asked by pages that were opened before `projectTakeoffs`. */
 const getActiveQtoJob = async (request: Request, response: Response, next: NextFunction) => {
   try {
-    const userId = jobUserId(request);
     const projectId = typeof request.query.projectId === "string" ? request.query.projectId : undefined;
-    const job = await jobStore().findActive(userId, "pdf-takeoff", projectId);
-    const pub = job ? publicJob(job) : null;
-    response.status(200).json({ job: pub && pub.status !== "failed" ? pub : null });
+    const jobs = await jobStore().list({ userId: jobUserId(request), kind: "pdf-takeoff", projectId, active: true });
+    response.status(200).json({ job: jobs.map((j) => publicJob(j)).find((j) => j.status !== "failed") ?? null });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** What the page of a project opens with: of PDF drawings and of DWG files / models the last takeoff each (requireProjectAccess). */
+const projectTakeoffs = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const takeoffs = await takeoffsOf(request.params.projectId);
+    response.setHeader("Cache-Control", "no-store");
+    response.status(200).json({ takeoffs: takeoffs.map(({ job, saved }) => ({ job: publicJob(job), saved: saved && publicJob(saved) })) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** One of the uploaded files, by its place in the list. It is read with the server's own access: the file has no address. */
+const getQtoJobFile = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const job = await openedJob(request, response);
+    if (!job) return;
+    const file = job.files?.[Number(request.params.file) - 1];
+    const body = file && (await media().read(file.key));
+    if (!body) {
+      response.status(404).json({ message: "This file is not there any more" });
+      return;
+    }
+    response.attachment(file.name);
+    response.setHeader("Content-Type", "application/octet-stream");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Cache-Control", "private, no-store");
+    response.end(body);
   } catch (error) {
     next(error);
   }
@@ -808,15 +828,15 @@ export const sendGzippedJson = (response: Response, gz: Buffer) => {
 /** The stored result of a finished job. */
 const getQtoJobResult = async (request: Request, response: Response, next: NextFunction) => {
   try {
-    const job = await ownedJob(request, response);
+    const job = await openedJob(request, response);
     if (!job) return;
-    if (job.status !== "done" || !job.resultId) {
+    if (job.status !== "done") {
       response.status(409).json({ message: `Job is ${publicJob(job).status}`, job: publicJob(job) });
       return;
     }
-    const gz = await jobStore().readResult(job.resultId);
+    const gz = await readResult(job);
     if (!gz) {
-      response.status(410).json({ message: "The result has expired. Please run the takeoff again." });
+      response.status(410).json({ message: "The result is not there any more. Please run the takeoff again." });
       return;
     }
     sendGzippedJson(response, gz);
@@ -848,7 +868,7 @@ const keepCorrections = async (request: Request, corrections: Correction[]) => {
   if (typeof id !== "string" || !id) return;
   try {
     const job = await jobStore().get(id);
-    if (job && job.userId === jobUserId(request)) await jobStore().update(id, { corrections });
+    if (job && (await mayOpenJob(request, job))) await jobStore().update(id, { corrections });
   } catch (error) {
     console.warn(`[QTO job ${id}] the corrections were not kept:`, error instanceof Error ? error.message : error);
   }
@@ -1056,6 +1076,8 @@ const DashboardController = {
   getQtoJob,
   getActiveQtoJob,
   getQtoJobResult,
+  getQtoJobFile,
+  projectTakeoffs,
 };
 
 export default DashboardController;

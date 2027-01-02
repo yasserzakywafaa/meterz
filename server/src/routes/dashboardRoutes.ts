@@ -16,6 +16,9 @@ import { Refusal, refuse } from "../utils/refusal";
 
 const dashboardRoutes = Router();
 
+/** Browsers send file names as UTF-8; read any other way, Arabic or German ones are kept garbled. */
+const FILES: multer.Options = { storage: multer.memoryStorage(), defParamCharset: "utf8" };
+
 const takeoffLimit = createTakeoffLimit(
   createCountStore(() => database, "takeoffRateLimits"),
   { perHour: CONFIG.TAKEOFF_LIMITS.PER_HOUR, perDay: CONFIG.TAKEOFF_LIMITS.PER_DAY },
@@ -129,6 +132,12 @@ dashboardRoutes.put(
   DashboardController.saveProjectBoq,
 );
 
+dashboardRoutes.get(
+  END_POINTS.DASHBOARD.PROJECTS.TAKEOFFS(":projectId"),
+  requireProjectAccess("params"),
+  DashboardController.projectTakeoffs,
+);
+
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.PROJECTS.SUGGEST_BOQ_DESCRIPTIONS(":projectId"),
   requireProjectAccess("params"),
@@ -168,7 +177,7 @@ dashboardRoutes.get(
 // QTO - Pre-scan (fast layer-only scan, no quantity extraction)
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.PRE_SCAN,
-  multer({ storage: multer.memoryStorage() }).array("dwgFiles", 30),
+  multer(FILES).array("dwgFiles", 30),
   DashboardController.preScanQto,
 );
 
@@ -176,14 +185,14 @@ dashboardRoutes.post(
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.BULK_UPLOAD,
   takeoffLimit,
-  multer({ storage: multer.memoryStorage() }).array("dwgFiles", 30),
+  multer(FILES).array("dwgFiles", 30),
   DashboardController.bulkUploadQto,
 );
 
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.PROCESS_ZIP,
   takeoffLimit,
-  multer({ storage: multer.memoryStorage() }).single("zipFile"),
+  multer(FILES).single("zipFile"),
   DashboardController.processZipQto,
 );
 
@@ -199,7 +208,7 @@ const uploadRefusal = (err: unknown): Refusal => {
 
 // QTO - PDF + AI takeoff (vector PDF drawings)
 const pdfUpload = multer({
-  storage: multer.memoryStorage(),
+  ...FILES,
   limits: {
     fileSize: CONFIG.PDF_TAKEOFF.MAX_FILE_SIZE_MB * 1024 * 1024,
     files: CONFIG.PDF_TAKEOFF.MAX_FILES,
@@ -226,10 +235,11 @@ dashboardRoutes.post(
   DashboardController.pdfTakeoffQto,
 );
 
-// Background QTO jobs (PDF takeoff): poll status, fetch result, resume the active one
+// A takeoff that runs in the background or is finished: status, result, uploaded files
 dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOBS_ACTIVE, DashboardController.getActiveQtoJob);
 dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOB, DashboardController.getQtoJob);
 dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOB_RESULT, DashboardController.getQtoJobResult);
+dashboardRoutes.get(END_POINTS.DASHBOARD.QTO.JOB_FILE, DashboardController.getQtoJobFile);
 
 // Recompute reviewed drafts (no AI). Multipart text fields avoid the 5 MB JSON limit.
 dashboardRoutes.post(
@@ -257,7 +267,7 @@ dashboardRoutes.post(END_POINTS.DASHBOARD.QTO.PRICE_BOQ, DashboardController.pri
 // Client BOQ against the takeoff (no AI)
 dashboardRoutes.post(
   END_POINTS.DASHBOARD.QTO.COMPARE_BOQ,
-  multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, fieldSize: 5 * 1024 * 1024 } }).single("clientBoq"),
+  multer({ ...FILES, limits: { fileSize: 20 * 1024 * 1024, fieldSize: 5 * 1024 * 1024 } }).single("clientBoq"),
   DashboardController.compareClientBoq,
 );
 

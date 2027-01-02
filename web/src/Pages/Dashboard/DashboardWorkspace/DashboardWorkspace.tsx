@@ -1,3 +1,5 @@
+import { PUBLIC_API_URL } from "src/application/shared/endpoints";
+import { usePrivateImage } from "src/shared/hooks/usePrivateImage";
 import {
   Avatar,
   Box,
@@ -26,6 +28,10 @@ import { Resource } from "src/shared/types/resource";
 import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardWorkspaceContext } from "./store/Provider";
 import { useTranslation } from "react-i18next";
+
+/** As on the server. */
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const LOGO_MB = 2;
 
 const DashboardWorkspace = () => {
   const { t } = useTranslation("dashboard");
@@ -61,6 +67,8 @@ const DashboardWorkspace = () => {
     setLocalResources(workspace?.resources ?? []);
   }, [workspace?.resources]);
 
+  const logo = usePrivateImage(workspace?.logo ? `${PUBLIC_API_URL}${workspace.logo}` : undefined);
+
   const handleSaveName = async () => {
     const name = editName.trim();
     return !!name && manager.handleUpdateWorkspace({ name });
@@ -78,9 +86,13 @@ const DashboardWorkspace = () => {
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      manager.handleUploadLogo(file);
+    e.target.value = ""; // the same file can be chosen again
+    if (!file) return;
+    if (!LOGO_TYPES.includes(file.type) || file.size > LOGO_MB * 1024 * 1024) {
+      Notify({ content: t("toasts.logoRefused", { mb: LOGO_MB }), type: ToastTypes.Error });
+      return;
     }
+    manager.handleUploadLogo(file);
   };
 
   if (!workspaceId) return <CreateOrJoin />;
@@ -103,7 +115,8 @@ const DashboardWorkspace = () => {
         <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
           <Box sx={{ position: "relative" }}>
             <Avatar
-              src={workspace.logo}
+              src={logo}
+              alt=""
               sx={{
                 width: 64,
                 height: 64,
@@ -135,7 +148,7 @@ const DashboardWorkspace = () => {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept={LOGO_TYPES.join(",")}
                   hidden
                   onChange={handleLogoChange}
                 />

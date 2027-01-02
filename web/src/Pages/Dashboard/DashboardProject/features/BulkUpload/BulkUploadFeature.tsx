@@ -1,9 +1,10 @@
-import { Box, Paper, Typography } from "@mui/material";
+import { Box, CircularProgress, Paper, Typography } from "@mui/material";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FileDropZone, FileList, Quantities } from "./components";
 import BothTakeoffs, { FailedTakeoffs } from "./components/BothTakeoffs";
+import OtherTakeoff from "./components/OtherTakeoff";
 import Samples from "./components/Samples";
 import TakeoffProgressPanel from "./components/TakeoffProgressPanel";
 import { useBulkUploadContext } from "./store/Provider";
@@ -62,7 +63,8 @@ const BulkUploadFeature = () => {
       {done ? (
         <>
           <BothTakeoffs />
-          <Quantities key={state.shown} result={result} />
+          <OtherTakeoff />
+          <Quantities key={`${state.shown}-${state.results[state.shown!]?.job?.jobId}`} result={result} />
         </>
       ) : running.length ? (
         <Box sx={{ display: "grid", gap: 2 }}>
@@ -70,6 +72,10 @@ const BulkUploadFeature = () => {
           {running.map((g, i) => (
             <TakeoffProgressPanel key={g.kind} progress={state.progress[g.kind]!} files={g.files} comesIntoView={i === 0} />
           ))}
+        </Box>
+      ) : state.opening ? (
+        <Box sx={{ py: 10, display: "grid", placeItems: "center" }} data-opening>
+          <CircularProgress aria-label={t("bulkUpload.opening")} />
         </Box>
       ) : (
         <>

@@ -362,7 +362,8 @@
     "boqDescriptionsFailed": "Failed to generate descriptions",
     "boqLearned": "Learned {{count}} entries from this project",
     "boqLearnFailed": "Failed to learn from project",
-    "boqExportFailed": "The file could not be made. Try again."
+    "boqExportFailed": "The file could not be made. Try again.",
+    "logoRefused": "Use a PNG, JPG or WebP picture of at most {{mb}} MB."
   },
   "workspace": {
     "title": "Workspace",
@@ -1105,7 +1106,7 @@
       "expect": {
         "upload": "Keep this page open while your files are sent.",
         "pdf": "This takes a few minutes, longer for a large set. You can close this page and come back.",
-        "cad": "Most files take a few minutes, large sets longer. Keep this page open until it is done."
+        "cad": "Most files take a few minutes, large sets longer. You can close this page and come back."
       },
       "steelReady": "Steel is ready. Concrete is still being measured.",
       "counted": "Counted from your drawings",
@@ -1206,7 +1207,7 @@
       "lostContact": "The connection was lost, but the takeoff goes on. Reload this page to follow it again.",
       "resultFailed": "The takeoff is done, but its result could not be loaded. Reload this page to try again.",
       "findJobFailed": "We could not check whether a takeoff is still running. Reload this page to try again.",
-      "takeoffRunning": "A PDF takeoff of yours is still running. It is shown here; start the next one when it is done.",
+      "takeoffRunning": "A takeoff of yours is still running. It is shown here; start the next one when it is done.",
       "takeoffHour": "You have reached {{n}} takeoffs an hour. Please try again later.",
       "takeoffDay": "You have reached {{n}} takeoffs a day. Please try again tomorrow.",
       "tooManyRequests": "Too many requests in a short time. Please wait a minute.",
@@ -1226,7 +1227,10 @@
       "more_one": "{{count}} more file was not added.",
       "more_other": "{{count}} more files were not added.",
       "tooManySchedules": "At most {{n}} bar schedules in one takeoff.",
-      "sampleGone": "This sample cannot be opened now. Try again in a minute, or use drawings of your own."
+      "sampleGone": "This sample cannot be opened now. Try again in a minute, or use drawings of your own.",
+      "takeoffElsewhere": "A takeoff of yours is still running in another project. Start this one when it is done; your files are still here.",
+      "notStored": "The takeoff finished, but its result could not be stored. Please run it again in a few minutes.",
+      "originalGone": "This file could not be downloaded. Please try again."
     },
     "both": {
       "label": "Which files the numbers come from",
@@ -1310,6 +1314,21 @@
       "prepared": "This is a sample project, not your own. Its drawings were read and measured in advance, so nothing was uploaded or read now. You can try everything on this page.",
       "source": "Drawings:",
       "drawings": "Look at the {{n}} drawings (PDF)"
+    },
+    "opening": "Opening the takeoff",
+    "other": {
+      "last": {
+        "text": "The saved BOQ comes from an earlier takeoff of {{date}}. This is the last one.",
+        "open": "Open the saved one"
+      },
+      "saved": {
+        "text": "This is the takeoff in the saved BOQ. There is a newer one of {{date}}.",
+        "open": "Open the newer one"
+      }
+    },
+    "originals": {
+      "title": "Uploaded files",
+      "hint": "The files this takeoff was made from, to download again."
     }
   },
   "steelRules": {

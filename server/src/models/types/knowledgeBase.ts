@@ -24,7 +24,6 @@ export interface KnowledgeDocument {
   fileType: KBDocumentType;
   fileSize: number; // bytes
   s3Key: string; // S3 object key
-  s3Url: string; // full S3 URL
   status: KBDocumentStatus;
   tags?: string[]; // user or AI-assigned tags
   projectName?: string; // user-provided context
