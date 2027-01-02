@@ -7,7 +7,9 @@ import { deleteUserAccount } from "../services/userDeletionService";
 import { ObjectId } from "mongodb";
 import { Resource } from "../models/types/resource";
 import { suggestBoqDescriptions } from "../services/BoqDescriptionService";
-import { runBoqPricing } from "../services/BoqPricingService";
+import { runBoqPricing, withProjectPrices } from "../services/BoqPricingService";
+import { priceBoq } from "../services/boq/marketRates";
+import { COUNTRIES } from "../services/marketPrices/catalog";
 import {
   getFinancialSummary,
   getParetoItems,
@@ -16,6 +18,7 @@ import {
 import DashboardServices from "../services/dashboardService";
 import { projectScopeOf } from "../middleware/ownership";
 import ProjectServices, { pickProjectUpdate } from "../services/projectService";
+import type { Project } from "../models/types/project";
 import QtoService from "../services/QtoService";
 import type { QtoOverrides } from "../models/types/qto";
 import type { PdfTakeoffDraft, PdfTakeoffOptions } from "../models/types/pdfTakeoff";
@@ -302,7 +305,7 @@ const getProjectById = async (
     const project = await ProjectServices.getProjectById(
       request.query.projectId as string,
     );
-    response.status(200).json({ results: project });
+    response.status(200).json({ results: await withProjectPrices(project as Project | null) });
   } catch (error) {
     next(error);
   }
@@ -433,8 +436,9 @@ const getFinancialSummaryHandler = async (
       response.status(404).json({ message: "Project not found" });
       return;
     }
-    const summary = getFinancialSummary(project);
-    const pareto = getParetoItems(project);
+    const priced = await withProjectPrices(project, String(request.query.country ?? ""));
+    const summary = getFinancialSummary(priced);
+    const pareto = getParetoItems(priced);
     response.status(200).json({ summary, pareto });
   } catch (error) {
     next(error);
@@ -481,7 +485,7 @@ const exportBoqXlsx = async (
     const template =
       (request.query.template as string) === "detailed" ? "detailed" : "default";
     const buffer = await BoqExportService.generateBoqTenderPackXlsx(
-      project,
+      await withProjectPrices(project),
       template,
     );
     const filename =
@@ -517,7 +521,7 @@ const exportBoqPdf = async (
       response.status(404).json({ message: "No BOQ found for this project" });
       return;
     }
-    const buffer = await BoqExportService.generateBoqPdf(project);
+    const buffer = await BoqExportService.generateBoqPdf(await withProjectPrices(project));
     response.setHeader(
       "Content-Disposition",
       `attachment; filename="boq-${projectId}.pdf"`,
@@ -791,7 +795,17 @@ const getActiveQtoJob = async (request: Request, response: Response, next: NextF
   }
 };
 
-/** The stored result of a finished job, sent gzipped as stored. */
+/** A stored result goes out as it is kept: gzipped JSON. */
+export const sendGzippedJson = (response: Response, gz: Buffer) => {
+  response.status(200);
+  response.setHeader("Content-Type", "application/json; charset=utf-8");
+  response.setHeader("Content-Encoding", "gzip");
+  response.setHeader("Content-Length", String(gz.length));
+  response.setHeader("Cache-Control", "no-store");
+  response.end(gz);
+};
+
+/** The stored result of a finished job. */
 const getQtoJobResult = async (request: Request, response: Response, next: NextFunction) => {
   try {
     const job = await ownedJob(request, response);
@@ -805,12 +819,7 @@ const getQtoJobResult = async (request: Request, response: Response, next: NextF
       response.status(410).json({ message: "The result has expired. Please run the takeoff again." });
       return;
     }
-    response.status(200);
-    response.setHeader("Content-Type", "application/json; charset=utf-8");
-    response.setHeader("Content-Encoding", "gzip");
-    response.setHeader("Content-Length", String(gz.length));
-    response.setHeader("Cache-Control", "no-store");
-    response.end(gz);
+    sendGzippedJson(response, gz);
   } catch (error) {
     next(error);
   }
@@ -925,6 +934,22 @@ const itemsFrom = (request: Request, response: Response): BoqItem[] | null => {
   return null;
 };
 
+/** { items, country } → the same lines at today's market prices, with date and source of each price. No AI: the stored prices. */
+const priceTakeoffBoq = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const { items, country, ownCurrency } = request.body ?? {};
+    if (!Array.isArray(items) || items.length > 2000 || !items.every((i) => i && typeof i === "object")) {
+      response.status(400).json({ message: "Invalid takeoff items" });
+      return;
+    }
+    const priced = await priceBoq(items, String(country ?? ""), typeof ownCurrency === "string" ? ownCurrency : undefined);
+    response.setHeader("Cache-Control", "no-store");
+    response.status(200).json({ ...priced, countries: COUNTRIES.map((c) => c.code) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 /** What the files of a takeoff are made from (no AI call): a PDF takeoff from its `drafts`, any other from its BOQ `items`. */
 const takeoffFileFrom = async (request: Request, response: Response): Promise<TakeoffFile | null> => {
   const list = (raw: unknown) => {
@@ -953,7 +978,8 @@ const sendTakeoff = (build: (file: TakeoffFile) => Promise<Buffer>, type: string
     if (!file) return;
     response.setHeader("Content-Type", type);
     response.setHeader("Content-Disposition", `attachment; filename="${name}"`);
-    response.status(200).send(await build(file));
+    const { items, prices } = await priceBoq(file.items, String(request.body?.country ?? ""));
+    response.status(200).send(await build(prices ? { ...file, items, prices, currency: prices.currency } : file));
   } catch (error) {
     if (answeredBadReview(error, response)) return;
     next(error);
@@ -1024,6 +1050,7 @@ const DashboardController = {
   pdfTakeoffRecompute,
   takeoffWorkbook,
   takeoffPdf,
+  priceTakeoffBoq,
   steelRulesVersion,
   compareClientBoq,
   getQtoJob,

@@ -17,10 +17,11 @@ import Tile from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/compo
 import PartialLabel from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/PdfReviewStep/steel/PartialLabel";
 import { reasonText } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/PdfReviewStep/steel/steelText";
 import { type ConcreteState, countedKg, roughDigits, roughly } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/resultFacts";
-import { BoqTable } from "src/Pages/Dashboard/DashboardProject/features/shared";
+import { BoqPriceSummary, BoqTable } from "src/Pages/Dashboard/DashboardProject/features/shared";
 import { readLinks } from "src/Pages/Demo/keptLinks";
 import { useCountOnce } from "src/shared/hooks/useCountOnce";
 import { useDateTimeFormat } from "src/shared/hooks/useDateTimeFormat";
+import { percentOf } from "src/shared/utils/percentOf";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { saveFile } from "src/shared/utils/saveFile";
 import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
@@ -118,7 +119,7 @@ const Takeoff = ({ id, view, send }: { id: string; view: ShareView; send: SendAn
           )}
           <PartialLabel steel={result.steel} missing={partial} />
           {!!steel?.unconfirmed_kg && (
-            <Typography variant="body2">{t("share.preliminary", { percent: Math.round((100 * steel.unconfirmed_kg) / steel.total_kg), t: fmt(steel.unconfirmed_kg / 1000) })}</Typography>
+            <Typography variant="body2">{t("share.preliminary", { percent: percentOf(steel.unconfirmed_kg, steel.total_kg), t: fmt(steel.unconfirmed_kg / 1000) })}</Typography>
           )}
           {!!steel?.assumed_kg && (
             <Typography data-assumed={steel.assumed_kg}>
@@ -167,7 +168,8 @@ const Takeoff = ({ id, view, send }: { id: string; view: ShareView; send: SendAn
       )}
 
       <Fold title={t("bulkUpload.quantities.boq", { count: items.length })} open={boq} onToggle={() => setBoq(!boq)}>
-        <BoqTable items={result.mergedBoq.items} />
+        {view.result.prices && <BoqPriceSummary items={result.mergedBoq.items} prices={view.result.prices} />}
+        <BoqTable items={result.mergedBoq.items} currency={view.result.prices?.currency} />
       </Fold>
 
       {view.open && (

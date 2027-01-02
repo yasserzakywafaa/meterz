@@ -1,6 +1,6 @@
 // Bulk Upload Types for QTO Processing
 
-import { BoqItem, BoqMissing } from "./boq";
+import { BoqItem, BoqMissing, BoqPrices } from "./boq";
 import type { Drawing } from "./drawing";
 import type { PdfElementType } from "./pdfTakeoff";
 import { Correction, SteelTakeoff } from "./steel";
@@ -106,6 +106,10 @@ export interface AggregatedBoqResult {
   aiAnswers?: { total: number; stored: number };
   /** demo: the record of this takeoff on the admin pages */
   runId?: string;
+  /** a sample prepared in advance, not a takeoff of this visitor */
+  sample?: string;
+  /** the market prices in the BOQ, when it is saved or taken along */
+  prices?: BoqPrices;
 }
 
 export interface SteelGap {

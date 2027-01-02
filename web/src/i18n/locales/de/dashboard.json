@@ -312,13 +312,16 @@
         "dwg_hybrid_merge": "DWG-Ansichten zusammenführen",
         "dwg_takeoff_review": "DWG-Ermittlung prüfen",
         "other": "Sonstiges"
-      }
+      },
+      "notKept": "Die vollständige Seite dieser Mengenermittlung wurde nicht aufbewahrt, oder ihre 30 Tage sind vorbei. Summen, Links und KI-Aufrufe stehen unten.",
+      "forAdmins": "Nur für Admins",
+      "forAdminsHint": "Dauer, KI-Kosten und Aufrufe. Besucher sehen das nie.",
+      "visitsThatDay": "Demo-Besuche an diesem Tag"
     },
     "settings": {
       "title": "Einstellungen",
-      "subtitle": "Womit Meterz arbeitet: Marktpreise und Stahlregeln.",
+      "subtitle": "Die Regeln, nach denen Meterz rechnet.",
       "tabs": {
-        "prices": "Preise",
         "steel-rules": "Stahlregeln"
       }
     }
@@ -502,7 +505,7 @@
     "generateDescriptionsTooltip": "KI generiert SMM-konforme Beschreibungen für jede BOQ-Position.",
     "fillRates": "Preise ausfüllen",
     "filling": "Wird ausgefüllt…",
-    "fillRatesTooltip": "Ordnet BOQ-Positionen Ressourcen in Ihrer Ressourcenbibliothek (Tab Einstellungen) zu, ruft Preise von konfigurierten URLs ab, wendet Risikozuschlag an und füllt Preise. Konfigurieren Sie Ressourcen in Einstellungen für beste Ergebnisse.",
+    "fillRatesTooltip": "Nimmt zuerst die Preise Ihrer eigenen Ressourcen (Einstellungen). Andere Beton- und Stahlpositionen erhalten den Marktpreis von heute.",
     "exportExcel": "Excel herunterladen",
     "exportTenderPack": "Tender Pack (Excel mit Deckblatt und Zusammenfassung)",
     "exportPdf": "PDF herunterladen",
@@ -512,7 +515,6 @@
     "save": "Speichern",
     "saving": "Wird gespeichert…",
     "saveTooltip": "Speichern Sie Ihre Bearbeitungen in der BOQ-Tabelle im Projekt.",
-    "resourcesTip": "Tipp: Fügen Sie Ressourcen und Preis-URLs unter Einstellungen → Ressourcenbibliothek hinzu für genaue Preisausfüllung.",
     "financialSummary": "Finanzübersicht",
     "loadingFinancialSummary": "Finanzübersicht wird geladen…",
     "total": "Gesamt",
@@ -540,11 +542,6 @@
     "applyAllDialogTitle": "Alle vorgeschlagenen Beschreibungen anwenden?",
     "applyAllDialogBody": "Dies ersetzt Beschreibungen für {{count}} Positionen. Sie können durch Nichtspeichern rückgängig machen.",
     "cancel": "Abbrechen",
-    "noResourcesTitle": "Keine Ressourcen konfiguriert",
-    "noResourcesBody1": "Fill Rates funktioniert am besten mit definierten Ressourcen unter Einstellungen → Ressourcenbibliothek. Ohne Ressourcen kann das System BOQ-Positionen keinen Preisquellen zuordnen.",
-    "noResourcesBody2": "Fügen Sie Ressourcen mit Preis-URLs oder Standardpreisen im Tab Einstellungen hinzu und versuchen Sie es erneut.",
-    "goToSettings": "Zu Einstellungen",
-    "fillRatesAnyway": "Trotzdem Preise ausfüllen",
     "table": {
       "itemNo": "Pos.-Nr.",
       "description": "Beschreibung",
@@ -566,7 +563,31 @@
       }
     },
     "more": "Mehr",
-    "subtitleEmpty": "Beginnen Sie im Tab Mengenermittlung oder fügen Sie unten Zeilen hinzu."
+    "subtitleEmpty": "Beginnen Sie im Tab Mengenermittlung oder fügen Sie unten Zeilen hinzu.",
+    "prices": {
+      "title": "Marktpreise in diesem LV",
+      "materials": "Material zu Marktpreisen",
+      "amount": "Betrag",
+      "country": "Marktpreise aus",
+      "partial": "Teilsumme: {{n}} von {{total}} Positionen haben einen Preis",
+      "partialShort": "Teilsumme: {{n}} Positionen ohne Preis",
+      "assumed": "davon {{amount}} angenommen",
+      "loading": "Marktpreise werden gelesen…",
+      "failed": "Die Marktpreise konnten gerade nicht gelesen werden. Die Mengen sind auch ohne sie vollständig.",
+      "choose": "Wählen Sie ein Land, um dessen Marktpreise zu sehen.",
+      "none": "Für {{country}} gibt es keine aktuellen Marktpreise.",
+      "otherCurrency": "Ihre eigenen Einheitspreise sind in {{currency}}. Die Marktpreise für {{country}} haben eine andere Währung und werden deshalb nicht eingesetzt.",
+      "materialOnly": "Öffentliche Materialpreise, wie veröffentlicht. Lohn, Geräte, Verschnitt und Gemeinkosten sind nicht enthalten.",
+      "update": "Preise von heute einsetzen",
+      "line": {
+        "market": "Marktpreis",
+        "grade": "Angenommen: Marktpreis für Konstruktionsbeton",
+        "quantity": "Marktpreis, die Menge ist angenommen",
+        "own": "Eigener Einheitspreis",
+        "none": "Kein Marktpreis",
+        "allowance": "Ohne Preis: keine gezählte Menge"
+      }
+    }
   },
   "bulkUpload": {
     "title": "Die Mengen aus Ihren Plänen",
@@ -854,6 +875,7 @@
       "remark": {
         "scale": "{{where}}: Auf dem Blatt steht 1:{{stated}}, aber {{count}} eingetragene Masse zeigen einen Druck in 1:{{ratio}}. Der gemessene Massstab gilt.",
         "once": "{{where}}: derselbe Plan wie auf {{other}}, einmal gezählt.",
+        "beamsOnce": "{{where}}: dieselben Balken wie auf {{other}}. Sie werden dort einmal gezählt.",
         "repeat": "{{where}}: Dieser Plan gilt für {{count}} gleiche Geschosse, seine Stäbe zählen {{count}}-mal.",
         "note": "{{where}}: Bitte diesen Hinweis prüfen, er kann die Zählung ändern: {{note}}",
         "slabLinked": "{{where}}: Die KI hat {{beam}} eine {{mm}} mm dicke Decke zugeordnet; das bestimmt die seitlichen Stäbe. Bitte prüfen.",
@@ -1203,7 +1225,8 @@
       "recalculateFailed": "Der Auszug konnte nicht neu berechnet werden. Es wurde nichts geändert; bitte erneut versuchen.",
       "more_one": "{{count}} weitere Datei wurde nicht hinzugefügt.",
       "more_other": "{{count}} weitere Dateien wurden nicht hinzugefügt.",
-      "tooManySchedules": "Höchstens {{n}} Stahllisten in einer Mengenermittlung."
+      "tooManySchedules": "Höchstens {{n}} Stahllisten in einer Mengenermittlung.",
+      "sampleGone": "Dieses Beispiel lässt sich gerade nicht öffnen. Versuchen Sie es in einer Minute noch einmal oder nehmen Sie eigene Zeichnungen."
     },
     "both": {
       "label": "Aus welchen Dateien die Zahlen stammen",
@@ -1268,6 +1291,25 @@
       "titleCount_other": "Eine Zahl korrigieren ({{count}} Korrekturen)",
       "hint": "Optional. Das BOQ ist auch ohne fertig.",
       "bars": "Um einen Stab zu korrigieren, öffnen Sie seine Zeile neben der Zeichnung und wählen „Korrigieren“."
+    },
+    "samples": {
+      "title": "Keine Zeichnungen zur Hand? Nehmen Sie ein Beispiel",
+      "intro": "Zeichnungen eines echten Gebäudes mit Erdgeschoss und vier Obergeschossen. Sie laden nichts hoch; die Mengen wurden vorab ermittelt und öffnen sich sofort.",
+      "sheets": "Zeichnungen: {{n}}.",
+      "clear": {
+        "name": "Klare Zeichnungen",
+        "text": "Der Grundriss mit Balken und Deckenbewehrung.",
+        "open": "Klares Beispiel öffnen"
+      },
+      "complex": {
+        "name": "Komplexe Zeichnungen",
+        "text": "Der ganze Tragwerkssatz, vom Fundament bis zur Treppe, mit allem, was seine Zeichnungen offenlassen.",
+        "open": "Komplexes Beispiel öffnen"
+      },
+      "label": "Beispiel: {{name}}",
+      "prepared": "Das ist ein Beispielprojekt, nicht Ihr eigenes. Die Zeichnungen wurden vorab gelesen und gemessen; jetzt wurde nichts hochgeladen oder gelesen. Sie können auf dieser Seite alles ausprobieren.",
+      "source": "Zeichnungen:",
+      "drawings": "Die {{n}} Zeichnungen ansehen (PDF)"
     }
   },
   "steelRules": {

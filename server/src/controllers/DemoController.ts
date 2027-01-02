@@ -7,9 +7,11 @@ import { storingDemoFiles, zipProblem } from "../services/DemoService";
 import PdfTakeoffService from "../services/PdfTakeoffService";
 import QtoService from "../services/QtoService";
 import { currentAiRun, demoMoneyLeft, withAiRun, type AiRunOptions, type RunFound } from "../services/ai/run";
+import { keepDemoResult } from "../services/demoResults";
 import { Refusal, refuse } from "../utils/refusal";
 import { jobStore, newJob, publicJob, runJob } from "../services/qtoJobs";
-import { pdfTakeoffOptionsFor, tenderMetadataFrom } from "./DashboardController";
+import { listSamples, sampleFile, sampleLicence, sampleOf, sampleResult } from "../services/demoSamples";
+import { pdfTakeoffOptionsFor, sendGzippedJson, tenderMetadataFrom } from "./DashboardController";
 
 /**
  * The takeoff of the dashboard for visitors of /demo: same services, no login, nothing saved to a
@@ -55,8 +57,11 @@ const foundIn = (r: Measured): RunFound => ({
 const noted = async <T extends object>(takeoff: () => Promise<T>): Promise<T & { runId?: string }> => {
   const result = await takeoff();
   const run = currentAiRun();
-  if (run) run.found = foundIn(result as Measured);
-  return { ...result, runId: run?.id };
+  if (!run) return result;
+  run.found = foundIn(result as Measured);
+  const shown = { ...result, runId: run.id };
+  void keepDemoResult(run.id, shown);
+  return shown;
 };
 
 /**
@@ -121,6 +126,47 @@ const pdfTakeoff = async (request: DemoRequest, response: Response, next: NextFu
   }
 };
 
-const DemoController = { asDemoVisitor, bulkUpload, processZip, pdfTakeoff };
+const noSample = (response: Response) => refuse(response, 404, new Refusal("sampleGone", "This sample is not available at the moment."));
+
+const samples = async (_request: Request, response: Response, next: NextFunction) => {
+  try {
+    response.status(200).json(await listSamples());
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** The takeoff of a sample, made in advance: no AI, no demo slot, no record of a run. */
+const sample = async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    const known = sampleOf(request.params.sampleId);
+    const gz = known && (await sampleResult(known.id));
+    if (!gz) return void noSample(response);
+    sendGzippedJson(response, gz);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** One of the drawings, by its place in the list. Only files of the list can be asked for. */
+const samplePdf = async (request: Request, response: Response) => {
+  const known = sampleOf(request.params.sampleId);
+  const name = known?.files[Number(request.params.file) - 1];
+  const pdf = known && name && (await sampleFile(known.id, name).catch(() => null));
+  if (!pdf) return void noSample(response);
+  response.setHeader("Content-Type", "application/pdf");
+  response.setHeader("Content-Disposition", `inline; filename="${name}"`);
+  response.setHeader("Cache-Control", "public, max-age=86400");
+  response.end(pdf);
+};
+
+const licenceOfSamples = async (_request: Request, response: Response) => {
+  const text = await sampleLicence().catch(() => null);
+  if (!text) return void noSample(response);
+  response.setHeader("Content-Type", "text/plain; charset=utf-8");
+  response.end(text);
+};
+
+const DemoController = { asDemoVisitor, bulkUpload, processZip, pdfTakeoff, samples, sample, samplePdf, licenceOfSamples };
 
 export default DemoController;

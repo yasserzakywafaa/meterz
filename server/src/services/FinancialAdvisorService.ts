@@ -2,6 +2,7 @@ import { BoqItem } from "../models/types/boq";
 import { Project } from "../models/types/project";
 import { handleOpenRouterAIRequest } from "../utils/openRouterClient";
 import CONFIG from "../config";
+import { isAllowance } from "./boq/allowanceLine";
 
 export interface FinancialSummary {
   total: number;
@@ -9,6 +10,8 @@ export interface FinancialSummary {
   variance: number | null;
   variancePercent: number | null;
   withinBudget: boolean;
+  /** lines of the work without a price: the total is then partial, and "within budget" says nothing */
+  unpriced: number;
 }
 
 export interface ParetoItem {
@@ -31,7 +34,10 @@ function sumAmounts(items: BoqItem[]): number {
 export function getFinancialSummary(project: Project): FinancialSummary {
   const items = project.boq?.items ?? [];
   const total = sumAmounts(items);
-  const budget = project.settings?.budget ?? null;
+  const currency = project.settings?.location?.currency;
+  // a budget in another currency than the BOQ cannot be compared with it
+  const comparable = !currency || !project.boq?.currency || currency === project.boq.currency;
+  const budget = comparable ? project.settings?.budget ?? null : null;
   let variance: number | null = null;
   let variancePercent: number | null = null;
   let withinBudget = true;
@@ -46,6 +52,7 @@ export function getFinancialSummary(project: Project): FinancialSummary {
     variance,
     variancePercent,
     withinBudget,
+    unpriced: items.filter((i) => !isAllowance(i) && i.amount == null).length,
   };
 }
 
@@ -86,7 +93,7 @@ export async function getValueEngineeringSuggestions(
   const overBudget = summary.variance != null && summary.variance > 0;
   const systemContent =
     "You are a construction cost advisor. Respond only with valid JSON: { \"suggestions\": [ { \"suggestion\": \"string\", \"estimatedSaving\": \"string or null\" } ] }. Give 3-5 short, actionable suggestions.";
-  const userContent = `Project BOQ total: ${summary.total}. Budget: ${summary.budget}. ${
+  const userContent = `Project BOQ total: ${summary.total}${summary.unpriced ? ` (partial: ${summary.unpriced} lines have no price)` : ""}. Budget: ${summary.budget}. ${
     overBudget
       ? `Over budget by ${summary.variance}. Suggest 3-5 ways to reduce cost (e.g. substitute materials, reduce scope, value engineering).`
       : "Within budget. Suggest 3-5 optional value engineering improvements."

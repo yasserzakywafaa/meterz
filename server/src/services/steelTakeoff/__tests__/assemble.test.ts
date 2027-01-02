@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReadBar, ReadBeam, ReadSchedule, ReadView, ScheduleRow, SheetFacts } from "../facts";
+import { floorsNamed } from "../assemble";
 import { steelFromSheets } from "../index";
 
 const box: [number, number, number, number] = [0, 0, 1, 1];
@@ -259,5 +260,53 @@ describe("the same drawings", () => {
   it("give the same result twice", () => {
     const s = [sheet([view({ beams: [beam(), beam({ mark: "B9" })] })], "beam", [B2])];
     expect(JSON.stringify(steelFromSheets(s))).toBe(JSON.stringify(steelFromSheets(s)));
+  });
+});
+
+describe("one floor on two sheets", () => {
+  const beams = Array.from({ length: 8 }, (_, i) => beam({ length_clear_mm: 4000 + 500 * i, bbox: [i, 0, i + 1, 1] }));
+  const mesh = [{ top: null, bottom: { dia: 12, grade: "T" as const, spacing: 200 }, bbox: box }];
+  const slab = { gross_m2: 100, openings_m2: 0, stairs_m2: 0, mesh_m2: 100, outline: [], panels: [], rooms: [], by_thickness: [], own_bars: [] } as unknown as ReadView["slab"];
+  const run = (title: string, other = beams) =>
+    steelFromSheets([{ ...sheet([view({ beams })], "beam", [B2]), sheet: "S1" }, { ...sheet([view({ title, beams: other, mesh, slab } as never)]), sheet: "S2" }]);
+  const bottoms = (t: ReturnType<typeof run>) => t.lines.filter((l) => l.role === "bottom" && l.element === "beam").length;
+
+  it("counts the beams once when the plan with the slab bars names no floor", () => {
+    const t = run("REINFORCEMENT DETAIL PLAN", beams.map((b) => ({ ...b, length_clear_mm: b.length_clear_mm! * 1.005 })));
+    expect(bottoms(t)).toBe(8);
+    expect(t.remarks).toContain("S2, Detail: the same beams as on S1, First floor; they are counted there once.");
+    expect(t.lines.find((l) => l.element === "slab")?.floor).toBe("First floor");
+  });
+  it("keeps both when the other plan names its floor, or has other spans", () => {
+    expect(bottoms(run("SECOND FLOOR PLAN"))).toBe(16);
+    expect(bottoms(run("REINFORCEMENT DETAIL PLAN", beams.map((b) => ({ ...b, length_clear_mm: b.length_clear_mm! + 777 }))))).toBe(16);
+  });
+});
+
+describe("a plan for the floors its title lists", () => {
+  it.each([
+    ["GROUND, 1st, 2nd, 3rd, and Roof", 5],
+    ["First & second floor framing plan", 2],
+    ["FIRST FLOOR, 1ST FLOOR AND 2ND FLOOR", 2],
+    ["FIRST FLOOR PLAN", 1],
+    ["TYPICAL FLOOR PLAN", 1],
+    ["SECOND TO FIFTH FLOOR PLAN", 1],
+    ["ROOF PLAN AND DETAILS", 1],
+    ["FOUNDATION AND GROUND FLOOR", 1],
+  ])("%s", (title, n) => expect(floorsNamed(title)).toBe(n));
+  it("counts its bars and its concrete for each of them", () => {
+    const one = steelFromSheets([sheet([view({ beams: [beam()] })], "beam", [B2])]);
+    const three = steelFromSheets([sheet([view({ title: "1st, 2nd and 3rd floor", beams: [beam()] })], "beam", [B2])]);
+    expect(three.total_kg).toBeCloseTo(3 * one.total_kg, 6);
+    expect(three.concrete[0].count).toBe(3 * one.concrete[0].count);
+  });
+});
+
+describe("foundation plans", () => {
+  const set = { dia: 20, grade: "T", spacing: 150, length_mm: 5400, width_mm: null, width_from: null, text: "\u00d820X540@15cm", bbox: box, horizontal: true, stair: false, starter: false } as never;
+  it("keep bars without a width open, as footing bars", () => {
+    const t = steelFromSheets([sheet([view({ title: "FOUNDATION BOTTOM REINFORCEMENT", sets: [set] })])]);
+    expect(t.lines.filter((l) => l.element === "footing" && l.status === "open").length).toBe(1);
+    expect(t.lines.some((l) => l.element === "stair")).toBe(false);
   });
 });

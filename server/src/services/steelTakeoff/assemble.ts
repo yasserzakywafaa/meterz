@@ -41,18 +41,66 @@ export const floorName = (title: string): string => {
   return t ? t[0].toUpperCase() + t.slice(1) : title || "-";
 };
 
+const ORDINALS = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH", "EIGHTH", "NINTH", "TENTH"];
+const ONE_FLOOR = `(?:GROUND|BASEMENT|MEZZANINE|ROOF|${ORDINALS.join("|")}|\\d{1,2}(?:ST|ND|RD|TH))(?:\\s+(?:FLOOR|LEVEL))?`;
+const FLOOR_LIST = new RegExp(`\\b${ONE_FLOOR}(?:(?:\\s*,\\s*(?:AND\\s+|&\\s*)?|\\s*&\\s*|\\s+AND\\s+)${ONE_FLOOR}\\b)+`, "i");
+
+/** How many floors a title lists by name: "Ground, 1st, 2nd, 3rd and roof" are five. 1 when it names one or none; "typical" or "2 to 5" are not a list. */
+export const floorsNamed = (title: string): number => {
+  const list = title.replace(/\s+/g, " ").match(FLOOR_LIST)?.[0].toUpperCase();
+  if (!list) return 1;
+  const names = list.split(/,|&|\bAND\b/).map((n) => n.replace(/\b(FLOOR|LEVEL)\b/g, "").trim()).filter(Boolean);
+  return new Set(names.map((n) => (ORDINALS.includes(n) ? String(ORDINALS.indexOf(n) + 1) : n.replace(/^(\d+)\D+$/, "$1")))).size;
+};
+
+/** The floors a plan stands for: as the sheet says them, else as its title lists them. */
+export const floorsOf = (v: Pick<ReadView, "title" | "repeat">): number => (v.repeat && v.repeat > 1 ? Math.round(v.repeat) : floorsNamed(v.title));
+
+const FLOOR_WORD = /\b(GROUND|BASEMENT|FIRST|SECOND|THIRD|FOURTH|FIFTH|ROOF|FLOORS?|LEVELS?|STORE?Y|TYPICAL|FOUNDATION|\d+(ST|ND|RD|TH))\b/i;
+
+/**
+ * One floor drawn twice: the beams on its formwork plan, and again under the slab bars on a plan that names no
+ * floor ("REINFORCEMENT DETAIL PLAN"). The same beams with the same spans: they are counted on the named plan,
+ * and the other one belongs to its floor. Two plans that both name a floor are two floors.
+ */
+const oneFloorOnTwoSheets = (sheets: SheetFacts[], remarks: string[]): SheetFacts[] => {
+  const named = sheets.flatMap((s) => s.rebar.views.filter((v) => v.beams.length >= 8 && FLOOR_WORD.test(v.title)).map((v) => ({ s, v })));
+  const spans = (v: ReadView) => v.beams.filter((b) => b.length_clear_mm).map((b) => [b.mark, b.length_clear_mm!] as const);
+  const sameBeams = (a: ReadView, b: ReadView) => {
+    const left = spans(b);
+    const all = Math.max(spans(a).length, left.length);
+    let same = 0;
+    for (const [mark, mm] of spans(a)) {
+      const i = left.findIndex(([m, l]) => m === mark && Math.abs(l - mm) <= 0.02 * mm);
+      if (i >= 0) (left.splice(i, 1), same++);
+    }
+    return all >= 8 && same >= 0.9 * all;
+  };
+  return sheets.map((s) => {
+    const views = s.rebar.views.map((v) => {
+      if (v.beams.length < 8 || FLOOR_WORD.test(v.title) || !(v.mesh.length || v.sets.length)) return v;
+      const on = named.filter((n) => n.v !== v && sameBeams(n.v, v));
+      if (on.length !== 1) return v;
+      remarks.push(`${s.sheet}, ${floorName(v.title)}: the same beams as on ${on[0].s.sheet}, ${floorName(on[0].v.title)}; they are counted there once.`);
+      return { ...v, title: on[0].v.title, beams: [], ...(on[0].v.repeat ? { repeat: on[0].v.repeat } : {}) };
+    });
+    return views.some((v, i) => v !== s.rebar.views[i]) ? { ...s, rebar: { ...s.rebar, views } } : s;
+  });
+};
+
 const mostCommon = (values: number[]): number | null => {
   const n = new Map<number, number>();
   for (const v of values) n.set(v, (n.get(v) ?? 0) + 1);
   return [...n.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? null;
 };
 
-export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelSettings> = {}, rules: readonly SteelRule[] = RULES): Assembled => {
+export const assembleRecords = (allSheets: SheetFacts[], settingsIn: Partial<SteelSettings> = {}, rules: readonly SteelRule[] = RULES): Assembled => {
   const settings: SteelSettings = { ...DEFAULT_SETTINGS, ...settingsIn };
   const records: BarRecord[] = [];
   const volumes: ConcreteVolume[] = [];
   const unread: Assembled["unread"] = [];
   const remarks: string[] = [];
+  const sheets = oneFloorOnTwoSheets(allSheets, remarks);
   /** elements with a member of unknown volume: no kg/m³ for them, it would be too high */
   const noVolume = new Set<SteelElement>();
   const repeated = new Set<ReadView>();
@@ -142,7 +190,7 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
     const where = `${s.sheet}, ${floor}`;
     const here = { sheet: s.sheet, page: s.page, view: v.view_id };
     let n = 0;
-    const copies = v.repeat && v.repeat > 1 ? Math.round(v.repeat) : 1;
+    const copies = floorsOf(v);
     if (copies > 1) remarks.push(`${where}: this plan stands for ${copies} identical floors, so its bars count ${copies} times.`);
     for (const f of v.note_flags ?? []) remarks.push(`${where}: please check this note, it may change "${ruleOf(f.rule as RuleId, rules).title}": ${f.text}`);
     const add = (r: Omit<BarRecord, "id" | "sheet" | "floor" | "page" | "times"> & { times?: number }) =>
@@ -241,10 +289,11 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
 
     // additional bars
     const stairNotes = v.sets.filter((b) => b.stair && !b.stair_layer && !(b.length_mm && b.width_mm)).length;
+    const below = !v.slab && /\b(FOUNDATIONS?|FOOTINGS?|RAFT)\b/i.test(v.title);
     for (const b of v.sets) {
-      const base = { rule: "ADD-SET" as const, element: (b.stair ? "stair" : "slab") as SteelElement, role: "additional" as const, mark: "", dia_mm: b.dia, at: b.bbox };
+      const base = { rule: "ADD-SET" as const, element: (b.stair ? "stair" : below ? "footing" : "slab") as SteelElement, role: "additional" as const, mark: "", dia_mm: b.dia, at: b.bbox };
       if (!b.length_mm || !b.width_mm) {
-        const isStarter = b.starter || (!v.mesh.length && !v.slab);
+        const isStarter = b.starter || (!v.mesh.length && !v.slab && !below);
         const x = { dia_mm: b.dia, mark: "", at: b.bbox, role: "additional" as const, evidence: b.text, times: b.both_faces ? 2 : 1, status: "estimated" as const };
         if (b.stair && v.slab?.stairs_m2) {
           const share = b.stair_layer ? v.slab.stairs_m2 : v.slab.stairs_m2 / stairNotes;
@@ -282,9 +331,9 @@ export const assembleRecords = (sheets: SheetFacts[], settingsIn: Partial<SteelS
       });
     }
     for (const b of v.counted) {
-      const base = { rule: "ADD-COUNT" as const, element: "slab" as const, role: "additional" as const, mark: "", dia_mm: b.dia, evidence: b.text, at: b.bbox };
-      if (!b.length_mm) openRecord("ADD-COUNT", "slab", "additional", "the drawn bar could not be found", { ...base, known: { count: b.count * b.faces } });
-      else add({ ...base, status: "estimated", reason: b.linked?.length ? why("", b) : "length measured on the drawn bar", measure: { kind: "count", count: b.count * b.faces, length_m: b.length_mm / 1000 } });
+      const base = { rule: "ADD-COUNT" as const, element: below ? ("footing" as const) : ("slab" as const), role: "additional" as const, mark: "", dia_mm: b.dia, evidence: b.text, at: b.bbox };
+      if (!b.length_mm) openRecord("ADD-COUNT", base.element, "additional", "the drawn bar could not be found", { ...base, known: { count: b.count * b.faces } });
+      else add({ ...base, status: b.printed && !b.linked?.length ? "read" : "estimated", reason: b.linked?.length ? why("", b) : b.printed ? "" : "length measured on the drawn bar", measure: { kind: "count", count: b.count * b.faces, length_m: b.length_mm / 1000 } });
     }
 
     // the slab beside a beam nobody linked: the thickness most of the floor has

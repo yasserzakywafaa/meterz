@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { SteelLine, SteelTakeoff } from "src/shared/types/steel";
 import { fontMono } from "src/application/shared/themes";
+import { useBulkUploadContext } from "../store/Provider";
 import SteelLineEdit from "../PdfReviewStep/steel/SteelLineEdit";
 import { barsOf, type ShownKg } from "../PdfReviewStep/steel/steelSteps";
 import { floorText, reasonText } from "../PdfReviewStep/steel/steelText";
@@ -14,6 +15,7 @@ const STATUS_COLOR = { read: "success", estimated: "default", assumed: "info", o
 const BarLine = ({ line, steel, single, kg }: { line: SteelLine; steel: SteelTakeoff; /** its bars are already in the row above */ single: boolean; kg: ShownKg }) => {
   const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat();
+  const { readOnly } = useBulkUploadContext().connection;
   const [editing, setEditing] = useState(false);
   return (
     <Box sx={{ borderTop: "1px solid", borderColor: "divider", py: 1 }} data-bar-line={line.status}>
@@ -45,9 +47,9 @@ const BarLine = ({ line, steel, single, kg }: { line: SteelLine; steel: SteelTak
         <Typography variant="caption" color="textSecondary" sx={{ flex: "1 1 160px" }}>
           {reasonText(line.reason, t)}
         </Typography>
-        <Button size="small" color="inherit" sx={{ color: "text.secondary" }} onClick={() => setEditing((v) => !v)} aria-expanded={editing}>
+        {!readOnly && <Button size="small" color="inherit" sx={{ color: "text.secondary" }} onClick={() => setEditing((v) => !v)} aria-expanded={editing}>
           {t(editing ? "bulkUpload.steel.close" : "bulkUpload.steel.correct")}
-        </Button>
+        </Button>}
       </Box>
       {editing && <SteelLineEdit key={`${line.kg}|${line.status}`} line={line} steel={steel} onDone={() => setEditing(false)} />}
     </Box>

@@ -14,6 +14,7 @@ import {
   FormatsSection,
   HeroSection,
   MeasureSection,
+  TimeSaverSection,
 } from "./sections";
 
 import Page from "src/components/shared/Page/Page";
@@ -67,6 +68,7 @@ const FeaturesPage = () => {
     >
       <HeroSection />
       <FormatsSection />
+      <TimeSaverSection />
       <MeasureSection />
       <ExportSection />
       <CompareSection />

@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import type { Project } from "../models/types/project";
-import { amountOf, type BoqPaper, sectionsOf } from "./boq/boqDocument";
+import { amountOf, type BoqPaper, figuresOf, sectionsOf } from "./boq/boqDocument";
+import { pricesIntro } from "./boq/marketRates";
 import { buildBoqPdf } from "./boq/boqPdf";
 import { addBoqSheet } from "./boq/boqSheet";
 
@@ -10,7 +11,8 @@ export type BoqExportTemplate = "default" | "detailed";
 const paperOf = (project: Project): BoqPaper => ({
   project: project.name || "Project",
   reference: project.tenderInfo?.referenceId || undefined,
-  currency: project.boq?.currency,
+  currency: project.boq?.currency ?? project.settings?.location?.currency,
+  prices: project.boq?.prices,
   files: project.boq?.sourceFiles,
   items: project.boq?.items ?? [],
   missing: project.boq?.missing,
@@ -48,6 +50,9 @@ export async function generateBoqTenderPackXlsx(project: Project, template: BoqE
   sum.font = { bold: true };
   sum.getCell(2).numFmt = money;
   sum.getCell(2).alignment = { horizontal: "left" };
+  const amount = figuresOf(paper).find((f) => f.note && (f.label === "Amount" || f.label === "Materials at market prices"));
+  if (amount) cover.addRow(["", amount.note]);
+  if (paper.prices) cover.addRow(["Prices", pricesIntro(paper.prices)]);
 
   const summary = wb.addWorksheet("Summary");
   summary.columns = [{ header: "Section", width: 34 }, { header: "Lines", width: 10 }, { header: "Amount", width: 22 }];

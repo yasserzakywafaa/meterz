@@ -31,7 +31,7 @@ import { askSteelLinks, copySchedules, labelViews, PendingAnswerError, readSheet
 import { computePdfTakeoff, PdfComputation, sheetPrintFactor } from "./pdfTakeoff/PdfQuantityCalculator";
 import { chooseSheets, codeLabels, whatToRead, type SheetToRead } from "./pdfTakeoff/codeReading";
 import { copiedTables, missingSchedules, readCopied, scheduleSheets } from "./pdfTakeoff/scheduleReading";
-import type { ReadSchedule } from "./steelTakeoff";
+import { floorsNamed, type ReadSchedule } from "./steelTakeoff";
 import { reviewReasons } from "./pdfTakeoff/reviewChoice";
 import { buildSetContext, setContextFromDrafts } from "./pdfTakeoff/setContext";
 import { countViewTags, placeElements } from "./pdfTakeoff/placement";
@@ -177,6 +177,7 @@ const draftViews = (page: PdfExtractionResult["pages"][number], l: PdfSheetLabel
       }
     }
     const kind = lv?.kind ?? ((v.kind_hint as PdfDraftView["kind"]) || "other");
+    const floors = lv?.repeat && lv.repeat > 1 ? lv.repeat : floorsNamed(lv?.title ?? v.title ?? "");
     return {
       id: v.id,
       title: lv?.title ?? v.title,
@@ -186,7 +187,7 @@ const draftViews = (page: PdfExtractionResult["pages"][number], l: PdfSheetLabel
       scale,
       scaleCheck: lv?.scaleCheck ?? null,
       ...(lv?.scaleChecks?.length ? { scaleChecks: lv.scaleChecks } : {}),
-      ...(lv?.repeat && lv.repeat > 1 ? { repeat: lv.repeat } : {}),
+      ...(floors > 1 ? { repeat: floors } : {}),
       ...(lv?.storeyHeight ? { storeyHeight: lv.storeyHeight } : {}),
     };
   });

@@ -26,15 +26,18 @@ vi.mock("../../services/adminService", async (original) => ({
 import { apiGuard } from "../../middleware/apiGuards";
 import END_POINTS from "../../models/endpoints";
 import { listProjects, readPage } from "../../services/adminService";
+import { demoResults, keepDemoResult, memoryDemoResults, setDemoResults } from "../../services/demoResults";
 import dashboardRoutes from "../dashboardRoutes";
 
 let server: Server;
 let base = "";
 const get = (path: string, role?: string) => fetch(base + path, { headers: role ? { "x-role": role } : {} });
 const { PROJECTS, WORKSPACES, DEMOS } = END_POINTS.DASHBOARD.ADMIN;
-const PATHS = [PROJECTS.GET_ALL_PROJECTS, WORKSPACES, DEMOS.SUMMARY, DEMOS.RUNS, DEMOS.RUN.replace(":runId", "known"), DEMOS.LINKS];
+const PATHS = [PROJECTS.GET_ALL_PROJECTS, WORKSPACES, DEMOS.SUMMARY, DEMOS.RUNS, DEMOS.RUN.replace(":runId", "known"), DEMOS.RESULT.replace(":runId", "known"), DEMOS.LINKS];
 
 beforeAll(async () => {
+  setDemoResults(memoryDemoResults());
+  await keepDemoResult("known", { totalSteel: { weight_tonnes: 2 } });
   const app = express();
   app.use(apiGuard);
   app.use(dashboardRoutes);
@@ -61,6 +64,15 @@ describe("the admin pages", () => {
 
   it("says when a demo takeoff is not there", async () => {
     expect((await get(DEMOS.RUN.replace(":runId", "other"), "admin")).status).toBe(404);
+  });
+
+  it("gives the full result of a demo takeoff while it is kept", async () => {
+    const read = (id: string) => get(DEMOS.RESULT.replace(":runId", id), "admin");
+    expect(await (await read("known")).json()).toEqual({ totalSteel: { weight_tonnes: 2 } });
+    expect((await read("other")).status).toBe(404);
+    await demoResults().removeBefore(new Date(Date.now() + 1000));
+    expect((await read("known")).status).toBe(404);
+    await keepDemoResult("known", { totalSteel: { weight_tonnes: 2 } });
   });
 });
 

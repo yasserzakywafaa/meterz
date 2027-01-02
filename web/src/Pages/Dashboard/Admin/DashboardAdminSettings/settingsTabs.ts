@@ -7,8 +7,7 @@ export interface SettingsTab {
   Content: ComponentType<{ embedded?: boolean }>;
 }
 
-/** The tabs of the settings, in order. A new setting is one line here and its name in the four languages. */
+/** What an admin can really set up, in order; market prices are only looked at, on their own page. A new setting is one line here and its name in the four languages. */
 export const SETTINGS_TABS: SettingsTab[] = [
-  { id: "prices", Content: lazy(() => import("src/Pages/Dashboard/DashboardMarketPrices/DashboardMarketPrices")) },
   { id: "steel-rules", Content: lazy(() => import("../DashboardSteelRules/DashboardSteelRules")) },
 ];

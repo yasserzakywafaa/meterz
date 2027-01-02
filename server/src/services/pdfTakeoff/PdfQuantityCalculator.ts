@@ -198,6 +198,9 @@ export const sheetPrintFactor = (page: PdfDraftPage): number => {
   return cluster.reduce((a, b) => a + b, 0) / cluster.length;
 };
 
+/** So many written dimensions have to agree before they outweigh the scale the sheet states. */
+const MIN_READ_DIMENSIONS = 6;
+
 /**
  * Work out the real-world mm per PDF point for one view, cross-checking the
  * stated scale against a written dimension when the AI found one. sheetFactor: the sheet was
@@ -229,6 +232,23 @@ export const resolveViewScale = (page: PdfDraftPage, view: PdfDraftView, sheetFa
       status: "verified",
       impliedRatio: implied ? round(implied, 2) : null,
       message: `Scale of ${name} confirmed by user.`,
+    };
+  }
+
+  // The dimensions the software found on their own lines: with this many agreeing they say how large the plan is
+  // printed, also where the sheet says something else and nobody matched a dimension to a shape.
+  const read = page.rebar?.views.find((v) => v.view_id === view.id)?.scale;
+  if (read && !read.from && read.agreeing >= MIN_READ_DIMENSIONS) {
+    const mmPerPt = 1 / read.pt_per_mm;
+    const ratio = round(mmPerPt / paperMmPerPt, 2);
+    const differs = !!written && Math.abs(ratio - written) / written > SCALE_TOLERANCE;
+    return {
+      ...base,
+      ratioUsed: ratio,
+      mmPerPt,
+      status: written || impliedAll.length ? "verified" : "from-dimension",
+      impliedRatio: ratio,
+      message: `${read.agreeing} written dimensions show that ${name} is printed at 1:${round(ratio, 1)}${differs ? `, not at the stated 1:${written}; quantities use the measured scale` : ""}.`,
     };
   }
 

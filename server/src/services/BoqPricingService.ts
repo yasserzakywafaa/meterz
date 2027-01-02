@@ -1,6 +1,7 @@
 import { BoqItem } from "../models/types/boq";
 import { Project } from "../models/types/project";
 import { isAllowance } from "./boq/allowanceLine";
+import { countryFrom, priceBoq } from "./boq/marketRates";
 import { Resource } from "../models/types/resource";
 import { getPricesForResources } from "./PriceFetchService";
 import ProjectServices from "./projectService";
@@ -23,6 +24,8 @@ function getContingencyPercent(project: Project): number {
     : 10;
 }
 
+const withoutMarket = ({ market: _market, ...item }: BoqItem): BoqItem => item;
+
 function findResourceForItem(
   item: BoqItem,
   resources: Resource[],
@@ -40,8 +43,20 @@ function findResourceForItem(
 }
 
 /**
+ * A saved BOQ with market prices, unless it was priced with them before or its project names no country
+ * they are kept for and the reader chose none. Nothing is stored: the next save keeps what the reader sees.
+ */
+export const withProjectPrices = async <P extends Pick<Project, "boq" | "settings"> | null>(project: P, chosen?: string): Promise<P> => {
+  const code = countryFrom(project?.settings?.location?.country) ?? countryFrom(chosen);
+  if (!project?.boq?.items?.length || project.boq.prices || !code) return project;
+  const { items, prices } = await priceBoq(project.boq.items, code, project.boq.currency ?? project.settings?.location?.currency);
+  return prices ? { ...project, boq: { ...project.boq, items, prices, currency: prices.currency } } : project;
+};
+
+/**
  * Run rate buildup and persist updated BOQ. Fetches live prices when resources have URLs.
  * Falls back to Knowledge Base historical prices when no URL or default rate is available.
+ * Lines no resource fits get today's market price where there is one.
  */
 export async function runBoqPricing(projectId: string): Promise<Project | null> {
   const project = (await ProjectServices.getProjectById(projectId)) as Project | null;
@@ -92,17 +107,21 @@ export async function runBoqPricing(projectId: string): Promise<Project | null> 
           ? Math.round(quantity * rate * 100) / 100
           : undefined;
       return {
-        ...item,
+        ...withoutMarket(item),
         rate,
         amount,
       };
     }),
   );
 
+  const code = project.boq.prices?.country ?? countryFrom(project.settings?.location?.country);
+  const market = code ? await priceBoq(items, code, project.settings?.location?.currency ?? project.boq.currency) : null;
+
   const updated = await ProjectServices.updateProjectBoq(projectId, {
     boq: {
       ...project.boq,
-      items,
+      items: market?.items ?? items,
+      ...(market?.prices ? { prices: market.prices, currency: market.prices.currency } : {}),
       processedAt: project.boq.processedAt ?? new Date().toISOString(),
       sourceFiles: project.boq.sourceFiles,
     },

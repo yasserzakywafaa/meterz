@@ -80,11 +80,17 @@ const END_POINTS = {
     PDF_TAKEOFF_RECOMPUTE: "/api/v1/demo/qto/pdf-takeoff/recompute",
     WORKBOOK: "/api/v1/demo/qto/workbook",
     BOQ_PDF: "/api/v1/demo/qto/boq-pdf",
+    PRICE_BOQ: "/api/v1/demo/qto/price-boq",
     /** Links of demo visitors: make one, stop one with its key. */
     LINKS: "/api/v1/demo/links",
     LINK: "/api/v1/demo/links/:shareId",
     /** The demo page was opened (a count per day). */
     VISITS: "/api/v1/demo/visits",
+    /** Sample drawings with a takeoff made in advance: which there are, one result, one PDF. */
+    SAMPLES: "/api/v1/demo/samples",
+    SAMPLE_LICENCE: "/api/v1/demo/samples/licence",
+    SAMPLE_RESULT: "/api/v1/demo/samples/:sampleId/result",
+    SAMPLE_FILE: "/api/v1/demo/samples/:sampleId/files/:file",
     STEEL_RULES_VERSION: "/api/v1/demo/qto/steel-rules-version",
     COMPARE_BOQ: "/api/v1/demo/qto/compare-boq",
     JOB: "/api/v1/demo/qto/jobs/:jobId",
@@ -114,6 +120,8 @@ const END_POINTS = {
         SUMMARY: "/api/v1/dashboard/admin/demos/summary",
         RUNS: "/api/v1/dashboard/admin/demos/runs",
         RUN: "/api/v1/dashboard/admin/demos/runs/:runId",
+        /** The full result as the visitor saw it, with its drawings. */
+        RESULT: "/api/v1/dashboard/admin/demos/runs/:runId/result",
         LINKS: "/api/v1/dashboard/admin/demos/links",
       },
     },
@@ -172,6 +180,8 @@ const END_POINTS = {
       /** The takeoff as one Excel file: BOQ, steel lines with live formulas, what is open (no AI). */
       WORKBOOK: "/api/v1/qto/workbook",
       BOQ_PDF: "/api/v1/qto/boq-pdf",
+      /** A BOQ at today's market prices of a country (no AI: the stored prices). */
+      PRICE_BOQ: "/api/v1/qto/price-boq",
       /** Changes when a steel rule is confirmed or a default changes: open results are then run again. */
       STEEL_RULES_VERSION: "/api/v1/qto/steel-rules-version",
       /** Links to a takeoff: make one, list mine, stop one. */

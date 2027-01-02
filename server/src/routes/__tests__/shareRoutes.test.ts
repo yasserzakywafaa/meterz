@@ -18,6 +18,7 @@ import { apiGuard } from "../../middleware/apiGuards";
 import { currentRulebook, memoryRulebookStore, rulebookVersion, saveRuleEdit, setRulebookStore } from "../../services/steelTakeoff/rulebookEdits";
 import { countDemoWith } from "../../services/demoDays";
 import { MAX_ANSWERS, MAX_SHARES, memoryShareStore, removeSharesOf, setShareStore, type ShareStore, type ShareView } from "../../services/takeoffShares";
+import { createMarketPriceService, memoryPriceStore, setMarketPrices, today } from "../../services/marketPrices/MarketPriceService";
 import shareRoutes from "../shareRoutes";
 
 let server: Server;
@@ -82,6 +83,21 @@ describe("making a link", () => {
     expect(view.result.steel!.open[0].reason).toBe("sections");
     const stored = JSON.stringify([view.result, (await store.mine("id-admin"))[0].result]);
     for (const gone of ["secret", "base64", "drafts", "notes", "rate", "ids"]) expect(stored, gone).not.toContain(gone);
+  });
+
+  it("keeps the market prices of the day it was made, and no rate the browser sent", async () => {
+    const prices = memoryPriceStore();
+    setMarketPrices(createMarketPriceService(prices, async () => ({})));
+    const quote = { country: "EG", material: "rebar" as const, region: "", currency: "EGP", unit: "t" as const, basis: "factory" as const, sourceName: "Paper", sourceUrl: "https://paper.example", publishedOn: today(), day: today(), fetchedAt: new Date() };
+    await prices.upsert({ ...quote, price: 40000 });
+    const priced = await share("admin", { country: "EG", result: { ...result(), prices: { country: "EG", currency: "EGP", rates: [{ price: 1 }] } } });
+    const without = await share();
+    await prices.upsert({ ...quote, price: 50000 });
+    const { body } = await call("GET", READ(priced));
+    expect(body.result.items[0]).toMatchObject({ rate: 40000, amount: 500000, market: { material: "rebar" } });
+    expect(body.result.prices).toMatchObject({ country: "EG", currency: "EGP", rates: [{ price: 40000, sourceName: "Paper", publishedOn: today() }] });
+    expect((await call("GET", READ(without))).body.result).not.toHaveProperty("prices");
+    setMarketPrices(undefined);
   });
 
   it("shows file names and a bar per rule only when they were chosen", async () => {

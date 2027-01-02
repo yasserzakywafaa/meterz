@@ -63,7 +63,7 @@
     │   │   │   └── NotFound/                               # 404 page
     │   │   ├── components/
     │   │   │   ├── Modals/                 # LoginModal, RegisterModal, PricingModal, InstallAppModal, CancelSubscriptionModal
-    │   │   │   └── shared/                 # ApplicationBar, Footer, Logo (inline SVG), Pricing, HowItWorks, TakeoffSample, LandingSections (shared section parts), Scene (animated scenes), Auth
+    │   │   │   └── shared/                 # ApplicationBar, Footer, Logo (inline SVG), Pricing, HowItWorks, TakeoffSample, TimeSaver, LandingSections (shared section parts), Scene (animated scenes), Auth
     │   │   ├── shared/
     │   │   │   ├── types/                  # project, resource, boq, user, workspace, payment (mirror server types)
     │   │   │   ├── hooks/                  # useAutoScroll, useDetectScroll, useDeviceSize, useDetectBrowserType

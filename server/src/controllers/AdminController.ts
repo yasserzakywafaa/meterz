@@ -1,4 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
+import { demoResults } from "../services/demoResults";
+import { sendGzippedJson } from "./DashboardController";
 import { demoSummary, listDemoLinks, listDemoRuns, listProjects, listWorkspaces, readDemoRun } from "../services/adminService";
 
 /** The admin pages. Who may ask is decided in apiGuards.ts. */
@@ -14,7 +16,18 @@ const answer = (read: (request: Request) => Promise<unknown>): RequestHandler =>
   }
 };
 
+const demoResult: RequestHandler = async (request, response, next) => {
+  try {
+    const gz = await demoResults().read(String(request.params.runId));
+    if (gz) sendGzippedJson(response, gz);
+    else response.status(404).json({ message: "Not kept" });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const AdminController = {
+  demoResult,
   projects: answer((request) => listProjects(request.query)),
   workspaces: answer((request) => listWorkspaces(request.query)),
   demoSummary: answer(() => demoSummary()),

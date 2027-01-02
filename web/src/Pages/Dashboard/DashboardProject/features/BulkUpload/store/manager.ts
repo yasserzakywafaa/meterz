@@ -31,8 +31,12 @@ export interface BulkUploadManager {
   followSteelRules: () => Promise<void>;
   /** The bill of quantities as a PDF, or all quantities as one Excel file, the steel with live formulas. Throws when it failed (a toast says so). */
   download: (file: "pdf" | "excel") => Promise<void>;
-  /** Save the shown result to the project. False when it failed (a toast says why). */
-  save: () => Promise<boolean>;
+  /** Puts a finished result on the page, from wherever it was kept. */
+  showResult: (data: AggregatedBoqResult | PdfTakeoffResponse) => void;
+  /** Show a sample: its takeoff was made in advance, so nothing is started. */
+  openSample: (id: string) => Promise<void>;
+  /** Save a result (the one shown, with its prices) to the project. False when it failed (a toast says why). */
+  save: (result: AggregatedBoqResult) => Promise<boolean>;
   formatFileSize: (bytes: number) => string;
 }
 
@@ -144,13 +148,14 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
   };
 
   /** `first` is the first result of the takeoff: only it has the pictures, what the AI linked, what it did not read and where its answers came from. */
-  const pdfResult = ({ pdfTakeoff, drawings, ...aggregated }: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "drawings" | "limited" | "aiAnswers" | "runId">): TakeoffResult => ({
+  const pdfResult = ({ pdfTakeoff, drawings, ...aggregated }: PdfTakeoffResponse, first?: Pick<PdfTakeoffResponse, "steel" | "drawings" | "limited" | "aiAnswers" | "runId" | "sample">): TakeoffResult => ({
     aggregatedResult: {
       ...aggregated,
       ...(aggregated.steel && first ? { steel: { ...aggregated.steel, ai: first.steel?.ai ?? null } } : {}),
       ...(first?.limited ? { limited: first.limited } : {}),
       ...(first?.aiAnswers ? { aiAnswers: first.aiAnswers } : {}),
       ...(first?.runId ? { runId: first.runId } : {}),
+      ...(first?.sample ? { sample: first.sample } : {}),
     },
     pdfTakeoff: pdfTakeoff ? { ...pdfTakeoff, files: (pdfTakeoff.files || []).map((f) => ({ ...f, draft: withoutPictures(f.draft) })) } : null,
     drawings: first?.drawings ?? drawings ?? [],
@@ -277,6 +282,24 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
     }
   };
 
+  const showResult = (data: AggregatedBoqResult | PdfTakeoffResponse) => store.setResult("pdfTakeoff" in data && data.pdfTakeoff ? "pdf" : "cad", pdfResult(data as PdfTakeoffResponse));
+
+  const openSample = async (id: string): Promise<void> => {
+    const mine = ++run.current;
+    store.setIsProcessing(true);
+    try {
+      const data = await connection.samples!.open(id);
+      if (mine !== run.current) return;
+      trackEvent("demo_sample", { sample: id });
+      showResult(data);
+    } catch (error) {
+      console.error("Sample:", error);
+      if (mine === run.current) say(takeoffError(error, "sampleGone"), ToastTypes.Error);
+    } finally {
+      store.setIsProcessing(false);
+    }
+  };
+
   const stopFollowing = () => {
     pollToken.current++;
   };
@@ -310,6 +333,7 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
     }
     body.append("missing", JSON.stringify(missingOf(aggregatedResult, pdfTakeoff)));
     if (project?.name) body.append("projectName", project.name);
+    body.append("country", store.state.country);
     try {
       const { data } = await axios.post<Blob>(file === "pdf" ? api.BOQ_PDF : api.WORKBOOK, body, { ...MULTIPART, responseType: "blob" });
       saveFile(data, file === "pdf" ? "meterz-quantities.pdf" : "meterz-quantities.xlsx");
@@ -335,7 +359,7 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
     store.setIsProcessing(true);
     try {
       const data = await recalculate(pdfTakeoff, aggregatedResult?.corrections, changes);
-      if (mine === run.current) store.setResult("pdf", pdfResult(data, { steel: aggregatedResult?.steel ?? null, drawings, limited: aggregatedResult?.limited, aiAnswers: aggregatedResult?.aiAnswers, runId: aggregatedResult?.runId }));
+      if (mine === run.current) store.setResult("pdf", pdfResult(data, { steel: aggregatedResult?.steel ?? null, drawings, limited: aggregatedResult?.limited, aiAnswers: aggregatedResult?.aiAnswers, runId: aggregatedResult?.runId, sample: aggregatedResult?.sample }));
       return true;
     } catch (error) {
       console.error("PDF takeoff recompute error:", error);
@@ -358,16 +382,16 @@ export const useBulkUploadManager = (store: BulkUploadStore, connection: Takeoff
     if (await correct([])) say(i18n.t("dashboard:bulkUpload.steel.rulesChanged"), ToastTypes.Info);
   };
 
-  const save = async (): Promise<boolean> => {
-    const { aggregatedResult, shown } = store.state;
-    if (!aggregatedResult || !connection.save) return false;
-    const saved = await connection.save(aggregatedResult);
+  const save = async (result: AggregatedBoqResult): Promise<boolean> => {
+    const { shown } = store.state;
+    if (!connection.save) return false;
+    const saved = await connection.save(result);
     // a saved PDF takeoff is not picked up again; one that was not saved still is
     if (saved && shown === "pdf") connection.rememberJob(null);
     return saved;
   };
 
-  return { handleFilesSelected, start, open, stopFollowing, startOver, correct, followSteelRules, download, save, formatFileSize };
+  return { handleFilesSelected, start, open, openSample, showResult, stopFollowing, startOver, correct, followSteelRules, download, save, formatFileSize };
 };
 
 /** The preview images are not sent back with every calculation. */

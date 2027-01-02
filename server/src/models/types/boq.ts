@@ -15,10 +15,35 @@ export interface BoqItem {
   amount?: number;
   /** AI-suggested SMM-compliant description (review & apply). */
   suggestedDescription?: string;
+  /** The rate is the public market price of this material. `assumed`: the quantity (a provisional rate) or the grade of the concrete is an assumption. */
+  market?: { material: MarketRate["material"]; assumed?: "quantity" | "grade" };
   /** Optional link to project resource for rate buildup. */
   resourceId?: string;
   /** A rough weight for steel the drawings do not fully describe: shown, never added to a total or priced on its own. */
   allowance?: true;
+}
+
+/** A public price as the source published it, per tonne or m³. */
+export interface MarketRate {
+  material: "ready_mix_concrete" | "rebar";
+  price: number;
+  unit: "t" | "m3";
+  /** left out: a national price */
+  region?: string;
+  basis: string;
+  note?: string;
+  sourceName: string;
+  sourceUrl: string;
+  /** YYYY-MM-DD */
+  publishedOn: string;
+  suspect?: boolean;
+}
+
+/** The market prices a BOQ was priced with. */
+export interface BoqPrices {
+  country: string;
+  currency: string;
+  rates: MarketRate[];
 }
 
 export interface QtoSummaryEmbedded {
@@ -48,6 +73,7 @@ export interface BoqDocument {
   processedAt?: string;
   sourceFiles?: string[];
   currency?: string;
+  prices?: BoqPrices;
   /** what the takeoff could not count, for the exports */
   missing?: BoqMissing[];
   /** how certain the steel is, in one sentence */

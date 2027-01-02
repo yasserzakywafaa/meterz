@@ -2,6 +2,7 @@
  * The admin pages: every project, every workspace, every demo takeoff with what its AI calls cost, and the
  * links of demo visitors. Reading only. The routes are for admins (apiGuards.ts).
  */
+import { demoResults } from "./demoResults";
 import { ObjectId, type Document, type Filter } from "mongodb";
 import { DBCollectionsEnum, database } from "../models/mongoDb";
 import type { User } from "../models/types/user";
@@ -229,6 +230,10 @@ export interface DemoRunDetail extends DemoRun {
   refused: AiRunRecord["refused"];
   escalated: number;
   list: AiCallRecord[];
+  /** the full result can still be opened */
+  kept: boolean;
+  /** visits to the demo page on that day, by anyone; null: not counted then */
+  visitsThatDay: number | null;
 }
 export const readDemoRun = async (id: string): Promise<DemoRunDetail | null> => {
   const [row] = await col(DBCollectionsEnum.aiRuns)
@@ -236,7 +241,8 @@ export const readDemoRun = async (id: string): Promise<DemoRunDetail | null> => 
     .toArray();
   if (!row) return null;
   const { limitUsd, refused, escalated, list, ...rest } = row;
-  return { ...runOf(rest, await linksOfRuns([id])), limitUsd, refused, escalated: escalated?.length ?? 0, list };
+  const [links, kept, day] = await Promise.all([linksOfRuns([id]), demoResults().has(id), col<DemoDay>(DBCollectionsEnum.demoDays).findOne({ _id: dayOf(rest.createdAt) })]);
+  return { ...runOf(rest, links), limitUsd, refused, escalated: escalated?.length ?? 0, list, kept, visitsThatDay: day?.visits ?? null };
 };
 
 export const LINK_SORTS = ["createdAt", "views", "expiresAt"] as const;

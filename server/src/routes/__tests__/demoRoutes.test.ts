@@ -1,4 +1,5 @@
 import type { Server } from "http";
+import { gzipSync } from "zlib";
 import type { AddressInfo } from "net";
 import AdmZip from "adm-zip";
 import express from "express";
@@ -33,6 +34,8 @@ import CONFIG from "../../config";
 import { apiGuard } from "../../middleware/apiGuards";
 import { type AiRunRecord, recordAiCall, saveAiRunsWith } from "../../services/ai/run";
 import { countDemoWith } from "../../services/demoDays";
+import { readSamplesWith } from "../../services/demoSamples";
+import { createMarketPriceService, memoryPriceStore, setMarketPrices, today } from "../../services/marketPrices/MarketPriceService";
 import { jobStore, newJob } from "../../services/qtoJobs";
 import demoRoutes from "../demoRoutes";
 
@@ -57,6 +60,7 @@ beforeAll(async () => {
   (CONFIG as any).OPENROUTER_API_KEY = "test";
   const app = express();
   app.set("trust proxy", 1);
+  app.use(express.json());
   app.use(apiGuard);
   app.use(demoRoutes);
   await new Promise<void>((r) => (server = app.listen(0, "127.0.0.1", () => r())));
@@ -109,6 +113,43 @@ describe("demo takeoff", () => {
     countDemoWith(async (...what) => void counted.push(what));
     expect((await fetch(`${base}/api/v1/demo/visits`, { method: "POST" })).status).toBe(204);
     expect(counted).toEqual([["visits", new Date().toISOString().slice(0, 10)]]);
+  });
+
+  it("prices a BOQ without login, and leaves it as it is when there are no prices", async () => {
+    const ask = async (body: object) => {
+      const r = await fetch(`${base}/api/v1/demo/qto/price-boq`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return { status: r.status, body: (await r.json()) as any };
+    };
+    const items = [{ item_no: "1", description: "Reinforced concrete in beams", quantity: 2, unit: "m³", notes: "" }];
+    const prices = memoryPriceStore();
+    setMarketPrices(createMarketPriceService(prices, async () => ({})));
+    await prices.upsert({ country: "EG", material: "ready_mix_concrete", region: "", price: 2500, currency: "EGP", unit: "m3", basis: "delivered", sourceName: "Mixer", sourceUrl: "https://mixer.example", publishedOn: today(), day: today(), fetchedAt: new Date() });
+    expect((await ask({ items, country: "EG" })).body).toMatchObject({ items: [{ rate: 2500, amount: 5000 }], prices: { rates: [{ sourceName: "Mixer" }] }, countries: expect.arrayContaining(["EG", "SA"]) });
+    expect((await ask({ items, country: "??" })).body).toMatchObject({ items, prices: null });
+    expect((await ask({ items: "x", country: "EG" })).status).toBe(400);
+    setMarketPrices(undefined);
+  });
+
+  it("opens a sample without a takeoff, and offers only samples that are there", async () => {
+    const asked: string[] = [];
+    readSamplesWith(async (key) => {
+      asked.push(key);
+      if (key.startsWith("samples/complex")) throw new Error("NoSuchKey");
+      return key.endsWith(".gz") ? gzipSync(JSON.stringify({ sample: "clear" })) : Buffer.from("%PDF");
+    });
+    const get = (path: string) => fetch(`${base}/api/v1/demo/samples${path}`);
+    const list = await (await get("")).json();
+    expect(list.samples).toEqual([{ id: "clear", files: expect.arrayContaining(["09 Beam schedule.pdf"]) }]);
+    expect(list.source).toMatchObject({ licence: "MIT License", url: expect.stringContaining("github.com") });
+    expect(await (await get("/clear/result")).json()).toEqual({ sample: "clear" });
+    expect((await get("/complex/result")).status).toBe(404);
+    const pdf = await get("/clear/files/1");
+    expect([pdf.status, pdf.headers.get("content-type")]).toEqual([200, "application/pdf"]);
+    for (const path of ["/clear/files/4", "/clear/files/0", "/clear/files/..%2F..%2Flogo", "/__proto__/result", "/other/files/1"]) expect((await get(path)).status).toBe(404);
+    expect((await get("/licence")).status).toBe(200);
+    expect(asked.every((k) => k.startsWith("samples/"))).toBe(true);
+    expect(h.pdf).not.toHaveBeenCalled();
+    expect(h.stored).toEqual([]);
   });
 
   it("still answers when S3 fails", async () => {

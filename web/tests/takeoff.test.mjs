@@ -421,3 +421,50 @@ describe("a takeoff behind a link", () => {
     assert.ok(!JSON.stringify(chosen).includes("private note"));
   });
 });
+
+describe("the prices of a BOQ", async () => {
+  const { priceFacts, priceKind } = await import("../src/Pages/Dashboard/DashboardProject/features/shared/boqPrices.ts");
+  const { countryOf } = await import("../src/shared/utils/priceCountry.ts");
+  const market = { material: "rebar", date: "2027-01-02" };
+  const items = [
+    { quantity: 2, rate: 10, amount: 20, market },
+    { quantity: 3, rate: 10, amount: 30, market: { ...market, assumed: "grade" } },
+    { quantity: 1, rate: 5, amount: 5 },
+    { quantity: 9 },
+    { quantity: 1, allowance: true },
+  ];
+  it("names each line: market, assumed, own, without a price", () => {
+    assert.deepEqual(items.map(priceKind), ["market", "grade", "own", "none", "allowance"]);
+  });
+  it("counts the assumed part and leaves the allowance out", () => {
+    assert.deepEqual(priceFacts(items), { lines: 4, priced: 3, total: 55, assumed: 30, own: true });
+    assert.equal(priceFacts(items.slice(0, 2)).own, false);
+  });
+  it("starts with a country it has prices for", () => {
+    assert.equal(countryOf(["xx-XX", "de-DE", "ar-EG"]), "DE");
+    assert.equal(countryOf(["en"]), undefined);
+  });
+});
+
+describe("the time saver", async () => {
+  const { compare, squareHours, STANDARD, PRESETS } = await import("../src/components/shared/TimeSaver/timeSaver.ts");
+  it("counts reading and checking with Meterz, not only by hand", () => {
+    // 12 drawings of 40 elements at 2 minutes: 16 h. 12 × (2 + 15) minutes: 3.4 h
+    const r = compare(STANDARD);
+    assert.equal(r.byHand, 16);
+    assert.equal(Number(r.withMeterz.toFixed(6)), 3.4);
+    assert.equal(Number(r.money.toFixed(6)), 378);
+  });
+  it("never shows a saving that is not there", () => {
+    assert.equal(compare({ ...STANDARD, elements: 5, minutesPerElement: 1 }).saved, 0);
+    assert.ok(Object.values(PRESETS).every((p) => compare({ ...STANDARD, ...p }).saved > 0));
+  });
+  it("draws working days when there are too many hours", () => {
+    assert.deepEqual([squareHours(16), squareHours(96), squareHours(200)], [1, 1, 8]);
+  });
+});
+
+it("shows a small share as less than one percent, never as nothing", async () => {
+  const { percentOf } = await import("../src/shared/utils/percentOf.ts");
+  assert.deepEqual([percentOf(1, 1000), percentOf(0, 10), percentOf(5, 10), percentOf(1, 0)], ["\u200e<1", "0", "50", "0"]);
+});

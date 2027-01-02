@@ -3,7 +3,7 @@
  * project: the lines in sections, the totals with how complete they are, and what is not in them.
  */
 
-import type { BoqItem, BoqMissing } from "../../models/types/boq";
+import type { BoqItem, BoqMissing, BoqPrices } from "../../models/types/boq";
 import type { SteelTakeoff } from "../steelTakeoff";
 import type { SteelGap } from "../bimTakeoff/steelGaps";
 import { isAllowance } from "./allowanceLine";
@@ -13,6 +13,8 @@ export interface BoqPaper {
   project?: string;
   reference?: string;
   currency?: string;
+  /** the market prices in it; left out: nobody asked for them */
+  prices?: BoqPrices;
   /** the drawings or models it was measured from */
   files?: string[];
   items: BoqItem[];
@@ -56,6 +58,7 @@ export interface BoqFigure {
   label: string;
   value: string;
   note?: string;
+  money?: true;
 }
 
 const isWeight = (i: BoqItem) => /^t(onnes?|ons)?$/i.test(i.unit ?? "");
@@ -64,7 +67,7 @@ const sum = (items: BoqItem[]) => items.reduce((a, i) => a + (i.quantity || 0), 
 export const number = (v: number, digits = 2): string => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** The figures at the top: counted steel, what is beside it, concrete and, once priced, the amount. */
-export const figuresOf = ({ items, currency, missing = [] }: BoqPaper): BoqFigure[] => {
+export const figuresOf = ({ items, currency, prices, missing = [] }: BoqPaper): BoqFigure[] => {
   const counted = items.filter((i) => !isAllowance(i));
   const steel = counted.filter((i) => isWeight(i) && /steel|reinforc|rebar|\bbars?\b/i.test(i.description) && !/provisional/i.test(i.description));
   const concrete = counted.filter((i) => isVolume(i) && /concrete/i.test(i.description) && !/plain|blinding/i.test(i.description));
@@ -76,7 +79,10 @@ export const figuresOf = ({ items, currency, missing = [] }: BoqPaper): BoqFigur
   const amounts = counted.map(amountOf);
   if (amounts.some((a) => a)) {
     const open = amounts.filter((a) => a === null).length;
-    out.push({ label: "Amount", value: `${number(amounts.reduce<number>((a, x) => a + (x ?? 0), 0))}${currency ? ` ${currency}` : ""}`, note: open ? `${open} line${open === 1 ? "" : "s"} without a rate` : undefined });
+    const assumed = counted.reduce((a, i) => a + (i.market?.assumed ? amountOf(i) ?? 0 : 0), 0);
+    const money = (v: number) => `${number(v)}${currency ? ` ${currency}` : ""}`;
+    const note = [open ? `Partial: ${open} of ${counted.length} lines have no price` : "", assumed ? `${money(assumed)} of it is assumed` : ""].filter(Boolean).join("; ");
+    out.push({ label: prices && counted.every((i) => i.market || amountOf(i) === null) ? "Materials at market prices" : "Amount", value: money(amounts.reduce<number>((a, x) => a + (x ?? 0), 0)), note: note || undefined, money: true });
   }
   return out;
 };
@@ -86,7 +92,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Said wherever the steel stands on paper. */
 export const basisText = ({ unconfirmed_kg, total_kg }: { unconfirmed_kg: number; total_kg: number }): string | undefined =>
-  total_kg > 0 && unconfirmed_kg > 0 ? `${Math.round((100 * unconfirmed_kg) / total_kg)}% of the counted steel (${number(unconfirmed_kg / 1000)} t) follows Meterz rules that are still being verified.` : undefined;
+  total_kg > 0 && unconfirmed_kg > 0 ? `${unconfirmed_kg / total_kg < 0.005 ? "Less than 1" : Math.round((100 * unconfirmed_kg) / total_kg)}% of the counted steel (${number(unconfirmed_kg / 1000)} t) follows Meterz rules that are still being verified.` : undefined;
 
 export const missingSteel = (open: { element: string; reason: string }[]): BoqMissing[] =>
   open.map((o) => ({ of: "steel", element: ELEMENT[o.element] ?? o.element, what: sentence(o.reason.replace(/; compare them with the plans$/, "")) }));

@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BoqItem } from "src/shared/types/boq";
+import LinePrice from "./LinePrice";
 import { primaryAlpha } from "src/application/shared/themes";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { elementColorOf } from "src/shared/utils/elementOf";
@@ -104,6 +105,8 @@ const fieldSx = {
   "&.Mui-disabled": { borderColor: "transparent" },
   "& .MuiInputBase-input": { px: 1, py: "6px", height: "auto", lineHeight: 1.45, outline: "none" },
   "&.MuiInputBase-multiline": { p: 0 },
+  // an English text in an Arabic page keeps its own reading order ("90 kg/m³", not "kg/m³ 90"), at the side of the page
+  "[dir=rtl] & textarea": { unicodeBidi: "plaintext", textAlign: "right" },
   // Where the browser can size a textarea to its text, that stays right when the layout or font changes.
   "@supports (field-sizing: content)": {
     "& textarea:not([aria-hidden])": { fieldSizing: "content", height: "auto !important" },
@@ -179,6 +182,11 @@ const BoqTableEditable = ({ items, onItemsChange, disabled = false, currency = "
 
   const updateItem = (index: number, updates: Partial<BoqItem>) => {
     const next = items.map((item, i) => (i === index ? { ...item, ...updates } : item));
+    // a rate that is typed in, or that is per another unit, is no market price any more
+    if ("rate" in updates || "unit" in updates) {
+      const { market, ...own } = next[index];
+      if (market) next[index] = "unit" in updates ? { ...own, rate: undefined, amount: undefined } : own;
+    }
     // Auto-compute amount when quantity or rate changes
     if ("quantity" in updates || "rate" in updates) {
       const updated = next[index];
@@ -192,7 +200,7 @@ const BoqTableEditable = ({ items, onItemsChange, disabled = false, currency = "
           ...next[index],
           amount: Math.round(updated.quantity * updated.rate * 100) / 100,
         };
-      }
+      } else if ("rate" in updates) next[index] = { ...updated, amount: undefined };
     }
     onItemsChange(next);
   };
@@ -328,6 +336,9 @@ const BoqTableEditable = ({ items, onItemsChange, disabled = false, currency = "
                     inputProps={{ "aria-label": t("boq.table.description") }}
                     sx={fieldSx}
                   />
+                  <Box sx={{ px: 1 }}>
+                    <LinePrice item={item} currency={currency} />
+                  </Box>
                 </Box>
                 <Box component="td" className="num" data-label={t("boq.table.quantity")} sx={{ gridColumn: 2, gridRow: 2 }}>
                   <NumberField

@@ -154,6 +154,39 @@
           "description": "Ihr Team arbeitet an denselben Projekten und tritt mit einem Code bei."
         }
       ]
+    },
+    "saver": {
+      "title": "Wie viele Stunden stecken in Ihren Zeichnungen?",
+      "body": "Wählen Sie ein Gebäude oder eigene Werte und lassen Sie beide Mengenermittlungen gegeneinander laufen. Auch mit Meterz prüfen Sie jede Zeichnung, und diese Zeit ist mitgezählt.",
+      "building": "Art des Gebäudes",
+      "preset": {
+        "house": "Haus",
+        "flats": "Wohnblock",
+        "tower": "Hochhaus"
+      },
+      "drawings": "Zeichnungen",
+      "elements": "Bauteile je Zeichnung",
+      "assumed": "Unsere Annahmen. Passen Sie sie an Ihr Tempo an.",
+      "perElement": "Ein Bauteil von Hand messen",
+      "check": "Eine Zeichnung mit Meterz prüfen",
+      "hourCost": "Kosten einer Stunde",
+      "currency": "Währung",
+      "hand": "Von Hand",
+      "meterz": "Mit Meterz",
+      "squareHour": "Ein Quadrat ist eine Stunde.",
+      "squareDay": "Ein Quadrat ist ein Arbeitstag mit {{n}} Stunden.",
+      "race": "Rennen starten",
+      "saved": "Gesparte Zeit",
+      "money": "Im Wert von",
+      "reward": {
+        "none": "Bei so wenigen Bauteilen sind Sie von Hand genauso schnell.",
+        "hours": "Ein paar Stunden gewonnen.",
+        "afternoon": "Ein Nachmittag gewonnen.",
+        "days": "{{n}} Arbeitstage gewonnen.",
+        "weeks": "Mehr als eine Arbeitswoche gewonnen: {{n}} Arbeitstage."
+      },
+      "note": "Eine Schätzung aus den Werten auf dieser Seite, kein gemessener Durchschnitt. Mit Meterz rechnen wir {{read}} Minuten Lesezeit je Zeichnung plus Ihre Prüfzeit. Werte, die in den Zeichnungen fehlen, Preise und das Abonnement sind nicht enthalten.",
+      "cta": "An einer Zeichnung ausprobieren"
     }
   },
   "contact": {

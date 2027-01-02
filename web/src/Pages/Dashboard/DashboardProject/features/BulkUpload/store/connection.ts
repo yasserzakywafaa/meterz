@@ -1,6 +1,6 @@
 import type END_POINTS from "src/application/shared/endpoints";
 import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
-import type { QtoJobView } from "src/shared/types/pdfTakeoff";
+import type { PdfTakeoffResponse, QtoJobView } from "src/shared/types/pdfTakeoff";
 import type { SharedResult, ShareRow } from "src/shared/types/share";
 import type { Project } from "src/shared/types/project";
 import type { UploadLimits } from "../uploadRules";
@@ -10,9 +10,28 @@ export interface ResultLinks {
   mine: () => ShareRow[];
   /** Throws when it failed. */
   /** `run`: the record of the takeoff these numbers come from (`runId` of the result). */
-  make: (request: { label: string; days: number; result: SharedResult; run?: string }) => Promise<ShareRow>;
+  make: (request: { label: string; days: number; result: SharedResult; /** of the market prices in it */ country?: string; run?: string }) => Promise<ShareRow>;
   /** The links that are left. Throws when it failed. */
   stop: (id: string) => Promise<ShareRow[]>;
+}
+
+/** Drawings of a real project under an open licence, for a reader who has none at hand. */
+export interface Sample {
+  id: string;
+  /** the names of its drawings */
+  files: string[];
+}
+export interface SampleList {
+  samples: Sample[];
+  source: { title: string; author: string; url: string; licence: string; copyright: string };
+}
+export interface SampleDrawings {
+  /** Those that can be opened now. */
+  list: () => Promise<SampleList>;
+  /** The takeoff of a sample, made in advance. Throws when it cannot be had. */
+  open: (id: string) => Promise<PdfTakeoffResponse>;
+  pdfUrl: (id: string, place: number) => string;
+  licenceUrl: string;
 }
 
 /**
@@ -27,9 +46,13 @@ export interface TakeoffConnection {
     hint?: string;
   };
   /** The project the takeoff belongs to, with the settings it uses. */
-  project?: { id: string; name?: string; tenderInfo?: Project["tenderInfo"]; steelUpliftFactors?: NonNullable<Project["settings"]>["steelUpliftFactors"] };
+  project?: { id: string; name?: string; tenderInfo?: Project["tenderInfo"]; /** as typed in the settings */ country?: string; steelUpliftFactors?: NonNullable<Project["settings"]>["steelUpliftFactors"] };
   /** Instead of starting here: takes the files to where the takeoff belongs (e.g. a new project). Throws when that failed. */
   startElsewhere?: (files: File[]) => Promise<void>;
+  /** Sample drawings to try it with. Left out: none are offered. */
+  samples?: SampleDrawings;
+  /** To look at only: nothing is corrected, compared or started again. */
+  readOnly?: boolean;
   /** Files brought along from another page, once: the takeoff starts with them at once. */
   incoming?: () => File[] | null;
   /** The PDF takeoff to go on with after a reload, running or just finished. Throws when the server cannot be asked. */

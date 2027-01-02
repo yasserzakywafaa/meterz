@@ -14,7 +14,7 @@ import re
 import sys
 from typing import Dict, List, Optional, Tuple
 
-from notation import BAR, COLUMN_RE, FOOTING_RE, MARK_RE, SLAB_RE, TIE_RE, WALL_RE, bar_of, clean_mark, western_digits
+from notation import BAR, CM_SPACING_RE, COLUMN_RE, FOOTING_RE, MARK_RE, SLAB_RE, TIE_RE, WALL_RE, bar_of, clean_mark, western_digits
 
 EMPTY_RE = re.compile(r"[\s_.\-–—]*")
 #: bars anywhere in a cell: "3*6R8/m'", "7T12/m'", "T16@150/m'", "18Ø16"
@@ -82,6 +82,8 @@ def _loose_bars(text: str) -> Tuple[List[dict], str]:
 def _kind_of(title: str, header: str, marks: List[str]) -> Optional[str]:
     if marks and all(WALL_RE.match(m) for m in marks):
         return "wall"
+    if re.search(r"\bFRAME\b", header.upper()) and "STIRRUP" in header.upper():
+        return "beam"  # the beams of a floor named after their frames
     for text in (title.upper(), header.upper()):
         for word, kind in (("TIE BEAM", "tie_beam"), ("GROUND BEAM", "tie_beam"), ("GRADE BEAM", "tie_beam"), ("FOOTING", "footing"),
                            ("COLUMN", "column"), ("SLAB", "slab"), ("BEAM", "beam")):
@@ -107,6 +109,10 @@ def _beam_role(code: str, group: str, kind: str) -> Optional[str]:
         if kind == "tie_beam":
             return "top"
         if re.match(r"HANG", c) or c in ("C", "MAIN", "SPAN", "MID", "MIDSPAN", "MIDDLE"):
+            return "hangers"
+        if re.match(r"(?:TOP )?EXTRA\b", c):
+            return "top_inner"
+        if re.match(r"TOP REINF", c):
             return "hangers"
         return {"D": "top_inner", "ADD": "top_inner", "E": "top_outer", "F": "top_cantilever", "LEFT": "top_left", "RIGHT": "top_right"}.get(c)
     return "side" if "SIDE" in group else None
@@ -152,7 +158,8 @@ def _mend(row: List[str]) -> List[str]:
 
 def read_schedule(table: dict, texts: list) -> Optional[dict]:
     """A reinforcement schedule as bars per mark. Cells that are not understood are listed."""
-    rows = [_mend([western_digits(c) for c in r]) for r in table["rows"]]
+    in_mm = lambda text: CM_SPACING_RE.sub(lambda m: f"@{round(float(m[1]) * 10)}", text)
+    rows = [_mend([in_mm(western_digits(c)) for c in r]) for r in table["rows"]]
     is_row = lambda r: bool(r and MARK_RE.match(clean_mark(r[0])))
     start = next((i for i, r in enumerate(rows) if is_row(r)), None)
     if not start:
@@ -195,6 +202,9 @@ def read_schedule(table: dict, texts: list) -> Optional[dict]:
 
         if kind in ("beam", "tie_beam"):
             _beam_row(r, row, put, kind, codes, groups, len(head))
+            _tighter_at_the_ends(row)
+            if re.search(r"\(\s*CM\s*\)", header, re.IGNORECASE):
+                row.update({k: row[k] * 10 for k in ("b_mm", "h_mm") if row.get(k, 999) <= 200})
         elif kind == "slab":
             for c in range(1, len(r)):
                 if r[c].strip() in ("", "-"):
@@ -208,13 +218,21 @@ def read_schedule(table: dict, texts: list) -> Optional[dict]:
     return {"kind": kind, "title": title, "table_id": table["id"], "bbox": table["bbox"], "rows": out_rows}
 
 
+def _tighter_at_the_ends(row: dict) -> None:
+    """Two kinds of stirrups without a place, of one bar size: the closer ones stand at the ends of the span."""
+    links = row.get("links", [])
+    if len(links) == 2 and links[0]["dia"] == links[1]["dia"] and len({b["spacing"] for b in links} - {None}) == 2:
+        ends, middle = sorted(row.pop("links"), key=lambda b: b["spacing"])
+        row.update(links_ends=[ends], links_middle=[middle])
+
+
 def _beam_row(r: List[str], row: dict, put, kind: str, codes: List[str], groups: List[str], heads: int) -> None:
-    by_place = any(re.fullmatch(r"\(?[A-F]\)?|LEFT|RIGHT|MAIN|HANG.*|(?:STR\W*)?ZONE.*|DIM.*", c) and re.search(r"\bTOP\b|BOTT|STIRRUP|LINK", g)
+    by_place = any(re.fullmatch(r"\(?[A-F]\)?|LEFT|RIGHT|MAIN|HANG.*|(?:STR\W*)?ZONE.*|DIM.*|(?:TOP )?EXTRA.*", c) and re.search(r"\bTOP\b|BOTT|STIRRUP|LINK", g)
                    for c, g in zip(codes, groups))
     own = lambda c: groups[c].split(" | ")[-2 if heads > 1 else 0]
     for c in range(1, len(r)):
-        code, text = codes[c], r[c].strip()
-        if EMPTY_RE.fullmatch(text):
+        code, text = re.sub(r"\s*\(\s*[CM]?M\s*\)$", "", codes[c]), r[c].strip()
+        if EMPTY_RE.fullmatch(text) or text == "0":
             continue
         toc = re.fullmatch(r"\(?\s*([+-]?\d{1,4}\.\d{2,3})\s*\)?", text)
         spaced = re.search(r"\d\s*[-@]\s*\d{2,3}$", text)

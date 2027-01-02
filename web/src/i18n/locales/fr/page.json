@@ -154,6 +154,39 @@
           "description": "Votre équipe travaille sur les mêmes projets et rejoint l’espace avec un code."
         }
       ]
+    },
+    "saver": {
+      "title": "Combien d’heures y a-t-il dans vos plans ?",
+      "body": "Choisissez un bâtiment ou vos propres valeurs, puis lancez la course entre les deux métrés. Avec Meterz, vous vérifiez toujours chaque plan, et ce temps est compté.",
+      "building": "Type de bâtiment",
+      "preset": {
+        "house": "Maison",
+        "flats": "Immeuble",
+        "tower": "Tour"
+      },
+      "drawings": "Plans",
+      "elements": "Éléments par plan",
+      "assumed": "Nos hypothèses. Adaptez-les à votre rythme.",
+      "perElement": "Mesurer un élément à la main",
+      "check": "Vérifier un plan avec Meterz",
+      "hourCost": "Coût d’une heure",
+      "currency": "Monnaie",
+      "hand": "À la main",
+      "meterz": "Avec Meterz",
+      "squareHour": "Un carré vaut une heure.",
+      "squareDay": "Un carré vaut une journée de {{n}} heures.",
+      "race": "Lancer la course",
+      "saved": "Temps gagné",
+      "money": "Soit",
+      "reward": {
+        "none": "Avec si peu d’éléments, la main va aussi vite.",
+        "hours": "Quelques heures gagnées sur ce métré.",
+        "afternoon": "Un après-midi gagné sur ce métré.",
+        "days": "{{n}} jours de travail gagnés sur ce métré.",
+        "weeks": "Plus d’une semaine de travail gagnée : {{n}} jours."
+      },
+      "note": "Une estimation d’après les valeurs de cette page, pas une moyenne mesurée. Avec Meterz, nous comptons {{read}} minutes de lecture par plan, plus votre vérification. Les valeurs absentes des plans, les prix et l’abonnement ne sont pas comptés.",
+      "cta": "Essayer sur un plan"
     }
   },
   "contact": {

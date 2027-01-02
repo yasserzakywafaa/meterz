@@ -1,13 +1,15 @@
 import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
+import LinePrice from "./LinePrice";
 import { BoqItem } from "src/shared/types/boq";
 import { elementColorOf } from "src/shared/utils/elementOf";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 
 interface BoqTableProps {
   items: BoqItem[];
-  showRateAmount?: boolean;
+  /** with rates and amounts in this currency; left out: quantities only */
+  currency?: string;
 }
 
 const numberCell = { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
@@ -16,7 +18,7 @@ const numberCell = { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } 
 const fromMd = { display: { xs: "none", md: "table-cell" } } as const;
 
 /** Read-only BOQ. BoqTableEditable is the one the project's BOQ tab edits. */
-const BoqTable = ({ items, showRateAmount = false }: BoqTableProps) => {
+const BoqTable = ({ items, currency }: BoqTableProps) => {
   const { t } = useTranslation("dashboard");
   const n = useNumberFormat();
   const withNotes = items.some((i) => i.notes);
@@ -30,10 +32,10 @@ const BoqTable = ({ items, showRateAmount = false }: BoqTableProps) => {
             <TableCell>{t("boq.table.description")}</TableCell>
             <TableCell align="right">{t("boq.table.quantity")}</TableCell>
             <TableCell>{t("boq.table.unit")}</TableCell>
-            {showRateAmount && (
+            {currency && (
               <>
-                <TableCell align="right">{t("boq.table.rate")}</TableCell>
-                <TableCell align="right">{t("boq.table.amount")}</TableCell>
+                <TableCell align="right" sx={fromMd}>{t("boq.table.rate")}</TableCell>
+                <TableCell align="right" sx={{ ...fromMd, whiteSpace: "nowrap" }}>{t("boq.table.amount")} ({currency})</TableCell>
               </>
             )}
             {withNotes && <TableCell sx={fromMd}>{t("boq.table.notes")}</TableCell>}
@@ -63,17 +65,18 @@ const BoqTable = ({ items, showRateAmount = false }: BoqTableProps) => {
                     <bdi>{item.notes}</bdi>
                   </Typography>
                 )}
+                {currency && <LinePrice item={item} currency={currency} phone />}
               </TableCell>
               <TableCell align="right" sx={{ ...numberCell, fontWeight: 600 }}>
                 {n(item.quantity)}
               </TableCell>
               <TableCell>{item.unit}</TableCell>
-              {showRateAmount && (
+              {currency && (
                 <>
-                  <TableCell align="right" sx={numberCell}>
+                  <TableCell align="right" sx={{ ...numberCell, ...fromMd }}>
                     {item.rate != null ? n(item.rate) : "–"}
                   </TableCell>
-                  <TableCell align="right" sx={numberCell}>
+                  <TableCell align="right" sx={{ ...numberCell, ...fromMd }}>
                     {item.amount != null ? n(item.amount) : "–"}
                   </TableCell>
                 </>

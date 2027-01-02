@@ -13,6 +13,7 @@ import pymupdf as fitz
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import rebar_reader as R  # noqa: E402
 from foundations import find_strips  # noqa: E402
+from page_text import _with_sign  # noqa: E402
 from pdf_extractor import extract_tables, extract_text_lines, open_pdf  # noqa: E402
 
 RATIO = 110  # the title says 1:100, the sheet is printed smaller
@@ -144,9 +145,9 @@ def floor_plan(rotation=0, ledge=False) -> str:
     return path
 
 
-def read(path: str) -> dict:
+def read(path: str, title: str = "FIRST FLOOR PLAN") -> dict:
     page = open_pdf(path)[0]
-    view = {"id": "v1", "title": "FIRST FLOOR PLAN", "bbox": list(page.rect)}
+    view = {"id": "v1", "title": title, "bbox": list(page.rect)}
     r = R.read_page(page, page.get_drawings(), [view], [], [{"ratio": 100}])
     os.unlink(path)
     return r["views"][0]
@@ -492,6 +493,136 @@ class FoundationsWithoutMarks(unittest.TestCase):
     def test_a_single_rectangle_is_no_footing(self):
         v = self.read(lambda d: d.rect(0, 2000, 2000, 3600))
         self.assertEqual(v.get("footprints", []), [])
+
+
+class FramesInCentimetres(unittest.TestCase):
+    """A floor drawn in centimetres, its beams named after their frames, its mesh drawn out once."""
+
+    @classmethod
+    def setUpClass(cls):
+        d = Plan()
+        d.dimension = lambda a, b, c, vertical=False: Plan.dimension(CmPlan(d), a, b, c, vertical)
+        xs, ys = (0, 4400, 8800), (0, 5300)
+        for x in xs:
+            for y in ys:
+                d.rect(x - 200, y - 275, x + 200, y + 275, 1.2, (0.75, 0.75, 0.75))
+        for y in ys:
+            d.line(-900, y, 9700, y, 0.24)  # an axis drawn as a plain line
+            for a, b in ((200, 4200), (4600, 8600)):
+                d.line(a, y - 200, b, y - 200)
+                d.line(a, y + 200, b, y + 200)
+                d.text((a + b) / 2, y, "F-1")
+        for x in xs:
+            d.line(x, -1200, x, 6500, 0.24)
+            d.line(x - 200, 275, x - 200, 5025)
+            d.line(x + 200, 275, x + 200, 5025)
+            d.text(x, 2000, "F-2", vertical=True)
+        d.text(2200, 9000, "SLAB THICKNESS 15cm")
+        d.text(2200, 3300, "Both Dir \u00d812@18cm c/c")
+        for x0, x1, note in ((-100, 4700, "\u00d812X480@18cm"), (4300, 8900, "\u00d812X460@18cm")):  # one after the other, lapping
+            d.line(x0, 1500, x1, 1500, 0.84)
+            d.text((x0 + x1) / 2, 1310, note, 6)
+        for a, b in ((0, 4400), (4400, 8800)):
+            d.dimension(a, b, -1900)
+            d.dimension(a, b, 7300)
+        d.dimension(0, 8800, -2500)
+        d.dimension(0, 5300, -1900, vertical=True)
+        path = tempfile.mktemp(suffix=".pdf")
+        d.doc.save(path)
+        cls.v = read(path)
+
+    def test_centimetres_are_read_as_mm(self):
+        self.assertAlmostEqual(self.v["scale"]["ratio"], RATIO, delta=0.6)
+        self.assertEqual([(m["bottom"] or m["top"])["spacing"] for m in self.v["mesh"]], [180])
+
+    def test_marks_on_beams_are_frames_not_footings(self):
+        self.assertEqual(self.v["marks"]["footing"], [])
+        spans = sorted((b["mark"], round((b["length_clear_mm"] or 0) / 50) * 50) for b in self.v["beams"])
+        self.assertEqual(spans, [("F1", 4000)] * 4 + [("F2", 4750)] * 3)
+        self.assertTrue(all(abs(b["width_drawn_mm"] - 400) < 15 for b in self.v["beams"]))
+
+    def test_the_mesh_drawn_out_is_not_counted_beside_the_mesh(self):
+        self.assertEqual(self.v["sets"], [])
+        self.assertEqual([b["length_mm"] for b in self.v["mesh_bars"]], [4800, 4600])
+
+    def test_a_written_slab_thickness_is_for_the_whole_floor(self):
+        self.assertEqual([(t["mm"], t["split"]) for t in self.v["slab"]["by_thickness"]], [(150, False)])
+
+    def test_the_slab_reaches_the_outside_of_the_beams(self):
+        self.assertAlmostEqual(self.v["slab"]["gross_m2"], 9.2 * 5.7, delta=0.6)
+
+
+class FoundationBars(unittest.TestCase):
+    """Bars of strip foundations: the distances across them are laps and columns, never their width."""
+
+    def read(self, title):
+        d = Plan()
+        d.dimension = lambda a, b, c, vertical=False: Plan.dimension(CmPlan(d), a, b, c, vertical)
+        for a, b in ((0, 4400), (4400, 8800)):
+            d.dimension(a, b, -1900)
+            d.dimension(a, b, 7300)
+        d.dimension(0, 8800, -2500)
+        d.dimension(0, 5300, -1900, vertical=True)
+        for y in (0, 1500, 4000, 5300):
+            d.line(0, y, 8800, y)
+        d.line(500, 2600, 6000, 2600, 0.84)
+        d.text(3000, 2400, "\u00d820X550@15cm")
+        d.text(3900, 3200, "100.0", 7, vertical=True)
+        d.text(2000, 700, "4\u00d816X160cm")
+        path = tempfile.mktemp(suffix=".pdf")
+        d.doc.save(path)
+        return read(path, title)
+
+    def test_no_width_without_its_own_arrow(self):
+        v = self.read("FOUNDATION BOTTOM REINFORCEMENT")
+        self.assertEqual([(s["length_mm"], s["width_mm"]) for s in v["sets"]], [(5500, None)])
+
+    def test_a_printed_length_of_counted_bars_is_used(self):
+        v = self.read("FOUNDATION BOTTOM REINFORCEMENT")
+        self.assertEqual([(c["count"], c["length_mm"], c.get("printed")) for c in v["counted"]], [(4, 1600, True)])
+
+
+class CmPlan:
+    """Writes the numbers of a plan in centimetres."""
+
+    def __init__(self, plan):
+        self.plan, self.line = plan, plan.line
+
+    def text(self, x, y, s, size=7, vertical=False):
+        self.plan.text(x, y, f"{int(s) / 10:.1f}", size, vertical)
+
+
+class CrookedFrameSchedule(unittest.TestCase):
+    """Plotted a third of a degree off, in centimetres, the closer stirrups first."""
+
+    def test_every_cell_is_read(self):
+        rows = [["FRAME TYPE", "B (Cm)", "D (Cm)", "BOTTOM REINF.", "TOP REINF.", "TOP EXTRA REINF.", "STIRRUPS T1", "STIRRUPS T2"],
+                ["F-1", "40", "50", "4\u00d818", "5\u00d818", "2\u00d818", "\u00d810@10cmc/c", "\u00d810@15cmc/c"],
+                ["F-2", "40", "60", "3\u00d818", "3\u00d818", "0", "\u00d810@10cmc/c", "\u00d810@15cmc/c"]]
+        doc = fitz.open()
+        page = doc.new_page(width=900, height=400)
+        wide, high, tilt = 100, 28, 0.006
+        for r in range(len(rows) + 1):
+            for c in range(8):
+                x, y = 50 + c * wide, 100 + r * high
+                page.draw_line((x, y + tilt * x), (x + wide, y + tilt * (x + wide)))
+        for c in range(9):
+            page.draw_line((50 + c * wide, 100 + tilt * (50 + c * wide)), (50 + c * wide, 100 + 3 * high + tilt * (50 + c * wide)))
+        for r, row in enumerate(rows):
+            for c, cell in enumerate(row):
+                page.insert_text((54 + c * wide, 118 + r * high + tilt * (54 + c * wide)), cell, fontsize=8)
+        t, = extract_tables(page, drawings=page.get_drawings(), lines=extract_text_lines(page, 1000))
+        sch = R.read_schedule(t, R.read_texts(page))
+        self.assertEqual(sch["kind"], "beam")
+        a, b = sch["rows"]
+        bars = lambda key, row: [(x["count"], x["dia"], x["spacing"]) for x in row.get(key, [])]
+        self.assertEqual((a["mark"], a["b_mm"], a["h_mm"], b["h_mm"]), ("F1", 400, 500, 600))
+        self.assertEqual((bars("bottom", a), bars("hangers", a), bars("top_inner", a)), ([(4, 18, None)], [(5, 18, None)], [(2, 18, None)]))
+        self.assertEqual((bars("links_ends", a), bars("links_middle", a)), ([(None, 10, 100)], [(None, 10, 150)]))
+        self.assertEqual((bars("top_inner", b), a["unread"], b["unread"]), ([], [], []))
+
+    def test_the_diameter_sign_autocad_leaves_out(self):
+        self.assertEqual([_with_sign(x) for x in ("4 18", " 10@10cmc/c", "4 17", "50", "A - A")], ["4\u00d818", "\u00d810@10cmc/c", "4 17", "50", "A - A"])
 
 
 class Notes(unittest.TestCase):

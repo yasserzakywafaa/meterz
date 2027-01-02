@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { keepPriceCountry, readPriceCountry } from "src/shared/utils/priceCountry";
 import { type AggregatedBoqResult, FileUploadStatus, type StagedFile } from "src/shared/types/bulkUpload";
 import type { TakeoffKind, TakeoffProgress } from "./progress";
 import { type BulkUploadData, type BulkUploadState, getBulkUploadInitialState, type TakeoffResult, withShown } from "./state";
@@ -22,17 +23,19 @@ export interface BulkUploadStore {
   /** Changes the result on the screen. */
   setAggregatedResult: (result: AggregatedBoqResult) => void;
   show: (kind: TakeoffKind) => void;
+  setCountry: (country: string) => void;
   /** Forgets earlier results and failures; the files stay. */
   clearResults: () => void;
   reset: () => void;
 }
 
-const useBulkUploadStore = (): BulkUploadStore => {
-  const [data, setData] = useState<BulkUploadData>(getBulkUploadInitialState);
+const useBulkUploadStore = (ownCountry?: string): BulkUploadStore => {
+  const [data, setData] = useState<BulkUploadData>(() => getBulkUploadInitialState());
   const change = (fn: (prev: BulkUploadData) => Partial<BulkUploadData>) => setData((prev) => ({ ...prev, ...fn(prev) }));
 
   return {
-    state: withShown(data),
+    // the country chosen here, else the one of the project, else the one this reader looked at last
+    state: withShown({ ...data, country: data.country || ownCountry || readPriceCountry() }),
     addFiles: (files) => change((p) => ({ stagedFiles: [...p.stagedFiles, ...files] })),
     removeFile: (fileId) => change((p) => ({ stagedFiles: p.stagedFiles.filter((f) => f.id !== fileId) })),
     clearFiles: () => change(() => ({ stagedFiles: [] })),
@@ -51,8 +54,12 @@ const useBulkUploadStore = (): BulkUploadStore => {
     setAggregatedResult: (aggregatedResult) =>
       change((p) => (p.shown && p.results[p.shown] ? { results: { ...p.results, [p.shown]: { ...p.results[p.shown]!, aggregatedResult } } } : {})),
     show: (shown) => change(() => ({ shown })),
+    setCountry: (country) => {
+      keepPriceCountry(country);
+      change(() => ({ country }));
+    },
     clearResults: () => change(() => ({ results: {}, shown: null, failed: {} })),
-    reset: () => setData(getBulkUploadInitialState()),
+    reset: () => setData((p) => getBulkUploadInitialState(p.country)),
   };
 };
 

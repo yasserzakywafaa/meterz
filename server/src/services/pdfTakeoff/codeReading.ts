@@ -6,12 +6,12 @@
  */
 
 import type { PdfPageExtraction, PdfPolygon, PdfSheetLabels, PdfViewExtraction } from "../../models/types/pdfTakeoff";
-import { floorName, type ReadView, type SteelElement } from "../steelTakeoff";
+import { floorName, floorsNamed, type ReadView, type SteelElement } from "../steelTakeoff";
 import type { SteelForSet } from "./steelForSet";
 
 type CodeResult = Pick<SteelForSet, "concrete" | "concreteGaps" | "repeated">;
 
-/** One plan for several floors: how many there are is for the AI to read. */
+/** One plan for several floors: unless its title lists them, how many there are is for the AI to read. */
 const SEVERAL_FLOORS = /\bTYP(ICAL|\.)|REPEATED|\bFLOORS\b|\b(TO|THRU|&|AND)\b.*FLOOR|متكرر/i;
 
 /** A hatched shape as long and thin as a wall. */
@@ -40,7 +40,7 @@ export const notCovered = (v: ReadView, at: { sheet: string; page: number }, cod
   const out: string[] = [];
   if (!v.scale) out.push("no scale");
   if (!v.title.trim()) out.push("no title");
-  if (SEVERAL_FLOORS.test(v.title)) out.push("a plan for several floors");
+  if (SEVERAL_FLOORS.test(v.title) && floorsNamed(v.title) === 1) out.push("a plan for several floors");
   if (v.scale && polygons.some((p) => p.view_id === v.view_id && wallLike(p, v.scale!.pt_per_mm))) out.push("also shows: hatched walls");
   const others = otherElements(v, code);
   if (others.length) out.push(`also shows: ${others.join(", ")}`);

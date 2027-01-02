@@ -335,6 +335,7 @@ The result also carries `steel` (every line with formula, status, reason and pla
 | `PDF_TAKEOFF_MAX_SHEETS` | `60` | Sheets of one takeoff the AI reads, plans first (demo: `DEMO_MAX_SHEETS`, `20`). The steel reader reads every sheet |
 | `AI_DEMO_LIMIT_USD` / `AI_DEMO_LIMIT_USD_CAD` | `4` / `1.5` | What the AI of one demo takeoff may cost at most: a PDF set / a DWG or a model |
 | `AI_DEMO_LIMIT_USD_PER_SHEET` | `0.5` | A PDF demo gets this much for each plan the AI has to read, up to the limit above |
+| `DEMO_KEEP_RESULTS_DAYS` | `30` | How long admins can open the full result of a demo takeoff, with its drawings |
 | `AI_DEMO_LIMIT_USD_PER_DAY` | `60` | All demo takeoffs of the last 24 hours together. After that they carry on with what the software reads |
 | `PDF_TAKEOFF_CODE_FIRST` | `true` | A plan the software reads completely is not sent to the AI |
 | `AI_LIMIT_USD` / `AI_LIMIT_USD_PER_SHEET` | `15` / `0.5` | A signed-in user: a whole takeoff at most / for each plan the AI has to read (DWG: each view) |
@@ -451,6 +452,21 @@ Prints per sheet the views, scales, shapes, tables and warnings; with `--ai`
 runs the full pipeline and compares against `expected.json` in the folder
 (`{"S-101.pdf": {"concrete_m3": 59.04, "steel_t": 5.06}}`). Put client drawings
 in `server/python/pdf_takeoff/tests/samples/` (git-ignored).
+
+## Drawing styles the reader knows besides the usual one
+
+- Sheets dimensioned in centimetres (`pdf_takeoff/notation.py`), also for beam sizes and slab notes such as `SLAB THICKNESS 15cm`.
+- Beams marked by frame, schedules whose ruling is slightly crooked, and a floor spread over two sheets (one with the outlines, one with the bars): its beams are counted once.
+- A title that lists its floors ("GROUND, 1st, 2nd and roof") is repeated for the floors it names.
+- On foundation plans a bar takes a width only from an arrow of its own; a counted bar with a printed length uses that length.
+- A print scale measured from the dimensions is used for every shape of the view.
+
+## Sample drawings of the demo
+
+`services/demoSamples/`: a clear and a complex set from one real building, "G+4 Story Building: Structural Design & Analysis"
+(MIT License, Copyright (c) 2026 Zia Bakhteyari). The PDFs, the licence and the prepared results are on S3 (`HOST_AWS_*`), under
+`<assets folder>/samples/`. `yarn samples:build <folder>` makes the results in replay mode, `yarn samples:publish <folder>` uploads
+everything. `DEMO_SAMPLES_DIR` reads them from a local folder instead (development).
 
 ## Known limitations
 

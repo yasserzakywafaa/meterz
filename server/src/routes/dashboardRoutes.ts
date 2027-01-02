@@ -64,6 +64,7 @@ dashboardRoutes.get(ADMIN_WORKSPACES, AdminController.workspaces);
 dashboardRoutes.get(DEMOS.SUMMARY, AdminController.demoSummary);
 dashboardRoutes.get(DEMOS.RUNS, AdminController.demoRuns);
 dashboardRoutes.get(DEMOS.RUN, AdminController.demoRun);
+dashboardRoutes.get(DEMOS.RESULT, AdminController.demoResult);
 dashboardRoutes.get(DEMOS.LINKS, AdminController.demoLinks);
 
 // Steel rules: admins read and change them (apiGuard)
@@ -250,6 +251,8 @@ dashboardRoutes.post(
   multer({ limits: { fieldSize: 40 * 1024 * 1024, fields: 10 } }).none(),
   DashboardController.takeoffPdf,
 );
+
+dashboardRoutes.post(END_POINTS.DASHBOARD.QTO.PRICE_BOQ, DashboardController.priceTakeoffBoq);
 
 // Client BOQ against the takeoff (no AI)
 dashboardRoutes.post(

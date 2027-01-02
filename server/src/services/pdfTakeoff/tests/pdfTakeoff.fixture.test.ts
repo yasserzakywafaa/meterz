@@ -712,6 +712,15 @@ const rescaledSheet = () => {
   assert.strictEqual(s1.status, "verified", s1.message || "");
   assert.strictEqual(sheetPrintFactor(page([d110, null])), 1, "one dimension is not enough");
   assert.strictEqual(sheetPrintFactor(page([d110, 100 * 100 * PT, 100 * 100 * PT])), 1, "most dimensions confirm the stated scale");
+  // the reader measured the scale on the dimension lines themselves: no shape has to be matched to a dimension
+  const readScale = (agreeing: number) => {
+    const p = page([null]);
+    p.rebar = { views: [{ view_id: "v1", scale: { pt_per_mm: 1 / (164.8 * PT), ratio: 164.8, agreeing, stated: 100, differs: true } }] };
+    return resolveViewScale(p, p.views[0]);
+  };
+  near(readScale(38).ratioUsed!, 164.8, 0.01, "38 dimensions outweigh the stated 1:100");
+  assert.match(readScale(38).message || "", /not at the stated 1:100/);
+  near(readScale(3).ratioUsed!, 100, 0.01, "three do not");
   console.log("✓ rescaled sheet: written dimensions correct the stated scale for the whole sheet");
 };
 

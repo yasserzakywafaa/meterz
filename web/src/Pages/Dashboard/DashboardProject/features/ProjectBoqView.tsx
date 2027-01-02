@@ -29,8 +29,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
-import { BoqItem } from "src/shared/types/boq";
-import { BoqTableEditable } from "./shared";
+import type { BoqItem, BoqPrices } from "src/shared/types/boq";
+import { BoqPriceSummary, BoqTableEditable } from "./shared";
+import type { PricedBoq } from "./shared/boqPrices";
+import { keepPriceCountry, readPriceCountry } from "src/shared/utils/priceCountry";
 import END_POINTS from "src/application/shared/endpoints";
 import GetAppIcon from "@mui/icons-material/GetApp";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
@@ -47,10 +49,9 @@ import { useTranslation } from "react-i18next";
 
 interface ProjectBoqViewProps {
   onDirtyChange?: (dirty: boolean) => void;
-  onNavigateToSettings?: () => void;
 }
 
-const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewProps) => {
+const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
   const { t } = useTranslation("dashboard");
   const { projectId } = useParams<{ projectId: string }>();
   const {
@@ -71,6 +72,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
       variance: number | null;
       variancePercent: number | null;
       withinBudget: boolean;
+      unpriced: number;
     };
     pareto: Array<{
       item_no: string;
@@ -82,33 +84,66 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
   } | null>(null);
   const [actionsAnchor, setActionsAnchor] = useState<null | HTMLElement>(null);
   const [showApplyAllDialog, setShowApplyAllDialog] = useState(false);
-  const [showFillRatesWarning, setShowFillRatesWarning] = useState(false);
   const [learningFromProject, setLearningFromProject] = useState(false);
   const savedItemsRef = useRef<BoqItem[]>([]);
+  /** as loaded or saved, with the market prices put in by the page: those are no change of the user's */
+  const unchangedRef = useRef<BoqItem[]>([]);
+  const [prices, setPrices] = useState<BoqPrices | undefined>();
+  const [priceState, setPriceState] = useState<{ status: "loading" | "ready" | "failed"; otherCurrency?: string; countries?: string[] }>({ status: "ready" });
 
-  // Currency from project settings
-  const currency = project?.settings?.location?.currency ?? "";
+  const ownCurrency = project?.boq?.currency ?? project?.settings?.location?.currency;
+  const currency = prices?.currency ?? ownCurrency ?? "";
   const ownWorkspace = useApplicationContext().store.state.auth.user?.workspaceId;
   /** the knowledge base is the workspace's, so it learns from its projects only */
   const inOwnWorkspace = !!ownWorkspace && project?.workspaceId === ownWorkspace;
 
+  /** Puts the market prices of a country into the lines that have no rate of their own. */
+  const priceItems = useCallback(
+    async (lines: BoqItem[], country: string) => {
+      setPriceState((p) => ({ ...p, status: "loading", otherCurrency: undefined }));
+      try {
+        const { data } = await axios.post<PricedBoq>(END_POINTS.DASHBOARD.QTO.PRICE_BOQ, { items: lines, country, ownCurrency });
+        if (data.prices) setPrices(data.prices);
+        setPriceState({ status: "ready", otherCurrency: data.otherCurrency, countries: data.countries });
+        return data.items;
+      } catch (error) {
+        console.error("Market prices:", error);
+        setPriceState((p) => ({ ...p, status: "failed" }));
+        return null;
+      }
+    },
+    [ownCurrency],
+  );
+
   useEffect(() => {
-    if (project?.boq?.items?.length) {
-      setItems(project.boq.items);
-      savedItemsRef.current = project.boq.items;
-    } else {
-      setItems([]);
-      savedItemsRef.current = [];
-    }
+    const saved = project?.boq?.items ?? [];
+    setItems(saved);
+    savedItemsRef.current = saved;
+    unchangedRef.current = saved;
+    setPrices(project?.boq?.prices);
+    if (!saved.length || project?.boq?.prices) return;
+    let here = true;
+    void priceItems(saved, project?.settings?.location?.country || readPriceCountry()).then((priced) => {
+      if (!here || !priced) return;
+      // unless a row was changed meanwhile
+      setItems((now) => (now === saved ? priced : now));
+      unchangedRef.current = priced;
+    });
+    return () => {
+      here = false;
+    };
   }, [project?.boq?.items]);
+
+  const changeCountry = async (country: string) => {
+    keepPriceCountry(country);
+    const priced = await priceItems(items, country);
+    if (priced) setItems(priced);
+  };
 
   // Track dirty state for unsaved changes warning
   useEffect(() => {
     if (!onDirtyChange) return;
-    const isDirty =
-      items.length !== savedItemsRef.current.length ||
-      JSON.stringify(items) !== JSON.stringify(savedItemsRef.current);
-    onDirtyChange(isDirty);
+    onDirtyChange(JSON.stringify(items) !== JSON.stringify(unchangedRef.current));
   }, [items, onDirtyChange]);
 
   useEffect(() => {
@@ -124,6 +159,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
           variance: number | null;
           variancePercent: number | null;
           withinBudget: boolean;
+          unpriced: number;
         };
         pareto: Array<{
           item_no: string;
@@ -132,7 +168,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
           cumulativeAmount: number;
           cumulativePercent: number;
         }>;
-      }>(END_POINTS.DASHBOARD.PROJECTS.FINANCIAL_SUMMARY(projectId))
+      }>(END_POINTS.DASHBOARD.PROJECTS.FINANCIAL_SUMMARY(projectId), { params: { country: prices?.country } })
       .then((res) =>
         setFinancialSummary({
           summary: res.data.summary,
@@ -140,31 +176,25 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         }),
       )
       .catch(() => setFinancialSummary(null));
-  }, [projectId, items.length]);
+  }, [projectId, items.length, project?.boq, prices?.country]);
 
   const handleSave = useCallback(async (): Promise<boolean> => {
     if (!projectId) return false;
     const saved = await handleSaveProjectBoq(projectId, {
-      boq: {
-        items,
-        qtoSummary: project?.boq?.qtoSummary,
-        processedAt: project?.boq?.processedAt ?? new Date().toISOString(),
-        sourceFiles: project?.boq?.sourceFiles,
-        corrections: project?.boq?.corrections,
-      },
+      // all that came with the takeoff stays: what is missing, how certain the steel is, the corrections
+      boq: { ...project?.boq, items, processedAt: project?.boq?.processedAt ?? new Date().toISOString(), ...(prices ? { prices, currency: prices.currency } : {}) },
       tenderInfo: project?.tenderInfo,
     });
     if (!saved) return false;
     savedItemsRef.current = items;
+    unchangedRef.current = items;
     onDirtyChange?.(false);
     return true;
   }, [
     projectId,
     items,
-    project?.boq?.qtoSummary,
-    project?.boq?.processedAt,
-    project?.boq?.sourceFiles,
-    project?.boq?.corrections,
+    prices,
+    project?.boq,
     project?.tenderInfo,
     handleSaveProjectBoq,
   ]);
@@ -283,16 +313,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
     }
   }, [projectId, handleRunBoqPricing, items.length, saveIfChanged]);
 
-  const handleFillRates = useCallback(async () => {
-    if (!projectId) return;
-    const hasResources = (project?.resources?.length ?? 0) > 0;
-    if (!hasResources) {
-      setShowFillRatesWarning(true);
-      return;
-    }
-    await executeFillRates();
-  }, [projectId, project?.resources, executeFillRates]);
-
   const handleLearnFromProject = useCallback(async () => {
     if (!projectId) return;
     setLearningFromProject(true);
@@ -403,7 +423,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   variant="outlined"
                   size="medium"
                   startIcon={<AttachMoneyIcon />}
-                  onClick={handleFillRates}
+                  onClick={executeFillRates}
                   disabled={pricing || items.length === 0}
                 >
                   {pricing ? t("boq.filling") : t("boq.fillRates")}
@@ -462,13 +482,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
             </Menu>
 
           </Box>
-          {(project?.resources?.length ?? 0) === 0 && (
-            <Typography variant="caption" sx={{
-              color: "text.secondary"
-            }}>
-              {t("boq.resourcesTip")}
-            </Typography>
-          )}
         </Box>
 
         {hasSuggestions && (
@@ -546,6 +559,15 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
             </Button>
           </Paper>
         )}
+        {items.length > 0 && (
+          <BoqPriceSummary items={items} prices={prices} {...priceState} country={project?.settings?.location?.country || readPriceCountry()} onCountry={changeCountry}>
+            {prices && (
+              <Button onClick={() => changeCountry(prices.country)} disabled={priceState.status === "loading"}>
+                {t("boq.prices.update")}
+              </Button>
+            )}
+          </BoqPriceSummary>
+        )}
         <BoqTableEditable items={items} onItemsChange={handleItemsChange} currency={currency} />
       </Box>
       {/* Financial summary — only shown when BOQ has items */}
@@ -580,6 +602,11 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   <Typography variant="h6">
                     {financialSummary.summary.total.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </Typography>
+                  {financialSummary.summary.total > 0 && financialSummary.summary.unpriced > 0 && (
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      {t("boq.prices.partialShort", { n: financialSummary.summary.unpriced })}
+                    </Typography>
+                  )}
                   {items.length > 0 && financialSummary.summary.total === 0 && (
                     <Typography
                       variant="caption"
@@ -612,7 +639,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                       </Typography>
                       <Typography
                         variant="h6"
-                        color={financialSummary.summary.withinBudget ? "success" : "error"}
+                        color={!financialSummary.summary.withinBudget ? "error" : financialSummary.summary.unpriced > 0 ? "textPrimary" : "success"}
                       >
                         {financialSummary.summary.variance != null &&
                           `${financialSummary.summary.variance >= 0 ? "+" : ""}${financialSummary.summary.variance.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
@@ -620,7 +647,8 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                           ` (${financialSummary.summary.variancePercent >= 0 ? "+" : ""}${financialSummary.summary.variancePercent.toFixed(1)}%)`}
                       </Typography>
                     </Box>
-                    <Box>
+                    {/* a partial total below the budget says nothing about the budget */}
+                    {!(financialSummary.summary.withinBudget && financialSummary.summary.unpriced > 0) && <Box>
                       <Typography
                         variant="body2"
                         color={financialSummary.summary.withinBudget ? "success" : "error"}
@@ -632,7 +660,7 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                           ? t("boq.withinBudget")
                           : t("boq.overBudget")}
                       </Typography>
-                    </Box>
+                    </Box>}
                   </>
                 )}
               </Box>
@@ -699,43 +727,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
             }}
           >
             {t("boq.applyAll")}
-          </Button>
-        </DialogActions>
-      </Dialog>
-      <Dialog
-        open={showFillRatesWarning}
-        onClose={() => setShowFillRatesWarning(false)}
-      >
-        <DialogTitle>{t("boq.noResourcesTitle")}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            {t("boq.noResourcesBody1")}
-          </DialogContentText>
-          <DialogContentText sx={{ mt: 1 }}>
-            {t("boq.noResourcesBody2")}
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowFillRatesWarning(false)}>{t("boq.cancel")}</Button>
-          {onNavigateToSettings && (
-            <Button
-              variant="outlined"
-              onClick={() => {
-                setShowFillRatesWarning(false);
-                onNavigateToSettings();
-              }}
-            >
-              {t("boq.goToSettings")}
-            </Button>
-          )}
-          <Button
-            variant="contained"
-            onClick={() => {
-              setShowFillRatesWarning(false);
-              executeFillRates();
-            }}
-          >
-            {t("boq.fillRatesAnyway")}
           </Button>
         </DialogActions>
       </Dialog>
