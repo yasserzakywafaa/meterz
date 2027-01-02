@@ -5,19 +5,22 @@ import { useTranslation } from "react-i18next";
 import { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { roundToTotal } from "src/shared/utils/roundToTotal";
-import { countedKg, steelRows } from "../resultFacts";
+import { countedKg, scheduleFile, steelPartial, steelRows } from "../resultFacts";
+import { useScheduleNames } from "./useScheduleNames";
 
 /** Where the counted steel goes: by element and bar size, with assumed steel and the allowance on rows of their own below the total. */
 const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /** as shown, e.g. "about 1.2 t" */ allowanceT: string | null }) => {
   const { t, i18n } = useTranslation("dashboard");
   const fmt = useNumberFormat();
+  const names = useScheduleNames();
   const tonnes = (v: number) => t("bulkUpload.steel.tonnes", { v: fmt(v) });
   /** "Reinforcement steel: tie beams (partial)" → the element in the reader's language */
   const elementName = (description: string) => {
     const [, name, partial] = /^reinforcement steel:\s*(.*?)\s*(\(partial\))?$/i.exec(description) ?? [];
     const key = name?.toLowerCase().replace(/s$/, "").replace(" ", "_");
-    if (!key || !i18n.exists(`bulkUpload.steel.element.${key}`, { ns: "dashboard" })) return <bdi>{name ?? description}</bdi>;
-    return `${t(`bulkUpload.steel.element.${key}` as never)}${partial ? ` (${t("bulkUpload.steel.partialShort")})` : ""}`;
+    const known = !!key && i18n.exists(`bulkUpload.steel.element.${key}`, { ns: "dashboard" });
+    if (!known && (!name || names.group(name) === name) && i18n.language !== "en") return <bdi>{name ?? description}</bdi>;
+    return `${known ? t(`bulkUpload.steel.element.${key}` as never) : names.group(name ?? description)}${partial ? ` (${t("bulkUpload.steel.partialShort")})` : ""}`;
   };
   /** "Reinforcement in slabs — PROVISIONAL" → the element; the heading above says that it is a rate */
   const rateName = (description: string) => {
@@ -75,7 +78,7 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
           <TableRow sx={{ "& td": { fontWeight: 700 } }}>
             <TableCell colSpan={2}>
               {t("bulkUpload.quantities.counted")}
-              {result.steel?.partial && ` (${t("bulkUpload.steel.partialShort")})`}
+              {steelPartial(result) && ` (${t("bulkUpload.steel.partialShort")})`}
             </TableCell>
             <TableCell align="right" data-steel-counted>
               {tonnes(result.totalSteel.weight_tonnes)}
@@ -131,28 +134,28 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
             <TableBody>
               {sched.lines.map((l) => (
                 <TableRow key={`${l.group}|${l.floor}`}>
-                  <TableCell>{l.group}</TableCell>
-                  <TableCell>{l.floor || "–"}</TableCell>
+                  <TableCell sx={{ "&::first-letter": { textTransform: "uppercase" } }}>{names.group(l.group)}</TableCell>
+                  <TableCell>{l.floor ? names.floor(l.floor) : "–"}</TableCell>
                   <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
                     {tonnes(l.kg / 1000)}
                   </TableCell>
-                  <TableCell sx={{ color: "text.secondary", fontSize: 12 }}>{l.files.join(", ")}</TableCell>
+                  <TableCell sx={{ color: "text.secondary", fontSize: 12 }}>{[...new Set(l.files.map(scheduleFile))].join(", ")}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
           {sched.schedules
-            .filter((s) => s.kind === "copy" || s.kind === "summary" || s.kind === "not_a_schedule" || s.kind === "error" || s.notes.length)
+            .filter((s) => s.kind === "copy" || s.kind === "summary" || s.kind === "not_a_schedule" || s.kind === "error" || s.notes.length || s.calculated_rows)
             .map((s) => (
               <Typography key={s.file} variant="caption" color="textSecondary" sx={{ mt: 0.5, display: "block" }}>
-                {s.file}:{" "}
+                <bdi>{scheduleFile(s.file)}</bdi>{s.file !== scheduleFile(s.file) && ` (${names.group(s.group)})`}:{" "}
                 {s.kind === "copy"
                   ? t("bulkUpload.steelResults.copy", { file: s.copy_of })
                   : s.kind === "summary"
                     ? t("bulkUpload.steelResults.summary", { t: fmt(s.kg / 1000) })
                     : s.kind === "not_a_schedule"
                       ? t("bulkUpload.steelResults.notSchedule")
-                      : s.notes.join("; ")}
+                      : [s.calculated_rows && t("bulkUpload.steelResults.calculated", { count: s.calculated_rows, t: fmt((s.calculated_kg ?? 0) / 1000) }), ...s.notes].filter(Boolean).join(" ")}
               </Typography>
             ))}
           {(sched.kept ?? []).map((k) => (
@@ -165,12 +168,16 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
             return Math.abs(gap) > Math.max(50, 0.01 * c.summary_kg) ? (
               <Alert key={c.summary} severity="warning" sx={{ mt: 1.5 }}>
                 {t(gap > 0 ? "bulkUpload.steelResults.gapMissing" : "bulkUpload.steelResults.gapExtra", {
-                  group: c.group,
+                  group: names.group(c.group),
                   summary: c.summary,
                   a: fmt(c.summary_kg / 1000),
                   b: fmt(c.detail_kg / 1000),
                   gap: fmt(Math.abs(gap) / 1000),
-                })}
+                })}{" "}
+                {Object.keys(c.gap_by_dia ?? {}).length > 0 &&
+                  t("bulkUpload.steelResults.gapByDia", {
+                    list: Object.entries(c.gap_by_dia!).map(([d, v]) => `${isolate(`Ø${d}`)} ${isolate(tonnes(v / 1000))}`).join(", "),
+                  })}
               </Alert>
             ) : null;
           })}

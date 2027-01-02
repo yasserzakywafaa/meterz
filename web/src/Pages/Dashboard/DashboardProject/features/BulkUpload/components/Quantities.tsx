@@ -14,7 +14,7 @@ import CheckNumbers, { type OpenAt } from "../PdfReviewStep/CheckNumbers";
 import { needsInput, takeoffConfidence, takeoffFacts } from "../PdfReviewStep/reviewSummary";
 import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
 import { claimKey } from "../PdfReviewStep/steel/steelText";
-import { concreteState, countedKg, notRead, notReadWhere, provisionalT, roughDigits, roughly } from "../resultFacts";
+import { concreteState, countedKg, filesRead, notRead, notReadWhere, provisionalT, roughDigits, roughly, steelPartial } from "../resultFacts";
 import { useBulkUploadContext } from "../store/Provider";
 import AllowanceList from "./AllowanceList";
 import AssumedList from "./AssumedList";
@@ -24,6 +24,7 @@ import DwgReviewPanel from "./DwgReviewPanel";
 import Fold from "./Fold";
 import HowMeasured from "./HowMeasured";
 import PerFileTable from "./PerFileTable";
+import SteelGaps from "./SteelGaps";
 import SteelByElement from "./SteelByElement";
 
 type Part = "allowance" | "boq" | "check" | "how";
@@ -60,6 +61,7 @@ const waitsForFloors = (result: AggregatedBoqResult) =>
 const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const { t } = useTranslation("dashboard");
   const fmt = useNumberFormat();
+  const whole = useNumberFormat(0);
   const { store, manager, connection } = useBulkUploadContext();
   const { pdfTakeoff } = store.state;
   const { save: canSave, keep } = connection;
@@ -115,8 +117,10 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const unread = notRead(result);
   const unreadPages = notReadWhere(result);
   const rateT = provisionalT(result);
-  const read = result.fileResults.length - failed.length || result.metadata.filesProcessed;
-  const steelStands = !!steelT && !steel?.partial;
+  const read = filesRead(result);
+  const steelStands = !!steelT && !steelPartial(result);
+  // a Revit file without schedules: its bars are there, but not their sizes
+  const modelBars = result.rebarSchedules?.total_kg ? 0 : (result.bim ?? []).reduce((n, m) => n + (m.modelBars ?? 0), 0);
 
   return (
     <Box data-quantities>
@@ -184,6 +188,11 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
           <bdi>{result.scheduleError}</bdi>
         </Alert>
       )}
+      {modelBars > 0 && (
+        <Alert severity="info" sx={{ mb: 2 }} data-model-bars={modelBars}>
+          {t("bulkUpload.bim.modelBars", { n: whole(modelBars) })}
+        </Alert>
+      )}
       {unread > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }} data-not-read={unread}>
           {t("bulkUpload.quantities.notRead", { count: unread })}{" "}
@@ -222,7 +231,8 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
                   {t("bulkUpload.steel.kg", { v: fmt(kg) })}
                 </Typography>
               )}
-              <PartialLabel steel={steel} />
+              <PartialLabel steel={steel} missing={steelPartial(result)} />
+              <SteelGaps result={result} />
               {!steel?.partial && !!result.rebarSchedules?.total_kg && (
                 <Typography variant="body2" color="textSecondary">
                   {t("bulkUpload.steelResults.fromSchedules")}

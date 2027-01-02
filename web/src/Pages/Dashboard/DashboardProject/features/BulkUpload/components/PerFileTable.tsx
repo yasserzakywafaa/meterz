@@ -4,6 +4,7 @@ import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import { roundToTotal } from "src/shared/utils/roundToTotal";
 import { fileRole } from "../resultFacts";
+import { steelPartial } from "../resultFacts";
 import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
 import ConcreteLabel from "./ConcreteLabel";
 import FileRoleText from "./FileRoleText";
@@ -21,7 +22,7 @@ const PerFileTable = ({ result }: { result: AggregatedBoqResult }) => {
   const columns = [
     { key: "concreteM3", total: result.totalConcrete.volume_m3, value: (i: number) => of(i)?.concrete.volume_m3 ?? 0, label: <ConcreteLabel />, of: "concrete" },
     { key: "concreteT", total: result.totalConcrete.weight_tonnes, value: (i: number) => of(i)?.concrete.weight_tonnes ?? 0, sx: fromSm },
-    { key: "steelT", total: result.totalSteel.weight_tonnes, value: (i: number) => of(i)?.steel.weight_tonnes ?? 0, label: <PartialLabel steel={result.steel} />, of: "steel" },
+    { key: "steelT", total: result.totalSteel.weight_tonnes, value: (i: number) => of(i)?.steel.weight_tonnes ?? 0, label: <PartialLabel steel={result.steel} missing={steelPartial(result)} />, of: "steel" },
     { key: "steelM", total: result.totalSteel.length_m, value: (i: number) => of(i)?.steel.length_m ?? 0, sx: fromSm },
   ] as const;
   const shown = columns.map((c) => roundToTotal(files.map((_, i) => c.value(i)), c.total));

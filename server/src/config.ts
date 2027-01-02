@@ -138,6 +138,8 @@ const CONFIG = {
   DEMO: {
     ENABLED: process.env.DEMO_ENABLED !== "false",
     MAX_FILES: Number(process.env.DEMO_MAX_FILES) || 10,
+    /** Bar schedules (spreadsheets) on top of these: small, and read without AI. */
+    MAX_SCHEDULES: Number(process.env.DEMO_MAX_SCHEDULES) || 20,
     /** All files of one upload together. */
     MAX_UPLOAD_MB: Number(process.env.DEMO_MAX_UPLOAD_MB) || 200,
     /** Takeoffs one visitor (IP) can start per hour. */

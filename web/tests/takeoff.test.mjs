@@ -5,7 +5,7 @@ import { roundToTotal } from "../src/shared/utils/roundToTotal.ts";
 
 const feature = "../src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 const { elapsed, jobProgress, resumeProgress, startProgress, uploadProgress } = await import(`${feature}/store/progress.ts`);
-const { basisRows, byCode, concreteState, countedKg, fileRole, groupOverlaps, notRead, notReadWhere, provisionalT, roughDigits, roughly, steelRows } = await import(`${feature}/resultFacts.ts`);
+const { basisRows, byCode, concreteState, countedKg, fileRole, filesRead, groupOverlaps, notRead, notReadWhere, provisionalT, roughDigits, roughly, steelPartial, steelRows, summaryGaps } = await import(`${feature}/resultFacts.ts`);
 
 const { acceptFiles, byKind, projectNameFrom } = await import(`${feature}/uploadRules.ts`);
 const { getBulkUploadInitialState, withShown } = await import(`${feature}/store/state.ts`);
@@ -14,6 +14,28 @@ const { keepResult, takeKeptResult } = await import("../src/Pages/Demo/keptResul
 const { plansOf, shownKg, STEEL_STEPS, stepOf } = await import(`${feature}/PdfReviewStep/steel/steelSteps.ts`);
 
 const sum = (v) => Number(v.reduce((a, x) => a + x, 0).toFixed(6));
+
+describe("a model or DWG takeoff with bars missing", () => {
+  const check = (summary_kg, detail_kg) => ({ rebarSchedules: { checks: [{ summary: "s", group: "Columns", detail_files: [], summary_kg, detail_kg }] } });
+  it("is never shown as the whole steel", () => {
+    assert.equal(steelPartial({}), false);
+    assert.equal(steelPartial({ steelGaps: [{ group: "Beams", floors: [] }] }), true);
+    assert.equal(steelPartial(check(1000, 800)), true);
+    assert.equal(steelPartial(check(1000, 995)), false);
+    assert.equal(summaryGaps(check(800, 1000)).length, 0);
+    assert.equal(steelPartial({ steel: { partial: true } }), true);
+  });
+  it("counts the schedules as files read, each file once", () => {
+    const rebarSchedules = { schedules: [{ file: "a.xlsx" }, { file: "a.xlsx › Core walls" }, { file: "b.xlsx" }] };
+    assert.equal(filesRead({ fileResults: [{ qtoResult: { success: true } }], metadata: { filesProcessed: 1 }, rebarSchedules }), 3);
+    assert.equal(filesRead({ fileResults: [], metadata: { filesProcessed: 0 }, rebarSchedules }), 2);
+  });
+  it("says that slabs without an outline are not in the concrete", () => {
+    const bim = (note) => [{ excluded: [{ tag: "", floor: "ROOF", note }] }];
+    assert.deepEqual(concreteState({ bim: bim("outline not readable in this file: not measured") }).missing, ["Slabs"]);
+    assert.equal(concreteState({ bim: bim("masonry wall") }), null);
+  });
+});
 
 describe("rounding to the total shown", () => {
   it("makes the rows add up to it", () => {
@@ -225,6 +247,15 @@ describe("files of an upload", () => {
     assert.deepEqual(add([file("a.pdf")], [file("a.pdf"), file("x.docx"), file("big.pdf", 51), file("b.pdf"), file("c.pdf"), file("d.pdf")]), [["b.pdf"], ["duplicate", "fileType", "fileSize", "tooManyPdfs"]]);
     assert.deepEqual(add([], [file("a.dwg", 90), file("b.dwg", 90), file("c.dwg", 30)], { maxFiles: 10, maxTotalMB: 200 }), [["a.dwg", "b.dwg"], ["uploadTooLarge"]]);
     assert.deepEqual(add([file("a.dwg")], [file("b.dwg"), file("c.dwg")], { maxFiles: 2 }), [["b.dwg"], ["tooManyFiles"]]);
+  });
+  it("counts bar schedules apart where the limits say so", () => {
+    const sheets = (n) => Array.from({ length: n }, (_, i) => file(`bars ${i}.xlsx`));
+    const demo = { maxFiles: 2, maxSchedules: 3 };
+    assert.deepEqual(add([file("model.rvt", 190)], sheets(3), demo)[1], []);
+    assert.deepEqual(add(sheets(3), [file("a.dwg"), file("b.dwg"), file("c.dwg")], demo), [["a.dwg", "b.dwg"], ["tooManyFiles"]]);
+    assert.deepEqual(add([], sheets(4), demo)[1], ["tooManySchedules"]);
+    assert.deepEqual(add([], sheets(3), { maxFiles: 2 })[1], ["tooManyFiles"]);
+    assert.deepEqual(add([], [file("set.zip", 190)], {}), [["set.zip"], []]);
   });
   it("keeps a ZIP apart from other DWG files, never from PDF drawings", () => {
     assert.deepEqual(add([file("a.pdf")], [file("set.zip")]), [["set.zip"], []]);

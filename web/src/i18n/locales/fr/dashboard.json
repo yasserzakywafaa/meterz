@@ -577,7 +577,8 @@
       "modelOnly": "maquette seule",
       "excluded_one": "{{count}} élément non métré :",
       "excluded_other": "{{count}} éléments non métrés :",
-      "failed": "La maquette BIM n'a pas pu être lue : {{error}}"
+      "failed": "La maquette BIM n'a pas pu être lue : {{error}}",
+      "modelBars": "La maquette Revit contient {{n}} jeux de barres, mais un fichier .rvt ne donne pas leurs dimensions. Dans Revit, exportez les nomenclatures d'armatures en Excel ou CSV et ajoutez-les."
     },
     "steel": {
       "partial_one": "Partiel : {{count}} type de barres encore ouvert",
@@ -953,11 +954,33 @@
         "Beams": "poutres",
         "Suspended slabs": "dalles de plancher",
         "Plain concrete": "béton non armé",
-        "Other": "autres"
+        "Other": "autres",
+        "Other reinforcement": "autres armatures"
       },
       "share": "Part de l'acier compté",
       "element": "Élément",
-      "byDiaPart": "Par diamètre, pour les {{t}} t métrées barre par barre :"
+      "byDiaPart": "Par diamètre, pour les {{t}} t métrées barre par barre :",
+      "floor": {
+        "Foundation": "Fondations",
+        "Basement": "Sous-sol",
+        "Ground floor": "Rez-de-chaussée",
+        "First floor": "1er étage",
+        "Second floor": "2e étage",
+        "Third floor": "3e étage",
+        "Fourth floor": "4e étage",
+        "Roof": "Toiture"
+      },
+      "calculated_one": "{{count}} ligne n'a pas de poids dans la feuille : {{t}} t calculées d'après le nombre et la longueur, et comptées.",
+      "calculated_other": "{{count}} lignes n'ont pas de poids dans la feuille : {{t}} t calculées d'après le nombre et la longueur, et comptées.",
+      "gapByDia": "Par diamètre : {{list}}.",
+      "gaps": {
+        "label": "Partiel : des barres manquent",
+        "none": "Aucune barre trouvée pour : {{list}}",
+        "some": "{{element}} : aucune barre pour {{floors}}",
+        "links": "{{element}}, {{floors}} : seuls des cadres jusqu'à {{dia}} sont listés, les barres principales manquent",
+        "summary": "{{element}} : la nomenclature récapitulative indique {{t}} t de plus que le détail",
+        "share": "{{element}} : aucune barre pour des éléments représentant {{percent}} % du béton"
+      }
     },
     "progress": {
       "title": {
@@ -1099,7 +1122,8 @@
       "saveFailed": "Les quantités n'ont pas pu être enregistrées. Elles sont toujours sur cette page ; réessayez.",
       "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez.",
       "more_one": "{{count}} autre fichier n'a pas été ajouté.",
-      "more_other": "{{count}} autres fichiers n'ont pas été ajoutés."
+      "more_other": "{{count}} autres fichiers n'ont pas été ajoutés.",
+      "tooManySchedules": "Au plus {{n}} nomenclatures d'acier par métré."
     },
     "both": {
       "label": "Fichiers d'où viennent les chiffres",

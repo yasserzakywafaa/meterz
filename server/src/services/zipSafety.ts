@@ -13,4 +13,4 @@ export const isSafeZipEntry = (entryName: string): boolean => {
 export const unsafeZip = () =>
   new Refusal("zipUnsafe", "The ZIP has a file name that points outside the ZIP. Please create it again and retry.");
 export const nothingInZip = () =>
-  new Refusal("zipNothing", "The ZIP has no DWG/DXF drawings or Revit/IFC models in it. Upload PDFs directly, without a ZIP.");
+  new Refusal("zipNothing", "The ZIP has no DWG/DXF drawings, Revit/IFC models or bar schedules in it. Upload PDFs directly, without a ZIP.");

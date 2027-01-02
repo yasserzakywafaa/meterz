@@ -577,7 +577,8 @@
       "modelOnly": "model only",
       "excluded_one": "{{count}} element not measured:",
       "excluded_other": "{{count}} elements not measured:",
-      "failed": "The BIM model could not be read: {{error}}"
+      "failed": "The BIM model could not be read: {{error}}",
+      "modelBars": "The Revit model holds {{n}} sets of bars, but a .rvt file does not give their sizes. In Revit, export the rebar schedules to Excel or CSV and add them to the takeoff."
     },
     "steel": {
       "partial_one": "Partial: {{count}} kind of bars still open",
@@ -952,11 +953,33 @@
         "Beams": "beams",
         "Suspended slabs": "suspended slabs",
         "Plain concrete": "plain concrete",
-        "Other": "other"
+        "Other": "other",
+        "Other reinforcement": "other reinforcement"
       },
       "share": "Share of counted steel",
       "element": "Element",
-      "byDiaPart": "By bar size, for the {{t}} t taken off bar by bar:"
+      "byDiaPart": "By bar size, for the {{t}} t taken off bar by bar:",
+      "floor": {
+        "Foundation": "Foundation",
+        "Basement": "Basement",
+        "Ground floor": "Ground floor",
+        "First floor": "First floor",
+        "Second floor": "Second floor",
+        "Third floor": "Third floor",
+        "Fourth floor": "Fourth floor",
+        "Roof": "Roof"
+      },
+      "calculated_one": "{{count}} row has no weight in the sheet: {{t}} t calculated from number and length, and counted.",
+      "calculated_other": "{{count}} rows have no weight in the sheet: {{t}} t calculated from number and length, and counted.",
+      "gapByDia": "By bar size: {{list}}.",
+      "gaps": {
+        "label": "Partial: bars missing",
+        "none": "No bars found for: {{list}}",
+        "some": "{{element}}: no bars for {{floors}}",
+        "links": "{{element}}, {{floors}}: only links up to {{dia}} are listed, the main bars are missing",
+        "summary": "{{element}}: the summary schedule has {{t}} t more than the detailed ones",
+        "share": "{{element}}: no bars for members with {{percent}}% of the concrete"
+      }
     },
     "progress": {
       "title": {
@@ -1098,7 +1121,8 @@
       "saveFailed": "The quantities could not be saved. They are still on this page; please try again.",
       "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again.",
       "more_one": "{{count}} more file was not added.",
-      "more_other": "{{count}} more files were not added."
+      "more_other": "{{count}} more files were not added.",
+      "tooManySchedules": "At most {{n}} bar schedules in one takeoff."
     },
     "both": {
       "label": "Which files the numbers come from",

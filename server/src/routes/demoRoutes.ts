@@ -34,7 +34,7 @@ const pollLimit = rateLimit({ windowMs: FIFTEEN_MINUTES, limit: 1500, message: s
 demoRoutes.post(
   END_POINTS.DEMO.BULK_UPLOAD,
   takeoffGuard,
-  demoUpload({ field: "dwgFiles", extensions: [".dwg", ".dxf", ".rvt", ".ifc", ".xlsx", ".xlsm", ".csv"] }),
+  demoUpload({ field: "dwgFiles", extensions: [".dwg", ".dxf", ".rvt", ".ifc", ".xlsx", ".xlsm", ".csv"], maxSchedules: CONFIG.DEMO.MAX_SCHEDULES }),
   DemoController.bulkUpload,
 );
 

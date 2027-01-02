@@ -87,6 +87,8 @@ export interface AggregatedBoqResult {
   /** Rebar schedules (.xlsx / .csv bar lists) in the upload: they set the steel of the groups they cover. */
   rebarSchedules?: RebarSchedules;
   scheduleError?: string;
+  /** Elements with concrete but without bars, whole (no floors) or on some floors: the steel total is partial. */
+  steelGaps?: SteelGap[];
   /** PDF drawings: steel by the Meterz steel rules, line by line. */
   steel?: SteelTakeoff | null;
   /** PDF drawings: everything corrected in the review, the newest last. */
@@ -95,6 +97,16 @@ export interface AggregatedBoqResult {
   limited?: { sheets: number; plans: number; where?: { fileName: string; page: number }[] };
   /** Answers of the AI behind this result, and how many of them were stored from an earlier reading. */
   aiAnswers?: { total: number; stored: number };
+}
+
+export interface SteelGap {
+  /** BOQ group: "Beams", "Suspended slabs" */
+  group: string;
+  floors: string[];
+  /** per cent of the element's concrete whose members have no bars */
+  withoutBars?: number;
+  /** only links are listed there, up to this bar size */
+  linksUpTo?: number;
 }
 
 export interface RebarScheduleFile {
@@ -107,6 +119,9 @@ export interface RebarScheduleFile {
   group: string;
   floor: string;
   copy_of?: string;
+  /** rows without a weight in the sheet: calculated and counted */
+  calculated_rows?: number;
+  calculated_kg?: number;
   notes: string[];
 }
 
@@ -118,7 +133,7 @@ export interface RebarSchedules {
   /** Groups where the schedules cover only some floors: measured steel kept. */
   kept?: string[];
   used_kg?: number;
-  checks: Array<{ summary: string; summary_kg: number; group: string; detail_kg: number; detail_files: string[] }>;
+  checks: Array<{ summary: string; summary_kg: number; group: string; detail_kg: number; detail_files: string[]; gap_by_dia?: Record<string, number> }>;
 }
 
 /** A client's BOQ set against the takeoff (server: BoqCompareService). */
@@ -150,6 +165,8 @@ export interface BimTakeoff {
   excluded: Array<{ tag: string; floor: string; note: string }>;
   missing: string[];
   warnings: string[];
+  /** sets of bars modelled in a Revit file: counted, but their sizes cannot be read */
+  modelBars?: number;
 }
 
 export interface CrossCheckRow {

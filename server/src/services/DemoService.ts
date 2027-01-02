@@ -78,7 +78,7 @@ export const zipProblem = (buffer: Buffer): Refusal | null => {
   if (entries.reduce((sum, e) => sum + e.header.size, 0) > MAX_UNZIPPED_BYTES) {
     return new Refusal("zipTooLarge", "The ZIP is too large once unpacked (max 1 GB).");
   }
-  if (!entries.some((e) => !e.isDirectory && /\.(dwg|dxf|rvt|ifc)$/i.test(e.entryName))) {
+  if (!entries.some((e) => !e.isDirectory && /\.(dwg|dxf|rvt|ifc|xlsx|xlsm|csv)$/i.test(e.entryName))) {
     return nothingInZip();
   }
   return null;

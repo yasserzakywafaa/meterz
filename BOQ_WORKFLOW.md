@@ -55,7 +55,8 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 1. **New takeoff** (the project is made from the files), or the **Quantity Takeoff** tab of a project.
 2. **Upload files:**
    - **DWG or DXF:** drag-and-drop or select one or more drawing files (up to 30).
-   - **ZIP:** upload a single ZIP archive; the server extracts and processes each file inside .
+   - **ZIP:** upload a single ZIP archive; the server extracts and processes each file inside. A ZIP with only bar schedules (Excel / CSV) works too.
+   - **Revit:** a `.rvt` file gives concrete, but not the sizes of its bars. Export the rebar schedules from Revit to Excel or CSV and add them; for exact slab volumes export IFC.
 3. **Review staged files** in the list; remove any or clear all, then click **Get quantities**.
 
 ### Step 2: Takeoff runs

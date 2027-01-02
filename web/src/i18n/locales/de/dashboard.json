@@ -577,7 +577,8 @@
       "modelOnly": "nur Modell",
       "excluded_one": "{{count}} Element nicht ermittelt:",
       "excluded_other": "{{count}} Elemente nicht ermittelt:",
-      "failed": "Das BIM-Modell konnte nicht gelesen werden: {{error}}"
+      "failed": "Das BIM-Modell konnte nicht gelesen werden: {{error}}",
+      "modelBars": "Das Revit-Modell enthält {{n}} Bewehrungssätze, aber eine .rvt-Datei gibt ihre Größen nicht her. Exportieren Sie in Revit die Bewehrungslisten nach Excel oder CSV und fügen Sie sie hinzu."
     },
     "steel": {
       "partial_one": "Teilsumme: {{count}} Stabart noch offen",
@@ -951,11 +952,33 @@
         "Beams": "Balken",
         "Suspended slabs": "Geschossdecken",
         "Plain concrete": "unbewehrter Beton",
-        "Other": "Andere"
+        "Other": "Andere",
+        "Other reinforcement": "sonstige Bewehrung"
       },
       "share": "Anteil am gezählten Stahl",
       "element": "Bauteil",
-      "byDiaPart": "Nach Stabdurchmesser, für die Stab für Stab ermittelten {{t}} t:"
+      "byDiaPart": "Nach Stabdurchmesser, für die Stab für Stab ermittelten {{t}} t:",
+      "floor": {
+        "Foundation": "Fundament",
+        "Basement": "Untergeschoss",
+        "Ground floor": "Erdgeschoss",
+        "First floor": "1. Obergeschoss",
+        "Second floor": "2. Obergeschoss",
+        "Third floor": "3. Obergeschoss",
+        "Fourth floor": "4. Obergeschoss",
+        "Roof": "Dach"
+      },
+      "calculated_one": "{{count}} Zeile hat in der Liste kein Gewicht: {{t}} t aus Anzahl und Länge berechnet und mitgezählt.",
+      "calculated_other": "{{count}} Zeilen haben in der Liste kein Gewicht: {{t}} t aus Anzahl und Länge berechnet und mitgezählt.",
+      "gapByDia": "Nach Durchmesser: {{list}}.",
+      "gaps": {
+        "label": "Unvollständig: Stäbe fehlen",
+        "none": "Keine Stäbe gefunden für: {{list}}",
+        "some": "{{element}}: keine Stäbe für {{floors}}",
+        "links": "{{element}}, {{floors}}: nur Bügel bis {{dia}} aufgeführt, die Hauptstäbe fehlen",
+        "summary": "{{element}}: Die Übersichtsliste hat {{t}} t mehr als die Einzellisten",
+        "share": "{{element}}: keine Stäbe für Bauteile mit {{percent}} % des Betons"
+      }
     },
     "progress": {
       "title": {
@@ -1097,7 +1120,8 @@
       "saveFailed": "Die Mengen konnten nicht gespeichert werden. Sie sind noch auf dieser Seite; bitte erneut versuchen.",
       "recalculateFailed": "Der Auszug konnte nicht neu berechnet werden. Es wurde nichts geändert; bitte erneut versuchen.",
       "more_one": "{{count}} weitere Datei wurde nicht hinzugefügt.",
-      "more_other": "{{count}} weitere Dateien wurden nicht hinzugefügt."
+      "more_other": "{{count}} weitere Dateien wurden nicht hinzugefügt.",
+      "tooManySchedules": "Höchstens {{n}} Stahllisten in einer Mengenermittlung."
     },
     "both": {
       "label": "Aus welchen Dateien die Zahlen stammen",

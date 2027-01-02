@@ -31,6 +31,9 @@ export interface ScheduleFile {
   /** a copy's bars that are not in the schedule it copies: they are counted */
   extra_kg?: number;
   unmeasured_rows: number;
+  /** rows the sheet gives no weight for: calculated from quantity × length, and counted */
+  calculated_rows?: number;
+  calculated_kg?: number;
   notes: string[];
 }
 
@@ -54,8 +57,13 @@ export interface RebarSchedules {
   kept?: string[];
   /** Steel taken from the schedules into the BOQ (kg), after `kept` groups are left out. */
   used_kg?: number;
-  checks: Array<{ summary: string; summary_kg: number; group: string; detail_kg: number; detail_files: string[] }>;
+  checks: Array<{ summary: string; summary_kg: number; group: string; detail_kg: number; detail_files: string[]; /** kg per bar size the details lack (+) or have too much (−) */ gap_by_dia?: Record<string, number> }>;
+  /** floors whose columns or core walls list nothing but links */
+  links_only?: Array<{ group: string; floor: string; max_dia: number }>;
 }
+
+/** A summary that says clearly more than the detail schedules: bars are missing from them. */
+export const summaryGaps = (s: Pick<RebarSchedules, "checks">) => s.checks.filter((c) => c.summary_kg - c.detail_kg > Math.max(50, 0.01 * c.summary_kg));
 
 const READ_TIMEOUT_MS = 120_000;
 
@@ -164,6 +172,15 @@ export const scheduleCoverage = (s: RebarSchedules, items: BoqItem[], measuredFl
     else e.floors.push(l.floor);
     scheduled.set(g, e);
   }
+  // drawings often bill core walls with the other walls: the schedules' core walls are then compared, and
+  // used or left out, together with their walls, so that no bar counts twice
+  const core = scheduled.get("core walls");
+  const together = !!core && !!measured.get("walls") && !measured.has("core walls") && !items.some((i) => /core walls/i.test(i.description));
+  if (together) {
+    const walls = scheduled.get("walls");
+    scheduled.set("walls", { t: core.t + (walls?.t ?? 0), wholeGroup: !!walls?.wholeGroup && core.wholeGroup, floors: [...core.floors, ...(walls?.floors ?? [])] });
+    scheduled.delete("core walls");
+  }
   const replaced = new Set<string>();
   const notes: string[] = [];
   if (ungroupedT > 0) {
@@ -171,6 +188,7 @@ export const scheduleCoverage = (s: RebarSchedules, items: BoqItem[], measuredFl
     if (schedT >= measuredT * 0.98) {
       for (const g of scheduled.keys()) replaced.add(g);
       for (const g of measured.keys()) replaced.add(g);
+      if (together) replaced.add("core walls");
       return { replaced, replaceUngrouped: true, notes };
     }
     notes.push(
@@ -208,6 +226,7 @@ export const scheduleCoverage = (s: RebarSchedules, items: BoqItem[], measuredFl
           "The measured steel is kept; upload the schedules of every floor to use them.",
       );
   }
+  if (together && replaced.has("walls")) replaced.add("core walls");
   return { replaced, replaceUngrouped: false, notes };
 };
 

@@ -22,6 +22,7 @@ import { useBulkUploadContext } from "../store/Provider";
 import { AggregatedBoqResult, BoqComparison } from "src/shared/types/bulkUpload";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { gapReasons, takeoffFacts } from "../PdfReviewStep/reviewSummary";
+import { steelPartial } from "../resultFacts";
 import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
 
 const variance = (pct: number | null) => {
@@ -153,7 +154,7 @@ const ClientBoqCompare = ({ result }: { result: AggregatedBoqResult }) => {
                 })}
                 <TableRow sx={{ "& td": { fontWeight: 700 } }}>
                   <TableCell>
-                    {t("bulkUpload.steelResults.totalSteel")} <PartialLabel steel={result.steel} />
+                    {t("bulkUpload.steelResults.totalSteel")} <PartialLabel steel={result.steel} missing={steelPartial(result)} />
                   </TableCell>
                   <TableCell align="right">{fmt(cmp.totals.steel.ours)} t</TableCell>
                   <TableCell align="right">{fmt(cmp.totals.steel.client)} t</TableCell>

@@ -6,8 +6,8 @@ export const demoTakeoffConnection = (limitsHint: string, keep: NonNullable<Take
   const job = jobMemory("meterz-demo-job", END_POINTS.DEMO.QTO.JOB);
   return {
     endpoints: END_POINTS.DEMO.QTO,
-    // as on the server (DEMO_MAX_FILES, DEMO_MAX_UPLOAD_MB)
-    limits: { maxFiles: 10, maxPdfs: 10, maxTotalMB: 200, hint: limitsHint },
+    // as on the server (DEMO_MAX_FILES, DEMO_MAX_SCHEDULES, DEMO_MAX_UPLOAD_MB)
+    limits: { maxFiles: 10, maxSchedules: 20, maxPdfs: 10, maxTotalMB: 200, hint: limitsHint },
     rememberJob: job.remember,
     findJob: job.find,
     keep,
