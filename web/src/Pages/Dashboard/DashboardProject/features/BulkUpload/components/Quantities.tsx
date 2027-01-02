@@ -2,6 +2,7 @@ import { Alert, Box, Button, CircularProgress, Link, Paper, Typography } from "@
 import { ActionButton, AnimatedNumber } from "@yasserzakywafaa/client-core/web/motion";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DownloadIcon from "@mui/icons-material/Download";
+import HistoryIcon from "@mui/icons-material/History";
 import SaveIcon from "@mui/icons-material/Save";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,7 +13,7 @@ import CheckNumbers, { type OpenAt } from "../PdfReviewStep/CheckNumbers";
 import { needsInput, takeoffConfidence, takeoffFacts } from "../PdfReviewStep/reviewSummary";
 import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
 import { claimKey } from "../PdfReviewStep/steel/steelText";
-import { concreteState, notRead, roughDigits, roughly } from "../resultFacts";
+import { concreteState, countedKg, notRead, roughDigits, roughly } from "../resultFacts";
 import { useBulkUploadContext } from "../store/Provider";
 import AllowanceList from "./AllowanceList";
 import AssumedList from "./AssumedList";
@@ -95,7 +96,9 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const steelT = result.totalSteel.weight_tonnes;
   const concreteM3 = result.totalConcrete.volume_m3;
   const items = result.mergedBoq?.items ?? [];
-  const lines = items.filter((i) => !i.allowance).length;
+  const notInTotal = items.filter((i) => i.allowance).length;
+  const kg = countedKg(result);
+  const answers = result.aiAnswers;
 
   const allowance = steel?.allowance;
   const allowanceKg = allowance?.kg ?? null;
@@ -122,9 +125,15 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
           <Typography color="textSecondary" sx={{ maxWidth: "70ch" }} data-claim>
             {t("bulkUpload.quantities.read", { count: read })}{" "}
             {steel && steelT > 0 && (verifying && steel.total_kg
-              ? t("bulkUpload.quantities.preliminary", { count: verifying, percent: Math.round((100 * steel.unconfirmed_kg) / steel.total_kg) })
+              ? t("bulkUpload.quantities.preliminary", { count: verifying, percent: Math.round((100 * steel.unconfirmed_kg) / steel.total_kg), t: fmt(steel.unconfirmed_kg / 1000) })
               : t(`bulkUpload.steel.claim.${claimKey(steel)}`))}
           </Typography>
+          {!!answers?.stored && (
+            <Typography variant="body2" color="textSecondary" sx={{ maxWidth: "70ch", mt: 0.75, display: "flex", gap: 0.75 }} data-stored-answers={answers.stored}>
+              <HistoryIcon fontSize="small" aria-hidden />
+              {answers.stored === answers.total ? t("bulkUpload.quantities.storedAll") : t("bulkUpload.quantities.storedSome", { ...answers })}
+            </Typography>
+          )}
         </Box>
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
           {items.length > 0 && (
@@ -199,6 +208,11 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
                   {t("bulkUpload.quantities.noSteel")}
                 </Typography>
               )}
+              {kg !== null && (
+                <Typography color="textSecondary" sx={{ fontVariantNumeric: "tabular-nums" }} data-counted-kg={kg}>
+                  {t("bulkUpload.steel.kg", { v: fmt(kg) })}
+                </Typography>
+              )}
               <PartialLabel steel={steel} />
               {!steel?.partial && !!result.rebarSchedules?.total_kg && (
                 <Typography variant="body2" color="textSecondary">
@@ -268,7 +282,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
 
           <SteelByElement result={result} allowanceT={allowanceT} />
 
-          <Fold title={t("bulkUpload.quantities.boq", { count: lines })} hint={lines < items.length ? t("bulkUpload.quantities.boqHint") : undefined} open={!!shown.boq} onToggle={() => toggle("boq")}>
+          <Fold title={t("bulkUpload.quantities.boq", { count: items.length })} hint={notInTotal ? t("bulkUpload.quantities.boqHint", { count: notInTotal }) : undefined} open={!!shown.boq} onToggle={() => toggle("boq")}>
             <BoqTable items={items} showRateAmount={false} />
           </Fold>
 

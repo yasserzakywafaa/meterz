@@ -35,7 +35,7 @@ import { countViewTags, placeElements } from "./pdfTakeoff/placement";
 import { draftRebar, linkPage, sheetNames, steelOfDrafts, steelPerFile, steelPreview, type SteelForSet, type SteelImage, type SteelPreview } from "./pdfTakeoff/steelForSet";
 import { applyCorrections, type Correction, type CorrectionInput } from "./pdfTakeoff/corrections";
 import type { AnswerCheck } from "./ai/escalate";
-import { AiLimitError, currentAiRun } from "./ai/run";
+import { AiLimitError, aiAnswers, currentAiRun } from "./ai/run";
 import { withAllowance } from "./boq/allowanceLine";
 import { buildTakeoffWorkbook } from "./boq/takeoffWorkbook";
 import type {
@@ -690,6 +690,7 @@ export const processPdfFiles = async (
       steel,
       steelImages,
       ...(limited.sheets || limited.plans ? { limited } : {}),
+      ...aiAnswers(),
     };
   } finally {
     for (const job of jobs) {

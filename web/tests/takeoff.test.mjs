@@ -5,7 +5,7 @@ import { roundToTotal } from "../src/shared/utils/roundToTotal.ts";
 
 const feature = "../src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 const { elapsed, jobProgress, resumeProgress, startProgress, uploadProgress } = await import(`${feature}/store/progress.ts`);
-const { basisRows, byCode, concreteState, fileRole, groupOverlaps, notRead, roughDigits, roughly, steelRows } = await import(`${feature}/resultFacts.ts`);
+const { basisRows, byCode, concreteState, countedKg, fileRole, groupOverlaps, notRead, roughDigits, roughly, steelRows } = await import(`${feature}/resultFacts.ts`);
 
 const { acceptFiles, byKind, projectNameFrom } = await import(`${feature}/uploadRules.ts`);
 const { getBulkUploadInitialState, withShown } = await import(`${feature}/store/state.ts`);
@@ -146,6 +146,12 @@ describe("the steel on the quantities page", () => {
     assert.deepEqual(rows.map((r) => [r.t, r.share]), [[5, 100], [2, null]]);
   });
   it("turns the tons of imperial drawings into tonnes", () => assert.deepEqual(steelRows(result([item("Reinforcement steel: slabs", 11.02, "tons")], 10)).map((r) => r.t), [10]));
+  it("gives the exact weight only when it is the whole of the total", () => {
+    assert.equal(countedKg({ totalSteel: { weight_tonnes: 17.96 }, steel: { total_kg: 17956.85 } }), 17956.85);
+    assert.equal(countedKg({ totalSteel: { weight_tonnes: 20 }, steel: { total_kg: 17956.85 } }), null, "other steel is in the total too");
+    assert.equal(countedKg({ totalSteel: { weight_tonnes: 5.25 } }), null);
+    assert.equal(countedKg({ totalSteel: { weight_tonnes: 3.1 }, rebarSchedules: { total_kg: 3101.2 } }), 3101.2);
+  });
   it("keeps a rough weight rough", () => {
     assert.deepEqual([1233, 1.233, 0.0817, 14.6].map(roughly), [1200, 1.2, 0.082, 15]);
     assert.deepEqual([1.233, 0.3, 14.6].map(roughDigits), [1, 2, 0]);

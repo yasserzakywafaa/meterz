@@ -462,8 +462,8 @@
       "title": "Your quantities",
       "read_one": "{{count}} file read.",
       "read_other": "{{count}} files read.",
-      "preliminary_one": "Preliminary: Meterz is still verifying {{count}} of its own rules, which covers {{percent}}% of this steel.",
-      "preliminary_other": "Preliminary: Meterz is still verifying {{count}} of its own rules, which cover {{percent}}% of this steel.",
+      "preliminary_one": "Preliminary: {{percent}}% of the counted steel ({{t}} t) uses {{count}} Meterz rule we are still verifying.",
+      "preliminary_other": "Preliminary: {{percent}}% of the counted steel ({{t}} t) uses {{count}} Meterz rules we are still verifying.",
       "excel": "Download Excel",
       "excelFailed": "The Excel file could not be made. Please try again.",
       "startOver": "New drawings",
@@ -484,7 +484,6 @@
       "nothing": "Nothing could be measured in these files. Try a structural drawing or model.",
       "boq_one": "Bill of quantities, {{count}} line",
       "boq_other": "Bill of quantities, {{count}} lines",
-      "boqHint": "Steel that is not counted stands as extra lines at the end.",
       "check": "Check or change a number",
       "checkHint": "Optional. Every bar on the drawing, as a row you can correct.",
       "checkConcreteHint": "Optional. Heights, sizes and scales you can fill in or correct.",
@@ -492,14 +491,18 @@
       "how": "How it was measured",
       "howHint": "What was printed, what was measured, and which of our rules we are still verifying.",
       "rulesTitle": "Rules we are still verifying",
-      "rulesText": "Their weight is counted. Until a rule is verified, treat its part as preliminary.",
+      "rulesText": "Their weight is counted. Until a rule is verified, treat its part as preliminary. The assumed steel is separate and not in these figures.",
       "open": "Open",
       "close": "Close",
       "plusAssumed": "+ {{t}} t assumed",
-      "assumedFor": "by rules Meterz is still verifying. Not in the counted figure.",
+      "assumedFor": "on top, for bars with a value missing in the drawings. Not in the counted figure.",
       "assumedRow": "Assumed, not in the figure above",
       "seeNotCounted": "See what is not counted yet",
-      "hideNotCounted": "Hide what is not counted yet"
+      "hideNotCounted": "Hide what is not counted yet",
+      "boqHint_one": "The last line is steel that is not counted.",
+      "boqHint_other": "The last {{count}} lines are steel that is not counted.",
+      "storedAll": "The AI has read these sheets before, so its stored answers were used. The quantities were calculated again.",
+      "storedSome": "{{stored}} of {{total}} AI answers were stored from an earlier reading. The quantities were calculated again."
     },
     "allowance": {
       "title": "What the allowance covers",
@@ -522,7 +525,8 @@
       "rule": "Rule",
       "weight": "Weight",
       "see": "See the bars",
-      "total": "Assumed"
+      "total": "Assumed",
+      "onTop": "This is not the preliminary share named at the top: that steel is worked out from your drawings and counted, this comes on top of it."
     },
     "results": {
       "saving": "Saving…",
@@ -919,7 +923,9 @@
         "Suspended slabs": "suspended slabs",
         "Plain concrete": "plain concrete",
         "Other": "other"
-      }
+      },
+      "share": "Share of counted steel",
+      "element": "Element"
     },
     "progress": {
       "title": {

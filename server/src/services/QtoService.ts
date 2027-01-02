@@ -1,4 +1,5 @@
 import fs from "fs";
+import { aiAnswers, type AiAnswers } from "./ai/run";
 import os from "os";
 import path from "path";
 import { spawn } from "child_process";
@@ -73,6 +74,8 @@ export interface AggregatedBoqResult {
   hybridError?: string;
   /** The code-only totals, kept for comparison when the hybrid takeoff is used. */
   codeOnly?: { totalConcrete: AggregatedBoqResult["totalConcrete"]; totalSteel: AggregatedBoqResult["totalSteel"] };
+  /** Where the answers of the AI came from (first result only, not on a recompute). */
+  aiAnswers?: AiAnswers;
   /** BIM models (.rvt / .ifc) in the upload: their takeoff (the BOQ when no drawings came with them). */
   bim?: BimTakeoff[];
   bimError?: string;
@@ -832,7 +835,7 @@ export const processMultipleFiles = async (
     const aggregated = drawings.length
       ? await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(drawings.map((f) => f.originalname)))
       : aggregateResults([], metadata);
-    return await applySchedules(await applyBim(aggregated, models), schedules);
+    return { ...(await applySchedules(await applyBim(aggregated, models), schedules)), ...aiAnswers() };
   } finally {
     await dropHybridRoot(hybridDir);
     if (scheduleDir) await fs.promises.rm(scheduleDir, { recursive: true, force: true }).catch(() => undefined);
@@ -935,7 +938,7 @@ export const processZipFile = async (
       ? await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(dwgEntries.map((e) => e.entryName)))
       : aggregateResults([], metadata);
     const withBim = await applyBim(aggregated, modelEntries.map((e) => ({ path: path.join(tempDir, e.entryName), name: path.basename(e.entryName) })));
-    return await applySchedules(withBim, scheduleEntries.map((e) => ({ path: path.join(tempDir, e.entryName), name: path.basename(e.entryName) })));
+    return { ...(await applySchedules(withBim, scheduleEntries.map((e) => ({ path: path.join(tempDir, e.entryName), name: path.basename(e.entryName) })))), ...aiAnswers() };
   } finally {
     await dropHybridRoot(hybridDir);
     // Cleanup temp directory

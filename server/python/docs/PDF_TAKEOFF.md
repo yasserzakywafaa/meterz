@@ -344,6 +344,9 @@ it stops asking: what was not read is in `limited` and named on the page, and th
 demo limit is never passed by estimate. For signed-in users the last plan that was begun is finished, so a run can pass its limit by
 about one plan reading. The low thinking level of the link and review passes has not been measured against the earlier setting.
 
+A result says where its AI answers came from: `aiAnswers: { total, stored }` (first result only; left out when no AI was needed). The
+quantities page shows a note when stored answers were used; the quantities themselves are always calculated again.
+
 Cheaper model first (`services/ai/escalate.ts`, off until `AI_LIGHT_MODEL` is set): an answer counts only when it passes the checks in
 `pdfTakeoff/answerChecks.ts` (every view of the sheet is there, a scale is one printed on the sheet, the schedule marks were read,
 no unknown ids) or, for the links, when code applies more links than it refuses. Otherwise the usual model answers the whole question

@@ -33,6 +33,11 @@ export const steelRows = ({ mergedBoq, totalSteel }: Pick<AggregatedBoqResult, "
   });
 };
 
+/** The counted steel to the hundredth of a kilogram, where it was calculated bar by bar. Null where only the rounded tonnes are known. */
+export const countedKg = ({ totalSteel, steel, rebarSchedules }: Pick<AggregatedBoqResult, "totalSteel" | "steel" | "rebarSchedules">): number | null =>
+  // the total may also hold steel from elsewhere: then neither is the whole of it
+  [steel?.total_kg, rebarSchedules?.total_kg].find((kg) => !!kg && Math.abs(kg / 1000 - totalSteel.weight_tonnes) < 0.006) ?? null;
+
 /** Parts of the drawings the AI did not read because one takeoff has a limit. */
 export const notRead = ({ limited, hybrid }: Pick<AggregatedBoqResult, "limited" | "hybrid">): number =>
   (limited ? limited.sheets + limited.plans : 0) + (hybrid?.viewsSkipped ?? 0);

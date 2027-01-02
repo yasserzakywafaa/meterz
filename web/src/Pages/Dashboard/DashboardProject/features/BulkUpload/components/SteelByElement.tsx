@@ -1,6 +1,6 @@
 import { isolate } from "src/shared/utils/isolate";
 import { elementColorOf } from "src/shared/utils/elementOf";
-import { Alert, Box, Chip, LinearProgress, Paper, Table, TableBody, TableCell, TableRow, Typography } from "@mui/material";
+import { Alert, Box, Chip, LinearProgress, Paper, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
@@ -33,7 +33,14 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
       <Typography variant="h6" component="h3" sx={{ fontWeight: 600, mb: 1.5 }}>
         {t("bulkUpload.steelResults.byElement")}
       </Typography>
-      <Table size="small" sx={{ "& td": { px: { xs: 0.75, sm: 2 }, textAlign: "start" }, "& td.MuiTableCell-alignRight": { textAlign: "end", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" } }}>
+      <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 2 }, textAlign: "start" }, "& .MuiTableCell-alignRight": { textAlign: "end" }, "& td.MuiTableCell-alignRight": { whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" } }}>
+        <TableHead>
+          <TableRow>
+            <TableCell colSpan={2}>{t("bulkUpload.steelResults.element")}</TableCell>
+            <TableCell align="right">{t("bulkUpload.assumed.weight")}</TableCell>
+            <TableCell align="right" data-share-of>{t("bulkUpload.steelResults.share")}</TableCell>
+          </TableRow>
+        </TableHead>
         <TableBody>
           {rows.map((r) => (
             <TableRow key={r.item.item_no}>
@@ -61,7 +68,7 @@ const SteelByElement = ({ result, allowanceT }: { result: AggregatedBoqResult; /
             <TableCell align="right" data-steel-counted>
               {tonnes(result.totalSteel.weight_tonnes)}
             </TableCell>
-            <TableCell />
+            <TableCell align="right">{rows.some((r) => r.share !== null) && "100%"}</TableCell>
           </TableRow>
           {assumedKg > 0 && (
             <TableRow sx={{ bgcolor: "background.default" }} data-steel-assumed={assumedKg}>
