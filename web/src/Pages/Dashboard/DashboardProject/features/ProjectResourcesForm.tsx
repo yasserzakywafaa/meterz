@@ -28,6 +28,7 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import KBResourceSuggestionsPanel from "src/Pages/Dashboard/DashboardWorkspace/features/KnowledgeBase/KBResourceSuggestionsPanel";
 import { Resource } from "src/shared/types/resource";
 import SaveIcon from "@mui/icons-material/Save";
+import { useApplicationContext } from "src/application/store/Provider";
 import { useTranslation } from "react-i18next";
 
 const ColumnHeader = ({
@@ -76,6 +77,7 @@ export default function ProjectResourcesForm({
   projectId,
 }: ProjectResourcesFormProps) {
   const { t } = useTranslation("dashboard");
+  const inWorkspace = !!useApplicationContext().store.state.auth.user?.workspaceId;
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(ROWS_PER_PAGE_OPTIONS[0]);
 
@@ -135,7 +137,7 @@ export default function ProjectResourcesForm({
           {t("projectResources.infoParagraph2")}
         </Typography>
       </Alert>
-      {projectId && (
+      {projectId && inWorkspace && (
         <KBResourceSuggestionsPanel
           projectId={projectId}
           existingResources={resources}

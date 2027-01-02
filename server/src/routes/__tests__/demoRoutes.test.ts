@@ -31,6 +31,8 @@ vi.mock("../../middleware/authMiddleware", () => ({
 
 import CONFIG from "../../config";
 import { apiGuard } from "../../middleware/apiGuards";
+import { type AiRunRecord, recordAiCall, saveAiRunsWith } from "../../services/ai/run";
+import { countDemoWith } from "../../services/demoDays";
 import { jobStore, newJob } from "../../services/qtoJobs";
 import demoRoutes from "../demoRoutes";
 
@@ -72,12 +74,41 @@ describe("demo takeoff", () => {
   it("runs without login and keeps the files under demo/", async () => {
     const res = await post("bulk-upload", "dwgFiles", [["Plan 1.dwg", "a"], ["model.rvt", "b"]]);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(RESULT);
+    expect(await res.json()).toMatchObject(RESULT);
     expect(h.takeoff.mock.calls[0][0]).toHaveLength(2);
     expect(h.stored.map((s) => s.key)).toEqual([
       expect.stringMatching(/^demo\/\d{4}-\d\d-\d\d\/[0-9a-f-]{36}\/1-Plan_1\.dwg$/),
       expect.stringMatching(/^demo\/.*\/2-model\.rvt$/),
     ]);
+  });
+
+  it("leaves a record for the admin pages, also without AI and when it failed, and never a file name", async () => {
+    const kept: AiRunRecord[] = [];
+    saveAiRunsWith(async (r) => void kept.push(r));
+    h.takeoff.mockResolvedValueOnce({ totalSteel: { weight_tonnes: 2.5 }, totalConcrete: { volume_m3: 40 }, steelGaps: [{ group: "Columns" }] });
+    const { runId } = await (await post("bulk-upload", "dwgFiles", [["Secret villa.dwg", "a"], ["Secret bars.XLSX", "b"]])).json();
+    expect(kept).toMatchObject([{ _id: runId, surface: "demo", kind: "cad", files: 2, types: ["dwg", "xlsx"], failed: false, usd: 0, calls: [], found: { steelT: 2.5, partial: true, concreteM3: 40 } }]);
+    h.takeoff.mockRejectedValueOnce(new Error("no"));
+    await post("bulk-upload", "dwgFiles", [["Secret villa.dwg", "a"]]);
+    expect(kept[1]).toMatchObject({ failed: true, types: ["dwg"] });
+    expect(kept[1].found).toBeUndefined();
+    h.pdf.mockImplementationOnce(async () => {
+      recordAiCall({ pass: "view_labels", model: "a/b", tokensIn: 900, tokensOut: 100, tokensThinking: 40, usd: 0.02, ms: 5, stored: false, ok: true });
+      return RESULT;
+    });
+    const { job } = await (await post("pdf-takeoff", "pdfFiles", [["Secret plan.pdf", "a"]])).json();
+    await vi.waitFor(() => expect(kept[2]).toMatchObject({ jobId: job.jobId, usd: 0.02, calls: [{ model: "a/b", tokensIn: 900, tokensOut: 100 }] }));
+    // the job ends just after its record is kept
+    await vi.waitFor(async () => expect((await (await fetch(`${base}/api/v1/demo/qto/jobs/${job.jobId}/result`)).json()).runId).toBe(kept[2]._id));
+    expect(JSON.stringify(kept)).not.toMatch(/secret/i);
+    saveAiRunsWith(async () => undefined);
+  });
+
+  it("counts a visit of the page for the day, and nothing about the visitor", async () => {
+    const counted: unknown[][] = [];
+    countDemoWith(async (...what) => void counted.push(what));
+    expect((await fetch(`${base}/api/v1/demo/visits`, { method: "POST" })).status).toBe(204);
+    expect(counted).toEqual([["visits", new Date().toISOString().slice(0, 10)]]);
   });
 
   it("still answers when S3 fails", async () => {
@@ -223,7 +254,7 @@ describe("demo takeoff", () => {
       const r = await fetch(`${base}/api/v1/demo/qto/jobs/${job.jobId}`);
       expect((await r.json()).job.status).toBe("done");
     });
-    expect(await (await fetch(`${base}/api/v1/demo/qto/jobs/${job.jobId}/result`)).json()).toEqual(RESULT);
+    expect(await (await fetch(`${base}/api/v1/demo/qto/jobs/${job.jobId}/result`)).json()).toMatchObject(RESULT);
 
     const priv = newJob("user-1", "pdf-takeoff", ["private.pdf"]);
     await jobStore().create(priv);

@@ -72,6 +72,7 @@ const DashboardProfilePage = () => {
     useState(false);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [workspaceMemberCount, setWorkspaceMemberCount] = useState(0);
+  const [projects, setProjects] = useState<{ count: number; personal: number } | null>(null);
 
   const {
     store: {
@@ -91,6 +92,13 @@ const DashboardProfilePage = () => {
   } = state;
 
   const showDeleteAccount = user ? !hasAdminRights(user) : false;
+
+  useEffect(() => {
+    axios.get(END_POINTS.DASHBOARD.OVERVIEW.GET_PROJECTS_COUNT, { withCredentials: true }).then(
+      ({ data }) => setProjects(data),
+      () => setProjects(null),
+    );
+  }, []);
 
   useEffect(() => {
     if (!user?.workspaceId || !showDeleteAccount) return;
@@ -269,7 +277,7 @@ const DashboardProfilePage = () => {
                   <Typography variant="h6">{t("overview.totalProjects")}</Typography>
                 </Box>
                 <Typography variant="h4">
-                  {user.projectsCount}
+                  {projects?.count ?? "–"}
                 </Typography>
                 <Typography variant="body2" sx={{
                   color: "text.secondary"
@@ -480,13 +488,15 @@ const DashboardProfilePage = () => {
         isOpen={isDeleteAccountDialogOpen}
         isDeleting={isDeletingAccount}
         impactItems={[
-          workspace
+          !projects
+            ? t("nav.projects")
+            : isWorkspaceOwner && workspace
             ? t("profile.impactWorkspaceAndProjects", {
                 workspaceName: workspace.name,
-                count: user.projectsCount,
+                count: projects.count,
               })
-            : t("profile.impactProjects", { count: user.projectsCount }),
-          t("profile.impactKnowledgeBase"),
+            : t("profile.impactProjects", { count: projects.personal }),
+          ...(isWorkspaceOwner ? [t("profile.impactKnowledgeBase")] : []),
           t("profile.impactSubscription"),
         ]}
         warningMessage={

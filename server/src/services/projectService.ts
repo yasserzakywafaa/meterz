@@ -1,5 +1,5 @@
 import { pickAllowedUpdate } from "@yasserzakywafaa/server-core";
-import { Collection, ObjectId } from "mongodb";
+import { Collection, ObjectId, type Filter } from "mongodb";
 import {
   DBCollectionsEnum,
   createDocument,
@@ -29,20 +29,80 @@ const createProject = async (data: any) => {
   return await createDocument(data, DBCollectionsEnum.projects);
 };
 
+/** Whose projects: a person's own, and those of their workspace when they have one. */
+export interface ProjectScope {
+  userId?: string;
+  workspaceId?: string;
+}
+type ProjectQuery = Filter<Project>;
+
+/** A project without a workspace belongs to the person who made it. Older ones carry null instead of no field. */
+const NO_WORKSPACE = { $in: [null, ""] };
+const personalOf = (userId: string) =>
+  ({ userId, workspaceId: NO_WORKSPACE }) as unknown as ProjectQuery;
+
+/** The same rule as `canAccessProject` for members and individuals, as a query. */
+export const visibleTo = ({ userId, workspaceId }: ProjectScope): ProjectQuery => {
+  const any: ProjectQuery[] = [
+    ...(workspaceId ? [{ workspaceId } as ProjectQuery] : []),
+    ...(userId ? [personalOf(userId)] : []),
+  ];
+  // nobody signed in sees nothing, never the projects without an owner
+  if (!any.length) return { _id: { $in: [] } } as ProjectQuery;
+  return any.length === 1 ? any[0] : { $or: any };
+};
+
+const projectsCollection = () =>
+  database.collection<Project>(DBCollectionsEnum.projects);
+
+/** `personal`: those outside any workspace, which go with the account. */
+const countProjects = async (scope: ProjectScope) => {
+  const [count, personal] = await Promise.all([
+    projectsCollection().countDocuments(visibleTo(scope)),
+    projectsCollection().countDocuments(visibleTo({ userId: scope.userId })),
+  ]);
+  return { count, personal };
+};
+
+const listProjects = async (scope: ProjectScope, page: number, limit: number) =>
+  getPaginatedDocuments(visibleTo(scope) as any, DBCollectionsEnum.projects, {
+    pageNumber: page,
+    pageSize: limit,
+  });
+
+/** Moves a person's own projects (or one of them) into a workspace. Gives how many moved. */
+const moveToWorkspace = async (
+  userId: string,
+  workspaceId: string,
+  projectId?: string,
+): Promise<number> => {
+  if (!userId || !workspaceId) return 0;
+  const { modifiedCount } = await projectsCollection().updateMany(
+    {
+      ...personalOf(userId),
+      ...(projectId ? { _id: new ObjectId(projectId) } : {}),
+    } as ProjectQuery,
+    { $set: { workspaceId, updatedAt: new Date().toISOString() } },
+  );
+  return modifiedCount;
+};
+
+/** With the account of a person: the projects that belong to nobody else. */
+const deletePersonalProjects = async (userId: string): Promise<number> => {
+  if (!userId) return 0;
+  const mine = await projectsCollection()
+    .find(personalOf(userId), { projection: { _id: 1 } })
+    .toArray();
+  for (const { _id } of mine) await removeSharesOf({ projectId: String(_id) });
+  return (await projectsCollection().deleteMany(personalOf(userId))).deletedCount;
+};
+
 const getWorkspaceProjectsCount = async (workspaceId: string) => {
   const collection: Collection<Project> = database.collection<Project>(
     DBCollectionsEnum.projects,
   );
   const documentsCount = await collection.countDocuments({ workspaceId });
   return documentsCount;
-};
-
-const getWorkspaceProjects = async (workspaceId: string, page: number, limit: number) => {
-  return await getPaginatedDocuments(
-    { workspaceId } as any,
-    DBCollectionsEnum.projects,
-    { pageNumber: page, pageSize: limit },
-  );
 };
 
 const getProjectById = async (projectId: string) => {
@@ -121,7 +181,10 @@ const ProjectServices = {
   getProjectsCount,
   createProject,
   getWorkspaceProjectsCount,
-  getWorkspaceProjects,
+  countProjects,
+  listProjects,
+  moveToWorkspace,
+  deletePersonalProjects,
   getProjectById,
   deleteProject,
   updateProjectBoq,

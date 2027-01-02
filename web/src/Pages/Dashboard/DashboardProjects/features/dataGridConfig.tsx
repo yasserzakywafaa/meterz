@@ -12,6 +12,8 @@ export interface DashboardProjectsGridFields {
   name: string;
   createdAt: string;
   status: ProjectStatus;
+  /** of a workspace; otherwise only the person who made it sees it */
+  shared: boolean;
 }
 
 export interface DashboardProjectsGridResult {
@@ -23,6 +25,7 @@ export const getDashboardProjectsDataGridConfig = (
   projects: Project[],
   t: (key: string) => string,
   locale: string,
+  inWorkspace: boolean,
 ): DashboardProjectsGridResult => {
   if (!projects || projects.length === 0) return { rows: [], columns: [] };
 
@@ -40,6 +43,7 @@ export const getDashboardProjectsDataGridConfig = (
         },
       ),
       status: project.status || ProjectStatus.active,
+      shared: !!project.workspaceId,
     };
   });
 
@@ -108,6 +112,19 @@ export const getDashboardProjectsDataGridConfig = (
         ) : null;
       },
     },
+    ...(inWorkspace
+      ? [
+          {
+            field: "shared",
+            headerName: t("projects.columnSeenBy"),
+            sortable: false,
+            minWidth: 130,
+            flex: 1,
+            display: "flex" as const,
+            valueGetter: (shared: boolean) => t(shared ? "projects.seenByWorkspace" : "projects.seenByYou"),
+          },
+        ]
+      : []),
     {
       field: "status",
       headerName: t("projects.columnStatus"),

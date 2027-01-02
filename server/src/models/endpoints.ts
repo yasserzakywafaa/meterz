@@ -83,6 +83,8 @@ const END_POINTS = {
     /** Links of demo visitors: make one, stop one with its key. */
     LINKS: "/api/v1/demo/links",
     LINK: "/api/v1/demo/links/:shareId",
+    /** The demo page was opened (a count per day). */
+    VISITS: "/api/v1/demo/visits",
     STEEL_RULES_VERSION: "/api/v1/demo/qto/steel-rules-version",
     COMPARE_BOQ: "/api/v1/demo/qto/compare-boq",
     JOB: "/api/v1/demo/qto/jobs/:jobId",
@@ -106,6 +108,14 @@ const END_POINTS = {
       PROJECTS: {
         GET_ALL_PROJECTS: `/api/v1/dashboard/admin/projects`,
       },
+      WORKSPACES: "/api/v1/dashboard/admin/workspaces",
+      /** Demo takeoffs, their links, and what the AI did in one of them. */
+      DEMOS: {
+        SUMMARY: "/api/v1/dashboard/admin/demos/summary",
+        RUNS: "/api/v1/dashboard/admin/demos/runs",
+        RUN: "/api/v1/dashboard/admin/demos/runs/:runId",
+        LINKS: "/api/v1/dashboard/admin/demos/links",
+      },
     },
     USERS: {
       GET_ALL_USERS: `/api/v1/dashboard/users`,
@@ -122,6 +132,8 @@ const END_POINTS = {
       CREATE_PROJECT: `/api/v1/dashboard/projects/create`,
       GET_USER_PROJECTS: `/api/v1/dashboard/projects/get-user-projects`,
       GET_PROJECT_BY_ID: `/api/v1/dashboard/projects/get-project-by-id`,
+      SHARE_WITH_WORKSPACE: (projectId: string) =>
+        `/api/v1/dashboard/projects/${projectId}/share-with-workspace`,
       UPDATE_PROJECT: (projectId: string) =>
         `/api/v1/dashboard/projects/update/${projectId}`,
       DELETE_PROJECT: (projectId: string) =>
@@ -177,6 +189,7 @@ const END_POINTS = {
   SHARE: {
     READ: "/api/v1/share/:shareId",
     ANSWERS: "/api/v1/share/:shareId/answers",
+    VIEWS: "/api/v1/share/:shareId/views",
     PDF: "/api/v1/share/:shareId/boq.pdf",
     EXCEL: "/api/v1/share/:shareId/boq.xlsx",
   },

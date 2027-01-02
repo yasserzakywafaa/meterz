@@ -79,9 +79,6 @@ const HowItWorksContent = lazy(
   () => import("../components/shared/HowItWorks/HowItWorksContent"),
 );
 
-const WorkspaceOnboardingPage = lazy(
-  () => import("../Pages/Onboarding/WorkspaceOnboarding"),
-);
 const DashboardWorkspacePage = lazy(
   () => import("../Pages/Dashboard/DashboardWorkspace/DashboardWorkspace"),
 );
@@ -99,6 +96,12 @@ const DashboardAdminUsersPage = lazy(
   () =>
     import("../Pages/Dashboard/Admin/DashboardAdminUsers/DashboardAdminUsers"),
 );
+const DashboardAdminProjectsPage = lazy(() => import("../Pages/Dashboard/Admin/DashboardAdminProjects/DashboardAdminProjects"));
+const DashboardAdminWorkspacesPage = lazy(() => import("../Pages/Dashboard/Admin/DashboardAdminWorkspaces/DashboardAdminWorkspaces"));
+const DashboardAdminDemosPage = lazy(() => import("../Pages/Dashboard/Admin/DashboardAdminDemos/DashboardAdminDemos"));
+const DashboardAdminDemoRunPage = lazy(() => import("../Pages/Dashboard/Admin/DashboardAdminDemos/DashboardAdminDemoRun"));
+const DashboardAdminSettingsPage = lazy(() => import("../Pages/Dashboard/Admin/DashboardAdminSettings/DashboardAdminSettings"));
+
 const DashboardAdminUserPage = lazy(
   () =>
     import("../Pages/Dashboard/Admin/DashboardAdminUser/DashboardAdminUser"),
@@ -111,7 +114,7 @@ const AppContent = () => {
   } = useApplicationContext();
   const direction = useAppDirection();
   const theme = useMemo(() => createAppTheme(direction), [direction]);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   // Prerendered (public) pages render straight away, so the HTML hydrates
   // as is; the app pages wait for the signed-in user as before.
   const isWaitingForUser =
@@ -152,23 +155,16 @@ const AppContent = () => {
               <Route path={routes.share(":shareId")} element={<SharedTakeoffPage />} />
 
               <Route
+                // a workspace is optional and made in the dashboard; links from before keep working
                 path={routes.onboarding.workspace}
-                element={
-                  <ProtectedRoute>
-                    <WorkspaceOnboardingPage />
-                  </ProtectedRoute>
-                }
+                element={<Navigate to={routes.dashboard.workspace} replace />}
               />
 
               <Route
                 path={routes.dashboard.base}
                 element={
                   <ProtectedRoute>
-                    {!state.auth.user?.workspaceId ? (
-                      <Navigate to={routes.onboarding.workspace} replace />
-                    ) : (
-                      <DashboardLayout />
-                    )}
+                    <DashboardLayout />
                   </ProtectedRoute>
                 }
               >
@@ -214,18 +210,35 @@ const AppContent = () => {
                   element={<PaymentStatusPage />}
                 />
 
-                {(APP_CONSTANTS.STEEL_RULES_FOR_USERS ||
-                  hasAdminRights(state.auth.user)) && (
+                {APP_CONSTANTS.STEEL_RULES_FOR_USERS ? (
                   <Route
                     path={routes.dashboard.steelRules}
                     element={<DashboardSteelRulesPage />}
                   />
+                ) : (
+                  hasAdminRights(state.auth.user) && (
+                    // the page moved into the settings; links to one rule keep working
+                    <Route
+                      path={routes.dashboard.steelRules}
+                      element={<Navigate to={{ pathname: routes.dashboard.admin.settings("steel-rules"), search }} replace />}
+                    />
+                  )
                 )}
 
                 {state.auth.isAuthenticated &&
                   !!state.auth.user &&
                   hasAdminRights(state.auth.user) && (
                     <>
+                      <Route
+                        path={routes.dashboard.admin.base}
+                        element={<Navigate to={routes.dashboard.admin.users.base} replace />}
+                      />
+                      <Route path={routes.dashboard.admin.projects.base} element={<DashboardAdminProjectsPage />} />
+                      <Route path={routes.dashboard.admin.workspaces} element={<DashboardAdminWorkspacesPage />} />
+                      <Route path={routes.dashboard.admin.demos.base} element={<DashboardAdminDemosPage view="runs" />} />
+                      <Route path={routes.dashboard.admin.demos.links} element={<DashboardAdminDemosPage view="links" />} />
+                      <Route path={routes.dashboard.admin.demos.run(":runId")} element={<DashboardAdminDemoRunPage />} />
+                      <Route path={routes.dashboard.admin.settings(":tab?")} element={<DashboardAdminSettingsPage />} />
                       <Route
                         path={routes.dashboard.admin.users.base}
                         element={<DashboardAdminUsersPage />}

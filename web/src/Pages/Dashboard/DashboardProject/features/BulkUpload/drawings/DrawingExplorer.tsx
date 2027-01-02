@@ -65,10 +65,10 @@ const Overview = ({ elements, kgOf, assumedOf, onOpen }: { elements: ElementOnDr
 };
 
 /**
- * The uploaded drawings, one at a time. A tab per element colours it on the drawing, dims the rest and lists
+ * The Drawing explorer: the uploaded drawings, one at a time. A tab per element colours it on the drawing, dims the rest and lists
  * what was counted of it here. The same for PDF, DWG and models, on every page that shows a takeoff.
  */
-const DrawingView = ({ show }: { show?: ShowLine | null }) => {
+const DrawingExplorer = ({ show }: { show?: ShowLine | null }) => {
   const { t } = useTranslation("dashboard");
   const { aggregatedResult: result, pdfTakeoff, drawings: sent } = useBulkUploadContext().store.state;
   const steel = result?.steel;
@@ -133,7 +133,7 @@ const DrawingView = ({ show }: { show?: ShowLine | null }) => {
   return (
     <Box ref={root} component="section" aria-labelledby="takeoff-drawings" sx={{ mt: 4, mb: 4, scrollMarginTop: 72 }} data-drawings={drawings.length}>
       <Typography id="takeoff-drawings" variant="h6" component="h3" sx={{ fontWeight: 600 }}>
-        {t("bulkUpload.drawings.title", { count: drawings.length })}
+        {t("bulkUpload.drawings.title")}
       </Typography>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
         {t("bulkUpload.drawings.hint")}
@@ -219,4 +219,4 @@ const DrawingView = ({ show }: { show?: ShowLine | null }) => {
   );
 };
 
-export default DrawingView;
+export default DrawingExplorer;

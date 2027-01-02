@@ -37,6 +37,7 @@ export const de: BrandText = {
       ["Im arabischen Text", "Meterz, in lateinischer Schrift", "Eine Umschrift"],
       ["Das Dokument", "Leistungsverzeichnis (BOQ), danach BOQ", "BoQ, boq, Mengenliste"],
       ["Die Arbeit", "Mengenermittlung", "Scan, Magie, Kalkulation per Klick"],
+      ["Die Zeichnung mit ihren Bauteilen", "Zeichnungs-Explorer", "Viewer, Zeichnungsansicht, CAD-Viewer"],
     ],
   },
   voice: {

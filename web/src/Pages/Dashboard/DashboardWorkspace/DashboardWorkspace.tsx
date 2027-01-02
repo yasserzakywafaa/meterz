@@ -18,6 +18,7 @@ import {
 } from "src/components/shared/Notification/Notification";
 import { useEffect, useRef, useState } from "react";
 
+import CreateOrJoin from "./features/CreateOrJoin";
 import KnowledgeBaseContent from "./features/KnowledgeBase/KnowledgeBaseContent";
 import LoaderSpinner from "src/components/shared/Loader/LoaderSpinner";
 import ProjectResourcesForm from "src/Pages/Dashboard/DashboardProject/features/ProjectResourcesForm";
@@ -45,9 +46,10 @@ const DashboardWorkspace = () => {
   const [editName, setEditName] = useState("");
   const [localResources, setLocalResources] = useState<Resource[]>([]);
 
+  const workspaceId = auth.user?.workspaceId;
   useEffect(() => {
     manager.setUp();
-  }, []);
+  }, [workspaceId]);
 
   useEffect(() => {
     if (workspace?.name) {
@@ -80,6 +82,8 @@ const DashboardWorkspace = () => {
       manager.handleUploadLogo(file);
     }
   };
+
+  if (!workspaceId) return <CreateOrJoin />;
 
   if (isFetching || !workspace) {
     return <LoaderSpinner />;

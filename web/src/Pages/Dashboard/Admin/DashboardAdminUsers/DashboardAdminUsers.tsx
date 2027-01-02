@@ -1,75 +1,57 @@
-import { Box, Typography } from "@mui/material";
-import { DataGrid, GridPaginationModel } from "@mui/x-data-grid";
-
+import { Box } from "@mui/material";
+import { localeFromLanguage } from "@yasserzakywafaa/client-core";
 import { createMorphRow } from "@yasserzakywafaa/client-core/web/motion/grid";
-import { dataGridStyle } from "src/application/shared/themes";
-import { getDashboardUsersDataGridConfig } from "./features/dataGridConfig";
-import { useDashboardUsersContext } from "./store/Provider";
-import { routes } from "src/application/routes";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { localeFromLanguage } from "@yasserzakywafaa/client-core";
+import { useLocation } from "react-router-dom";
 
-const MorphRow = createMorphRow(routes.dashboard.user.userById);
+import { routes } from "src/application/routes";
+import AdminHead from "../shared/AdminHead";
+import ServerGrid from "../shared/ServerGrid";
+import { useListQuery } from "../shared/useListQuery";
+import { getDashboardUsersDataGridConfig } from "./features/dataGridConfig";
+import { useDashboardUsersContext } from "./store/Provider";
+
+const SLOTS = { row: createMorphRow(routes.dashboard.user.userById) };
+const PHONE = ["user", "status"];
 
 const DashboardUsers = () => {
   const { t, i18n } = useTranslation("dashboard");
-  const locale = localeFromLanguage(i18n.language);
   const {
     store: {
       state: { isFetching, users, paging },
     },
-    manager: { setUp, handleGetUsersByPage },
+    manager: { handleGetUsersByPage },
   } = useDashboardUsersContext();
-
-  const config = getDashboardUsersDataGridConfig(users, t, locale);
-
-  const handlePaginationModelChange = (model: GridPaginationModel) => {
-    const pageNumber = model.page + 1;
-    const pageSize = model.pageSize;
-    handleGetUsersByPage(pageNumber, pageSize);
-  };
+  const [query, setQuery] = useListQuery();
+  const { page, size, q, workspace } = query;
+  const workspaceName = (useLocation().state as { name?: string } | null)?.name;
+  const config = getDashboardUsersDataGridConfig(users, t, localeFromLanguage(i18n.language));
 
   useEffect(() => {
-    setUp();
-  }, []);
+    handleGetUsersByPage(page, size, { ...(q ? { q } : {}), ...(workspace ? { workspaceId: workspace } : {}) });
+  }, [page, size, q, workspace]);
 
   return (
-    <Box>
-      <Typography variant="h4" component="h1" gutterBottom>
-        {t("admin.users.title")}
-      </Typography>
-      <Typography
-        variant="body1"
-        sx={{
-          color: "text.secondary",
-          mb: 3
-        }}>
-        {paging.totalCount
-          ? t("projects.totalCount", { count: paging.totalCount })
-          : t("admin.users.subtitle")}
-      </Typography>
-      <Box sx={{ overflowX: "auto", position: "relative", width: "100%" }}>
-        <DataGrid
-          slots={{ row: MorphRow }}
-          showToolbar
-          rows={config.rows}
-          columns={config.columns}
-          paginationMode="server"
-          rowCount={paging.totalCount || 0}
-          paginationModel={{
-            page: (paging.pageNumber || 1) - 1,
-            pageSize: paging.pageSize || 10,
-          }}
-          onPaginationModelChange={handlePaginationModelChange}
-          pageSizeOptions={[10, 20, 50, 100]}
-          disableRowSelectionOnClick
-          disableAutosize
-          disableColumnResize
-          loading={isFetching}
-          sx={(theme) => dataGridStyle(theme)}
-        />
-      </Box>
+    <Box data-admin="users">
+      <AdminHead
+        title={t("admin.users.title")}
+        subtitle={t("admin.users.subtitle")}
+        narrowed={workspace ? { label: workspaceName ? t("admin.users.ofWorkspace", { name: workspaceName, interpolation: { escapeValue: false } }) : t("admin.users.ofOneWorkspace"), onClear: () => setQuery({ workspace: "" }) } : undefined}
+      />
+      <ServerGrid
+        label={t("admin.users.title")}
+        rows={config.rows}
+        columns={config.columns}
+        total={paging.totalCount ?? 0}
+        loading={isFetching}
+        query={query}
+        onQuery={setQuery}
+        search={t("admin.users.search")}
+        empty={t("admin.users.empty")}
+        phone={PHONE}
+        slots={SLOTS}
+      />
     </Box>
   );
 };

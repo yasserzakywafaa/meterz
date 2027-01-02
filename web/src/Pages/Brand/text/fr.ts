@@ -37,6 +37,7 @@ export const fr: BrandText = {
       ["Dans un texte arabe", "Meterz, en lettres latines", "Une translittération"],
       ["Le document", "Bordereau de quantités (BOQ), puis BOQ", "BoQ, boq, liste de quantités"],
       ["Le travail", "Métré", "Scan, magie, chiffrage en un clic"],
+      ["Le plan avec ses éléments", "Explorateur de plans", "Visionneuse, vue du plan, viewer CAO"],
     ],
   },
   voice: {

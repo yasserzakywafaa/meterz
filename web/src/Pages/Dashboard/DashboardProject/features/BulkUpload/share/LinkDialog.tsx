@@ -3,13 +3,13 @@ import { ActionButton } from "@yasserzakywafaa/client-core/web/motion";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Notify, ToastTypes } from "src/components/shared/Notification/Notification";
 import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import type { ShareRow } from "src/shared/types/share";
 import type { ConcreteState } from "../resultFacts";
 import type { ResultLinks } from "../store/connection";
-import SharedLinks, { shareUrl } from "./SharedLinks";
+import SharedLinks from "./SharedLinks";
 import { SHARE_DAYS, sharedResultOf } from "./sharedResult";
+import { shareUrl, useCopyLink } from "./useCopyLink";
 
 interface LinkDialogProps {
   result: AggregatedBoqResult;
@@ -31,7 +31,7 @@ const LinkDialog = ({ result, concrete, links, onClose }: LinkDialogProps) => {
   const make = async () => {
     setFailed(false);
     try {
-      setMade(await links.make({ label, days, result: sharedResultOf(result, concrete, { files, examples: false }) }));
+      setMade(await links.make({ label, days, result: sharedResultOf(result, concrete, { files, examples: false }), ...(result.runId ? { run: result.runId } : {}) }));
       setMine(links.mine());
       return true;
     } catch (error) {
@@ -40,14 +40,7 @@ const LinkDialog = ({ result, concrete, links, onClose }: LinkDialogProps) => {
       return false;
     }
   };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl(made!.id));
-      Notify({ content: t("share.copied"), type: ToastTypes.Success });
-    } catch {
-      Notify({ content: t("share.copyFailed"), type: ToastTypes.Error });
-    }
-  };
+  const copy = useCopyLink();
   const others = mine.filter((l) => l.id !== made?.id);
 
   return (
@@ -59,7 +52,7 @@ const LinkDialog = ({ result, concrete, links, onClose }: LinkDialogProps) => {
             <Typography sx={{ mb: 2 }}>{t("share.visitor.made")}</Typography>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
               <TextField sx={{ flex: "1 1 260px" }} label={t("share.link")} value={shareUrl(made.id)} slotProps={{ htmlInput: { readOnly: true, dir: "ltr", onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.target.select() } }} />
-              <Button variant="contained" onClick={copy}>
+              <Button variant="contained" onClick={() => copy(made.id)}>
                 {t("share.copy")}
               </Button>
             </Box>

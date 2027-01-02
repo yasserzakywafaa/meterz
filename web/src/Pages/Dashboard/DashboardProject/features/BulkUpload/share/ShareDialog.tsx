@@ -9,7 +9,8 @@ import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
 import type { ShareRow } from "src/shared/types/share";
 import type { ConcreteState } from "../resultFacts";
 import type { TakeoffConnection } from "../store/connection";
-import SharedLinks, { shareUrl } from "./SharedLinks";
+import SharedLinks from "./SharedLinks";
+import { shareUrl } from "./useCopyLink";
 import { SHARE_DAYS, sharedResultOf } from "./sharedResult";
 import { useShares } from "./useShares";
 

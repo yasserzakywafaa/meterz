@@ -98,6 +98,8 @@ const END_POINTS = {
       JOB: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}`,
       JOB_RESULT: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}/result`,
     },
+    /** The demo page was opened: a count for the day, nothing about the visitor. */
+    VISITS: `${publicApiUrl}/api/v1/demo/visits`,
     /** Links of a visitor without an account. */
     LINKS: `${publicApiUrl}/api/v1/demo/links`,
     LINK: (shareId: string) => `${publicApiUrl}/api/v1/demo/links/${encodeURIComponent(shareId)}`,
@@ -105,6 +107,7 @@ const END_POINTS = {
   /** A takeoff behind a link: public, the id in the link is the key. */
   SHARE: {
     READ: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}`,
+    VIEWS: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}/views`,
     ANSWERS: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}/answers`,
     PDF: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}/boq.pdf`,
     EXCEL: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}/boq.xlsx`,
@@ -126,6 +129,13 @@ const END_POINTS = {
       PROJECTS: {
         GET_ALL_PROJECTS: `${publicApiUrl}/api/v1/dashboard/admin/projects`,
       },
+      WORKSPACES: `${publicApiUrl}/api/v1/dashboard/admin/workspaces`,
+      DEMOS: {
+        SUMMARY: `${publicApiUrl}/api/v1/dashboard/admin/demos/summary`,
+        RUNS: `${publicApiUrl}/api/v1/dashboard/admin/demos/runs`,
+        RUN: (runId: string) => `${publicApiUrl}/api/v1/dashboard/admin/demos/runs/${encodeURIComponent(runId)}`,
+        LINKS: `${publicApiUrl}/api/v1/dashboard/admin/demos/links`,
+      },
     },
     USERS: {
       GET_ALL_USERS: `${publicApiUrl}/api/v1/dashboard/users`,
@@ -141,6 +151,8 @@ const END_POINTS = {
     PROJECTS: {
       CREATE_PROJECT: `${publicApiUrl}/api/v1/dashboard/projects/create`,
       GET_PROJECT_BY_ID: `${publicApiUrl}/api/v1/dashboard/projects/get-project-by-id`,
+      SHARE_WITH_WORKSPACE: (projectId: string) =>
+        `${publicApiUrl}/api/v1/dashboard/projects/${projectId}/share-with-workspace`,
       UPDATE_PROJECT: (projectId: string) =>
         `${publicApiUrl}/api/v1/dashboard/projects/update/${projectId}`,
       GET_USER_PROJECTS: `${publicApiUrl}/api/v1/dashboard/projects/get-user-projects`,

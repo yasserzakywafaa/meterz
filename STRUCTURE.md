@@ -31,7 +31,7 @@
     │   │   │   │   │   │   ├── BulkUpload/                 # QTO upload (file drop, staging, results)
     │   │   │   │   │   │   │   ├── BulkUploadFeature.tsx   # Files → reading → quantities
     │   │   │   │   │   │   │   ├── components/             # FileDropZone, FileList, TakeoffProgressPanel, Quantities, NotCounted, ClientBoqCompare
-    │   │   │   │   │   │   │   ├── drawings/               # Drawing view: tabs per drawing and element
+    │   │   │   │   │   │   │   ├── drawings/               # Drawing explorer: tabs per drawing and element
     │   │   │   │   │   │   │   ├── share/                  # Demo links, review links for an engineer
     │   │   │   │   │   │   │   ├── PdfReviewStep/          # Corrections, what the totals rest on
     │   │   │   │   │   │   │   │   └── Corrections.tsx         # Optional corrections
@@ -46,6 +46,11 @@
     │   │   │   │   └── Admin/
     │   │   │   │       ├── DashboardAdminUsers/            # Admin user list
     │   │   │   │       ├── DashboardAdminUser/             # Single admin user editor
+    │   │   │   │       ├── DashboardAdminProjects/         # All projects
+    │   │   │   │       ├── DashboardAdminWorkspaces/       # All workspaces
+    │   │   │   │       ├── DashboardAdminDemos/            # Demo takeoffs with their AI calls and cost, demo links with views
+    │   │   │   │       ├── DashboardAdminSettings/         # Settings in tabs: prices, steel rules
+    │   │   │   │       ├── shared/                         # List from the server, page head, figures, formats
     │   │   │   │       └── DashboardSteelRules/            # Steel rules: Meterz rule checklist, map, rule cards, edit dialog
     │   │   │   ├── Features/                               # Marketing features page
     │   │   │   ├── Pricing/                                # Pricing page with modal
@@ -54,7 +59,6 @@
     │   │   │   ├── HowItWorks/                             # How it works page
     │   │   │   ├── Login.tsx, Register.tsx                  # Auth pages
     │   │   │   ├── PaymentStatus/                          # Post-payment status
-    │   │   │   ├── Onboarding/                             # User onboarding
     │   │   │   ├── PrivacyPolicy/, TermsAndConditions/     # Legal pages
     │   │   │   └── NotFound/                               # 404 page
     │   │   ├── components/

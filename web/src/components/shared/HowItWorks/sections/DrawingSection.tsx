@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SectionTitle, SectionWrapper } from "src/components/shared/LandingSections";
 import TakeoffSheet from "src/components/shared/TakeoffSample/TakeoffSheet";
 
-/** The drawing view, to try on the worked example. */
+/** The Drawing explorer, to try on the worked example. */
 const DrawingSection = () => {
   const { t } = useTranslation("page");
   return (

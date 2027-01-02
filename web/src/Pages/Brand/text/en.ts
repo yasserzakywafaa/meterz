@@ -37,6 +37,7 @@ export const en: BrandText = {
       ["In Arabic text", "Meterz, in Latin letters", "A transliteration"],
       ["The document", "Bill of quantities, then BOQ", "BoQ, boq, Bill Of Quantities"],
       ["The work", "Quantity takeoff, or takeoff", "Scan, magic, one-click estimate"],
+      ["The drawing with its elements", "Drawing explorer", "Viewer, drawing view, CAD viewer"],
     ],
   },
   voice: {

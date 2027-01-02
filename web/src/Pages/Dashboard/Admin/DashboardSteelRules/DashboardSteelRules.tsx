@@ -1,8 +1,9 @@
-import { Alert, Box, Button, CircularProgress, Container, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
+import EmbeddablePage from "src/Pages/Dashboard/shared/EmbeddablePage";
 import { SteelRule, SteelTopicId } from "src/shared/types/steelRules";
 import RuleChecklist from "./features/RuleChecklist";
 import RuleEditDialog from "./features/RuleEditDialog";
@@ -11,7 +12,7 @@ import TopicDetails from "./features/TopicDetails";
 import { DashboardSteelRulesContextProvider, useDashboardSteelRulesContext } from "./store/Provider";
 
 /** How steel is taken off a drawing: every rule, generated from the rulebook the calculator uses. */
-const SteelRules = () => {
+const SteelRules = ({ embedded }: { embedded?: boolean }) => {
   const { t, i18n } = useTranslation("dashboard");
   const {
     store: {
@@ -47,14 +48,7 @@ const SteelRules = () => {
   };
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
-      <Typography variant="h4" component="h1">
-        {t("steelRules.title")}
-      </Typography>
-      <Typography color="textSecondary" sx={{ mt: 0.5, maxWidth: "75ch" }}>
-        {t("steelRules.intro")}
-      </Typography>
-
+    <EmbeddablePage title={t("steelRules.title")} intro={t("steelRules.intro")} embedded={embedded}>
       {hasFailed && (
         <Alert severity="error" sx={{ mt: 2 }} action={<Button size="small" color="inherit" onClick={manager.handleGetRulebook}>{t("steelRules.retry")}</Button>}>
           {t("steelRules.loadFailed")}
@@ -81,13 +75,13 @@ const SteelRules = () => {
         </>
       )}
       {editing && <RuleEditDialog rule={editing} onClose={() => setEditing(null)} onSave={(update) => manager.handleUpdateRule(editing.id, update)} />}
-    </Container>
+    </EmbeddablePage>
   );
 };
 
-const DashboardSteelRules = () => (
+const DashboardSteelRules = ({ embedded }: { embedded?: boolean }) => (
   <DashboardSteelRulesContextProvider>
-    <SteelRules />
+    <SteelRules embedded={embedded} />
   </DashboardSteelRulesContextProvider>
 );
 

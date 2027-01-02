@@ -12,6 +12,7 @@
 
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import { DBCollectionsEnum, database } from "../models/mongoDb";
+import { countDemo } from "./demoDays";
 import { basisText, type BoqPaper, missingSteel } from "./boq/boqDocument";
 import type { SteelElement } from "./steelTakeoff/records";
 import { RULES, type RuleId } from "./steelTakeoff/rulebook";
@@ -85,7 +86,14 @@ export interface TakeoffShare {
   rulesVersion: string;
   answers: ShareAnswer[];
   /** made on the demo, without an account: the hash of the key that stops it */
-  demo?: { stop: string };
+  demo?: {
+    stop: string;
+    /** the demo takeoff it came from (`aiRuns`), as the page said */
+    run?: string;
+  };
+  /** demo links: how often the page was opened by somebody other than its maker or an admin; links before January 2027 do not say */
+  views?: number;
+  lastViewedAt?: Date;
 }
 
 export class ShareError extends Error {
@@ -173,6 +181,8 @@ export interface ShareStore {
   /** the newest first */
   mine(userId: string): Promise<TakeoffShare[]>;
   remove(where: { _id: string; userId: string } | { _id: string; "demo.stop": string } | { userId: string } | { projectId: string }): Promise<number>;
+  /** One more view; false when it is gone. */
+  viewed(id: string): Promise<boolean>;
   /** false when it is full, closed or gone */
   answer(id: string, answer: ShareAnswer): Promise<boolean>;
 }
@@ -184,6 +194,7 @@ const mongoShareStore = (): ShareStore => {
     get: (id) => col().findOne({ _id: id }),
     mine: (userId) => col().find({ userId, expiresAt: { $gt: new Date() } }, { projection: { result: 0, rulebook: 0 } }).sort({ createdAt: -1 }).toArray() as Promise<TakeoffShare[]>,
     remove: async (where) => (await col().deleteMany(where)).deletedCount,
+    viewed: async (id) => (await col().updateOne({ _id: id, expiresAt: { $gt: new Date() } }, { $inc: { views: 1 }, $set: { lastViewedAt: new Date() } })).modifiedCount === 1,
     // one write, so two readers at once lose nothing and the limit holds
     answer: async (id, answer) =>
       (await col().updateOne({ _id: id, open: true, expiresAt: { $gt: new Date() }, [`answers.${MAX_ANSWERS - 1}`]: { $exists: false } }, { $push: { answers: answer } })).modifiedCount === 1,
@@ -200,6 +211,12 @@ export const memoryShareStore = (): ShareStore => {
       const gone = [...all.values()].filter((s) => Object.entries(where).every(([k, v]) => (k === "demo.stop" ? s.demo?.stop : s[k as "userId"]) === v));
       gone.forEach((s) => all.delete(s._id));
       return gone.length;
+    },
+    viewed: async (id) => {
+      const s = all.get(id);
+      if (!s || s.expiresAt <= new Date()) return false;
+      Object.assign(s, { views: (s.views ?? 0) + 1, lastViewedAt: new Date() });
+      return true;
     },
     answer: async (id, answer) => {
       const s = all.get(id);
@@ -222,6 +239,7 @@ export const createShareIndexes = async (): Promise<void> => {
   const col = database.collection(DBCollectionsEnum.takeoffShares);
   await col.createIndex({ userId: 1, createdAt: -1 });
   await col.createIndex({ projectId: 1 }, { sparse: true });
+  await col.createIndex({ "demo.run": 1 }, { sparse: true });
   // the database deletes a link with its answers once its time is over
   await col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 };
@@ -276,7 +294,8 @@ export const createShare = async (body: unknown, userId: string, seesRules: bool
 
 const keyHash = (key: string) => createHash("sha256").update(key).digest("hex");
 /** No account has this id. */
-const DEMO_OWNER = "demo";
+export const DEMO_OWNER = "demo";
+const RUN_ID = /^[0-9a-f-]{36}$/;
 
 /** A link of a demo visitor. `stopKey` is said once, here: whoever has it can stop the link. */
 export const createDemoShare = async (body: unknown): Promise<ShareRow & { stopKey: string }> => {
@@ -289,9 +308,11 @@ export const createDemoShare = async (body: unknown): Promise<ShareRow & { stopK
   const stopKey = randomBytes(24).toString("base64url");
   const share: TakeoffShare = {
     _id: randomBytes(24).toString("base64url"), userId: DEMO_OWNER, label, createdAt: now, expiresAt: new Date(now.getTime() + days * DAY_MS),
-    open: false, result, rulebook: null, rulesVersion: "", answers: [], demo: { stop: keyHash(stopKey) },
+    open: false, result, rulebook: null, rulesVersion: "", answers: [], views: 0,
+    demo: { stop: keyHash(stopKey), ...(typeof b.run === "string" && RUN_ID.test(b.run) ? { run: b.run } : {}) },
   };
   await shareStore().create(share);
+  countDemo("links");
   return { ...rowOf(share), stopKey };
 };
 
@@ -362,6 +383,11 @@ export const readShare = async (id: string, lang: RulebookLanguage): Promise<Sha
     rulesChanged: !!s.rulebook && s.rulesVersion !== rulebookVersion(withEdits(await readEdits())),
     answers: answersOf(s),
   };
+};
+
+/** Its page was opened. Counted for the links of the demo only. */
+export const viewShare = async (id: string): Promise<void> => {
+  if ((await live(id)).demo && (await shareStore().viewed(id))) countDemo("views");
 };
 
 export const answerShare = async (id: string, body: unknown): Promise<ShareView["answers"]> => {

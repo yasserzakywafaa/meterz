@@ -140,7 +140,7 @@ const Drawing = ({ active }: { active: SampleElement | null }) => {
 const ELEMENTS: SampleElement[] = ["footing", "tie_beam", "column"];
 
 /**
- * The drawing view of a takeoff in small: a tab colours its element on the drawing and dims the rest, here and in the
+ * The Drawing explorer in small: a tab colours its element on the drawing and dims the rest, here and in the
  * BOQ measured from it. Pointing at a row does the same.
  */
 const TakeoffSheet = () => {

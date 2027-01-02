@@ -8,8 +8,7 @@ import END_POINTS from "src/application/shared/endpoints";
 import { Notify, ToastTypes } from "src/components/shared/Notification/Notification";
 import { useDateTimeFormat } from "src/shared/hooks/useDateTimeFormat";
 import type { ShareRow } from "src/shared/types/share";
-
-export const shareUrl = (id: string) => `${window.location.origin}${routes.share(id)}`;
+import { useCopyLink } from "./useCopyLink";
 
 /** Stops a link of an account; the links that are left. */
 const stopMine = async (id: string) => (await axios.delete<{ shares: ShareRow[] }>(END_POINTS.DASHBOARD.QTO.SHARE(id))).data.shares;
@@ -27,14 +26,7 @@ const SharedLinks = ({ shares, onChange, stopLink = stopMine, withAnswers = true
   const { t } = useTranslation("dashboard");
   const when = useDateTimeFormat();
 
-  const copy = async (id: string) => {
-    try {
-      await navigator.clipboard.writeText(shareUrl(id));
-      Notify({ content: t("share.copied"), type: ToastTypes.Success });
-    } catch {
-      Notify({ content: t("share.copyFailed"), type: ToastTypes.Error });
-    }
-  };
+  const copy = useCopyLink();
   const stop = async (id: string) => {
     try {
       onChange(await stopLink(id));

@@ -1,12 +1,12 @@
 /**
- * Project access for regular users: a project is reachable by members of its
- * workspace (or its creator when it has none). Admins reach every project.
+ * Project access for regular users: a workspace is optional. A project is reachable
+ * by the members of its workspace, or by its creator alone when it has none. Admins reach every project.
  */
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { ObjectId } from "mongodb";
 
 import { UserRole } from "../models/types/user";
-import ProjectServices from "../services/projectService";
+import ProjectServices, { type ProjectScope } from "../services/projectService";
 
 type AuthedUser = { _id?: unknown; role?: string; workspaceId?: unknown };
 
@@ -68,32 +68,23 @@ export const requireProjectAccess =
     }
   };
 
-/** Non-admins only list their own workspace's projects. */
-export const bindOwnWorkspaceQuery: RequestHandler = (request, response, next) => {
-  if (isAdminUser(request)) return next();
-  const own = workspaceIdOf(request);
-  const query = request.query as Record<string, unknown>;
-  const requested = str(query.workspaceId);
-  if (!own) {
-    response.status(403).json({ message: "No workspace" });
-    return;
-  }
-  if (requested && requested !== own) {
-    response.status(403).json({ message: "Forbidden" });
-    return;
-  }
-  query.workspaceId = own;
-  next();
-};
+/** Whose projects a list shows: the caller's own and their workspace's. Never read from the request's query. */
+export const projectScopeOf = (request: Request): ProjectScope => ({
+  userId: userIdOf(request),
+  workspaceId: workspaceIdOf(request),
+});
 
-/** New projects belong to the caller and their workspace (admins may set both). */
+/**
+ * New projects belong to the caller, and to their workspace when they have one. Admins may name another
+ * owner; without one the project is their own, so that none is left without an owner.
+ */
 export const bindProjectOwner: RequestHandler = (request, response, next) => {
-  if (isAdminUser(request)) return next();
-  const userId = userIdOf(request);
+  if (isAdminUser(request) && str(request.body?.userId)) return next();
+  const { userId, workspaceId } = projectScopeOf(request);
   if (!userId) {
     response.status(401).json({ message: "Not signed in" });
     return;
   }
-  request.body = { ...(request.body ?? {}), userId, workspaceId: workspaceIdOf(request) };
+  request.body = { ...(request.body ?? {}), userId, workspaceId };
   next();
 };

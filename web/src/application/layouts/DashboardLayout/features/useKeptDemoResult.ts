@@ -7,13 +7,13 @@ import { Notify, ToastTypes } from "src/components/shared/Notification/Notificat
 import { createProject } from "src/Pages/Dashboard/DashboardNewTakeoff/createProject";
 import { takeKeptResult } from "src/Pages/Demo/keptResult";
 
-/** A demo takeoff kept before signing in becomes a project as soon as there is a workspace for it. */
-export const useKeptDemoResult = (workspaceId?: string): void => {
+/** A demo takeoff kept before signing in becomes a project as soon as they are signed in. */
+export const useKeptDemoResult = (userId?: string): void => {
   const { t } = useTranslation("dashboard");
   const navigate = useNavigate();
 
   useEffect(() => {
-    const waiting = workspaceId ? takeKeptResult() : null;
+    const waiting = userId ? takeKeptResult() : null;
     if (!waiting) return;
     const { kept, back } = waiting;
     createProject({ name: kept.name || t("project.untitledProject"), boq: kept.boq }, "demo").then(
@@ -26,5 +26,5 @@ export const useKeptDemoResult = (workspaceId?: string): void => {
         Notify({ content: t("newTakeoff.demoNotKept"), type: ToastTypes.Error });
       },
     );
-  }, [workspaceId]);
+  }, [userId]);
 };

@@ -11,7 +11,7 @@ import { isolate } from "src/shared/utils/isolate";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { AggregatedBoqResult, QtoConfidenceMeta } from "src/shared/types/bulkUpload";
 import { BoqTable } from "../../shared";
-import DrawingView, { type ShowLine } from "../drawings/DrawingView";
+import DrawingExplorer, { type ShowLine } from "../drawings/DrawingExplorer";
 import Corrections from "../PdfReviewStep/Corrections";
 import { takeoffConfidence, takeoffFacts } from "../PdfReviewStep/reviewSummary";
 import PartialLabel from "../PdfReviewStep/steel/PartialLabel";
@@ -277,7 +277,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
             </Tile>
           </Box>
 
-          <DrawingView show={show} />
+          <DrawingExplorer show={show} />
 
           <Box component="section" sx={{ mb: 3 }} data-boq={items.length}>
             <Typography variant="h6" component="h3" sx={{ fontWeight: 600 }}>

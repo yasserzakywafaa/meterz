@@ -5,6 +5,7 @@ import { createMorphRow } from "@yasserzakywafaa/client-core/web/motion/grid";
 import { dataGridStyle } from "src/application/shared/themes";
 import { getDashboardProjectsDataGridConfig } from "./features/dataGridConfig";
 import { routes } from "src/application/routes";
+import { useApplicationContext } from "src/application/store/Provider";
 import { useDashboardProjectsContext } from "./store/Provider";
 import { SharedLinks, useShares } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 import { useEffect } from "react";
@@ -26,7 +27,8 @@ const DashboardProjects = () => {
     manager: { setUp, handleGetProjectsByPage },
   } = useDashboardProjectsContext();
 
-  const config = getDashboardProjectsDataGridConfig(projects, t, locale);
+  const inWorkspace = !!useApplicationContext().store.state.auth.user?.workspaceId;
+  const config = getDashboardProjectsDataGridConfig(projects, t, locale, inWorkspace);
 
   const handlePaginationModelChange = (model: GridPaginationModel) => {
     const pageNumber = model.page + 1;

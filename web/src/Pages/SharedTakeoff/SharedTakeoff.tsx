@@ -18,6 +18,8 @@ import PartialLabel from "src/Pages/Dashboard/DashboardProject/features/BulkUplo
 import { reasonText } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/PdfReviewStep/steel/steelText";
 import { type ConcreteState, countedKg, roughDigits, roughly } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload/resultFacts";
 import { BoqTable } from "src/Pages/Dashboard/DashboardProject/features/shared";
+import { readLinks } from "src/Pages/Demo/keptLinks";
+import { useCountOnce } from "src/shared/hooks/useCountOnce";
 import { useDateTimeFormat } from "src/shared/hooks/useDateTimeFormat";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { saveFile } from "src/shared/utils/saveFile";
@@ -204,6 +206,8 @@ const SharedTakeoffPage = () => {
   const { t } = useTranslation("dashboard");
   const id = useParams().shareId ?? "";
   const { view, problem, retry, send } = useShare(id);
+  // the links of the demo only, and not by the visitor who made it
+  useCountOnce(END_POINTS.SHARE.VIEWS(id), !!view?.demo && !readLinks().some((l) => l.id === id));
   return (
     <Page title={t("share.pageTitle")} noIndex isLoading={!view && !problem}>
       {problem ? (

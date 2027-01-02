@@ -18,7 +18,7 @@ const ProjectsCard = ({ projectsCount, userId }: ProjectsCardProps) => {
   const navigate = useNavigate();
 
   const handleViewProjects = () => {
-    navigate(routes.dashboard.projects.projectsByUserId(userId));
+    navigate(routes.dashboard.admin.projects.ofUser(userId));
   };
 
   return (

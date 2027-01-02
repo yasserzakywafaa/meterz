@@ -1,12 +1,22 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import multer from "multer";
 import END_POINTS from "../models/endpoints";
-import { authMiddleware } from "../middleware/authMiddleware";
+import { authMiddleware as signedIn } from "../middleware/authMiddleware";
+import { requireProjectAccess, workspaceIdOf } from "../middleware/ownership";
 import KnowledgeBaseController from "../controllers/KnowledgeBaseController";
 import CONFIG from "../config";
 
 const knowledgeBaseRoutes = Router();
 const KB = END_POINTS.WORKSPACE.KNOWLEDGE_BASE;
+
+/** The knowledge base belongs to a workspace, which is optional. */
+const authMiddleware: RequestHandler[] = [
+  signedIn,
+  (req, res, next) => {
+    if (workspaceIdOf(req)) return next();
+    res.status(403).json({ message: "The knowledge base needs a workspace" });
+  },
+];
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -69,12 +79,14 @@ knowledgeBaseRoutes.get(
 knowledgeBaseRoutes.get(
   KB.SUGGEST_RESOURCES(":projectId"),
   authMiddleware,
+  requireProjectAccess("params"),
   KnowledgeBaseController.suggestResources,
 );
 
 knowledgeBaseRoutes.get(
   KB.SUGGEST_RATES(":projectId"),
   authMiddleware,
+  requireProjectAccess("params"),
   KnowledgeBaseController.suggestRates,
 );
 

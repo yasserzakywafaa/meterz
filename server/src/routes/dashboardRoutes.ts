@@ -1,9 +1,9 @@
 import DashboardController from "../controllers/DashboardController";
+import AdminController from "../controllers/AdminController";
 import SteelRulebookController from "../controllers/SteelRulebookController";
 import END_POINTS from "../models/endpoints";
 // Auth (and admin for users/admin sections) comes from apiGuard in server.ts.
 import {
-  bindOwnWorkspaceQuery,
   bindProjectOwner,
   requireProjectAccess,
 } from "../middleware/ownership";
@@ -57,11 +57,20 @@ dashboardRoutes.delete(
   DashboardController.deleteUser,
 );
 
+// Admin pages (apiGuard: admins only)
+const { PROJECTS: ADMIN_PROJECTS, WORKSPACES: ADMIN_WORKSPACES, DEMOS } = END_POINTS.DASHBOARD.ADMIN;
+dashboardRoutes.get(ADMIN_PROJECTS.GET_ALL_PROJECTS, AdminController.projects);
+dashboardRoutes.get(ADMIN_WORKSPACES, AdminController.workspaces);
+dashboardRoutes.get(DEMOS.SUMMARY, AdminController.demoSummary);
+dashboardRoutes.get(DEMOS.RUNS, AdminController.demoRuns);
+dashboardRoutes.get(DEMOS.RUN, AdminController.demoRun);
+dashboardRoutes.get(DEMOS.LINKS, AdminController.demoLinks);
+
 // Steel rules: admins read and change them (apiGuard)
 dashboardRoutes.get(END_POINTS.DASHBOARD.STEEL_RULEBOOK.GET, SteelRulebookController.getRulebook);
 dashboardRoutes.put(END_POINTS.DASHBOARD.STEEL_RULEBOOK.UPDATE_RULE(":ruleId"), SteelRulebookController.updateRule);
 
-// Overview (authenticated, workspace-scoped)
+// Overview (the caller's own, and their workspace's)
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.OVERVIEW.GET_PROJECTS_COUNT,
   DashboardController.getProjectsCount,
@@ -86,7 +95,6 @@ dashboardRoutes.get(
 
 dashboardRoutes.get(
   END_POINTS.DASHBOARD.PROJECTS.GET_USER_PROJECTS,
-  bindOwnWorkspaceQuery,
   DashboardController.getUserProjects,
 );
 
@@ -94,6 +102,12 @@ dashboardRoutes.get(
   END_POINTS.DASHBOARD.PROJECTS.GET_PROJECT_BY_ID,
   requireProjectAccess("query"),
   DashboardController.getProjectById,
+);
+
+dashboardRoutes.post(
+  END_POINTS.DASHBOARD.PROJECTS.SHARE_WITH_WORKSPACE(":projectId"),
+  requireProjectAccess("params"),
+  DashboardController.shareWithWorkspace,
 );
 
 dashboardRoutes.put(

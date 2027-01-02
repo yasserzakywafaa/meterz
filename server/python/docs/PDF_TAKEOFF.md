@@ -197,7 +197,7 @@ PDF ─► rebar_reader.py (called per page by pdf_extractor.py → page.rebar) 
 
 - `steelTakeoff/rulebook.ts` is the single source of the formulas, notation and defaults. `yarn steel:rules`
   writes them into the Claude skill (`.claude/skills/steel-takeoff/references/rules.md`); a test fails if they differ.
-- **Steel rules page** (`/dashboard/steel-rules`, admins only) opens with the **Meterz rule checklist**: every rule, those awaiting
+- **Steel rules page** (admin settings, tab Steel rules; `/dashboard/steel-rules` leads there) opens with the **Meterz rule checklist**: every rule, those awaiting
   confirmation first. Confirming keeps who and when, can be undone, and changes the wording everywhere (`claim`, `rulesUsed`,
   BOQ notes, workbook). Every result carries `rulesVersion`; the review asks for the current one (`steel-rules-version`) when it is
   opened or looked at again and calculates again when it differs. Below the checklist the page shows every rule with its formula, inputs, defaults, source,
@@ -301,7 +301,7 @@ sheet-pass fields that may be absent are plain numbers/strings where 0 / "" mean
 | POST | `/api/v1/qto/workbook` | as recompute, or `items` (JSON) for a DWG/BIM takeoff | Auth required. One `.xlsx`: BOQ, steel with live formulas, corrections. Public twin under `/api/v1/demo/qto/` |
 
 The result also carries `steel` (every line with formula, status, reason and place on the sheet; totals, open items, remarks;
-`null` when nothing was read) and, with the first result only, `drawings` (each sheet with the place of its elements, for the drawing view).
+`null` when nothing was read) and, with the first result only, `drawings` (each sheet with the place of its elements, for the Drawing explorer).
 
 `options`:
 
@@ -352,7 +352,8 @@ Cost: nothing for sheets and plans the software covers (see "Code first"). Other
 steel and one review call per flagged sheet. Every call is recorded with its pass, model, tokens and cost, and the run with its sum
 (`services/ai/run.ts`, MongoDB `aiRuns`, log line `[AI] …`). Before a call the run checks what is left of its limit. At the limit
 it stops asking: what was not read is in `limited` and named on the page, and the steel is not affected because code reads it. The
-demo limit is never passed by estimate. For signed-in users the last plan that was begun is finished, so a run can pass its limit by
+demo limit is never passed by estimate. Demo takeoffs are listed for admins under Admin → Demos, each with its AI calls, models,
+tokens and approximate cost; for that a demo run is recorded also without AI calls and when it failed, without file names. For signed-in users the last plan that was begun is finished, so a run can pass its limit by
 about one plan reading. The low thinking level of the link and review passes has not been measured against the earlier setting.
 
 A result says where its AI answers came from: `aiAnswers: { total, stored }` (first result only; left out when no AI was needed). The

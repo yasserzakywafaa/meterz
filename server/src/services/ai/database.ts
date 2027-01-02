@@ -35,5 +35,6 @@ export const keepAiRecords = async (): Promise<void> => {
     },
   });
   await runs.createIndex({ createdAt: 1 }, { expireAfterSeconds: CONFIG.AI.KEEP_COSTS_DAYS * DAY_S });
+  await runs.createIndex({ surface: 1, createdAt: -1 });
   await answers.createIndex({ createdAt: 1 }, { expireAfterSeconds: CONFIG.AI.KEEP_ANSWERS_DAYS * DAY_S });
 };
