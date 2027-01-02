@@ -30,7 +30,7 @@
     "columnCreatedDateDescription": "Date de création du projet",
     "columnActions": "ACTIONS",
     "columnBoq": "DQ",
-    "columnBoqDescription": "Devis quantitatif",
+    "columnBoqDescription": "Bordereau de quantités",
     "boqLabel": "DQ",
     "idLabel": "ID",
     "viewEdit": "Voir/Modifier",
@@ -224,7 +224,8 @@
     "boqDescriptionsGenerated": "Descriptions générées",
     "boqDescriptionsFailed": "Échec de la génération des descriptions",
     "boqLearned": "{{count}} entrées apprises depuis ce projet",
-    "boqLearnFailed": "Échec de l'apprentissage depuis le projet"
+    "boqLearnFailed": "Échec de l'apprentissage depuis le projet",
+    "boqExportFailed": "Le fichier n'a pas pu être créé. Réessayez."
   },
   "workspace": {
     "title": "Espace de travail",
@@ -360,19 +361,17 @@
     "displayedRows": "{{from}}–{{to}} sur {{count}}"
   },
   "boq": {
-    "title": "Bill of Quantities",
-    "subtitle": "Ajoutez des postes depuis l'onglet Relevé de quantités (importez des plans ou une maquette et enregistrez dans le projet) ou ajoutez des lignes dans le tableau ci-dessous. Puis générez les descriptions, remplissez les tarifs et exportez.",
+    "title": "Bordereau de quantités",
+    "subtitle": "Prêt à télécharger. Tout se modifie dans le tableau ; les descriptions et les prix sont facultatifs.",
     "generateDescriptions": "Générer les descriptions",
     "generating": "Génération…",
     "generateDescriptionsTooltip": "L'IA génère des descriptions conformes SMM pour chaque poste BOQ.",
     "fillRates": "Remplir les tarifs",
     "filling": "Remplissage…",
     "fillRatesTooltip": "Associe les postes BOQ aux ressources de votre bibliothèque (onglet Paramètres), récupère les prix depuis les URL configurées, applique la contingence et remplit les tarifs. Configurez les ressources dans Paramètres pour de meilleurs résultats.",
-    "export": "Exporter",
-    "exportTooltip": "Exporter le BOQ en Excel, Tender Pack ou PDF.",
-    "exportExcel": "Exporter Excel",
-    "exportTenderPack": "Exporter Tender Pack (détaillé)",
-    "exportPdf": "Exporter PDF",
+    "exportExcel": "Télécharger Excel",
+    "exportTenderPack": "Tender pack (Excel avec page de garde et synthèse)",
+    "exportPdf": "Télécharger le PDF",
     "learnFromProject": "Apprendre de ce projet",
     "learning": "Apprentissage...",
     "learnFromProjectSecondary": "Enregistrer les connaissances dans la KB de l'espace",
@@ -431,7 +430,9 @@
         "dropped": "Ligne déposée à la position {{to}} sur {{total}}.",
         "cancelled": "Déplacement annulé. La ligne est revenue à la position {{from}}."
       }
-    }
+    },
+    "more": "Plus",
+    "subtitleEmpty": "Commencez par l'onglet Relevé de quantités, ou ajoutez des lignes ci-dessous."
   },
   "bulkUpload": {
     "title": "Les quantités de vos plans",

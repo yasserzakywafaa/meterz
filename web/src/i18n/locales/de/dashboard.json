@@ -224,7 +224,8 @@
     "boqDescriptionsGenerated": "Beschreibungen generiert",
     "boqDescriptionsFailed": "Beschreibungen konnten nicht generiert werden",
     "boqLearned": "{{count}} Einträge aus diesem Projekt gelernt",
-    "boqLearnFailed": "Lernen aus Projekt fehlgeschlagen"
+    "boqLearnFailed": "Lernen aus Projekt fehlgeschlagen",
+    "boqExportFailed": "Die Datei konnte nicht erstellt werden. Versuchen Sie es noch einmal."
   },
   "workspace": {
     "title": "Arbeitsbereich",
@@ -360,19 +361,17 @@
     "displayedRows": "{{from}}–{{to}} von {{count}}"
   },
   "boq": {
-    "title": "Bill of Quantities",
-    "subtitle": "Fügen Sie Positionen aus dem Tab Mengenermittlung hinzu (Zeichnungen oder ein Modell hochladen und im Projekt speichern) oder fügen Sie Zeilen in der Tabelle unten hinzu. Dann Beschreibungen generieren, Preise ausfüllen und exportieren.",
+    "title": "Leistungsverzeichnis",
+    "subtitle": "Fertig zum Herunterladen. In der Tabelle können Sie alles ändern; Beschreibungen und Preise sind freiwillig.",
     "generateDescriptions": "Beschreibungen generieren",
     "generating": "Wird generiert…",
     "generateDescriptionsTooltip": "KI generiert SMM-konforme Beschreibungen für jede BOQ-Position.",
     "fillRates": "Preise ausfüllen",
     "filling": "Wird ausgefüllt…",
     "fillRatesTooltip": "Ordnet BOQ-Positionen Ressourcen in Ihrer Ressourcenbibliothek (Tab Einstellungen) zu, ruft Preise von konfigurierten URLs ab, wendet Risikozuschlag an und füllt Preise. Konfigurieren Sie Ressourcen in Einstellungen für beste Ergebnisse.",
-    "export": "Exportieren",
-    "exportTooltip": "BOQ als Excel, Tender Pack oder PDF exportieren.",
-    "exportExcel": "Excel exportieren",
-    "exportTenderPack": "Tender Pack exportieren (detailliert)",
-    "exportPdf": "PDF exportieren",
+    "exportExcel": "Excel herunterladen",
+    "exportTenderPack": "Tender Pack (Excel mit Deckblatt und Zusammenfassung)",
+    "exportPdf": "PDF herunterladen",
     "learnFromProject": "Aus diesem Projekt lernen",
     "learning": "Wird gelernt...",
     "learnFromProjectSecondary": "Wissen in Arbeitsbereich-KB speichern",
@@ -431,7 +430,9 @@
         "dropped": "Zeile an Position {{to}} von {{total}} abgelegt.",
         "cancelled": "Verschieben abgebrochen. Die Zeile ist wieder an Position {{from}}."
       }
-    }
+    },
+    "more": "Mehr",
+    "subtitleEmpty": "Beginnen Sie im Tab Mengenermittlung oder fügen Sie unten Zeilen hinzu."
   },
   "bulkUpload": {
     "title": "Die Mengen aus Ihren Plänen",

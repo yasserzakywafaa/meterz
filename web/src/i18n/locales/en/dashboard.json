@@ -224,7 +224,8 @@
     "boqDescriptionsGenerated": "Descriptions generated",
     "boqDescriptionsFailed": "Failed to generate descriptions",
     "boqLearned": "Learned {{count}} entries from this project",
-    "boqLearnFailed": "Failed to learn from project"
+    "boqLearnFailed": "Failed to learn from project",
+    "boqExportFailed": "The file could not be made. Try again."
   },
   "workspace": {
     "title": "Workspace",
@@ -360,19 +361,17 @@
     "displayedRows": "{{from}}–{{to}} of {{count}}"
   },
   "boq": {
-    "title": "Bill of Quantities",
-    "subtitle": "Add items from the Quantity Takeoff tab (upload drawings or a model and save to project) or add rows in the table below. Then generate descriptions, fill rates, and export.",
+    "title": "Bill of quantities",
+    "subtitle": "Ready to download. Change anything in the table; descriptions and rates are optional.",
     "generateDescriptions": "Generate descriptions",
     "generating": "Generating…",
     "generateDescriptionsTooltip": "AI generates SMM-compliant descriptions for each BOQ item.",
     "fillRates": "Fill rates",
     "filling": "Filling…",
     "fillRatesTooltip": "Matches BOQ items to resources in your Resource Library (Settings tab), fetches prices from configured URLs, applies contingency, and fills rates. Configure resources in Settings for best results.",
-    "export": "Export",
-    "exportTooltip": "Export BOQ as Excel, Tender Pack, or PDF.",
-    "exportExcel": "Export Excel",
-    "exportTenderPack": "Export Tender Pack (detailed)",
-    "exportPdf": "Export PDF",
+    "exportExcel": "Download Excel",
+    "exportTenderPack": "Tender pack (Excel with cover and summary)",
+    "exportPdf": "Download PDF",
     "learnFromProject": "Learn from this project",
     "learning": "Learning...",
     "learnFromProjectSecondary": "Save knowledge to workspace KB",
@@ -431,7 +430,9 @@
         "dropped": "Row dropped at position {{to}} of {{total}}.",
         "cancelled": "Move cancelled. The row is back at position {{from}}."
       }
-    }
+    },
+    "more": "More",
+    "subtitleEmpty": "Start in the Quantity Takeoff tab, or add rows below."
   },
   "bulkUpload": {
     "title": "Get the quantities from your drawings",

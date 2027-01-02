@@ -19,7 +19,7 @@ export const fr: BrandText = {
   },
   about: {
     title: "Qui nous sommes",
-    body: "Meterz transforme les plans et les maquettes numériques en devis quantitatif et aide à le chiffrer. Il s’adresse aux métreurs, aux économistes de la construction et aux responsables d’appels d’offres. C’est un produit d’IA de SwissLII, le Swiss Lab of Intelligence & Innovation.",
+    body: "Meterz transforme les plans et les maquettes numériques en bordereau de quantités et aide à le chiffrer. Il s’adresse aux métreurs, aux économistes de la construction et aux responsables d’appels d’offres. C’est un produit d’IA de SwissLII, le Swiss Lab of Intelligence & Innovation.",
     promises: [
       ["L’IA lit, le code mesure", "Le modèle lit et annote le plan. Les volumes et le poids des barres sont ensuite calculés par des règles fixes, pas par le modèle."],
       ["Montrer l’origine", "Une quantité indique comment elle a été mesurée et de quel plan ou de quelle maquette elle provient."],
@@ -35,7 +35,7 @@ export const fr: BrandText = {
       ["Avec l’éditeur", "Meterz, un produit d’IA de SwissLII", "SwissLII Meterz, Meterz by Swissli"],
       ["En pied de page", "Un produit de SwissLII", "Powered by SwissLII"],
       ["Dans un texte arabe", "Meterz, en lettres latines", "Une translittération"],
-      ["Le document", "Devis quantitatif estimatif (BOQ), puis BOQ", "BoQ, boq, liste de quantités"],
+      ["Le document", "Bordereau de quantités (BOQ), puis BOQ", "BoQ, boq, liste de quantités"],
       ["Le travail", "Métré", "Scan, magie, chiffrage en un clic"],
     ],
   },

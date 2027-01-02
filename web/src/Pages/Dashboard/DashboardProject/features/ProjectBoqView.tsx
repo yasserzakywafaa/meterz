@@ -35,8 +35,8 @@ import END_POINTS from "src/application/shared/endpoints";
 import GetAppIcon from "@mui/icons-material/GetApp";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import SaveIcon from "@mui/icons-material/Save";
+import { saveFile } from "src/shared/utils/saveFile";
 import { ActionButton } from "@yasserzakywafaa/client-core/web/motion";
 import axios from "src/application/shared/axiosConfig";
 import { trackEvent } from "src/shared/utils/ga4";
@@ -188,28 +188,13 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
   const downloadExport = useCallback(
     async (format: "xlsx" | "pdf", template?: "default" | "detailed") => {
       if (!projectId) return;
-      let url: string;
-      let filename: string;
-      if (format === "xlsx") {
-        url = END_POINTS.DASHBOARD.PROJECTS.EXPORT_BOQ_XLSX(projectId);
-        if (template === "detailed") {
-          url += "?template=detailed";
-          filename = `boq-tender-pack-${projectId}.xlsx`;
-        } else {
-          filename = `boq-${projectId}.xlsx`;
-        }
-      } else {
-        url = END_POINTS.DASHBOARD.PROJECTS.EXPORT_BOQ_PDF(projectId);
-        filename = `boq-${projectId}.pdf`;
-      }
+      const tender = template === "detailed";
+      const url = format === "pdf" ? END_POINTS.DASHBOARD.PROJECTS.EXPORT_BOQ_PDF(projectId) : END_POINTS.DASHBOARD.PROJECTS.EXPORT_BOQ_XLSX(projectId);
       try {
-        const { data } = await axios.get(url, { responseType: "blob" });
-        const blob = new Blob([data]);
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = filename;
-        link.click();
-        URL.revokeObjectURL(link.href);
+        // The server makes the file from the saved BOQ, so changes on the page are saved first
+        if (!(await saveIfChanged())) return;
+        const { data } = await axios.get<Blob>(tender ? `${url}?template=detailed` : url, { responseType: "blob" });
+        saveFile(data, `boq-${tender ? "tender-pack-" : ""}${projectId}.${format}`);
         trackEvent("boq_export", {
           format,
           template: template ?? "default",
@@ -217,9 +202,10 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
         });
       } catch (e) {
         console.error("Export failed:", e);
+        Notify({ content: t("toasts.boqExportFailed"), type: ToastTypes.Error });
       }
     },
-    [projectId],
+    [projectId, saveIfChanged, Notify, t],
   );
 
   const handleGenerateDescriptions = useCallback(async () => {
@@ -371,12 +357,29 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 maxWidth: "68ch",
               }}
             >
-              {t("boq.subtitle")}
+              {t(items.length ? "boq.subtitle" : "boq.subtitleEmpty")}
             </Typography>
           </Box>
 
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
-            {/* Primary AI actions - promoted from dropdown */}
+            {(["pdf", "xlsx"] as const).map((format) => (
+              <ActionButton key={format} variant="contained" size="medium" startIcon={<GetAppIcon />} onClick={() => downloadExport(format)} disabled={items.length === 0}>
+                {t(format === "pdf" ? "boq.exportPdf" : "boq.exportExcel")}
+              </ActionButton>
+            ))}
+            <Tooltip title={t("boq.saveTooltip")}>
+              <span>
+                <ActionButton
+                  variant="outlined"
+                  size="medium"
+                  startIcon={<SaveIcon />}
+                  onClick={handleSave}
+                  sx={{ minWidth: 100 }}
+                >
+                  {t("boq.save")}
+                </ActionButton>
+              </span>
+            </Tooltip>
             <Tooltip title={t("boq.generateDescriptionsTooltip")}>
               <span>
                 <Button
@@ -403,20 +406,15 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 </Button>
               </span>
             </Tooltip>
-
-            <Tooltip title={t("boq.exportTooltip")}>
-              <span>
-                <Button
-                  variant="outlined"
-                  size="medium"
-                  onClick={(e) => setActionsAnchor(e.currentTarget)}
-                  endIcon={<ExpandMoreIcon />}
-                  disabled={items.length === 0}
-                >
-                  {t("boq.export")}
-                </Button>
-              </span>
-            </Tooltip>
+            <Button
+              variant="outlined"
+              size="medium"
+              onClick={(e) => setActionsAnchor(e.currentTarget)}
+              endIcon={<ExpandMoreIcon />}
+              disabled={items.length === 0}
+            >
+              {t("boq.more")}
+            </Button>
             <Menu
               anchorEl={actionsAnchor}
               open={Boolean(actionsAnchor)}
@@ -428,18 +426,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                 disabled={items.length === 0}
                 onClick={() => {
                   setActionsAnchor(null);
-                  downloadExport("xlsx");
-                }}
-              >
-                <ListItemIcon>
-                  <GetAppIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText primary={t("boq.exportExcel")} />
-              </MenuItem>
-              <MenuItem
-                disabled={items.length === 0}
-                onClick={() => {
-                  setActionsAnchor(null);
                   downloadExport("xlsx", "detailed");
                 }}
               >
@@ -447,18 +433,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
                   <GetAppIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText primary={t("boq.exportTenderPack")} />
-              </MenuItem>
-              <MenuItem
-                disabled={items.length === 0}
-                onClick={() => {
-                  setActionsAnchor(null);
-                  downloadExport("pdf");
-                }}
-              >
-                <ListItemIcon>
-                  <PictureAsPdfIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText primary={t("boq.exportPdf")} />
               </MenuItem>
               <MenuItem
                 disabled={items.length === 0 || learningFromProject}
@@ -481,20 +455,6 @@ const ProjectBoqView = ({ onDirtyChange, onNavigateToSettings }: ProjectBoqViewP
               </MenuItem>
             </Menu>
 
-            {/* Save button */}
-            <Tooltip title={t("boq.saveTooltip")}>
-              <span>
-                <ActionButton
-                  variant="contained"
-                  size="medium"
-                  startIcon={<SaveIcon />}
-                  onClick={handleSave}
-                  sx={{ minWidth: 100 }}
-                >
-                  {t("boq.save")}
-                </ActionButton>
-              </span>
-            </Tooltip>
           </Box>
           {(project?.resources?.length ?? 0) === 0 && (
             <Typography variant="caption" sx={{
