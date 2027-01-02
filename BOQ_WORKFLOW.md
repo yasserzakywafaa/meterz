@@ -145,6 +145,23 @@ On `/demo`, **Create link** keeps the quantities without an account for 7, 30 or
 
 ## 5. Pricing engine
 
+### Market prices, without doing anything
+
+Every BOQ opens with today's public market prices of ready-mix concrete and reinforcing steel for the chosen country: on the page, in the demo and its samples, behind links, in the PDF and in Excel. The box above the lines gives the total, how many lines have a price, how much of it is assumed, and for each price its date and source.
+
+| A line says | Meaning |
+|---|---|
+| Market price | quantity measured × published price |
+| Assumed: market price of structural concrete | blinding and plain concrete: no price of their own is published |
+| Market price, the quantity is assumed | provisional steel at a rate per m³ |
+| Own rate | typed in, or from the resources; never replaced |
+| No market price | formwork, earthworks, slabs in m² |
+| Not priced | assumed steel and the allowance: not counted, so not priced |
+
+Material only: labour, plant, waste and overheads are not in them. The prices come from the Market prices page (`MarketPriceService`), nowhere else. **Technical:** `services/boq/marketRates.ts`, `POST /api/v1/qto/price-boq`.
+
+### Rates from your own resources
+
 **Purpose:** Fill **rate** and **amount** using: (1) live prices from project/resource URLs, (2) resource library, (3) rate formula (e.g. material + labor + contingency).
 
 **User journey:**
@@ -194,7 +211,7 @@ On `/demo`, **Create link** keeps the quantities without an account for 7, 30 or
 2. **Settings** (for descriptions and prices): location, type, budget, risk, contingency %, SMM, optional steel uplift factors → Save.
 3. **Resources:** add materials/labor/plant with units and optional price URLs/default rates → Save.
 4. **BOQ:** **Generate descriptions** → review → **Apply all**.
-5. **BOQ:** **Fill rates from prices** → rates/amounts updated.
+5. **BOQ:** concrete and steel already stand at market prices; **Fill rates** adds the rates of your own resources.
 6. **BOQ:** Review **Financial summary** and **Pareto**; optionally **Get suggestions** (value engineering).
 7. **BOQ:** **Download PDF** or **Excel**, or **More → Tender pack**.
 

@@ -584,7 +584,7 @@
         "grade": "Supposé : prix du marché du béton de structure",
         "quantity": "Prix du marché, la quantité est supposée",
         "own": "Prix personnel",
-        "none": "Pas de prix du marché pour cet ouvrage",
+        "none": "Pas de prix du marché",
         "allowance": "Sans prix : quantité non comptée"
       }
     }
@@ -1297,12 +1297,12 @@
       "intro": "Les plans d’un vrai bâtiment avec rez-de-chaussée et quatre étages. Rien à envoyer : les quantités ont été préparées à l’avance et s’ouvrent aussitôt.",
       "sheets": "Plans : {{n}}.",
       "clear": {
-        "name": "plans clairs",
+        "name": "Plans clairs",
         "text": "Le plan d’étage avec ses poutres et les aciers de dalle.",
         "open": "Ouvrir l’exemple clair"
       },
       "complex": {
-        "name": "plans complexes",
+        "name": "Plans complexes",
         "text": "Le jeu de structure complet, des fondations aux escaliers, avec ce que ses plans laissent ouvert.",
         "open": "Ouvrir l’exemple complexe"
       },

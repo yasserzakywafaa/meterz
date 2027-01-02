@@ -463,3 +463,8 @@ describe("the time saver", async () => {
     assert.deepEqual([squareHours(16), squareHours(96), squareHours(200)], [1, 1, 8]);
   });
 });
+
+it("shows a small share as less than one percent, never as nothing", async () => {
+  const { percentOf } = await import("../src/shared/utils/percentOf.ts");
+  assert.deepEqual([percentOf(1, 1000), percentOf(0, 10), percentOf(5, 10), percentOf(1, 0)], ["<1", "0", "50", "0"]);
+});

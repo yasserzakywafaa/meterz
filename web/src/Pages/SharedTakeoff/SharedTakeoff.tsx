@@ -21,6 +21,7 @@ import { BoqPriceSummary, BoqTable } from "src/Pages/Dashboard/DashboardProject/
 import { readLinks } from "src/Pages/Demo/keptLinks";
 import { useCountOnce } from "src/shared/hooks/useCountOnce";
 import { useDateTimeFormat } from "src/shared/hooks/useDateTimeFormat";
+import { percentOf } from "src/shared/utils/percentOf";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import { saveFile } from "src/shared/utils/saveFile";
 import type { AggregatedBoqResult } from "src/shared/types/bulkUpload";
@@ -118,7 +119,7 @@ const Takeoff = ({ id, view, send }: { id: string; view: ShareView; send: SendAn
           )}
           <PartialLabel steel={result.steel} missing={partial} />
           {!!steel?.unconfirmed_kg && (
-            <Typography variant="body2">{t("share.preliminary", { percent: Math.round((100 * steel.unconfirmed_kg) / steel.total_kg), t: fmt(steel.unconfirmed_kg / 1000) })}</Typography>
+            <Typography variant="body2">{t("share.preliminary", { percent: percentOf(steel.unconfirmed_kg, steel.total_kg), t: fmt(steel.unconfirmed_kg / 1000) })}</Typography>
           )}
           {!!steel?.assumed_kg && (
             <Typography data-assumed={steel.assumed_kg}>

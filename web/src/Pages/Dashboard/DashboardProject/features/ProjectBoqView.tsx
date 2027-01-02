@@ -639,7 +639,7 @@ const ProjectBoqView = ({ onDirtyChange }: ProjectBoqViewProps) => {
                       </Typography>
                       <Typography
                         variant="h6"
-                        color={financialSummary.summary.withinBudget ? "success" : "error"}
+                        color={!financialSummary.summary.withinBudget ? "error" : financialSummary.summary.unpriced > 0 ? "textPrimary" : "success"}
                       >
                         {financialSummary.summary.variance != null &&
                           `${financialSummary.summary.variance >= 0 ? "+" : ""}${financialSummary.summary.variance.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}

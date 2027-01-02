@@ -28,7 +28,7 @@ export const withAllowance = (items: BoqItem[], allowance: SteelAllowance | null
       description: "Assumed: reinforcement steel by Meterz rules still being verified (not in the steel total)",
       quantity: Math.round(weight(assumedKg) * 100) / 100,
       unit,
-      notes: `${rules} rule${rules === 1 ? "" : "s"} fill what the drawings leave out`,
+      notes: `${rules} rule${rules === 1 ? " fills" : "s fill"} what the drawings leave out`,
       allowance: true,
     });
   }

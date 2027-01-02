@@ -584,7 +584,7 @@
         "grade": "Angenommen: Marktpreis für Konstruktionsbeton",
         "quantity": "Marktpreis, die Menge ist angenommen",
         "own": "Eigener Einheitspreis",
-        "none": "Kein Marktpreis für diese Leistung",
+        "none": "Kein Marktpreis",
         "allowance": "Ohne Preis: keine gezählte Menge"
       }
     }
@@ -1297,12 +1297,12 @@
       "intro": "Zeichnungen eines echten Gebäudes mit Erdgeschoss und vier Obergeschossen. Sie laden nichts hoch; die Mengen wurden vorab ermittelt und öffnen sich sofort.",
       "sheets": "Zeichnungen: {{n}}.",
       "clear": {
-        "name": "klare Zeichnungen",
+        "name": "Klare Zeichnungen",
         "text": "Der Grundriss mit Balken und Deckenbewehrung.",
         "open": "Klares Beispiel öffnen"
       },
       "complex": {
-        "name": "komplexe Zeichnungen",
+        "name": "Komplexe Zeichnungen",
         "text": "Der ganze Tragwerkssatz, vom Fundament bis zur Treppe, mit allem, was seine Zeichnungen offenlassen.",
         "open": "Komplexes Beispiel öffnen"
       },

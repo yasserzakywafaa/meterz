@@ -157,7 +157,7 @@
     },
     "saver": {
       "title": "Wie viele Stunden stecken in Ihren Zeichnungen?",
-      "body": "Wählen Sie ein Gebäude oder eigene Werte und lassen Sie beide Mengenermittlungen gegeneinander laufen. Geprüft wird jede Zeichnung in beiden Fällen.",
+      "body": "Wählen Sie ein Gebäude oder eigene Werte und lassen Sie beide Mengenermittlungen gegeneinander laufen. Auch mit Meterz prüfen Sie jede Zeichnung, und diese Zeit ist mitgezählt.",
       "building": "Art des Gebäudes",
       "preset": {
         "house": "Haus",

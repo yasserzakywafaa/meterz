@@ -8,6 +8,7 @@ import LinkIcon from "@mui/icons-material/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isolate } from "src/shared/utils/isolate";
+import { percentOf } from "src/shared/utils/percentOf";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
 import type { BoqItem } from "src/shared/types/boq";
 import type { AggregatedBoqResult, QtoConfidenceMeta } from "src/shared/types/bulkUpload";
@@ -129,7 +130,7 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
           <Typography color="textSecondary" sx={{ maxWidth: "70ch" }} data-claim>
             {t("bulkUpload.quantities.read", { count: read })}{" "}
             {steel && steelT > 0 && (verifying && steel.total_kg
-              ? t("bulkUpload.quantities.preliminary", { percent: Math.round((100 * steel.unconfirmed_kg) / steel.total_kg), t: fmt(steel.unconfirmed_kg / 1000) })
+              ? t("bulkUpload.quantities.preliminary", { percent: percentOf(steel.unconfirmed_kg, steel.total_kg), t: fmt(steel.unconfirmed_kg / 1000) })
               : t(`bulkUpload.steel.claim.${claimKey(steel)}`))}
           </Typography>
           {!!answers?.stored && (

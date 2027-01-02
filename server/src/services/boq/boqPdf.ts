@@ -125,15 +125,19 @@ export const buildBoqPdf = (paper: BoqPaper): Promise<Buffer> =>
 
     const figures = figuresOf(paper);
     if (figures.length) {
-      const box = wide / figures.length;
-      const inner = box - 20;
-      const tall = Math.max(...figures.map((f) => height(f.label, inner, 8) + 20 + (f.note ? height(f.note, inner, 7.5) : 0))) + 20;
+      // an amount of money is longer than a quantity
+      const share = figures.map((f) => (f.money ? 1.5 : 1));
+      const unit = wide / share.reduce((a, b) => a + b, 0);
+      const size = figures.length > 4 ? 12 : 14;
+      const innerOf = (i: number) => share[i] * unit - 20;
+      const tall = Math.max(...figures.map((f, i) => height(f.label, innerOf(i), 8) + height(f.value, innerOf(i), size, "bold") + (f.note ? height(f.note, innerOf(i), 7.5) : 0))) + 24;
       doc.rect(MARGIN, y, wide, tall).lineWidth(0.6).strokeColor(LINE).stroke();
       figures.forEach((f, i) => {
-        const x = MARGIN + i * box;
+        const x = MARGIN + share.slice(0, i).reduce((a, b) => a + b, 0) * unit;
+        const inner = innerOf(i);
         if (i) doc.moveTo(x, y).lineTo(x, y + tall).strokeColor(LINE).stroke();
         let down = y + 9 + write(f.label, x + 10, y + 9, inner, 8, { color: MUTED }) + 2;
-        down += write(f.value, x + 10, down, inner, 14, { weight: "bold" });
+        down += write(f.value, x + 10, down, inner, size, { weight: "bold" });
         if (f.note) write(f.note, x + 10, down, inner, 7.5, { color: MUTED });
       });
       y += tall + 8;

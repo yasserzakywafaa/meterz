@@ -157,7 +157,7 @@
     },
     "saver": {
       "title": "How many hours are in your drawings?",
-      "body": "Pick a building or set your own numbers, then let the two takeoffs race. You check every drawing in both.",
+      "body": "Pick a building or set your own numbers, then let the two takeoffs race. With Meterz you still check every drawing, and that time is counted.",
       "building": "Kind of building",
       "preset": {
         "house": "House",

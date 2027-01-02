@@ -24,7 +24,7 @@ const Dial = ({ label, value, text, min, max, step = 1, onChange }: { label: str
           {text}
         </Typography>
       </Box>
-      <Slider value={value} min={min} max={max} step={step} onChange={(_, v) => onChange(v as number)} aria-labelledby={id} getAriaValueText={() => text} sx={{ "& .MuiSlider-thumb": { borderRadius: 0 }, "& .MuiSlider-rail, & .MuiSlider-track": { borderRadius: 0 } }} />
+      <Slider value={value} min={min} max={max} step={step} onChange={(_, v) => onChange(v as number)} aria-labelledby={id} getAriaValueText={() => text} sx={{ "& .MuiSlider-thumb": { borderRadius: 0 }, "& .MuiSlider-rail, & .MuiSlider-track": { borderRadius: 0 }, /* MUI counts from the right there, but moves the handle to the left */ "[dir=rtl] & .MuiSlider-thumb": { transform: "translate(50%, -50%)" } }} />
     </Box>
   );
 };

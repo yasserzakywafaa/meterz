@@ -58,6 +58,7 @@ export interface BoqFigure {
   label: string;
   value: string;
   note?: string;
+  money?: true;
 }
 
 const isWeight = (i: BoqItem) => /^t(onnes?|ons)?$/i.test(i.unit ?? "");
@@ -81,7 +82,7 @@ export const figuresOf = ({ items, currency, prices, missing = [] }: BoqPaper): 
     const assumed = counted.reduce((a, i) => a + (i.market?.assumed ? amountOf(i) ?? 0 : 0), 0);
     const money = (v: number) => `${number(v)}${currency ? ` ${currency}` : ""}`;
     const note = [open ? `Partial: ${open} of ${counted.length} lines have no price` : "", assumed ? `${money(assumed)} of it is assumed` : ""].filter(Boolean).join("; ");
-    out.push({ label: prices && counted.every((i) => i.market || amountOf(i) === null) ? "Materials at market prices" : "Amount", value: money(amounts.reduce<number>((a, x) => a + (x ?? 0), 0)), note: note || undefined });
+    out.push({ label: prices && counted.every((i) => i.market || amountOf(i) === null) ? "Materials at market prices" : "Amount", value: money(amounts.reduce<number>((a, x) => a + (x ?? 0), 0)), note: note || undefined, money: true });
   }
   return out;
 };
@@ -91,7 +92,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Said wherever the steel stands on paper. */
 export const basisText = ({ unconfirmed_kg, total_kg }: { unconfirmed_kg: number; total_kg: number }): string | undefined =>
-  total_kg > 0 && unconfirmed_kg > 0 ? `${Math.round((100 * unconfirmed_kg) / total_kg)}% of the counted steel (${number(unconfirmed_kg / 1000)} t) follows Meterz rules that are still being verified.` : undefined;
+  total_kg > 0 && unconfirmed_kg > 0 ? `${unconfirmed_kg / total_kg < 0.005 ? "Less than 1" : Math.round((100 * unconfirmed_kg) / total_kg)}% of the counted steel (${number(unconfirmed_kg / 1000)} t) follows Meterz rules that are still being verified.` : undefined;
 
 export const missingSteel = (open: { element: string; reason: string }[]): BoqMissing[] =>
   open.map((o) => ({ of: "steel", element: ELEMENT[o.element] ?? o.element, what: sentence(o.reason.replace(/; compare them with the plans$/, "")) }));

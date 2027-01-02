@@ -157,7 +157,7 @@
     },
     "saver": {
       "title": "Combien d’heures y a-t-il dans vos plans ?",
-      "body": "Choisissez un bâtiment ou vos propres valeurs, puis lancez la course entre les deux métrés. Dans les deux cas, vous vérifiez chaque plan.",
+      "body": "Choisissez un bâtiment ou vos propres valeurs, puis lancez la course entre les deux métrés. Avec Meterz, vous vérifiez toujours chaque plan, et ce temps est compté.",
       "building": "Type de bâtiment",
       "preset": {
         "house": "Maison",

@@ -105,6 +105,8 @@ const fieldSx = {
   "&.Mui-disabled": { borderColor: "transparent" },
   "& .MuiInputBase-input": { px: 1, py: "6px", height: "auto", lineHeight: 1.45, outline: "none" },
   "&.MuiInputBase-multiline": { p: 0 },
+  // an English text in an Arabic page keeps its own reading order ("90 kg/m³", not "kg/m³ 90"), at the side of the page
+  "[dir=rtl] & textarea": { unicodeBidi: "plaintext", textAlign: "right" },
   // Where the browser can size a textarea to its text, that stays right when the layout or font changes.
   "@supports (field-sizing: content)": {
     "& textarea:not([aria-hidden])": { fieldSizing: "content", height: "auto !important" },

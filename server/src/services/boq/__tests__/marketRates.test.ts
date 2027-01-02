@@ -88,7 +88,7 @@ describe("market prices in a BOQ", () => {
   it("says in both files what is priced, from where and when, and that the amount is partial", async () => {
     const { items, prices } = await priceBoq(BOQ, "EG");
     const paper = { items, prices: prices!, currency: "EGP" };
-    expect(figuresOf(paper).at(-1)).toEqual({ label: "Materials at market prices", value: "176,200.00 EGP", note: "Partial: 2 of 6 lines have no price; 71,200.00 EGP of it is assumed" });
+    expect(figuresOf(paper).at(-1)).toEqual({ money: true, label: "Materials at market prices", value: "176,200.00 EGP", note: "Partial: 2 of 6 lines have no price; 71,200.00 EGP of it is assumed" });
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((await buildTakeoffWorkbook(paper)) as unknown as ArrayBuffer);
     const rows: string[] = [];
@@ -111,4 +111,9 @@ describe("market prices in a BOQ", () => {
     expect(await withProjectPrices(before)).toBe(before);
     expect(["مصر", "Egypt", "egypte", "UK", "Atlantis"].map(countryFrom)).toEqual(["EG", "EG", "EG", "GB", undefined]);
   });
+});
+
+it("never says that 0% of the steel rests on rules being verified when some does", async () => {
+  const { basisText } = await import("../boqDocument");
+  expect(basisText({ total_kg: 47_600, unconfirmed_kg: 15 } as Parameters<typeof basisText>[0])).toMatch(/^Less than 1% of the counted steel/);
 });

@@ -584,7 +584,7 @@
         "grade": "Assumed: market price of structural concrete",
         "quantity": "Market price, the quantity is assumed",
         "own": "Own rate",
-        "none": "No market price for this work",
+        "none": "No market price",
         "allowance": "Not priced: not a counted quantity"
       }
     }
@@ -1297,12 +1297,12 @@
       "intro": "Drawings of a real building with a ground floor and four storeys. Nothing to upload; the quantities were prepared in advance and open at once.",
       "sheets": "Drawings: {{n}}.",
       "clear": {
-        "name": "clear drawings",
+        "name": "Clear drawings",
         "text": "The floor plan with its beams and slab bars.",
         "open": "Open the clear sample"
       },
       "complex": {
-        "name": "complex drawings",
+        "name": "Complex drawings",
         "text": "The whole structural set, from the foundations to the stairs, with what its drawings leave open.",
         "open": "Open the complex sample"
       },

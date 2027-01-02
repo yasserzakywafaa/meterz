@@ -98,7 +98,7 @@ const BoqPriceSummary = ({ items, prices, status = "ready", country, countries =
                   <Link href={r.sourceUrl} target="_blank" rel="noopener noreferrer">
                     <bdi>{r.sourceName}</bdi>
                   </Link>
-                  , {t("marketPrices.published", { date: day(r.publishedOn) })}, {t(`marketPrices.basis.${r.basis}` as never, { defaultValue: r.basis })}
+                  , {t("marketPrices.published", { date: day(r.publishedOn) })}{r.basis !== "other" && <>, {t(`marketPrices.basis.${r.basis}` as never)}</>}
                   {(r.region || r.note) && (
                     <>
                       , <bdi>{[r.region, r.note].filter(Boolean).join(", ")}</bdi>
