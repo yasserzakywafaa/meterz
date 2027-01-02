@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createAiRouter } from "../router";
-import { AiLimitError, AiRun, currentAiRun, recordAiCall, saveAiRunsWith, withAiRun, type AiRunOptions, type AiRunRecord } from "../run";
+import { AiLimitError, AiRun, aiAnswers, currentAiRun, recordAiCall, saveAiRunsWith, withAiRun, type AiRunOptions, type AiRunRecord } from "../run";
 
 const route = createAiRouter("default/model");
 const call = (pass: string, usd: number) => ({ pass, model: "default/model", tokensIn: 1, tokensOut: 1, tokensThinking: 0, usd, ms: 1, stored: false, ok: true });
@@ -122,6 +122,16 @@ describe("the record of a run", () => {
     await two;
     expect(kept.find((r) => r.surface === "app")).toMatchObject({ userId: "u1", jobId: "j1", sheets: 2, limitUsd: 0.7, usd: 0.3, calls: [{ pass: "sheet_reading" }, { pass: "view_labels" }] });
     expect(kept.find((r) => r.surface === "demo")).toMatchObject({ limitUsd: 1.5, usd: 0.05 });
+  });
+  it("tells the result how many answers were stored, and nothing when the AI was not needed", async () => {
+    const run = (...calls: ReturnType<typeof call>[]) =>
+      withAiRun({ surface: "demo", kind: "pdf", files: 1 }, async () => {
+        calls.forEach(recordAiCall);
+        return aiAnswers();
+      });
+    expect(await run()).toEqual({});
+    expect(await run({ ...call("sheet_reading", 0), ok: false })).toEqual({});
+    expect(await run({ ...call("sheet_reading", 0), stored: true }, call("view_labels", 0.2))).toEqual({ aiAnswers: { total: 2, stored: 1 } });
   });
   it("keeps a call outside a takeoff on its own", () => {
     recordAiCall(call("other", 0.01));

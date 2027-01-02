@@ -462,8 +462,8 @@
       "title": "Vos quantités",
       "read_one": "{{count}} fichier lu.",
       "read_other": "{{count}} fichiers lus.",
-      "preliminary_one": "Provisoire : Meterz vérifie encore {{count}} de ses propres règles, qui concerne {{percent}} % de cet acier.",
-      "preliminary_other": "Provisoire : Meterz vérifie encore {{count}} de ses propres règles, qui concernent {{percent}} % de cet acier.",
+      "preliminary_one": "Provisoire : {{percent}} % de l'acier compté ({{t}} t) repose sur {{count}} règle Meterz que nous vérifions encore.",
+      "preliminary_other": "Provisoire : {{percent}} % de l'acier compté ({{t}} t) repose sur {{count}} règles Meterz que nous vérifions encore.",
       "excel": "Télécharger Excel",
       "excelFailed": "Le fichier Excel n'a pas pu être créé. Veuillez réessayer.",
       "startOver": "Nouveaux plans",
@@ -484,7 +484,6 @@
       "nothing": "Rien n'a pu être mesuré dans ces fichiers. Essayez un plan de structure ou une maquette.",
       "boq_one": "Bordereau de quantités, {{count}} ligne",
       "boq_other": "Bordereau de quantités, {{count}} lignes",
-      "boqHint": "L'acier non compté figure en lignes supplémentaires à la fin.",
       "check": "Vérifier ou modifier un chiffre",
       "checkHint": "Facultatif. Chaque barre du plan, sur une ligne que vous pouvez corriger.",
       "checkConcreteHint": "Facultatif. Hauteurs, dimensions et échelles à compléter ou à corriger.",
@@ -492,14 +491,18 @@
       "how": "Comment c'est mesuré",
       "howHint": "Ce qui était écrit, ce qui a été mesuré, et quelles règles nous vérifions encore.",
       "rulesTitle": "Règles que nous vérifions encore",
-      "rulesText": "Leur poids est compté. Tant qu'une règle n'est pas vérifiée, considérez cette part comme provisoire.",
+      "rulesText": "Leur poids est compté. Tant qu'une règle n'est pas vérifiée, considérez cette part comme provisoire. L'acier supposé est à part et ne figure pas ici.",
       "open": "Ouvrir",
       "close": "Fermer",
       "plusAssumed": "+ {{t}} t supposées",
-      "assumedFor": "selon des règles que Meterz vérifie encore. Hors du chiffre compté.",
+      "assumedFor": "en plus, pour des barres dont une donnée manque sur les plans. Hors du chiffre compté.",
       "assumedRow": "Supposé, hors du chiffre ci-dessus",
       "seeNotCounted": "Voir ce qui n'est pas encore compté",
-      "hideNotCounted": "Masquer ce qui n'est pas encore compté"
+      "hideNotCounted": "Masquer ce qui n'est pas encore compté",
+      "boqHint_one": "La dernière ligne est de l'acier non compté.",
+      "boqHint_other": "Les {{count}} dernières lignes sont de l'acier non compté.",
+      "storedAll": "L'IA a déjà lu ces feuilles : ses réponses enregistrées ont été utilisées. Les quantités ont été recalculées.",
+      "storedSome": "Réponses de l'IA venant d'une lecture précédente : {{stored}} sur {{total}}. Les quantités ont été recalculées."
     },
     "allowance": {
       "title": "Ce que couvre la provision",
@@ -522,7 +525,8 @@
       "rule": "Règle",
       "weight": "Poids",
       "see": "Voir les barres",
-      "total": "Supposé"
+      "total": "Supposé",
+      "onTop": "Ce n'est pas la part provisoire indiquée en haut : cet acier-là est tiré de vos plans et compté, celui-ci s'y ajoute."
     },
     "results": {
       "saving": "Enregistrement…",
@@ -920,7 +924,9 @@
         "Suspended slabs": "dalles de plancher",
         "Plain concrete": "béton non armé",
         "Other": "autres"
-      }
+      },
+      "share": "Part de l'acier compté",
+      "element": "Élément"
     },
     "progress": {
       "title": {

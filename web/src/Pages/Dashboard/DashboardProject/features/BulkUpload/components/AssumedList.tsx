@@ -24,7 +24,7 @@ const AssumedList = ({ steel, onOpen }: AssumedListProps) => {
         {t("bulkUpload.assumed.title")}
       </Typography>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5, maxWidth: "75ch" }}>
-        {t("bulkUpload.assumed.intro")}
+        {t("bulkUpload.assumed.intro")} {steel.unconfirmed_kg > 0 && t("bulkUpload.assumed.onTop")}
       </Typography>
       <Table size="small" sx={{ "& th, & td": { px: { xs: 0.75, sm: 1 }, textAlign: "start" }, "& .MuiTableCell-alignRight": { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } }}>
         <TableHead>

@@ -147,6 +147,17 @@ export class AiRun {
 const context = new AsyncLocalStorage<AiRun>();
 export const currentAiRun = (): AiRun | undefined => context.getStore();
 
+/** Answers of the AI a result was made with, and how many of them were stored from an earlier reading. */
+export interface AiAnswers {
+  total: number;
+  stored: number;
+}
+/** For the result of the takeoff running now; nothing when it did without AI. */
+export const aiAnswers = (): { aiAnswers?: AiAnswers } => {
+  const answered = currentAiRun()?.calls.filter((c) => c.ok) ?? [];
+  return answered.length ? { aiAnswers: { total: answered.length, stored: answered.filter((c) => c.stored).length } } : {};
+};
+
 /** Where finished records go; the server sets the database at start. */
 let save: (record: AiRunRecord) => Promise<void> = async () => undefined;
 export const saveAiRunsWith = (fn: typeof save) => {

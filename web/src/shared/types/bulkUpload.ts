@@ -93,6 +93,8 @@ export interface AggregatedBoqResult {
   corrections?: Correction[];
   /** PDF drawings: sheets and plans the AI did not read, because one takeoff has a limit. */
   limited?: { sheets: number; plans: number };
+  /** Answers of the AI behind this result, and how many of them were stored from an earlier reading. */
+  aiAnswers?: { total: number; stored: number };
 }
 
 export interface RebarScheduleFile {

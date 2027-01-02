@@ -462,8 +462,8 @@
       "title": "Ihre Mengen",
       "read_one": "{{count}} Datei gelesen.",
       "read_other": "{{count}} Dateien gelesen.",
-      "preliminary_one": "Vorläufig: Meterz prüft noch {{count}} eigene Regel. Sie betrifft {{percent}} % dieses Stahls.",
-      "preliminary_other": "Vorläufig: Meterz prüft noch {{count}} eigene Regeln. Sie betreffen {{percent}} % dieses Stahls.",
+      "preliminary_one": "Vorläufig: {{percent}} % des gezählten Stahls ({{t}} t) beruhen auf {{count}} Meterz-Regel, die wir noch prüfen.",
+      "preliminary_other": "Vorläufig: {{percent}} % des gezählten Stahls ({{t}} t) beruhen auf {{count}} Meterz-Regeln, die wir noch prüfen.",
       "excel": "Excel herunterladen",
       "excelFailed": "Die Excel-Datei konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
       "startOver": "Neue Pläne",
@@ -484,7 +484,6 @@
       "nothing": "In diesen Dateien konnte nichts gemessen werden. Versuchen Sie es mit einem Tragwerksplan oder einem Modell.",
       "boq_one": "Leistungsverzeichnis, {{count}} Position",
       "boq_other": "Leistungsverzeichnis, {{count}} Positionen",
-      "boqHint": "Nicht gezählter Stahl steht in zusätzlichen Positionen am Ende.",
       "check": "Eine Zahl prüfen oder ändern",
       "checkHint": "Freiwillig. Jeder Stab im Plan als Zeile, die Sie korrigieren können.",
       "checkConcreteHint": "Freiwillig. Höhen, Masse und Massstäbe, die Sie ergänzen oder korrigieren können.",
@@ -492,14 +491,18 @@
       "how": "So wurde gemessen",
       "howHint": "Was angeschrieben war, was gemessen wurde und welche unserer Regeln wir noch prüfen.",
       "rulesTitle": "Regeln, die wir noch prüfen",
-      "rulesText": "Ihr Gewicht ist mitgezählt. Betrachten Sie diesen Teil als vorläufig, bis die Regel geprüft ist.",
+      "rulesText": "Ihr Gewicht ist mitgezählt. Betrachten Sie diesen Teil als vorläufig, bis die Regel geprüft ist. Der angenommene Stahl ist davon getrennt und hier nicht enthalten.",
       "open": "Öffnen",
       "close": "Schliessen",
       "plusAssumed": "+ {{t}} t angenommen",
-      "assumedFor": "nach Regeln, die Meterz noch prüft. Nicht in der gezählten Menge.",
+      "assumedFor": "zusätzlich, für Stäbe, bei denen in den Plänen eine Angabe fehlt. Nicht in der gezählten Menge.",
       "assumedRow": "Angenommen, nicht in der Zahl darüber",
       "seeNotCounted": "Zeigen, was noch nicht gezählt ist",
-      "hideNotCounted": "Ausblenden, was noch nicht gezählt ist"
+      "hideNotCounted": "Ausblenden, was noch nicht gezählt ist",
+      "boqHint_one": "Die letzte Position ist nicht gezählter Stahl.",
+      "boqHint_other": "Die letzten {{count}} Positionen sind nicht gezählter Stahl.",
+      "storedAll": "Die KI hat diese Blätter schon einmal gelesen, daher wurden ihre gespeicherten Antworten verwendet. Die Mengen wurden neu berechnet.",
+      "storedSome": "{{stored}} von {{total}} KI-Antworten waren aus einer früheren Lesung gespeichert. Die Mengen wurden neu berechnet."
     },
     "allowance": {
       "title": "Was der Zuschlag umfasst",
@@ -522,7 +525,8 @@
       "rule": "Regel",
       "weight": "Gewicht",
       "see": "Stäbe ansehen",
-      "total": "Angenommen"
+      "total": "Angenommen",
+      "onTop": "Das ist nicht der oben genannte vorläufige Anteil: Jener Stahl ist aus Ihren Plänen ermittelt und gezählt, dieser kommt hinzu."
     },
     "results": {
       "saving": "Wird gespeichert…",
@@ -918,7 +922,9 @@
         "Suspended slabs": "Geschossdecken",
         "Plain concrete": "unbewehrter Beton",
         "Other": "Andere"
-      }
+      },
+      "share": "Anteil am gezählten Stahl",
+      "element": "Bauteil"
     },
     "progress": {
       "title": {
