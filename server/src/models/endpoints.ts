@@ -157,6 +157,9 @@ const END_POINTS = {
       WORKBOOK: "/api/v1/qto/workbook",
       /** Changes when a steel rule is confirmed or a default changes: open results are then run again. */
       STEEL_RULES_VERSION: "/api/v1/qto/steel-rules-version",
+      /** Links to a takeoff: make one, list mine, stop one. */
+      SHARES: "/api/v1/qto/shares",
+      SHARE: "/api/v1/qto/shares/:shareId",
       /** Client BOQ (.xlsx / .csv) against the takeoff's BOQ, steel and concrete per element. */
       COMPARE_BOQ: "/api/v1/qto/compare-boq",
       /** Background jobs (PDF takeoff): status for polling, result when done, the user's active job. */
@@ -164,6 +167,11 @@ const END_POINTS = {
       JOB: "/api/v1/qto/jobs/:jobId",
       JOB_RESULT: "/api/v1/qto/jobs/:jobId/result",
     },
+  },
+  /** A shared takeoff: public, the id in the link is the key. */
+  SHARE: {
+    READ: "/api/v1/share/:shareId",
+    ANSWERS: "/api/v1/share/:shareId/answers",
   },
 };
 

@@ -1,10 +1,11 @@
-import { Alert, Box, Button, CircularProgress, Link, Paper, Typography } from "@mui/material";
-import { ActionButton, AnimatedNumber } from "@yasserzakywafaa/client-core/web/motion";
+import { Alert, Box, Button, CircularProgress, Link, Typography } from "@mui/material";
+import { ActionButton } from "@yasserzakywafaa/client-core/web/motion";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DownloadIcon from "@mui/icons-material/Download";
 import HistoryIcon from "@mui/icons-material/History";
 import SaveIcon from "@mui/icons-material/Save";
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import ShareIcon from "@mui/icons-material/Share";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isolate } from "src/shared/utils/isolate";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
@@ -26,26 +27,10 @@ import HowMeasured from "./HowMeasured";
 import PerFileTable from "./PerFileTable";
 import SteelGaps from "./SteelGaps";
 import SteelByElement from "./SteelByElement";
+import Tile from "./Tile";
+import ShareDialog from "../share/ShareDialog";
 
 type Part = "allowance" | "boq" | "check" | "how";
-
-const Tile = ({ label, value, digits = 2, unit, strong, children }: { label: string; value: number | null; digits?: number; unit: string; strong?: boolean; children?: ReactNode }) => {
-  const fmt = useNumberFormat(digits);
-  return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, minWidth: 0, borderColor: strong ? "primary.main" : "divider" }}>
-      <Typography variant="body2" color="textSecondary">
-        {label}
-      </Typography>
-      <Typography component="p" sx={{ fontSize: { xs: 36, sm: 44 }, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>
-        {value ? <AnimatedNumber value={value} format={fmt} animateOnMount /> : "–"}{" "}
-        <Typography component="span" sx={{ fontSize: 19, fontWeight: 500, color: "text.secondary", letterSpacing: 0 }}>
-          {unit}
-        </Typography>
-      </Typography>
-      <Box sx={{ mt: 0.75, display: "grid", gap: 1, justifyItems: "start" }}>{children}</Box>
-    </Paper>
-  );
-};
 
 /** A drawing that stands for several floors: the steel is for one of them until somebody says so. */
 const waitsForFloors = (result: AggregatedBoqResult) =>
@@ -64,9 +49,10 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
   const whole = useNumberFormat(0);
   const { store, manager, connection } = useBulkUploadContext();
   const { pdfTakeoff } = store.state;
-  const { save: canSave, keep } = connection;
+  const { save: canSave, keep, share, project } = connection;
   const { steel } = result;
 
+  const [sharing, setSharing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   // other totals than the saved ones (e.g. a number was corrected) can be saved again
@@ -164,9 +150,16 @@ const Quantities = ({ result }: { result: AggregatedBoqResult }) => {
               {keep.label}
             </Button>
           )}
+          {items.length > 0 && share && (
+            <Button variant="outlined" startIcon={<ShareIcon />} onClick={() => setSharing(true)}>
+              {t("share.button")}
+            </Button>
+          )}
           <Button onClick={manager.startOver}>{t("bulkUpload.quantities.startOver")}</Button>
         </Box>
       </Box>
+
+      {sharing && share && <ShareDialog result={result} concrete={concrete} share={share} projectId={project?.id} onClose={() => setSharing(false)} />}
 
       {failed.map((f) => (
         <Alert key={f.fileName} severity="error" sx={{ mb: 2 }}>

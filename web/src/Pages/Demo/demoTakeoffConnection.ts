@@ -1,8 +1,8 @@
 import END_POINTS from "src/application/shared/endpoints";
 import { jobMemory, type TakeoffConnection } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 
-/** The takeoff for visitors: no login, no project, nothing saved. */
-export const demoTakeoffConnection = (limitsHint: string, keep: NonNullable<TakeoffConnection["keep"]>): TakeoffConnection => {
+/** The takeoff for visitors: no login, no project, nothing saved. `share` only for those who are signed in: a link has an owner. */
+export const demoTakeoffConnection = (limitsHint: string, keep: NonNullable<TakeoffConnection["keep"]>, share?: TakeoffConnection["share"]): TakeoffConnection => {
   const job = jobMemory("meterz-demo-job", END_POINTS.DEMO.QTO.JOB);
   return {
     endpoints: END_POINTS.DEMO.QTO,
@@ -11,5 +11,6 @@ export const demoTakeoffConnection = (limitsHint: string, keep: NonNullable<Take
     rememberJob: job.remember,
     findJob: job.find,
     keep,
+    share,
   };
 };

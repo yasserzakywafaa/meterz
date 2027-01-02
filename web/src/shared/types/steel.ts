@@ -28,6 +28,8 @@ export interface SteelLine {
   times: number;
   /** assumed: by a rule that fills a gap and is not confirmed yet; it has a weight, but not in the total */
   status: "read" | "estimated" | "assumed" | "open";
+  /** a second rule its measure rests on, such as an assumed storey height */
+  rests?: SteelRuleId;
   reason: string;
   evidence: string;
   at?: SteelBox;

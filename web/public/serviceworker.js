@@ -42,6 +42,12 @@ const onFetch = (event) => {
     return;
   }
 
+  // A takeoff behind a link: when it is stopped or over, nothing of it may
+  // stay on the reader's device. The address itself is the key.
+  if (/^\/(share|api\/v1\/share|api\/v1\/qto\/shares)(\/|$)/.test(new URL(url).pathname)) {
+    return;
+  }
+
   // Network-first strategy with cache fallback BUT with special handling for navigation
   if (event.request.mode === "navigate") {
     // For navigation requests (page loads), ALWAYS try network first

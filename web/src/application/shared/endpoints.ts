@@ -98,6 +98,11 @@ const END_POINTS = {
       JOB_RESULT: (jobId: string) => `${publicApiUrl}/api/v1/demo/qto/jobs/${encodeURIComponent(jobId)}/result`,
     },
   },
+  /** A takeoff behind a link: public, the id in the link is the key. */
+  SHARE: {
+    READ: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}`,
+    ANSWERS: (shareId: string) => `${publicApiUrl}/api/v1/share/${encodeURIComponent(shareId)}/answers`,
+  },
   DASHBOARD: {
     OVERVIEW: {
       GET_USERS_COUNT: `${publicApiUrl}/api/v1/dashboard/overview/users-count`,
@@ -158,6 +163,8 @@ const END_POINTS = {
       PDF_TAKEOFF_RECOMPUTE: `${publicApiUrl}/api/v1/qto/pdf-takeoff/recompute`,
       WORKBOOK: `${publicApiUrl}/api/v1/qto/workbook`,
       STEEL_RULES_VERSION: `${publicApiUrl}/api/v1/qto/steel-rules-version`,
+      SHARES: `${publicApiUrl}/api/v1/qto/shares`,
+      SHARE: (shareId: string) => `${publicApiUrl}/api/v1/qto/shares/${encodeURIComponent(shareId)}`,
       JOBS_ACTIVE: `${publicApiUrl}/api/v1/qto/jobs/active`,
       JOB: (jobId: string) => `${publicApiUrl}/api/v1/qto/jobs/${encodeURIComponent(jobId)}`,
       JOB_RESULT: (jobId: string) => `${publicApiUrl}/api/v1/qto/jobs/${encodeURIComponent(jobId)}/result`,

@@ -23,6 +23,8 @@ import rateLimit from "express-rate-limit";
 import { createJobIndexes, jobStore } from "./services/qtoJobs";
 import { keepAiRecords } from "./services/ai/database";
 import scheduleRoutes from "./routes/scheduleRoutes";
+import shareRoutes from "./routes/shareRoutes";
+import { createShareIndexes } from "./services/takeoffShares";
 import testRoutes from "./routes/testRoutes";
 import workspaceRoutes from "./routes/workspaceRoutes";
 
@@ -96,6 +98,7 @@ expressApp.use(paymentsRoutes);
 expressApp.use(scheduleRoutes);
 expressApp.use(dashboardRoutes);
 expressApp.use(demoRoutes);
+expressApp.use(shareRoutes);
 expressApp.use(workspaceRoutes);
 expressApp.use(knowledgeBaseRoutes);
 expressApp.use(marketPriceRoutes);
@@ -140,6 +143,11 @@ const startServer = async () => {
       await createMarketPriceIndexes();
     } catch (err) {
       console.error("❌ Market price indexes:", err);
+    }
+    try {
+      await createShareIndexes();
+    } catch (err) {
+      console.error("❌ Share link indexes:", err);
     }
     // Await Agenda initialization
     await agendaInit();

@@ -11,6 +11,7 @@ const { acceptFiles, byKind, projectNameFrom } = await import(`${feature}/upload
 const { getBulkUploadInitialState, withShown } = await import(`${feature}/store/state.ts`);
 const { keepResult, takeKeptResult } = await import("../src/Pages/Demo/keptResult.ts");
 
+const { sharedResultOf } = await import(`${feature}/share/sharedResult.ts`);
 const { plansOf, shownKg, STEEL_STEPS, stepOf } = await import(`${feature}/PdfReviewStep/steel/steelSteps.ts`);
 
 const sum = (v) => Number(v.reduce((a, x) => a + x, 0).toFixed(6));
@@ -295,4 +296,35 @@ it("keeps a demo takeoff for the first project, once and for a day", () => {
   assert.equal(takeKeptResult().kept.name, "Villa 12");
   box.set("meterz-demo-result", JSON.stringify({ ...kept, at: Date.now() - 25 * 3600e3 }));
   assert.equal(takeKeptResult(), null);
+});
+
+describe("a takeoff behind a link", () => {
+  const line = (over) => ({ id: "x", rule: "COLUMN-BAR", status: "read", kg: 10, evidence: "8T16", working: "8 x 3 m x 1.58", at: [1, 2, 3, 4], ...over });
+  const result = {
+    totalSteel: { weight_tonnes: 1.5, length_m: 9 },
+    totalConcrete: { volume_m3: 20 },
+    mergedBoq: { items: [{ item_no: "1", description: "Columns", quantity: 1.5, unit: "t", notes: "private note", rate: 5 }] },
+    fileResults: [{ fileName: "client tower.pdf" }, { fileName: "client tower.pdf" }],
+    steel: {
+      partial: true, total_kg: 1500, unconfirmed_kg: 30, assumed_kg: 7, by_dia: { 16: 1500 },
+      lines: [line({}), line({ kg: 20, evidence: "10T20" }), line({ kg: 7, status: "assumed", rests: "STOREY-EVEN" }), line({ kg: 0, status: "open" })],
+      open: [], allowance: { kg: 90, items: [{ element: "beam", what: "main", reason: "bars drawn in the sections of client tower.pdf", check: "sections", count: 2, kg: null }] },
+    },
+  };
+  it("carries the numbers and the weight of each rule", () => {
+    const shared = sharedResultOf(result, null, { files: false, examples: false });
+    assert.deepEqual([shared.steelT, shared.concreteM3, shared.partial, shared.steel.assumed_kg, shared.steel.allowance_kg], [1.5, 20, true, 7, 90]);
+    assert.deepEqual(shared.rules, [
+      { id: "COLUMN-BAR", counted: 30, assumed: 7, lines: 3 },
+      { id: "STOREY-EVEN", counted: 0, assumed: 7, lines: 1 },
+    ]);
+  });
+  it("names no file and shows no bar or note of the drawing unless chosen", () => {
+    const text = JSON.stringify(sharedResultOf(result, null, { files: false, examples: false }));
+    for (const gone of ["client tower", "private note", "8T16", "10T20", "working", '"at"', "rate"]) assert.ok(!text.includes(gone), gone);
+    const chosen = sharedResultOf(result, null, { files: true, examples: true });
+    assert.deepEqual(chosen.files, ["client tower.pdf"]);
+    assert.equal(chosen.rules[0].example.note, "10T20");
+    assert.ok(!JSON.stringify(chosen).includes("private note"));
+  });
 });

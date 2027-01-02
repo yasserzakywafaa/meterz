@@ -26,9 +26,9 @@ import { languageForPath } from "src/i18n/languageForPath";
 import { defaultHead } from "./document/defaultHead";
 import staticHead from "./document/staticHead.html?raw";
 
-/** App pages rendered as the shell: sign-in, the public demo, onboarding and the dashboard. */
+/** App pages rendered as the shell: sign-in, the public demo, shared takeoffs, onboarding and the dashboard. */
 const APP_SHELL_PATH =
-  /^\/(demo|login|register|logout|unauthorized|onboarding\/workspace|dashboard(\/.*)?)$/;
+  /^\/(demo|share\/[\w-]+|login|register|logout|unauthorized|onboarding\/workspace|dashboard(\/.*)?)$/;
 
 /**
  * Renders a page to complete HTML: the prerendered public pages at build

@@ -17,7 +17,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import { ThemeProvider } from "@mui/material/styles";
 import { createAppTheme } from "./shared/themes";
 import { hasAdminRights } from "src/shared/utils/getUserRoles";
-import { ALL_PUBLIC_SEGMENTS, isPrerenderedPath, routes } from "./routes";
+import { ALL_PUBLIC_SEGMENTS, isPrerenderedPath, isPrivatePath, routes } from "./routes";
 import { useApplicationContext } from "./store/Provider";
 import { ColorSchemeSync } from "./ColorSchemeSync";
 import APP_CONSTANTS from "./shared/app_constants";
@@ -76,6 +76,7 @@ const DashboardNewTakeoffPage = lazy(
   () => import("../Pages/Dashboard/DashboardNewTakeoff/DashboardNewTakeoff"),
 );
 
+const SharedTakeoffPage = lazy(() => import("../Pages/SharedTakeoff/SharedTakeoff"));
 const DemoPage = lazy(() => import("../Pages/Demo/Demo"));
 
 const HowItWorksPage = lazy(() => import("../Pages/HowItWorks/HowItWorks"));
@@ -134,15 +135,19 @@ const AppContent = () => {
     >
       <ColorSchemeSync preference={state.themePreference} />
       <CssBaseline />
-      <Analytics {...getGa4Options()} />
+      {!isPrivatePath(pathname) && <Analytics {...getGa4Options()} />}
       <Notification />
 
       {isWaitingForUser && <LoaderSpinner variant={LoaderVariantEnum.Dots} />}
 
       {!isWaitingForUser && (
         <LocaleProvider publicSegments={ALL_PUBLIC_SEGMENTS} i18n={i18n}>
-          <Ga4PageView />
-          <Ga4ScrollDepth />
+          {!isPrivatePath(pathname) && (
+            <>
+              <Ga4PageView />
+              <Ga4ScrollDepth />
+            </>
+          )}
           {/* A page that fails as a whole (not just its content) still
               leaves the app running: the next link resets it. */}
           <ErrorBoundary resetKey={pathname}>
@@ -150,6 +155,7 @@ const AppContent = () => {
               <Route path={routes.auth.login} element={<LoginPage />} />
               <Route path={routes.auth.register} element={<RegisterPage />} />
               <Route path={routes.demo} element={<DemoPage />} />
+              <Route path={routes.share(":shareId")} element={<SharedTakeoffPage />} />
 
               <Route
                 path={routes.onboarding.workspace}

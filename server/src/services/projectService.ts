@@ -14,6 +14,7 @@ import {
   SaveProjectBoqBody,
   UpdateProjectBody,
 } from "src/models/types/project";
+import { removeSharesOf } from "./takeoffShares";
 
 const getProjectsCount = async () => {
   const collection: Collection<Project> = database.collection<Project>(
@@ -52,6 +53,7 @@ const getProjectById = async (projectId: string) => {
 };
 
 const deleteProject = async (projectId: string) => {
+  await removeSharesOf({ projectId });
   return await deleteDocument(projectId, DBCollectionsEnum.projects);
 };
 

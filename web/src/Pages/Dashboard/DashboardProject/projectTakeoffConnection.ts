@@ -25,6 +25,7 @@ export const projectTakeoffConnection = (
     limits: PROJECT_LIMITS,
     project: { id: projectId, tenderInfo: project.tenderInfo, steelUpliftFactors: project.settings?.steelUpliftFactors },
     steelRulesPath: isAdmin ? routes.dashboard.steelRules : undefined,
+    share: { rules: isAdmin },
     incoming: () => takeFiles(projectId),
     rememberJob: job.remember,
     // the server also knows a takeoff the account started in another tab or browser, while it runs
