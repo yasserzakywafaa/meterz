@@ -594,6 +594,10 @@ def center(bb: Sequence[float]) -> Tuple[float, float]:
     return (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2
 
 
+#: a plan of the foundations, also "FOUNDATION BOTTOM REINFORCEMENT"
+BELOW_RE = re.compile(r"\b(FOUNDATIONS?|FOOTINGS?|RAFT)\b", re.IGNORECASE)
+
+
 def find_counted(texts: List[Text], segs: List[Seg], k: float, skip: set) -> List[dict]:
     """Counted bars beside a drawn bar: "3T12 T&B". The length is that of the drawn line."""
     lines = {h: Lines(s for s in segs if s.horizontal == h ) for h in (True, False)}
@@ -615,8 +619,9 @@ def find_counted(texts: List[Text], segs: List[Seg], k: float, skip: set) -> Lis
                     d = abs(c - t.across(h))
                     if best is None or d < best[0]:
                         best = (d, hi - lo)
-        out.append({**bar, "count": int(m.group("count")), "faces": 2 if BOTH_RE.search(m.group("rest")) else 1,
-                    "length_mm": round(best[1] / k) if best else None, "text": t.text,
+        printed = next((int(LENGTH_RE.match(l.text)[1]) for l in texts if l.bbox == t.bbox and LENGTH_RE.match(l.text)), None)  # "4Ø16X160cm"
+        out.append({**bar, "count": int(m.group("count")), "faces": 2 if BOTH_RE.search(m.group("rest")) else 1, **({"printed": True} if printed else {}),
+                    "length_mm": printed or (round(best[1] / k) if best else None), "text": t.text,
                     "horizontal": h, "bbox": [round(v, 1) for v in t.bbox], "index": t.index})
     return out
 
@@ -1359,7 +1364,7 @@ def read_page(page, drawings: List[dict], views: List[dict], tables: List[dict],
         vs = [s for s in segs if inside(*((s.lo, s.c) if s.horizontal else (s.c, s.lo)))]
         view = read_view(vt, vs, [q for q in slanted if inside(q[0], q[1])],
                          [f for f in fills if inside(f["bbox"][0], f["bbox"][1])], stated, strokes, printed,
-                         [q for q in curves if inside(q[0], q[1])], [q for q in sections if inside(*q[0])], foundation)
+                         [q for q in curves if inside(q[0], q[1])], [q for q in sections if inside(*q[0])], foundation, bool(BELOW_RE.search(title)))
         # bars alone make no plan, nor does one beam: a wall or a detail drawn large, or without a name
         large = (view["scale"] or {}).get("ratio", 100) < 45
         is_plan = any(view["marks"].values()) or view["mesh"] or (view["beams"] and not large) or view.get("footprints")
@@ -1594,7 +1599,7 @@ def join_columns(found: List[List[Box]], turns: List[Turn]) -> List[List[Box]]:
 
 def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: List[dict], stated: Optional[float],
               strokes: Sequence[Tuple[float, float]] = (), printed: Optional[float] = None, curves: Sequence[tuple] = (),
-              sections: Sequence[List[tuple]] = (), foundation: bool = False) -> dict:
+              sections: Sequence[List[tuple]] = (), foundation: bool = False, below: bool = False) -> dict:
     unread: List[dict] = []
     # section and detail references ("F11" over its sheet number) are not marks
     sheet_refs = [t for t in texts if re.fullmatch(r"[A-Z]{1,3}-?\d{3,4}", t.text)]
@@ -1661,6 +1666,10 @@ def read_view(texts: List[Text], segs: List[Seg], slanted: List[tuple], fills: L
                     o["stair"] and o["text"] == x["text"] and math.dist(center(o["bbox"]), center(x["bbox"])) <= 4000 * k for o in f_sets):
                 x["stair"] = x["stair_by_note"] = True
         find_starters(f_sets, f.texts, k)
+        if below:  # strips, laps and columns are dimensioned across the bars: only an arrow of its own says how wide a set is
+            for x in f_sets:
+                if x["width_from"] in ("text", "drawn"):
+                    x.update(width_mm=None, width_from=None)
         f_counted = find_counted(f.texts, body, k, f_used)
         used |= f_used | {i for x in f_sets for i in x.pop("indexes")} | {c.pop("index") for c in f_counted}
         openings += [turn.quad(o) for o in f_openings]

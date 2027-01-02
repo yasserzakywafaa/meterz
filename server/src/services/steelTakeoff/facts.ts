@@ -128,6 +128,8 @@ export interface ReadCounted extends Linked {
   count: number;
   faces: number;
   length_mm: number | null;
+  /** the length is printed in the note: "4Ø16X160cm" */
+  printed?: boolean;
   text: string;
   bbox: Box;
 }

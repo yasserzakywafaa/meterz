@@ -274,10 +274,11 @@ export const assembleRecords = (allSheets: SheetFacts[], settingsIn: Partial<Ste
 
     // additional bars
     const stairNotes = v.sets.filter((b) => b.stair && !b.stair_layer && !(b.length_mm && b.width_mm)).length;
+    const below = !v.slab && /\b(FOUNDATIONS?|FOOTINGS?|RAFT)\b/i.test(v.title);
     for (const b of v.sets) {
-      const base = { rule: "ADD-SET" as const, element: (b.stair ? "stair" : "slab") as SteelElement, role: "additional" as const, mark: "", dia_mm: b.dia, at: b.bbox };
+      const base = { rule: "ADD-SET" as const, element: (b.stair ? "stair" : below ? "footing" : "slab") as SteelElement, role: "additional" as const, mark: "", dia_mm: b.dia, at: b.bbox };
       if (!b.length_mm || !b.width_mm) {
-        const isStarter = b.starter || (!v.mesh.length && !v.slab);
+        const isStarter = b.starter || (!v.mesh.length && !v.slab && !below);
         const x = { dia_mm: b.dia, mark: "", at: b.bbox, role: "additional" as const, evidence: b.text, times: b.both_faces ? 2 : 1, status: "estimated" as const };
         if (b.stair && v.slab?.stairs_m2) {
           const share = b.stair_layer ? v.slab.stairs_m2 : v.slab.stairs_m2 / stairNotes;
@@ -315,9 +316,9 @@ export const assembleRecords = (allSheets: SheetFacts[], settingsIn: Partial<Ste
       });
     }
     for (const b of v.counted) {
-      const base = { rule: "ADD-COUNT" as const, element: "slab" as const, role: "additional" as const, mark: "", dia_mm: b.dia, evidence: b.text, at: b.bbox };
-      if (!b.length_mm) openRecord("ADD-COUNT", "slab", "additional", "the drawn bar could not be found", { ...base, known: { count: b.count * b.faces } });
-      else add({ ...base, status: "estimated", reason: b.linked?.length ? why("", b) : "length measured on the drawn bar", measure: { kind: "count", count: b.count * b.faces, length_m: b.length_mm / 1000 } });
+      const base = { rule: "ADD-COUNT" as const, element: below ? ("footing" as const) : ("slab" as const), role: "additional" as const, mark: "", dia_mm: b.dia, evidence: b.text, at: b.bbox };
+      if (!b.length_mm) openRecord("ADD-COUNT", base.element, "additional", "the drawn bar could not be found", { ...base, known: { count: b.count * b.faces } });
+      else add({ ...base, status: b.printed && !b.linked?.length ? "read" : "estimated", reason: b.linked?.length ? why("", b) : b.printed ? "" : "length measured on the drawn bar", measure: { kind: "count", count: b.count * b.faces, length_m: b.length_mm / 1000 } });
     }
 
     // the slab beside a beam nobody linked: the thickness most of the floor has
