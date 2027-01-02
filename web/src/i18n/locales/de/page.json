@@ -1,8 +1,8 @@
 {
   "features": {
     "pageTitle": "Meterz: Software für Mengenermittlung und Leistungsverzeichnisse",
-    "heroHeadline": "Von der Zeichnung zum bepreisten BOQ",
-    "heroSubheadline": "Laden Sie Ihre Zeichnungen hoch. Meterz ermittelt Beton und Stahl, formuliert jede Position nach Ihrem Aufmaßstandard und hilft beim Bepreisen. Ihr Team prüft alles, bevor es rausgeht.",
+    "heroHeadline": "Von der Zeichnung zum Leistungsverzeichnis",
+    "heroSubheadline": "Laden Sie Ihre Zeichnungen hoch. Meterz misst Stahl und Beton, zeigt jedes Bauteil auf der Zeichnung und gibt Ihnen ein Leistungsverzeichnis als PDF und Excel.",
     "getStartedFree": "Kostenlos starten",
     "faq": {
       "title": "Häufige Fragen",
@@ -21,11 +21,11 @@
         },
         {
           "question": "Kann ich mehrere Zeichnungen gleichzeitig verarbeiten?",
-          "answer": "Ja. Wählen Sie bis zu 30 Dateien oder packen Sie Zeichnungen und Modelle in ein ZIP-Archiv. Alles wird in einem BOQ zusammengezählt. PDF-Zeichnungen laden Sie als eigenen Satz mit bis zu 10 Dateien hoch."
+          "answer": "Ja. Wählen Sie bis zu 30 Dateien oder packen Sie Zeichnungen und Modelle in ein ZIP-Archiv. Bis zu 10 davon dürfen PDF-Zeichnungen sein. PDF-Zeichnungen und CAD-Dateien oder Modelle ergeben zwei Ergebnisse, zwischen denen Sie wechseln."
         },
         {
           "question": "Welche Exportformate sind verfügbar?",
-          "answer": "Drei: ein Excel-Blatt, ein Tender Pack (Excel-Mappe mit Deckblatt, Zusammenfassung und BOQ) und ein PDF. Alle enthalten Mengen, Beschreibungen, Einheitspreise und Beträge."
+          "answer": "Direkt nach dem Aufmaß ein PDF und eine Excel-Datei mit dem ganzen Leistungsverzeichnis. Aus einem gespeicherten Projekt auch ein Tender Pack: eine Excel-Mappe mit Deckblatt, Zusammenfassung und Verzeichnis."
         },
         {
           "question": "Welche Währungen und Messstandards werden unterstützt?",
@@ -80,7 +80,7 @@
         },
         {
           "title": "Archive",
-          "description": "Zeichnungen und Modelle in einer ZIP-Datei. PDF-Zeichnungen bitte separat hochladen.",
+          "description": "Zeichnungen und Modelle in einer ZIP-Datei. PDF-Zeichnungen daneben ablegen, nicht hinein.",
           "value": "ZIP"
         }
       ]
@@ -88,7 +88,7 @@
     "measure": {
       "title": "Die KI liest den Plan. Code rechnet.",
       "body": "Die KI findet Bauteilkürzel, Listen, Höhen und Notizen in jeder Ansicht. Sie multipliziert nie. Volumen und Stabgewichte werden danach mit festen Formeln aus der gemessenen Geometrie berechnet.",
-      "review": "Was in der Zeichnung fehlt, wird Ihnen zur Prüfung angezeigt und nicht stillschweigend geschätzt.",
+      "review": "Was die Zeichnung nicht sagt, steht als angenommen oder fehlend da. Es versteckt sich nie in der Summe.",
       "onDrawing": "Auf der Zeichnung",
       "count": "Gezählte Fundamente",
       "volume": "Anzahl × Abmessung",
@@ -126,20 +126,24 @@
       "note": "Beispielwerte. Gefüllte Balken: gemessen. Umrandete Balken: Kunde."
     },
     "export": {
-      "title": "Bepreisen und abschicken",
-      "subtitle": "Arbeiten Sie in EGP, USD, EUR oder GBP. Preise kommen aus Ihren Quellen und Ihrer eigenen Bibliothek. Jeder lässt sich ändern.",
+      "title": "So verschicken oder erst bepreisen",
+      "subtitle": "Das Leistungsverzeichnis ist fertig, sobald die Zeichnungen gelesen sind. Preise sind freiwillig: in EGP, USD, EUR oder GBP, aus Ihren eigenen Quellen.",
       "items": [
         {
+          "title": "PDF",
+          "description": "Die Summen, alle Positionen nach Abschnitt und was nicht enthalten ist."
+        },
+        {
           "title": "Excel",
-          "description": "Ein Blatt mit Position, Beschreibung, Menge, Einheit, Einheitspreis und Betrag."
+          "description": "Dasselbe Dokument mit lebenden Beträgen, der Stahl Stab für Stab mit Formeln."
+        },
+        {
+          "title": "Link",
+          "description": "Mengen ohne Konto behalten oder weitergeben. Ihre Zeichnungen sind nie zu sehen."
         },
         {
           "title": "Tender Pack",
-          "description": "Eine Excel-Mappe mit Deckblatt, Zusammenfassung und vollständigem BOQ."
-        },
-        {
-          "title": "PDF",
-          "description": "Ein formatiertes BOQ zum Drucken oder Versenden."
+          "description": "Eine Excel-Mappe mit Deckblatt, Zusammenfassung und vollständigem Verzeichnis."
         },
         {
           "title": "Budgetprüfung",
@@ -239,227 +243,168 @@
     "windowsButton": "Installieren"
   },
   "howItWorks": {
-    "pageTitle": "How It Works | Meterz",
+    "pageTitle": "So funktioniert's | Meterz",
     "tabs": {
-      "overview": "Übersicht",
-      "projectSetup": "Projekteinrichtung",
-      "quantityTakeoff": "Mengenermittlung",
-      "pricing": "Preisfindung",
-      "analysisExport": "Analyse & Export",
-      "tipsFaq": "Tipps & FAQ",
-      "descriptions": "Beschreibungen"
+      "overview": "Überblick",
+      "quantities": "Mengen",
+      "drawing": "Auf der Zeichnung",
+      "boq": "Leistungsverzeichnis",
+      "prices": "Texte und Preise",
+      "questions": "Fragen"
     },
     "overview": {
-      "title": "So funktioniert Meterz",
-      "description": "Sieben Schritte von der ersten Zeichnung bis zum exportierten BOQ. Jeder bleibt bearbeitbar: Sie können jederzeit anhalten, prüfen und korrigieren.",
-      "startFirstProject": "Erstes Aufmaß starten",
+      "title": "Von der Zeichnung zum Leistungsverzeichnis",
+      "description": "Zeichnungen ablegen und ein paar Minuten warten. Sie füllen kein Formular aus und beantworten unterwegs keine Fragen.",
+      "start": "Aufmaß starten",
+      "demo": "Demo testen",
+      "stations": [
+        "Zeichnungen",
+        "Lesen",
+        "Positionen",
+        "Mengen",
+        "PDF und Excel"
+      ],
       "steps": [
-        "Pläne ablegen",
-        "Mengen prüfen",
-        "Einstellungen und Ressourcen",
-        "Beschreibungen",
-        "Preisfindung",
-        "Financial Advisor",
-        "Export"
+        {
+          "title": "Zeichnungen ablegen",
+          "text": "PDF, DWG, DXF, Revit, IFC oder Stahllisten, zusammen in einem Upload."
+        },
+        {
+          "title": "Meterz liest sie",
+          "text": "Ein ganzer Satz dauert ein paar Minuten. Der Stahl erscheint, sobald er feststeht."
+        },
+        {
+          "title": "Stahl und Beton sehen",
+          "text": "Gezählt, angenommen und fehlend stehen getrennt."
+        },
+        {
+          "title": "Auf die Zeichnung schauen",
+          "text": "Ein Bauteil wählen: Es erscheint in seiner Farbe, mit allem, was dort gezählt wurde."
+        },
+        {
+          "title": "Leistungsverzeichnis mitnehmen",
+          "text": "Als PDF oder Excel laden, per Link behalten oder im Projekt speichern."
+        }
       ]
     },
-    "projectSetup": {
-      "title": "Preise und Beschreibungen vorbereiten",
-      "subtitle": "Für die Mengen nicht nötig. Ausfüllen, wenn Sie Beschreibungen und Preise möchten.",
-      "steps": [
+    "quantities": {
+      "title": "Drei klare Wörter für jede Zahl",
+      "subtitle": "Ein Aufmaß ist so vollständig wie seine Zeichnungen. Meterz sagt, wie sicher jede Zahl ist, und das Leistungsverzeichnis ist in jedem Fall fertig.",
+      "stands": [
         {
-          "title": "Das Projekt",
-          "description": "Entsteht beim Ablegen der Pläne und heißt wie die Dateien. Name, Daten und Beschreibung ändern Sie über den Stift oben."
+          "title": "Gezählt",
+          "description": "Steht auf den Zeichnungen oder wurde darauf gemessen, dann mit festen Formeln berechnet. Das ist die Summe."
         },
         {
-          "title": "Einstellungen konfigurieren",
-          "description": "Legen Sie Standort (Land/Region), Währung, Projekttyp, Budgetziel, Risikoprofil und SMM-Standard (NRM2 oder CESMM4) fest."
+          "title": "Angenommen",
+          "description": "Auf den Zeichnungen fehlt ein Wert, eine Meterz-Regel ergänzt ihn. Steht neben der Summe, nie darin."
         },
         {
-          "title": "Ressourcen einrichten",
-          "description": "Definieren Sie Ihre Ressourcenbibliothek: Materialien (Beton, Stahl, Ziegel), Lohnsätze und Gerätekosten. Jede Ressource hat einen Namen, Typ, Einheit und optional eine Preis-URL."
+          "title": "Fehlend",
+          "description": "Die Zeichnungen geben nicht genug her. Nach Bauteil aufgelistet, ohne Zahl."
         }
       ],
-      "concepts": {
-        "smm": {
-          "title": "Was ist ein SMM-Standard?",
-          "body": "SMM (Standard Method of Measurement) definiert, wie Bauleistungen in einem BOQ beschrieben und gemessen werden. Meterz unterstützt <strong>NRM2</strong> (New Rules of Measurement 2, im UK verwendet) und <strong>CESMM4</strong> (Civil Engineering Standard Method of Measurement 4). Ihre Wahl bestimmt Stil und Struktur der KI-generierten Beschreibungen."
-        },
-        "priceUrls": {
-          "title": "Was sind Preisquellen-URLs?",
-          "body": "Dies sind Webseiten mit aktuellen Material- oder Lohnpreisen (z. B. eine Lieferantenpreisliste, ein behördlicher Tarifplan). Meterz ruft diese Seiten ab und nutzt KI, um relevante Preise beim automatischen Ausfüllen Ihrer BOQ-Preise zu extrahieren."
-        },
-        "riskProfile": {
-          "title": "Was ist ein Risikoprofil?",
-          "body": "Ihr Risikoprofil (Niedrig, Mittel, Hoch) bestimmt den automatisch auf Preise angewendeten Risikozuschlag. Niedrig = ~5 %, Mittel = ~10 %, Hoch = ~15 %. Dies berücksichtigt Preisunsicherheiten und stellt sicher, dass Ihre Schätzungen angemessene Puffer enthalten."
-        }
-      },
-      "proTip": "Legen Sie Währung und Standort fest, bevor Sie Beschreibungen erzeugen oder Preise füllen. Die KI nutzt beides für Wortlaut und regionale Preise.",
-      "warning": "Das Überspringen der Ressourceneinrichtung ist einer der häufigsten Fehler. Ohne Ressourcen hat die Preisengine nichts, womit BOQ-Positionen verknüpft werden können. Fügen Sie mindestens Ihre wichtigsten Materialien (Beton, Stahl, Ziegel) hinzu, bevor Sie Fill Rates ausführen."
-    },
-    "quantityTakeoff": {
-      "title": "Mengenermittlung: Von Zeichnungen zu Daten",
-      "subtitle": "Laden Sie Zeichnungen, Modelle oder Bewehrungslisten hoch und erhalten Sie Beton und Stahl je Bauteil.",
-      "howToUpload": "Hochladen & verarbeiten",
-      "uploadSteps": [
-        "Neues Aufmaß wählen oder ein Projekt und dort den Tab Mengenermittlung öffnen",
-        "Dateien ablegen oder auswählen: bis zu 30, davon 10 PDF. PDF-Pläne und DWG-Dateien oder Modelle gehen in einem Upload",
-        "Mengen ermitteln drücken. Große Sätze dauern einige Minuten und zeigen den Fortschritt",
-        "Stahl nach Bauteil und Durchmesser ansehen, dann Beton. Was nicht gezählt werden konnte, steht daneben",
-        "PDF-Pläne und DWG-Dateien ergeben zwei Ergebnisse: umschalten, sie werden nie addiert",
-        "Im Projekt speichern, um den BOQ-Tab zu füllen, oder Excel herunterladen"
-      ],
-      "whatGetsExtracted": "Was extrahiert wird",
-      "proTip": "Laden Sie den ganzen Plansatz hoch, nicht einzelne Blätter. Abmessungen auf einem Blatt und Höhen auf einem anderen werden zusammen gelesen.",
-      "warning": "Das Hochladen von Dateien mit nicht standardisierten Einheiten kann Probleme verursachen. Meterz erkennt Einheiten automatisch aus dem DWG-Header (mm, cm, m, Zoll, Fuß) und normalisiert auf Meter. Bei benutzerdefinierten Maßstäben prüfen Sie die extrahierten Mengen sorgfältig.",
-      "extracted": [
-        {
-          "title": "Beton",
-          "description": "Fundamente, Decken, Balken, Stützen und Wände in m³, mit Schalung in m², soweit die Zeichnung dies hergibt."
-        },
-        {
-          "title": "Bewehrung",
-          "description": "Stäbe aus Beschriftungen, Listen und Notizen, nach Bauteil und Durchmesser, in Tonnen."
-        }
-      ],
+      "upload": "Was Sie hochladen können",
       "measuring": {
-        "title": "Wie werden die Mengen ermittelt?",
-        "body": "Die KI liest jede Ansicht: Kürzel, Abmessungen, Listen, Höhen und Notizen. Flächen und Längen stammen aus der Geometrie der Datei, Volumen und Stabgewichte werden daraus mit festen Formeln berechnet. Fehlt etwas in der Zeichnung, steht das im Ergebnis."
-      }
+        "title": "Wie werden die Mengen gemessen?",
+        "body": "Die KI liest Bezeichnungen, Listen, Höhen und Hinweise in jeder Ansicht. Sie multipliziert nie. Flächen und Längen kommen aus der Geometrie der Datei, Volumen und Stabgewichte werden daraus mit festen Formeln berechnet."
+      },
+      "partial": {
+        "title": "Was heißt „Teilsumme“?",
+        "body": "In den Dateien fehlen Stäbe oder Beton, die Zahl steht also nicht für das ganze Gebäude. Was fehlt, steht daneben."
+      },
+      "tip": "Laden Sie den ganzen Satz Tragwerkszeichnungen hoch, nicht einzelne Blätter. Maße auf einem Blatt und Höhen auf einem anderen werden zusammen gelesen."
     },
-    "pricing": {
-      "title": "Preisfindung: Automatisierte Preiszusammensetzung",
-      "subtitle": "Preise ausfüllen mit Live-Preisen, Ihrer Ressourcenbibliothek und intelligenten Preisformeln",
-      "materialRate": "Materialpreis",
-      "laborRate": "Lohnsatz",
-      "plantRate": "Gerätesatz",
-      "contingency": "Risikozuschlag %",
-      "unitRate": "Einheitspreis",
-      "howPricingWorks": "So funktioniert die Preisfindung",
+    "drawing": {
+      "title": "Jede Menge hat ihren Platz auf der Zeichnung",
+      "subtitle": "Wählen Sie ein Bauteil. Es bekommt auf der Zeichnung seine Farbe, alles andere tritt zurück, und seine Positionen stehen daneben. Probieren Sie es hier."
+    },
+    "boq": {
+      "title": "Ein Leistungsverzeichnis zum Verschicken",
+      "subtitle": "Vollständig, sobald die Zeichnungen gelesen sind, in der Reihenfolge der Bauarbeiten.",
+      "items": [
+        {
+          "title": "PDF",
+          "description": "Ein fertiges Dokument: die Summen, alle Positionen nach Abschnitt und was nicht enthalten ist."
+        },
+        {
+          "title": "Excel",
+          "description": "Dasselbe Dokument zum Weiterarbeiten. Einheitspreis eintragen, und die Beträge folgen. Der Stahl ist Stab für Stab mit Formeln aufgeführt."
+        },
+        {
+          "title": "Link",
+          "description": "Ohne Konto behalten Sie die Mengen per Link für 7, 30 oder 90 Tage. Ihre Zeichnungen zeigt er nie."
+        },
+        {
+          "title": "Projekt",
+          "description": "Mit Konto speichern Sie die Mengen in einem Projekt, das Ihr ganzer Arbeitsbereich öffnen kann."
+        },
+        {
+          "title": "Das LV des Auftraggebers",
+          "description": "Laden Sie das erhaltene Verzeichnis hoch und sehen Sie den Unterschied bei Stahl und Beton je Bauteil."
+        },
+        {
+          "title": "Ein fachlicher Blick",
+          "description": "Auf Wunsch senden Sie einen Prüf-Link an eine Fachperson. Sie kann kommentieren, Ihre Zahlen bleiben, wie sie sind."
+        }
+      ]
+    },
+    "prices": {
+      "title": "Texte und Preise, wenn Sie sie brauchen",
+      "subtitle": "Beides ist freiwillig. Es geht in einem gespeicherten Projekt, im Tab mit dem Leistungsverzeichnis.",
       "steps": [
-        "Gehen Sie zum BOQ-Tab in Ihrem Projekt",
-        "Klicken Sie auf \"Preise aus Preisquellen ausfüllen\"",
-        "Meterz ruft Inhalte Ihrer konfigurierten Preisquellen-URLs ab",
-        "KI extrahiert relevante Preise aus den abgerufenen Seiten",
-        "BOQ-Positionen werden anhand von Beschreibung und Einheit Ihren Ressourcen zugeordnet",
-        "Preise werden mit Risikozuschlag basierend auf Ihrem Risikoprofil berechnet",
-        "Die Tabelle wird mit ausgefüllten Preisen und Beträgen aktualisiert"
+        "Ort, Währung und Aufmaßstandard in den Einstellungen des Projekts festlegen.",
+        "Material, Lohn und Gerät mit einem Preis oder einem Link zu einer Preisliste eintragen.",
+        "Beschreibungen erzeugen und jede annehmen, ändern oder ablehnen.",
+        "Einheitspreise füllen und die Summe mit Ihrem Budget vergleichen."
       ],
-      "rateBuildup": {
-        "title": "Was ist eine Preiszusammensetzung?",
-        "body": "Eine Preiszusammensetzung (Rate Buildup) ist die Bauindustrie-Methode zur Berechnung eines Einheitspreises für eine BOQ-Position durch Summierung aller Eingangskosten: Materialien, Arbeit und Geräte/Ausrüstung. In Meterz erledigt dies die Preisengine automatisch durch Zuordnung von BOQ-Positionen zu Ihrer Ressourcenbibliothek und Anwendung des Risikozuschlags aus Ihrem Risikoprofil."
-      },
-      "livePricing": {
-        "title": "Wie funktioniert Live-Preisfindung?",
-        "body": "Sie geben URLs zu Webseiten mit aktuellen Preisen an (z. B. ein Lieferantenkatalog, ein behördlicher Tarifplan). Wenn Sie Fill Rates klicken, ruft Meterz diese Seiten ab, nutzt KI zur Preisextraktion und ordnet sie Ihren BOQ-Positionen zu. So spiegeln Ihre Preise aktuelle Marktbedingungen wider statt veralteter historischer Daten."
-      },
-      "warning": "Fill Rates ohne konfigurierte Preisquellen-URLs auszuführen ist ein häufiger Fehler. Die Preisengine benötigt URLs zum Abrufen von Preisen. Fügen Sie sie im Tab Einstellungen oder in Ihren Ressourcen hinzu, bevor Sie die Preisfindung ausführen."
+      "concepts": [
+        {
+          "question": "Welchen Aufmaßstandard soll ich wählen?",
+          "answer": "NRM2 für Gebäude, CESMM4 für Tiefbau wie Straßen, Brücken und Tunnel. Er bestimmt, wie die vorgeschlagenen Beschreibungen formuliert sind."
+        },
+        {
+          "question": "Wie entsteht ein Einheitspreis?",
+          "answer": "Material, Lohn und Gerät werden addiert, dazu ein Zuschlag für Risiko: etwa 5, 10 oder 15 %, je nach Risikoprofil des Projekts."
+        },
+        {
+          "question": "Woher kommen die Preise?",
+          "answer": "Aus den verlinkten Preislisten, sonst aus dem eingetragenen Preis, sonst aus früheren Projekten in Ihrer Wissensdatenbank."
+        },
+        {
+          "question": "Was zeigt der Finanzberater?",
+          "answer": "Die Summe im Vergleich zum Budget und die wenigen Positionen, die den größten Teil der Kosten ausmachen."
+        }
+      ]
     },
-    "analysisExport": {
-      "title": "Analyse & Export",
-      "subtitle": "Analysieren Sie Ihren BOQ gegen Budgetziele und exportieren Sie professionelle Ausschreibungsunterlagen",
-      "financialAdvisor": "Financial Advisor",
-      "financialAdvisorIntro": "Sobald Ihr BOQ bepreist ist, liefert der Financial Advisor sofortige Budget-Intelligenz:",
-      "financialSummary": "Finanzübersicht",
-      "financialSummaryDesc": "Gesamtkosten, Budgetziel, Abweichung (Betrag und Prozent) und eine klare Anzeige Innerhalb Budget / Über Budget.",
-      "paretoAnalysis": "Pareto-Analyse",
-      "paretoAnalysisDesc": "Eine Rangliste Ihrer wichtigsten kostentreibenden Positionen mit kumulativen Prozenten, die zeigt, welche 20 % der Positionen 80 % der Kosten ausmachen.",
-      "paretoExplainer": {
-        "title": "Was ist Pareto-Analyse (80/20-Regel)?",
-        "body": "Die Pareto-Analyse identifiziert die wenigen wichtigen Positionen, die den Großteil der Kosten ausmachen. Typischerweise repräsentieren 20 % der BOQ-Positionen 80 % der Gesamtkosten. Diese Verteilung zu verstehen hilft, Prüfaufwand auf die budgetrelevantesten Positionen zu konzentrieren."
-      },
-      "exportFormats": "Exportformate",
-      "excelTitle": "Excel (Standard)",
-      "excelDescription": "Einblatt-Excel-Tabelle mit allen BOQ-Positionen: Positionsnummer, Beschreibung, Menge, Einheit, Preis und Betrag. Bereit zur weiteren Bearbeitung oder Weitergabe.",
-      "tenderPackTitle": "Tender Pack",
-      "tenderPackDescription": "Mehrblatt-XLSX mit professioneller Formatierung: Deckblatt, Zusammenfassungsblatt und detailliertes BOQ-Blatt. Bereit für formelle Ausschreibung.",
-      "pdfTitle": "PDF",
-      "pdfDescription": "Einzeldokument-PDF mit formatierter BOQ-Tabelle. Ideal für Kundenprüfung, Druck oder Archivierung abgeschlossener Schätzungen.",
-      "proTip": "Nutzen Sie den Tender-Pack-Export für formelle Einreichungen. Er enthält ein Deckblatt mit Projektdetails und Ausschreibungsreferenz und spart Ihnen die Zeit der Formatierung eines Präsentationsdokuments."
-    },
-    "tipsFaq": {
-      "title": "Tipps und Fragen",
-      "subtitle": "Was am meisten hilft und was am häufigsten schiefgeht.",
-      "proTips": "Profi-Tipps",
-      "proTipsList": [
-        "Beginnen Sie mit den Plänen. Standort, Währung, Projekttyp und SMM-Standard zählen nur für Beschreibungen und Preise; füllen Sie sie vor diesen Schritten aus.",
-        "Laden Sie den vollständigen Satz Tragwerkspläne zusammen hoch, damit Listen, Schnitte und Grundrisse gemeinsam gelesen werden.",
-        "Fügen Sie öffentlich zugängliche Preisquellen-URLs mit tabellarischen Preisdaten hinzu. Behördliche Tarifpläne und große Lieferantenkataloge funktionieren am besten.",
-        "Führen Sie den Financial Advisor nach der Preisfindung aus, um Ihre wichtigsten Kostentreiber zu identifizieren. Konzentrieren Sie Ihre Prüfung auf die Top-5-Positionen — dort liegt der größte Budgeteinfluss.",
-        "Nutzen Sie das Tender-Pack-Format für formelle Einreichungen. Für interne Schätzungen ist der Standard-Excel-Export schneller zu bearbeiten.",
-        "Laden Sie Ihr Team mit dem Arbeitsbereich-Beitrittscode ein. Alle sehen dieselben Projekte — kein Dateiaustausch oder Versionsverwirrung nötig."
-      ],
-      "commonMistakes": "Häufige Fehler vermeiden",
-      "commonMistakesList": [
-        "Ressourceneinrichtung überspringen — Die Preisengine kann keine Preise ausfüllen ohne Ressourcen zur Zuordnung.",
-        "Zeichnungen mit benutzerdefinierten Maßstäben hochladen ohne anschließende Prüfung der extrahierten Mengen.",
-        "KI-Vorschläge nicht prüfen vor dem Anwenden — Prüfen Sie immer, ob Beschreibungen und Preise Ihren Anforderungen entsprechen.",
-        "Fill Rates ohne konfigurierte Preisquellen-URLs in Einstellungen oder Ressourcen ausführen.",
-        "Vergessen auf \"In Projekt speichern\" nach QTO-Verarbeitung zu klicken — Ihr BOQ-Tab bleibt leer, bis Sie explizit speichern."
-      ],
-      "faqTitle": "Häufig gestellte Fragen",
-      "faqItems": [
+    "questions": {
+      "title": "Fragen",
+      "items": [
         {
-          "question": "Wie ändere ich den SMM-Standard nach der Projekterstellung?",
-          "answer": "Gehen Sie zum Tab Einstellungen Ihres Projekts, ändern Sie das Dropdown SMM-Standard und speichern Sie. Führen Sie dann Beschreibungen generieren im BOQ-Tab erneut aus, um Beschreibungen im neuen Standard zu erhalten."
+          "question": "Kann ich eine Menge korrigieren?",
+          "answer": "Ja, aber Sie müssen nicht. Öffnen Sie „Eine Zahl korrigieren“ unter den Mengen oder bearbeiten Sie das gespeicherte Verzeichnis. Alles, was davon abhängt, wird neu berechnet."
         },
         {
-          "question": "Kann ich Mengen nach der Extraktion bearbeiten?",
-          "answer": "Ja. Die BOQ-Tabelle ist vollständig bearbeitbar. Klicken Sie auf eine Zelle, um Mengen, Beschreibungen oder Preise zu ändern. Änderungen werden beim Aktualisieren des Projekts gespeichert."
+          "question": "Kann ich gescannte Zeichnungen hochladen?",
+          "answer": "Nein. Ein PDF muss aus dem CAD exportiert sein, damit Linien und Texte lesbar sind."
         },
         {
-          "question": "Was passiert, wenn eine Zeichnung nicht verarbeitet werden kann?",
-          "answer": "Fehlgeschlagene Dateien werden in den Verarbeitungsergebnissen markiert. Erfolgreiche Dateien werden weiterhin in den BOQ aggregiert. Sie können fehlgeschlagene Dateien nach der Korrektur in AutoCAD einzeln erneut hochladen."
+          "question": "Was, wenn eine Datei nicht lesbar ist?",
+          "answer": "Die anderen werden trotzdem gemessen, und die Seite nennt die Datei und den Grund."
         },
         {
-          "question": "Wie genau ist die KI-Beschreibungsgenerierung?",
-          "answer": "Die KI generiert SMM-konforme Beschreibungen basierend auf Ihrem Projektkontext. Die Genauigkeit hängt von der Qualität Ihrer Projekteinstellungen (Standort, Gewerk, SMM-Standard) ab. Prüfen Sie Vorschläge immer vor dem Anwenden."
-        },
-        {
-          "question": "Kann ich Meterz für Tiefbauprojekte nutzen?",
-          "answer": "Ja. Setzen Sie Ihren SMM-Standard auf CESMM4 für Tiefbauprojekte. Die KI generiert Beschreibungen nach Tiefbaumesskonventionen."
-        },
-        {
-          "question": "Wie teile ich ein Projekt mit meinem Team?",
-          "answer": "Projekte sind auf Arbeitsbereichsebene. Jeder in Ihrem Arbeitsbereich sieht alle Projekte. Um Teammitglieder hinzuzufügen, gehen Sie zur Arbeitsbereich-Seite in der Seitenleiste und teilen Sie den Beitrittscode."
-        },
-        {
-          "question": "Was, wenn ich keine Preisquellen-URLs habe?",
-          "answer": "Sie können Meterz trotzdem nutzen. Überspringen Sie die automatische Preisfindung und füllen Sie Preise manuell in der BOQ-Tabelle. Oder fügen Sie URLs später hinzu und führen Sie Fill Rates jederzeit erneut aus."
+          "question": "Warum gibt es für PDF und DWG zwei Ergebnisse?",
+          "answer": "Es sind zwei Aufmaße desselben Gebäudes. Sie wechseln zwischen ihnen, addiert werden sie nie."
         },
         {
           "question": "Wer kann meine Zeichnungen sehen?",
-          "answer": "Projekte gehören zu Ihrem Arbeitsbereich und sind für dessen Mitglieder sichtbar. Für die öffentliche Demo gilt das nicht: Laden Sie dort keine vertraulichen Zeichnungen hoch."
+          "answer": "Im Projekt die Mitglieder Ihres Arbeitsbereichs. Dateien der öffentlichen Demo können öffentlich sein, laden Sie dort also keine vertraulichen Zeichnungen hoch."
+        },
+        {
+          "question": "Wie tritt mein Team bei?",
+          "answer": "Geben Sie den Beitrittscode von der Seite Arbeitsbereich weiter. Alle dort sehen dieselben Projekte."
         }
       ]
-    },
-    "descriptions": {
-      "title": "Beschreibungen nach Ihrem Standard",
-      "subtitle": "Verwandeln Sie Rohdaten der Extraktion in professionelle, SMM-konforme BOQ-Beschreibungen",
-      "beforeLabel": "Aus der Mengenermittlung",
-      "beforeExample": "Betonarbeiten (Wände, Decken, Fundamente) — m³ — 245,50",
-      "afterLabel": "Vorgeschlagene Beschreibung",
-      "afterExample": "Ortbeton bewehrt; Güte C30/37; in Wänden; Dicke 200–350 mm; einschl. Schalung beidseitig — m³ — 245,50",
-      "howToUse": "So verwenden Sie es",
-      "usageSteps": [
-        "Gehen Sie zum BOQ-Tab, nachdem Mengenermittlungsdaten gespeichert wurden",
-        "Klicken Sie auf \"Beschreibungen generieren\"",
-        "Die KI verarbeitet jede Position anhand Ihres SMM-Standards und Projektkontexts (Standort, Gewerk, Projekttyp)",
-        "Prüfen Sie die Vorschlagstabelle mit Aktuelle Beschreibung vs. Vorgeschlagene Beschreibung",
-        "Akzeptieren, bearbeiten oder ablehnen Sie jeden Vorschlag einzeln — oder nutzen Sie Alle anwenden",
-        "Beschreibungen werden aktualisiert und in Ihrem Projekt-BOQ gespeichert"
-      ],
-      "nrmVsCesmm": {
-        "title": "NRM2 vs CESMM4 — Was soll ich wählen?",
-        "body": "<strong>NRM2</strong> (New Rules of Measurement 2) ist der UK-Standard für detaillierte Aufmaß von Bauwerken. Verwenden Sie ihn für Bauprojekte (Wohn-, Gewerbe-, Hochhausbau). <strong>CESMM4</strong> (Civil Engineering Standard Method of Measurement 4) ist für Tiefbauarbeiten (Straßen, Brücken, Tunnel). Wählen Sie nach Projekttyp. Im Zweifel ist NRM2 die häufigste Wahl."
-      },
-      "proTip": "Die KI nutzt Land, Region, Gewerk und SMM-Standard Ihres Projekts für Beschreibungen. Je vollständiger Ihre Projekteinstellungen, desto besser die Beschreibungen.",
-      "note": "Sie haben immer das letzte Wort. Jeder KI-Vorschlag muss geprüft und akzeptiert werden, bevor er auf Ihren BOQ angewendet wird. Sie können Vorschläge inline bearbeiten, bevor Sie sie akzeptieren."
-    },
-    "callouts": {
-      "pro-tip": "Tipp:",
-      "warning": "Achtung:",
-      "note": "Hinweis:"
     }
   },
   "onboarding": {

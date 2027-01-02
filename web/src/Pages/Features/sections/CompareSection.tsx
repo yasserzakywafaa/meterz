@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { SectionTitle, SectionWrapper } from "src/components/shared/LandingSections";
 import { elementColors } from "src/application/shared/themes";
 import { useNumberFormat } from "src/shared/hooks/useNumberFormat";
-import { SAMPLE_COMPARISON } from "../sampleTakeoff";
+import { SAMPLE_COMPARISON } from "src/components/shared/TakeoffSample/sampleTakeoff";
 
 const MAX = Math.max(...SAMPLE_COMPARISON.flatMap((row) => [row.ours, row.client]));
 

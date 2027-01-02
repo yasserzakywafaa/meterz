@@ -841,7 +841,6 @@
       "size_one": "{{count}} Bauteil hat auf den Zeichnungen keine Maße und ist nicht gezählt.",
       "size_other": "{{count}} Bauteile haben auf den Zeichnungen keine Maße und sind nicht gezählt.",
       "sizeMore": "{{count}} weitere, wenn diese ausgefüllt sind.",
-      "sheetNotes": "{{count}} Blatt/Blätter haben Hinweise, die die Mengen beeinflussen können.",
       "gapTitle": "Übliche Gründe für eine Abweichung:",
       "reason": {
         "scale": "Blätter mit unbestätigtem Massstab: {{count}}",
@@ -1110,7 +1109,8 @@
       "mesh": "Grundbewehrung",
       "additional": "Zulagen",
       "noPicture": "Von dieser Zeichnung gibt es kein Bild. Alles dort Gezählte steht daneben.",
-      "nothing": "Auf dieser Zeichnung wurde nichts gezählt."
+      "nothing": "Auf dieser Zeichnung wurde nichts gezählt.",
+      "numbered": "Zeichnung {{n}}"
     },
     "notCounted": {
       "title": "Angenommen und fehlend",

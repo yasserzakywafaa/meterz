@@ -5,14 +5,14 @@ import { roundToTotal } from "../src/shared/utils/roundToTotal.ts";
 
 const feature = "../src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 const { elapsed, jobProgress, resumeProgress, startProgress, uploadProgress } = await import(`${feature}/store/progress.ts`);
-const { basisRows, byCode, concreteState, countedKg, fileRole, filesRead, groupOverlaps, notRead, notReadWhere, provisionalT, roughDigits, roughly, steelPartial, steelRows, summaryGaps } = await import(`${feature}/resultFacts.ts`);
+const { basisRows, byCode, concreteState, countedKg, fileRole, filesRead, groupOverlaps, notRead, notReadWhere, provisionalT, roughDigits, roughly, missingOf, steelPartial, steelRows, summaryGaps } = await import(`${feature}/resultFacts.ts`);
 
 const { acceptFiles, byKind, projectNameFrom } = await import(`${feature}/uploadRules.ts`);
 const { getBulkUploadInitialState, withShown } = await import(`${feature}/store/state.ts`);
 const { keepResult, takeKeptResult } = await import("../src/Pages/Demo/keptResult.ts");
 
 const { sharedResultOf } = await import(`${feature}/share/sharedResult.ts`);
-const { allDrawings, elementsOf, markGroups, shapeAt } = await import(`${feature}/drawings/drawingFacts.ts`);
+const { allDrawings, drawingNames, elementsOf, firstDrawing, markGroups, shapeAt } = await import(`${feature}/drawings/drawingFacts.ts`);
 const { shownKg, stepOf } = await import(`${feature}/PdfReviewStep/steel/steelSteps.ts`);
 
 const sum = (v) => Number(v.reduce((a, x) => a + x, 0).toFixed(6));
@@ -119,6 +119,47 @@ describe("the drawings beside the quantities", () => {
     assert.equal(shapeAt([big, beam], [10, 10, 20, 14]), beam, "the mark is printed beside the beam");
     assert.equal(shapeAt([big, beam], [32, 32, 34, 34]), beam, "the smallest one around it");
     assert.equal(shapeAt([{ element: "slab", points: square(0, 0, 90) }], [32, 32, 34, 34]), undefined);
+  });
+});
+
+describe("names of the drawings", () => {
+  const plan = (over) => ({ file: "a.pdf", sheet: "a", page: 1, view: "", title: "", shapes: [], ...over });
+  const shown = (list) => drawingNames(list).map((d) => [d.title ?? `${d.number.of} ${d.number.n}`, d.sheet ?? d.page]);
+  it("never gives two drawings the same name", () => {
+    assert.deepEqual(shown([plan({ view: "V1" }), plan({ view: "V2" })]), [["drawing 1", null], ["drawing 2", null]]);
+    assert.deepEqual(shown([plan({}), plan({ page: 2, title: "Roof" })]), [["sheet 1", null], ["Roof", 2]]);
+    assert.deepEqual(shown([plan({ title: "Roof" }), plan({ file: "b.pdf", sheet: "b" })]), [["Roof", "a"], ["b", null]]);
+  });
+  it("opens the first one that shows much", () => {
+    const of = (...counts) => counts.map((n) => ({ shapes: Array(n).fill({}) }));
+    assert.deepEqual([firstDrawing(of(1, 4, 154, 185)), firstDrawing(of(89, 24, 54)), firstDrawing([]), firstDrawing(of(0, 0))], [2, 0, 0, 0]);
+  });
+});
+
+describe("the texts", () => {
+  it("have every Arabic number form, or one that fits all", async () => {
+    const { readFileSync } = await import("node:fs");
+    const flat = (o, at = "") => Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [at + k] : flat(v, `${at}${k}.`)));
+    for (const file of ["dashboard", "page", "common", "auth"]) {
+      const keys = (lang) => flat(JSON.parse(readFileSync(new URL(`../src/i18n/locales/${lang}/${file}.json`, import.meta.url))));
+      const base = (k) => k.replace(/_(zero|one|two|few|many|other)$/, "");
+      const ar = new Set(keys("ar"));
+      const plurals = new Set(keys("en").filter((k) => k.endsWith("_other")).map(base));
+      assert.deepEqual([...plurals].filter((k) => !ar.has(k) && !["few", "many", "other"].every((f) => ar.has(`${k}_${f}`))), [], file);
+      for (const lang of ["ar", "de", "fr"]) assert.deepEqual([...new Set(keys(lang).map(base))].sort(), [...new Set(keys("en").map(base))].sort(), `${lang} ${file}`);
+    }
+  });
+});
+
+describe("links a visitor made", () => {
+  it("are kept in the browser until their time is over", async () => {
+    const { readLinks } = await import("../src/Pages/Demo/keptLinks.ts");
+    const link = (id, days) => ({ id, label: "", createdAt: "", expiresAt: new Date(Date.now() + days * 864e5).toISOString(), answers: 0, stopKey: "k" });
+    const box = new Map([["meterz-demo-links", JSON.stringify([link("a", 3), link("b", -1)])]]);
+    globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v), removeItem: (k) => box.delete(k) };
+    assert.deepEqual(readLinks().map((l) => l.id), ["a"]);
+    box.set("meterz-demo-links", "broken");
+    assert.deepEqual(readLinks(), []);
   });
 });
 

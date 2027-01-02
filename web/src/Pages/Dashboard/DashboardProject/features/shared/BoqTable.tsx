@@ -19,6 +19,7 @@ const fromMd = { display: { xs: "none", md: "table-cell" } } as const;
 const BoqTable = ({ items, showRateAmount = false }: BoqTableProps) => {
   const { t } = useTranslation("dashboard");
   const n = useNumberFormat();
+  const withNotes = items.some((i) => i.notes);
 
   return (
     <TableContainer component={Paper} variant="outlined">
@@ -35,7 +36,7 @@ const BoqTable = ({ items, showRateAmount = false }: BoqTableProps) => {
                 <TableCell align="right">{t("boq.table.amount")}</TableCell>
               </>
             )}
-            <TableCell sx={fromMd}>{t("boq.table.notes")}</TableCell>
+            {withNotes && <TableCell sx={fromMd}>{t("boq.table.notes")}</TableCell>}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -77,7 +78,7 @@ const BoqTable = ({ items, showRateAmount = false }: BoqTableProps) => {
                   </TableCell>
                 </>
               )}
-              <TableCell sx={{ ...fromMd, color: "text.secondary" }}><bdi>{item.notes}</bdi></TableCell>
+              {withNotes && <TableCell sx={{ ...fromMd, color: "text.secondary" }}><bdi>{item.notes}</bdi></TableCell>}
             </TableRow>
           ))}
         </TableBody>

@@ -6,7 +6,7 @@ import { useLoginModalContext } from "src/components/Modals/LoginModal/store/Pro
 import { routes } from "src/application/routes";
 import { trackEvent } from "src/shared/utils/ga4";
 import { SceneHead } from "src/components/shared/Scene";
-import TakeoffSheet from "./TakeoffSheet";
+import TakeoffSheet from "src/components/shared/TakeoffSample/TakeoffSheet";
 
 const HeroSection = () => {
   const { t } = useTranslation("page");

@@ -11,7 +11,7 @@ import { shownKg } from "../PdfReviewStep/steel/steelSteps";
 import { useBulkUploadContext } from "../store/Provider";
 import DrawingSheet from "./DrawingSheet";
 import ElementDetails, { type Picked } from "./ElementDetails";
-import { allDrawings, drawingKey, elementsOf, markGroups, shapeAt, type ElementOnDrawing } from "./drawingFacts";
+import { allDrawings, drawingKey, drawingNames, elementsOf, firstDrawing, markGroups, shapeAt, type ElementOnDrawing } from "./drawingFacts";
 
 /** Height of the drawing on a phone, where it stays in view above the list. */
 const PHONE_HEIGHT = "44vh";
@@ -74,13 +74,13 @@ const DrawingView = ({ show }: { show?: ShowLine | null }) => {
   const steel = result?.steel;
   const drawings = useMemo(() => allDrawings(sent, steel), [sent, steel]);
   const kg = useMemo(() => (steel ? shownKg(steel) : null), [steel]);
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState<number | null>(null);
   const [element, setElement] = useState<DrawingElement | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLDivElement>(null);
 
-  const index = Math.min(at, Math.max(0, drawings.length - 1));
+  const index = Math.min(at ?? firstDrawing(drawings), Math.max(0, drawings.length - 1));
   const drawing = drawings[index] as Drawing | undefined;
   const all = useMemo(() => drawings.map((d) => elementsOf(d, drawings, steel, pdfTakeoff)), [drawings, steel, pdfTakeoff]);
   const elements = all[index] ?? [];
@@ -126,8 +126,9 @@ const DrawingView = ({ show }: { show?: ShowLine | null }) => {
     setPicked(x ? rowOf(x, (_, ps) => ps.some((p) => shapeAt(own, p) === shape)) : null);
   };
   const other = on && !on.counted ? all.findIndex((list) => list.some((x) => x.element === on.element && x.counted)) : -1;
-  const files = new Set(drawings.map((d) => d.file)).size;
-  const nameOf = (d: Drawing) => (d.title ? floorText(d.title, t) : files > 1 && d.sheet ? d.sheet : t("bulkUpload.review.sheet", { n: d.page }));
+  const names = drawingNames(drawings);
+  const nameOf = ({ title, number }: (typeof names)[number]) => (title ? floorText(title, t) : t(number?.of === "drawing" ? "bulkUpload.drawings.numbered" : "bulkUpload.review.sheet", { n: number?.n }));
+  const below = ({ sheet, page }: (typeof names)[number]) => sheet ?? (page ? t("bulkUpload.review.sheet", { n: page }) : null);
 
   return (
     <Box ref={root} component="section" aria-labelledby="takeoff-drawings" sx={{ mt: 4, mb: 4, scrollMarginTop: 72 }} data-drawings={drawings.length}>
@@ -161,11 +162,13 @@ const DrawingView = ({ show }: { show?: ShowLine | null }) => {
                 }}
               >
                 <Typography variant="body2" noWrap sx={{ fontWeight: i === index ? 700 : 500, maxWidth: "100%" }}>
-                  <bdi>{nameOf(d)}</bdi>
+                  <bdi>{nameOf(names[i])}</bdi>
                 </Typography>
-                <Typography variant="caption" color="textSecondary" noWrap sx={{ maxWidth: "100%" }}>
-                  <bdi>{files > 1 && d.title ? d.sheet || d.file : t("bulkUpload.review.sheet", { n: d.page })}</bdi>
-                </Typography>
+                {below(names[i]) && (
+                  <Typography variant="caption" color="textSecondary" noWrap sx={{ maxWidth: "100%" }}>
+                    <bdi>{below(names[i])}</bdi>
+                  </Typography>
+                )}
               </ButtonBase>
             ))}
           </Box>
@@ -200,7 +203,7 @@ const DrawingView = ({ show }: { show?: ShowLine | null }) => {
                 kg={kg}
                 picked={picked}
                 onPick={setPicked}
-                elsewhere={other >= 0 ? { name: nameOf(drawings[other]), open: () => open(other, on.element) } : undefined}
+                elsewhere={other >= 0 ? { name: nameOf(names[other]), open: () => open(other, on.element) } : undefined}
               />
             ) : elements.length ? (
               <Overview elements={elements} kgOf={(x) => x.rows.reduce((a, r) => a + r.steel_kg, 0) || (kg?.of(x.lines) ?? 0)} assumedOf={(x) => kg?.assumed(x.lines) ?? 0} onOpen={(e) => open(index, e)} />

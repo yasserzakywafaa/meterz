@@ -172,7 +172,7 @@ const DrawingSheet = ({ drawing, element, places, mark, onPick }: DrawingSheetPr
           )}
         </Box>
       </Box>
-      <ButtonGroup size="small" variant="contained" color="inherit" dir="ltr" aria-label={t("bulkUpload.steel.zoom")} sx={{ position: "absolute", bottom: 12, insetInlineEnd: 12, boxShadow: 1, "& .MuiButton-root": { bgcolor: "background.paper", color: "text.primary", minWidth: 36 } }}>
+      <ButtonGroup size="small" variant="contained" color="inherit" dir="ltr" aria-label={t("bulkUpload.steel.zoom")} sx={{ position: "absolute", bottom: 12, insetInlineEnd: 12, boxShadow: 1, "& .MuiButton-root": { bgcolor: "background.paper", color: "text.primary", minWidth: 36, "&.Mui-disabled": { bgcolor: "background.paper", color: "text.disabled" } } }}>
         <Button aria-label={t("bulkUpload.steel.zoomOut")} disabled={zoom === ZOOMS[0]} onClick={() => step(-1)}>
           −
         </Button>

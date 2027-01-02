@@ -582,8 +582,6 @@
       "step": {
         "total": "Total"
       },
-      "openCount_one": "{{count}} ouvert",
-      "openCount_other": "{{count}} ouverts",
       "status": {
         "read": "Lu",
         "estimated": "Estimé",
@@ -1111,7 +1109,8 @@
       "mesh": "Nappes",
       "additional": "Barres supplémentaires",
       "noPicture": "Il n’y a pas d’image de ce plan. Tout ce qui y a été compté est listé à côté.",
-      "nothing": "Rien n’a été compté sur ce plan."
+      "nothing": "Rien n’a été compté sur ce plan.",
+      "numbered": "Plan {{n}}"
     },
     "notCounted": {
       "title": "Supposé et manquant",
@@ -1299,7 +1298,7 @@
       "button": "Créer un lien",
       "title": "Garder ces quantités avec un lien",
       "madeTitle": "Votre lien est prêt",
-      "intro": "Ouvrez le lien plus tard pour revoir ces quantités, ou envoyez-le à quelqu'un. Il montre l'acier, le béton et le devis quantitatif tels qu'ils sont maintenant, jamais vos plans.",
+      "intro": "Ouvrez le lien plus tard pour revoir ces quantités, ou envoyez-le à quelqu'un. Il montre l'acier, le béton et le bordereau de quantités tels qu'ils sont maintenant, jamais vos plans.",
       "confidential": "Toute personne qui a le lien peut voir ces quantités. N'en créez pas pour un projet confidentiel.",
       "files": "Montrer les noms de mes fichiers",
       "made": "Copiez-le maintenant et gardez-le. Il fonctionne pendant la durée choisie, puis il est supprimé. Vous pouvez l'arrêter plus tôt ici ou sur la page de démo, dans ce navigateur.",
@@ -1307,7 +1306,7 @@
       "mineHint": "Quantités que vous avez gardées par lien dans ce navigateur.",
       "label": "Quantités de la démo Meterz",
       "cta": "Mesurer vos propres plans",
-      "ctaText": "Fait avec Meterz : déposez un jeu de plans et obtenez l'acier, le béton et un devis quantitatif."
+      "ctaText": "Fait avec Meterz : déposez un jeu de plans et obtenez l'acier, le béton et un bordereau de quantités."
     },
     "review": {
       "button": "L'envoyer à un ingénieur pour relecture",

@@ -68,9 +68,9 @@ const FeaturesPage = () => {
       <HeroSection />
       <FormatsSection />
       <MeasureSection />
-      <DescribeSection />
-      <CompareSection />
       <ExportSection />
+      <CompareSection />
+      <DescribeSection />
       <FAQSection />
       <FinalCTASection />
     </Page>

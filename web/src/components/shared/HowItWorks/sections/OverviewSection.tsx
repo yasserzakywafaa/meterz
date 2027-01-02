@@ -1,5 +1,5 @@
 import { Box, Button, Container, Typography } from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { SectionWrapper, SectionTitle } from "src/components/shared/LandingSections";
 import { SceneHead } from "src/components/shared/Scene";
 import { routes } from "src/application/routes";
@@ -9,15 +9,19 @@ import { useTranslation } from "react-i18next";
 /** `publicPage`: opens with the animated head; inside the dashboard the text is enough. */
 const OverviewSection = ({ publicPage = false }: { publicPage?: boolean }) => {
   const { t } = useTranslation("page");
-  const navigate = useNavigate();
 
   const steps = (
     <>
       <WorkflowStepper />
-      <Box sx={{ mt: 4 }}>
-        <Button variant="contained" size="large" onClick={() => navigate(routes.dashboard.projects.create)}>
-          {t("howItWorks.overview.startFirstProject")}
+      <Box sx={{ mt: 4, display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+        <Button component={Link} to={routes.dashboard.projects.create} variant="contained" size="large">
+          {t("howItWorks.overview.start")}
         </Button>
+        {publicPage && (
+          <Button component={Link} to={routes.demo} variant="outlined" size="large">
+            {t("howItWorks.overview.demo")}
+          </Button>
+        )}
       </Box>
     </>
   );
@@ -28,7 +32,7 @@ const OverviewSection = ({ publicPage = false }: { publicPage?: boolean }) => {
         <SceneHead
           scene="workflow"
           component="div"
-          labels={["overview.steps.0", "tabs.quantityTakeoff", "tabs.descriptions", "tabs.pricing", "tabs.analysisExport"].map((key) => t(`howItWorks.${key}`))}
+          labels={t("howItWorks.overview.stations", { returnObjects: true }) as string[]}
         >
           <Typography variant="h1">{t("howItWorks.overview.title")}</Typography>
           <Typography sx={{ mt: 2, color: "text.secondary", fontSize: "1.125rem", maxWidth: "52ch" }}>

@@ -12,7 +12,7 @@ export const en: BrandText = {
     title: "The brand in four rules",
     items: [
       ["Mark", "Three slanted bars in drafting blue beside the name Meterz. Never redrawn, never recoloured."],
-      ["Colour", "Film grey, white sheets and ink. One blue for actions. Four element colours that only ever mean footing, column, beam and slab."],
+      ["Colour", "Film grey, white sheets and ink. One blue for actions. Seven element colours, each with one meaning: footing, tie beam, column, wall, beam, slab and stair."],
       ["Type", "Archivo for words, IBM Plex Mono for tags, dimensions and figures on drawings."],
       ["Shape", "Square corners and thin lines, like a drawing sheet. Show the drawing, the quantity or the table, not a decoration."],
     ],

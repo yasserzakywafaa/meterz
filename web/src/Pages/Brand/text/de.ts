@@ -12,7 +12,7 @@ export const de: BrandText = {
     title: "Die Marke in vier Regeln",
     items: [
       ["Zeichen", "Drei schräge Balken in Zeichenblau neben dem Namen Meterz. Nie neu gezeichnet, nie umgefärbt."],
-      ["Farbe", "Foliengrau, weiße Blätter und Tinte. Ein Blau für Aktionen. Vier Bauteilfarben, die immer nur Fundament, Stütze, Balken und Decke bedeuten."],
+      ["Farbe", "Foliengrau, weiße Blätter und Tinte. Ein Blau für Aktionen. Sieben Bauteilfarben mit je einer Bedeutung: Fundament, Zerrbalken, Stütze, Wand, Balken, Decke und Treppe."],
       ["Schrift", "Archivo für Wörter, IBM Plex Mono für Kürzel, Maße und Zahlen in Zeichnungen."],
       ["Form", "Rechte Ecken und dünne Linien wie auf einem Planblatt. Die Zeichnung, die Menge oder die Tabelle zeigen, keine Dekoration."],
     ],

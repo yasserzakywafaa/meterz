@@ -12,7 +12,7 @@ export const fr: BrandText = {
     title: "La marque en quatre règles",
     items: [
       ["Symbole", "Trois barres inclinées en bleu de dessin, à côté du nom Meterz. Jamais redessiné, jamais recoloré."],
-      ["Couleur", "Gris calque, feuilles blanches et encre. Un seul bleu pour les actions. Quatre couleurs d’ouvrage qui ne désignent que semelle, poteau, poutre et dalle."],
+      ["Couleur", "Gris calque, feuilles blanches et encre. Un seul bleu pour les actions. Sept couleurs d’ouvrage, chacune avec un seul sens : semelle, longrine, poteau, voile, poutre, dalle et escalier."],
       ["Typographie", "Archivo pour les mots, IBM Plex Mono pour les repères, les cotes et les chiffres des plans."],
       ["Forme", "Angles droits et traits fins, comme sur une planche. Montrer le plan, la quantité ou le tableau, pas un décor."],
     ],

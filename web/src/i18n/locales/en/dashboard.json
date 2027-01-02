@@ -1109,7 +1109,8 @@
       "mesh": "Mesh",
       "additional": "Additional bars",
       "noPicture": "There is no picture of this drawing. Everything counted on it is listed beside it.",
-      "nothing": "Nothing was counted on this drawing."
+      "nothing": "Nothing was counted on this drawing.",
+      "numbered": "Drawing {{n}}"
     },
     "notCounted": {
       "title": "Assumed and missing",

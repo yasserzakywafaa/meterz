@@ -145,3 +145,26 @@ export const shapeAt = (shapes: DrawingShape[], place: SteelBox): DrawingShape |
   const area = (s: DrawingShape) => { const [a, b, c, d] = boxOf(s.points); return (c - a) * (d - b); };
   return shapes.filter((s) => s.element !== "slab" && s.element !== "stair" && !s.table && inside(boxOf(s.points), middle)).sort((a, b) => area(a) - area(b))[0];
 };
+
+/** The name of each drawing and what stands below it. `title` is as printed; without one it is the file, or a number. */
+export const drawingNames = (drawings: Drawing[]): { title: string | null; number: { of: "sheet" | "drawing"; n: number } | null; sheet: string | null; page: number | null }[] => {
+  const files = new Set(drawings.map((d) => d.file)).size;
+  const sheets = new Set(drawings.map((d) => `${d.file}|${d.page}`)).size;
+  const several = new Set(drawings.map((d) => d.file + d.page).filter((k, i, all) => all.indexOf(k) !== i));
+  return drawings.map((d, i) => {
+    const alone = !several.has(d.file + d.page);
+    const title = d.title || (files > 1 && alone && d.sheet) || null;
+    return {
+      title,
+      number: title ? null : alone ? { of: "sheet", n: d.page } : { of: "drawing", n: i + 1 },
+      sheet: files > 1 && title !== d.sheet ? d.sheet || d.file : null,
+      page: files === 1 && sheets > 1 && title ? d.page : null,
+    };
+  });
+};
+
+/** The drawing to open with: the first one that shows much. A model can start with a level that holds one wall. */
+export const firstDrawing = (drawings: Drawing[]): number => {
+  const most = Math.max(0, ...drawings.map((d) => d.shapes.length));
+  return Math.max(0, drawings.findIndex((d) => d.shapes.length * 3 >= most));
+};
