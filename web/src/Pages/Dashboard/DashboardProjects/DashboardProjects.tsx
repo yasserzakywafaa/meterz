@@ -6,6 +6,7 @@ import { dataGridStyle } from "src/application/shared/themes";
 import { getDashboardProjectsDataGridConfig } from "./features/dataGridConfig";
 import { routes } from "src/application/routes";
 import { useDashboardProjectsContext } from "./store/Provider";
+import { SharedLinks, useShares } from "src/Pages/Dashboard/DashboardProject/features/BulkUpload";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -17,6 +18,7 @@ const DashboardProjects = () => {
   const { t, i18n } = useTranslation("dashboard");
   const locale = localeFromLanguage(i18n.language);
   const navigate = useNavigate();
+  const [shares, setShares] = useShares();
   const {
     store: {
       state: { isFetching, projects, paging },
@@ -93,6 +95,17 @@ const DashboardProjects = () => {
           sx={(theme) => dataGridStyle(theme)}
         />
       </Box>
+      {shares.length > 0 && (
+        <Box component="section" sx={{ mt: 5 }}>
+          <Typography variant="h6" component="h2">
+            {t("share.mine")}
+          </Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
+            {t("share.mineHint")}
+          </Typography>
+          <SharedLinks shares={shares} onChange={setShares} />
+        </Box>
+      )}
     </Box>
   );
 };

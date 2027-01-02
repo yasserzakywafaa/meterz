@@ -496,7 +496,7 @@
     "title": "Testen Sie Meterz mit Ihren eigenen Plänen",
     "subtitle": "Laden Sie eine Zeichnung oder ein Modell hoch und erhalten Sie Stahl, Beton und ein Leistungsverzeichnis. Ohne Konto.",
     "publicNotice": "Demo-Dateien können öffentlich sein. Laden Sie keine vertraulichen Pläne hoch.",
-    "fileLimits": "Bis zu 10 Dateien und insgesamt 200 MB",
+    "fileLimits": "Bis zu 10 Zeichnungen oder Modelle, 20 Stahllisten (Excel) und insgesamt 200 MB",
     "cta": {
       "keep": "Konto erstellen und speichern",
       "projects": "In neuem Projekt speichern"

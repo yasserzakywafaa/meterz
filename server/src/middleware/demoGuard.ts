@@ -151,25 +151,31 @@ export interface DemoUploadOptions {
   field: string;
   extensions: string[];
   maxFiles?: number;
+  /** bar schedules (spreadsheets) that may come on top of `maxFiles`: they are small and cost no AI */
+  maxSchedules?: number;
 }
 
+const isSpreadsheet = (name: string) => /\.(xlsx|xlsm|csv)$/i.test(name);
+
 /** Reads the visitor's files into request.files; a refused upload gives its demo slot back. */
-export const demoUpload = ({ field, extensions, maxFiles = CONFIG.DEMO.MAX_FILES }: DemoUploadOptions): RequestHandler => {
+export const demoUpload = ({ field, extensions, maxFiles = CONFIG.DEMO.MAX_FILES, maxSchedules = 0 }: DemoUploadOptions): RequestHandler => {
   const upload = multer({
     storage: budgetedMemoryStorage(CONFIG.DEMO.MAX_UPLOAD_MB * MB),
-    limits: { files: maxFiles, fields: 10, fieldSize: MB },
+    limits: { files: maxFiles + maxSchedules, fields: 10, fieldSize: MB },
     fileFilter: (_request, file, callback) => {
       if (extensions.includes(path.extname(file.originalname).toLowerCase())) callback(null, true);
       else callback(new Refusal("fileType", `${file.originalname}: this file type is not accepted here (${extensions.join(", ")}).`, { file: file.originalname }));
     },
-  }).array(field, maxFiles);
+  }).array(field, maxFiles + maxSchedules);
 
   return (request: DemoRequest, response, next) =>
     upload(request, response, (error: unknown) => {
       const files = (request.files as Express.Multer.File[] | undefined) ?? [];
-      if (!error && files.length) return next();
+      const others = files.filter((f) => !isSpreadsheet(f.originalname)).length;
+      const over = !!maxSchedules && (others > maxFiles || files.length - others > maxSchedules);
+      if (!error && files.length && !over) return next();
       request.releaseDemoSlot?.();
-      const tooMany = error instanceof multer.MulterError && /LIMIT_(FILE_COUNT|UNEXPECTED_FILE)/.test(error.code);
+      const tooMany = (!error && over) || (error instanceof multer.MulterError && /LIMIT_(FILE_COUNT|UNEXPECTED_FILE)/.test(error.code));
       refuse(
         response,
         400,

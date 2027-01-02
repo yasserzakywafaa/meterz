@@ -11,7 +11,8 @@ import { reviewDwgViews } from "./dwgReview";
 import { loadPackage, runHybridTakeoff, type HybridTakeoff } from "./dwgHybrid";
 import { beamTagsOf, boqGroup } from "./dwgHybrid/calculator";
 import { crossCheck, isModelFile, runBimTakeoff, type BimTakeoff, type CrossCheckRow } from "./bimTakeoff";
-import { scheduleCoverage, steelGroupOf, isScheduleFile, readSchedules, scheduleBoqItems, type RebarSchedules } from "./bimTakeoff/rebarSchedule";
+import { scheduleCoverage, steelGroupOf, isScheduleFile, readSchedules, scheduleBoqItems, summaryGaps, type RebarSchedules } from "./bimTakeoff/rebarSchedule";
+import { markPartial, steelGaps, type SteelGap } from "./bimTakeoff/steelGaps";
 import type { LayerInfo, LayerMapping, UpliftMapping } from "../models/types/qto";
 
 // Types for bulk processing
@@ -84,6 +85,8 @@ export interface AggregatedBoqResult {
   /** Rebar schedules (.xlsx / .csv bar lists) in the upload: they set the steel of the groups they cover. */
   rebarSchedules?: RebarSchedules;
   scheduleError?: string;
+  /** Elements with concrete but without bars, whole or on some floors: the steel total is partial. */
+  steelGaps?: SteelGap[];
 }
 
 export interface TenderMetadata {
@@ -650,7 +653,9 @@ export const applyBim = async (
     const concrete = takeoffs.reduce((s, t) => s + t.totals.concrete_m3, 0);
     aggregated.totalConcrete = { volume_m3: round(concrete), weight_tonnes: round(concrete * 2.4), area_m2: 0 };
     aggregated.totalSteel = { length_m: 0, weight_tonnes: round(takeoffs.reduce((s, t) => s + t.totals.steel_t, 0)) };
-    aggregated.mergedBoq = { items: orderBoq(hybridBoqItems({ lines: modelLines })) };
+    // the same calculation as for drawings, but these bars were written in the model
+    const items = hybridBoqItems({ lines: modelLines }).map((i) => ({ ...i, notes: i.notes.replace("Bars read from the drawings", "Bars written in the model's data") }));
+    aggregated.mergedBoq = { items: orderBoq(items) };
   } else {
     const drawingLines = aggregated.hybrid?.lines || [];
     aggregated.crossCheck = crossCheck(modelLines, drawingLines);
@@ -746,6 +751,24 @@ export const applySchedules = async (
   return aggregated;
 };
 
+/** Says which elements have no bars, in the result and in the BOQ. The last step of a DWG or BIM takeoff. */
+export const applySteelGaps = (aggregated: AggregatedBoqResult): AggregatedBoqResult => {
+  const drawn = aggregated.hybrid?.used?.steel ? aggregated.hybrid.lines : [];
+  const models = aggregated.bim || [];
+  const { items } = aggregated.mergedBoq;
+  const fromSchedules = new Set(items.filter((i) => /^From the rebar schedules/.test(i.notes || "")).map(steelGroupOf).filter((g): g is string => !!g));
+  const gaps = steelGaps({
+    lines: drawn.length ? drawn : models.flatMap((t) => t.lines),
+    unmeasured: drawn.length ? [] : models.flatMap((t) => t.excluded),
+    items,
+    schedules: aggregated.rebarSchedules,
+    used: fromSchedules,
+  });
+  const short = (aggregated.rebarSchedules ? summaryGaps(aggregated.rebarSchedules) : []).map((c) => c.group).filter((g) => fromSchedules.has(g.toLowerCase()));
+  if (!gaps.length && !short.length) return aggregated;
+  return { ...aggregated, steelGaps: gaps, mergedBoq: { items: markPartial(items, gaps, short) } };
+};
+
 /** Stable replay key for an upload: the file names, without the temp prefix. */
 const uploadKey = (names: string[]) =>
   names
@@ -835,7 +858,7 @@ export const processMultipleFiles = async (
     const aggregated = drawings.length
       ? await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(drawings.map((f) => f.originalname)))
       : aggregateResults([], metadata);
-    return { ...(await applySchedules(await applyBim(aggregated, models), schedules)), ...aiAnswers() };
+    return { ...applySteelGaps(await applySchedules(await applyBim(aggregated, models), schedules)), ...aiAnswers() };
   } finally {
     await dropHybridRoot(hybridDir);
     if (scheduleDir) await fs.promises.rm(scheduleDir, { recursive: true, force: true }).catch(() => undefined);
@@ -893,7 +916,7 @@ export const processZipFile = async (
       (e) => !e.isDirectory && isScheduleFile(e.entryName) && !e.entryName.startsWith("__MACOSX") && !e.entryName.includes("/.") && !path.basename(e.entryName).startsWith("~$"),
     );
 
-    if (dwgEntries.length === 0 && modelEntries.length === 0) {
+    if (dwgEntries.length === 0 && modelEntries.length === 0 && scheduleEntries.length === 0) {
       throw nothingInZip();
     }
 
@@ -938,7 +961,7 @@ export const processZipFile = async (
       ? await applyHybrid(aggregateResults(fileResults, metadata), uploadKey(dwgEntries.map((e) => e.entryName)))
       : aggregateResults([], metadata);
     const withBim = await applyBim(aggregated, modelEntries.map((e) => ({ path: path.join(tempDir, e.entryName), name: path.basename(e.entryName) })));
-    return { ...(await applySchedules(withBim, scheduleEntries.map((e) => ({ path: path.join(tempDir, e.entryName), name: path.basename(e.entryName) })))), ...aiAnswers() };
+    return { ...applySteelGaps(await applySchedules(withBim, scheduleEntries.map((e) => ({ path: path.join(tempDir, e.entryName), name: path.basename(e.entryName) })))), ...aiAnswers() };
   } finally {
     await dropHybridRoot(hybridDir);
     // Cleanup temp directory

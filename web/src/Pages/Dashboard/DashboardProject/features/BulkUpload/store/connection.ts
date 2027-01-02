@@ -29,6 +29,8 @@ export interface TakeoffConnection {
   steelRulesPath?: string;
   /** Saves the result and resolves with false when it failed (a toast says why). Left out: no save button. */
   save?: (result: AggregatedBoqResult) => Promise<boolean>;
+  /** Left out: this reader cannot make a link to the result. `rules`: may see the steel rules, so may share them. */
+  share?: { rules: boolean };
   /** Instead of saving: what a reader without a project can do to keep the result. */
   keep?: { label: string; open: (result: AggregatedBoqResult) => void };
 }

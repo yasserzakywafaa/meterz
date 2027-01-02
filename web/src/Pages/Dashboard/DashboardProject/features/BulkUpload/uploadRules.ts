@@ -5,6 +5,7 @@ import type { TakeoffKind } from "./store/progress";
 const TYPES = /\.(dwg|dxf|zip|pdf|rvt|ifc|xlsx|xlsm|csv)$/i;
 const isPdf = (name: string) => /\.pdf$/i.test(name);
 export const isZip = (name: string) => /\.zip$/i.test(name);
+const isSchedule = (name: string) => /\.(xlsx|xlsm|csv)$/i.test(name);
 /** Revit / IFC models are large, and are read on the server without Revit. */
 const isModel = (name: string) => /\.(rvt|ifc)$/i.test(name);
 
@@ -15,6 +16,8 @@ const MB = 1024 * 1024;
 export interface UploadLimits {
   /** files of one takeoff */
   maxFiles: number;
+  /** bar schedules (spreadsheets) on top of `maxFiles`; without it they count as files */
+  maxSchedules?: number;
   /** of them PDF drawings */
   maxPdfs?: number;
   /** each PDF */
@@ -25,7 +28,7 @@ export interface UploadLimits {
 
 /** A reason in words the app has in every language: `bulkUpload.errors.<code>`. */
 export interface UploadProblem {
-  code: "fileType" | "fileSize" | "duplicate" | "zipAlone" | "tooManyFiles" | "tooManyPdfs" | "uploadTooLarge";
+  code: "fileType" | "fileSize" | "duplicate" | "zipAlone" | "tooManyFiles" | "tooManySchedules" | "tooManyPdfs" | "uploadTooLarge";
   params: Record<string, string | number>;
 }
 
@@ -40,17 +43,23 @@ export const acceptFiles = <T extends Named>(staged: Named[], files: T[], limits
   const once = (code: UploadProblem["code"], params: UploadProblem["params"]) => {
     if (!problems.some((p) => p.code === code)) problems.push({ code, params });
   };
+  const tooLarge = (all: Named[], file: T) => !!limits.maxTotalMB && all.reduce((sum, f) => sum + f.size, file.size) > limits.maxTotalMB * MB;
   for (const file of files) {
     const all = [...staged, ...added];
-    const mb = isModel(file.name) ? MAX_MODEL_MB : isPdf(file.name) ? (limits.maxPdfMB ?? MAX_FILE_MB) : MAX_FILE_MB;
+    // a ZIP may hold a model
+    const mb = isModel(file.name) || isZip(file.name) ? MAX_MODEL_MB : isPdf(file.name) ? (limits.maxPdfMB ?? MAX_FILE_MB) : MAX_FILE_MB;
     const cad = all.filter((f) => !isPdf(f.name));
     if (!TYPES.test(file.name)) problems.push({ code: "fileType", params: { file: file.name } });
     else if (file.size > mb * MB) problems.push({ code: "fileSize", params: { file: file.name, mb } });
     else if (all.some((f) => f.name === file.name)) problems.push({ code: "duplicate", params: { file: file.name } });
     else if (!isPdf(file.name) && cad.length && (isZip(file.name) || isZip(cad[0].name))) once("zipAlone", {});
-    else if (all.length >= limits.maxFiles) once("tooManyFiles", { n: limits.maxFiles });
+    else if (limits.maxSchedules && isSchedule(file.name)) {
+      if (all.filter((f) => isSchedule(f.name)).length >= limits.maxSchedules) once("tooManySchedules", { n: limits.maxSchedules });
+      else if (tooLarge(all, file)) once("uploadTooLarge", { mb: limits.maxTotalMB! });
+      else added.push(file);
+    } else if (all.filter((f) => !limits.maxSchedules || !isSchedule(f.name)).length >= limits.maxFiles) once("tooManyFiles", { n: limits.maxFiles });
     else if (limits.maxPdfs && isPdf(file.name) && all.filter((f) => isPdf(f.name)).length >= limits.maxPdfs) once("tooManyPdfs", { n: limits.maxPdfs });
-    else if (limits.maxTotalMB && all.reduce((sum, f) => sum + f.size, file.size) > limits.maxTotalMB * MB) once("uploadTooLarge", { mb: limits.maxTotalMB });
+    else if (tooLarge(all, file)) once("uploadTooLarge", { mb: limits.maxTotalMB! });
     else added.push(file);
   }
   return { added, problems };

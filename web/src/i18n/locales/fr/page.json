@@ -497,7 +497,7 @@
     "title": "Essayez Meterz sur vos propres plans",
     "subtitle": "Importez un plan ou une maquette et obtenez l'acier, le béton et le DQE. Sans compte.",
     "publicNotice": "Les fichiers de démo peuvent être publics. N'importez pas de plans confidentiels.",
-    "fileLimits": "Jusqu'à 10 fichiers et 200 Mo au total",
+    "fileLimits": "Jusqu'à 10 plans ou maquettes, 20 nomenclatures d'acier (Excel) et 200 Mo au total",
     "cta": {
       "keep": "Créer un compte pour enregistrer",
       "projects": "Enregistrer dans un nouveau projet"

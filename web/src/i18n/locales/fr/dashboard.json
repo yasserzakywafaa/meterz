@@ -577,7 +577,8 @@
       "modelOnly": "maquette seule",
       "excluded_one": "{{count}} élément non métré :",
       "excluded_other": "{{count}} éléments non métrés :",
-      "failed": "La maquette BIM n'a pas pu être lue : {{error}}"
+      "failed": "La maquette BIM n'a pas pu être lue : {{error}}",
+      "modelBars": "La maquette Revit contient {{n}} jeux de barres, mais un fichier .rvt ne donne pas leurs dimensions. Dans Revit, exportez les nomenclatures d'armatures en Excel ou CSV et ajoutez-les."
     },
     "steel": {
       "partial_one": "Partiel : {{count}} type de barres encore ouvert",
@@ -953,11 +954,33 @@
         "Beams": "poutres",
         "Suspended slabs": "dalles de plancher",
         "Plain concrete": "béton non armé",
-        "Other": "autres"
+        "Other": "autres",
+        "Other reinforcement": "autres armatures"
       },
       "share": "Part de l'acier compté",
       "element": "Élément",
-      "byDiaPart": "Par diamètre, pour les {{t}} t métrées barre par barre :"
+      "byDiaPart": "Par diamètre, pour les {{t}} t métrées barre par barre :",
+      "floor": {
+        "Foundation": "Fondations",
+        "Basement": "Sous-sol",
+        "Ground floor": "Rez-de-chaussée",
+        "First floor": "1er étage",
+        "Second floor": "2e étage",
+        "Third floor": "3e étage",
+        "Fourth floor": "4e étage",
+        "Roof": "Toiture"
+      },
+      "calculated_one": "{{count}} ligne n'a pas de poids dans la feuille : {{t}} t calculées d'après le nombre et la longueur, et comptées.",
+      "calculated_other": "{{count}} lignes n'ont pas de poids dans la feuille : {{t}} t calculées d'après le nombre et la longueur, et comptées.",
+      "gapByDia": "Par diamètre : {{list}}.",
+      "gaps": {
+        "label": "Partiel : des barres manquent",
+        "none": "Aucune barre trouvée pour : {{list}}",
+        "some": "{{element}} : aucune barre pour {{floors}}",
+        "links": "{{element}}, {{floors}} : seuls des cadres jusqu'à {{dia}} sont listés, les barres principales manquent",
+        "summary": "{{element}} : la nomenclature récapitulative indique {{t}} t de plus que le détail",
+        "share": "{{element}} : aucune barre pour des éléments représentant {{percent}} % du béton"
+      }
     },
     "progress": {
       "title": {
@@ -1099,7 +1122,8 @@
       "saveFailed": "Les quantités n'ont pas pu être enregistrées. Elles sont toujours sur cette page ; réessayez.",
       "recalculateFailed": "Le métré n'a pas pu être recalculé. Rien n'a été modifié ; réessayez.",
       "more_one": "{{count}} autre fichier n'a pas été ajouté.",
-      "more_other": "{{count}} autres fichiers n'ont pas été ajoutés."
+      "more_other": "{{count}} autres fichiers n'ont pas été ajoutés.",
+      "tooManySchedules": "Au plus {{n}} nomenclatures d'acier par métré."
     },
     "both": {
       "label": "Fichiers d'où viennent les chiffres",
@@ -1185,5 +1209,88 @@
     "withoutDrawings": "Commencer un projet sans plans",
     "demoKept": "Votre métré de démo est enregistré dans ce projet.",
     "demoNotKept": "Votre métré de démo n'a pas encore pu être enregistré. Rechargez la page pour réessayer."
+  },
+  "share": {
+    "button": "Partager",
+    "title": "Partager ce métré",
+    "pageTitle": "Métré partagé",
+    "intro": "Vous obtenez un lien vers ces chiffres tels qu'ils sont maintenant. Toute personne qui a le lien peut l'ouvrir sans se connecter. Il ne contient jamais les plans ni leurs images.",
+    "name": "Nom du métré",
+    "nameHint": "Visible par les lecteurs. Peut rester vide.",
+    "works": "Le lien est valable",
+    "days_one": "{{count}} jour",
+    "days_other": "{{count}} jours",
+    "choice": {
+      "open": "Les lecteurs peuvent répondre et commenter",
+      "openHint": "Sinon, la page est en lecture seule.",
+      "rules": "Règles d'acier en attente de confirmation",
+      "rulesHint": "Chacune avec sa formule, ses valeurs par défaut, un exemple et son poids ici.",
+      "examples": "Une barre réelle pour chaque règle",
+      "examplesHint": "Montre son repère et ses dimensions tirés de votre plan.",
+      "files": "Noms des fichiers",
+      "filesHint": "Ils contiennent souvent le nom du projet ou du client."
+    },
+    "create": "Créer le lien",
+    "made": "Votre lien est prêt. À son échéance, le lien et ses réponses sont supprimés.",
+    "link": "Lien",
+    "copy": "Copier le lien",
+    "copied": "Lien copié",
+    "copyFailed": "Le lien n'a pas pu être copié. Ouvrez-le et copiez son adresse.",
+    "stop": "Ne plus partager",
+    "stopFailed": "Le partage n'a pas pu être arrêté. Veuillez réessayer.",
+    "mine": "Vos liens partagés",
+    "mineHint": "Métrés que d'autres peuvent ouvrir par lien. Si vous arrêtez un partage, ses réponses sont aussi supprimées.",
+    "answers_one": "{{count}} réponse",
+    "answers_other": "{{count}} réponses",
+    "until": "jusqu'au {{date}}",
+    "untitled": "Quantités du métré",
+    "error": {
+      "rulesChanged": "Les règles d'acier ont changé depuis ce calcul. Rechargez la page et réessayez.",
+      "tooMany": "Vous avez trop de liens. Arrêtez d'abord le partage de l'un d'eux.",
+      "failed": "Le lien n'a pas pu être créé. Veuillez réessayer."
+    },
+    "asOf": "Quantités telles qu'elles étaient le {{date}}.",
+    "untilSentence": "Ce lien est valable jusqu'au {{date}}.",
+    "files": "À partir des fichiers :",
+    "preliminary": "Provisoire : {{percent}} % de l'acier compté ({{t}} t) repose sur des règles Meterz en attente de confirmation.",
+    "openTitle": "Non compté : barres que les plans ne décrivent pas entièrement",
+    "sections": "Acier dessiné en coupe",
+    "sectionsText": "Visible seulement en coupe, pas encore comparé aux plans",
+    "answersStay": "Les réponses et commentaires restent avec ce lien. Tous ceux qui ont le lien peuvent les lire. Ils ne modifient ni ces chiffres ni les règles d'acier.",
+    "rules": "Règles d'acier à confirmer",
+    "answered": "{{answered}} réponses sur {{total}}",
+    "rulesIntro": "Les règles en attente de confirmation, d'abord celles qui portent le plus d'acier.",
+    "rulesAsk": "Ouvrez une règle et dites si elle est juste.",
+    "overlap": "Une barre peut reposer sur deux règles : les poids ne s'additionnent donc pas.",
+    "rulesChanged": "Les règles d'acier ont été modifiées après la création de ce lien. La page les montre telles qu'elles étaient lors de ce calcul.",
+    "counted": "{{kg}} dans le total",
+    "assumed": "{{kg}} supposés en plus",
+    "notUsed": "Non utilisée dans ce métré",
+    "noAnswer": "Pas encore de réponse",
+    "onlyComments": "Commentaires seulement",
+    "example": "Les barres les plus lourdes pour lesquelles elle a servi ici :",
+    "meaningCounted": "Cet acier est déjà dans le total. Si la règle est juste, le total reste le même. Sinon, il faut recalculer.",
+    "meaningAssumed": "Cet acier n'est pas dans le total. Si la règle est juste, il peut être compté. Sinon, ces barres restent ouvertes.",
+    "meaningUnused": "Ce métré n'a pas de barres pour cette règle. Votre réponse reste utile.",
+    "yourName": "Votre nom",
+    "nameNeeded": "Veuillez écrire votre nom",
+    "ruleText": "Commentaire ou correction",
+    "ruleTextHint": "Nécessaire si la règle doit changer : dites ce qui est juste.",
+    "comment": "Votre commentaire",
+    "textNeeded": "Veuillez écrire quelques mots",
+    "verdict": {
+      "agree": "Juste telle quelle",
+      "change": "À modifier",
+      "comment": "Commenter seulement"
+    },
+    "send": "Envoyer le commentaire",
+    "sendFailed": "Votre réponse n'a pas pu être enregistrée. Veuillez réessayer.",
+    "comments": "Commentaires sur le métré",
+    "gone": "Ce lien ne fonctionne plus",
+    "goneText": "Le partage a été arrêté, son délai est passé ou l'adresse est incomplète. Demandez un nouveau lien à la personne qui l'a envoyé.",
+    "home": "Aller sur Meterz",
+    "loadFailed": "Le métré n'a pas pu être chargé",
+    "loadFailedText": "Vérifiez votre connexion et réessayez.",
+    "retry": "Réessayer"
   }
 }

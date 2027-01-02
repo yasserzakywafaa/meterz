@@ -175,7 +175,7 @@ const themeOptions = (rtl: boolean): ThemeOptions => {
           input: { "&[type=number]": { fontVariantNumeric: "tabular-nums" } },
         },
       },
-      MuiFormHelperText: { styleOverrides: { root: { marginInlineStart: 0 } } },
+      MuiFormHelperText: { styleOverrides: { root: { marginInlineStart: 0, textAlign: "start" } } },
       MuiTabs: { styleOverrides: { indicator: { height: 2 } } },
       MuiTab: {
         styleOverrides: {

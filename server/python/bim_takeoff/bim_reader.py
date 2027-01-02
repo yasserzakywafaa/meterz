@@ -151,6 +151,14 @@ def read_rvt(path: str) -> Dict[str, Any]:
     except Exception:
         pass
     by_id = {e.get("id"): e for e in decoded if e.get("id") is not None}
+    # bars modelled in the project: the reader lists them, without size or length
+    rebar_objects = 0
+    try:
+        with _w.catch_warnings():
+            _w.simplefilter("ignore")
+            rebar_objects = count_rebar(f.saved_elements())
+    except Exception:
+        pass
 
     levels: Dict[str, float] = {}
     for r in rows:
@@ -270,8 +278,14 @@ def read_rvt(path: str) -> Dict[str, Any]:
                    "title": meta.get("title") or os.path.splitext(os.path.basename(path))[0]},
         "levels": [{"name": k, "elevation_m": v} for k, v in sorted(levels.items(), key=lambda kv: kv[1])],
         "elements": elements,
+        "rebar_objects": rebar_objects,
         "warnings": warnings,
     }
+
+
+def count_rebar(saved: List[Dict[str, Any]]) -> int:
+    """Sets of bars among a Revit file's saved elements (bar types, shapes and settings are not bars)."""
+    return sum(1 for e in saved if e.get("class_name") in ("Rebar", "RebarInSystem", "RebarContainer"))
 
 
 def _place_floors(elements: List[Dict[str, Any]], levels: Dict[str, float]) -> None:

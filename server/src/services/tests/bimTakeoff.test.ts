@@ -6,6 +6,7 @@
  * Run: yarn test:bim-takeoff   (requires python3 + ifcopenshell + shapely; rvt for .rvt files)
  */
 
+import AdmZip from "adm-zip";
 import assert from "assert";
 import { execFileSync } from "child_process";
 import fs from "fs";
@@ -115,7 +116,15 @@ const endToEnd = async () => {
     near(colItem!.quantity, colKg / 1000, 0.01, "schedule weight");
     assert.strictEqual(withSchedule.rebarSchedules?.schedules[0].file, "حصر حديد اعمدة الارضي.csv", "uploaded name kept");
     assert.strictEqual(withSchedule.rebarSchedules?.lines[0].floor, "Ground floor");
+    assert.ok(withSchedule.steelGaps?.some((g) => g.group !== "Columns" && !g.floors.length), "elements without bars are named");
+    assert.ok(!withSchedule.steelGaps?.some((g) => g.group === "Columns"), "the scheduled columns have theirs");
     console.log("✓ end to end: model + rebar schedule → steel from the schedule");
+
+    const zip = new AdmZip();
+    zip.addFile("bars/columns ground.csv", Buffer.from(csv));
+    const zipped = await QtoService.processZipFile({ originalname: "bars.zip", buffer: zip.toBuffer() } as Express.Multer.File, {});
+    near(zipped.totalSteel.weight_tonnes, colKg / 1000, 0.01, "a ZIP with bar schedules only");
+    console.log("✓ end to end: ZIP of rebar schedules");
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

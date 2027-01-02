@@ -38,6 +38,21 @@ export const countedKg = ({ totalSteel, steel, rebarSchedules }: Pick<Aggregated
   // the total may also hold steel from elsewhere: then neither is the whole of it
   [steel?.total_kg, rebarSchedules?.total_kg].find((kg) => !!kg && Math.abs(kg / 1000 - totalSteel.weight_tonnes) < 0.006) ?? null;
 
+/** A schedule's own file: rows of other elements in it are listed as "file.xlsx › Core walls". */
+export const scheduleFile = (name: string) => name.split(" › ")[0];
+
+/** Files of a takeoff that were read: drawings and models, and the bar schedules beside them. */
+export const filesRead = ({ fileResults, metadata, rebarSchedules }: Pick<AggregatedBoqResult, "fileResults" | "metadata" | "rebarSchedules">) =>
+  (fileResults.filter((f) => f.qtoResult.success).length || metadata.filesProcessed) + new Set((rebarSchedules?.schedules ?? []).map((s) => scheduleFile(s.file))).size;
+
+/** Summary schedules that say clearly more than the detailed ones: bars are missing from the total. As on the server (rebarSchedule.ts). */
+export const summaryGaps = ({ rebarSchedules }: Pick<AggregatedBoqResult, "rebarSchedules">) =>
+  (rebarSchedules?.checks ?? []).filter((c) => c.summary_kg - c.detail_kg > Math.max(50, 0.01 * c.summary_kg));
+
+/** Whether steel is known to be missing from the total: open or assumed bars of a PDF, or elements without bars in a model or DWG. */
+export const steelPartial = (result: Pick<AggregatedBoqResult, "steel" | "steelGaps" | "rebarSchedules">): boolean =>
+  !!result.steel?.partial || !!result.steelGaps?.length || summaryGaps(result).length > 0;
+
 /** Parts of the drawings the AI did not read because one takeoff has a limit. */
 export const notRead = ({ limited, hybrid }: Pick<AggregatedBoqResult, "limited" | "hybrid">): number =>
   (limited ? limited.sheets + limited.plans : 0) + (hybrid?.viewsSkipped ?? 0);
@@ -132,7 +147,7 @@ const ORDER: ConcreteElement[] = ["Foundations", "Columns", "Walls", "Beams", "S
 const STEEL_GROUP: Record<string, ConcreteElement | undefined> = { slab: "Slabs", beam: "Beams", column: "Columns", wall: "Walls", footing: "Foundations", stair: "Stairs" };
 
 /** What the concrete figure leaves out, from what the takeoff already knows; `low`: its confidence level is low. Null for a figure nothing is known against. */
-export const concreteState = (result: Pick<AggregatedBoqResult, "hybrid" | "steel" | "limited">, block?: PdfTakeoffBlock | null, low = false): ConcreteState | null => {
+export const concreteState = (result: Pick<AggregatedBoqResult, "hybrid" | "steel" | "limited" | "bim">, block?: PdfTakeoffBlock | null, low = false): ConcreteState | null => {
   const missing = new Set<ConcreteElement>();
   let unread = (result.hybrid?.missing.length ?? 0) + notRead(result);
   if (block) {
@@ -156,6 +171,8 @@ export const concreteState = (result: Pick<AggregatedBoqResult, "hybrid" | "stee
     const group = element === "tie_beam" ? "Foundations" : STEEL_GROUP[element];
     if (group) missing.add(group);
   }
+  // slabs of a model whose outline its file does not give: not in the figure
+  if (!result.hybrid && result.bim?.some((m) => m.excluded.some((e) => /outline not readable/.test(e.note)))) missing.add("Slabs");
   const partial = missing.size > 0 || unread > 0;
   return partial || low ? { partial, missing: ORDER.filter((g) => missing.has(g)), unread, low } : null;
 };

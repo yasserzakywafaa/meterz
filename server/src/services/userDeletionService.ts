@@ -14,6 +14,7 @@ import { ObjectId } from "mongodb";
 import Stripe from "stripe";
 import KnowledgeBaseService from "./KnowledgeBaseService";
 import WorkspaceService from "./workspaceService";
+import { removeSharesOf } from "./takeoffShares";
 import { deleteObject, listObjectKeys } from "./amazonS3";
 import { WORKSPACE_OWNER_DELETE_BLOCKED_MESSAGE } from "../constants/deleteAccount";
 
@@ -75,6 +76,8 @@ const deleteWorkspaceCascade = async (
   workspaceId: string,
 ): Promise<{ projects: number; knowledgeDocuments: number }> => {
   const projectsCollection = database.collection(DBCollectionsEnum.projects);
+  // links to takeoffs of these projects, also those other members made
+  for (const { _id } of await projectsCollection.find({ workspaceId }, { projection: { _id: 1 } }).toArray()) await removeSharesOf({ projectId: _id.toString() });
   const projectsDeleteResult = await projectsCollection.deleteMany({
     workspaceId,
   });
@@ -183,6 +186,8 @@ export const deleteUserAccount = async (
   }
 
   warnings.push(...(await cleanupStripeForUser(user)));
+
+  await removeSharesOf({ userId: userIdString });
 
   const usersCollection = database.collection(DBCollectionsEnum.users);
   const userDeleteResult = await usersCollection.deleteOne({

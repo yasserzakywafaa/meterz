@@ -154,7 +154,7 @@ class ScheduleTest(unittest.TestCase):
     def test_slab_on_grade_is_its_own_group(self):
         self.assertEqual(S._match(S.GROUPS, "SLAB ON GRADE", ""), "Slab on grade")
         self.assertEqual(S._match(S.GROUPS, "SOG-1", ""), "Slab on grade")
-        # La Vie's ground floor slab is suspended over the basement
+        # a ground floor slab is suspended over the basement
         self.assertEqual(S._match(S.GROUPS, "حصر حديد سقف الارضي GROUND SLAB", ""), "Suspended slabs")
 
     def test_specific_groups_first(self):
@@ -181,6 +181,59 @@ class ScheduleTest(unittest.TestCase):
         out = S.combine([S.read_schedule(self.p("beams.csv"))])
         self.assertAlmostEqual(out["total_kg"], 4 * 6 * 3 * 20 * 20 / 162.2, places=0)
         self.assertEqual(out["lines"][0]["group"], "Beams")
+
+    def test_members_of_one_sheet_go_to_their_own_element(self):
+        # a Revit "columns" schedule also holds the cores (by mark), the stairs and the mesh layers (by comment)
+        xlsx(self.p("cols.xlsx"), "حصر حديد اعمدة البدروم", HDR, [
+            ["COLS1", 1, "COLS-STARTER", "C1", 4, 16, 3, 1, 20.0], ["COLS1", 2, "COLS-STARTER", "C2", 4, 8, 2, 1, 3.0],
+            ["COLS1", 3, "COLS-STARTER", "CORE-5", 4, 16, 3, 1, 30.0], ["COLS1", 4, "COLS-STARTER", "SW01", 4, 12, 3, 1, 5.0],
+            ["COLS1", 5, "STAIRS-BSM", "", 4, 10, 3, 1, 7.0], ["COLS1", 6, "T1", "", 52, 10, 12, 1, 385.0], ["COLS1", 7, "BOTTOM", "", 4, 16, 3, 1, 9.0], ["COLS1", 8, "B1", "ADD-B-X", 4, 16, 3, 1, 10.0]], total=469.0)
+        xlsx(self.p("slab.xlsx"), "حصر حديد سقف الارضي", HDR[:3] + HDR[4:] + ["LABEL"], [
+            ["SLAB", 1, "B1", 4, 16, 3, 1, 50.0, "B1-1"], ["SLAB", 2, "GROUND-BEAMS-RFT", 4, 16, 3, 1, 60.0, "GROUND-BEAMS-RFT-2"],
+            ["SLAB", 3, "B2-DROP", 4, 16, 3, 1, 10.0, "B2-DROP-3"]])
+        out = S.combine(S.read_schedules(self.p("cols.xlsx")) + S.read_schedules(self.p("slab.xlsx")))
+        self.assertEqual({(l["group"], l["floor"]): l["kg"] for l in out["lines"]}, {
+            ("Columns", "Basement"): 23.0, ("Core walls", "Basement"): 35.0, ("Stairs", "Basement"): 7.0,
+            ("Other reinforcement", "Basement"): 404.0, ("Suspended slabs", "Ground floor"): 60.0, ("Beams", "Ground floor"): 60.0})
+        # all of it is the sheet's own total: nothing to report
+        self.assertEqual([n for s in out["schedules"] for n in s["notes"]], [])
+
+    def test_rows_without_weight_are_calculated_and_reported(self):
+        xlsx(self.p("slab.xlsx"), "حصر حديد سقف البدروم", HDR, [
+            ["SLAB", 1, "B1", "", 10, 10, 12, 1, 74.0], ["SLAB", 2, "B1", "", 10, 10, 12, None, None],
+            ["SLAB", 3, "B1", "", 1, 10, 0.4, 0, 0]], total=74.0)  # a set with 0 members has no steel
+        s = S.read_schedule(self.p("slab.xlsx"))
+        calc = 10 * 12 * 100 / 162.2
+        self.assertEqual(s["calculated_rows"], 1)
+        self.assertAlmostEqual(s["calculated_kg"], calc, places=1)
+        self.assertAlmostEqual(s["kg"], 74.0 + calc, places=1)
+        # the difference to the sheet's own total is explained by it
+        self.assertEqual(s["notes"], [])
+
+    def test_a_summary_is_checked_against_its_own_bars_by_size(self):
+        xlsx(self.p("c1.xlsx"), "اعمدة الارضي", HDR, [["COLS2", 1, "STARTER", "C1", 4, 16, 3, 1, 100.0], ["COLS2", 2, "STARTER", "CORE-1", 4, 8, 3, 1, 10.0],
+                                                     ["COLS2", 3, "STAIRS", "", 4, 16, 3, 1, 40.0]])
+        xlsx(self.p("c2.xlsx"), "اعمدة الاول", HDR, [["COLS3", 1, "STARTER", "C1", 4, 8, 3, 1, 10.0], ["COLS3", 2, "STARTER", "CORE-1", 4, 8, 3, 1, 5.0]])
+        # the bars standing out of the raft, listed apart without weights: their partition is the comment of the others
+        xlsx(self.p("c0.xlsx"), "اشاير اعمدة البدروم", ["Partition", "Rebar Number", "Mark", "Quantity", "Bar Diameter", "Bar Length", "NUMBERS OF RFT"], [["STARTER", 9, "C1", 1, 16, 10, 1]])
+        xlsx(self.p("all.xlsx"), "الاعمدة كل الادوار", HDR, [["<varies>", "<varies>", "STARTER", "<varies>", "<varies>", 8, "<varies>", 1, 25.0],
+                                                         ["<varies>", "<varies>", "STARTER", "<varies>", "<varies>", 16, "<varies>", 1, 200.0]])
+        out = S.combine([t for n in ("c0", "c1", "c2", "all") for t in S.read_schedules(self.p(n + ".xlsx"))])
+        starter = 10 * 256 / 162.2
+        c = out["checks"][0]
+        # the stairs in the first file are not in the summary, so they do not hide what is missing
+        self.assertAlmostEqual(c["detail_kg"], 125.0 + starter, places=1)
+        self.assertEqual(list(c["gap_by_dia"]), ["16"])
+        self.assertAlmostEqual(c["gap_by_dia"]["16"], 100.0 - starter, places=1)
+        self.assertEqual(c["detail_files"], ["c0.xlsx", "c1.xlsx", "c2.xlsx"])
+        # the first floor lists links only
+        self.assertEqual([(x["group"], x["floor"], x["max_dia"]) for x in out["links_only"]], [("Columns", "First floor", 8)])
+
+    def test_csv_as_revit_writes_it(self):
+        # Revit's own schedule export is UTF-16 with tabs
+        with open(self.p("beams.csv"), "w", encoding="utf-16") as f:
+            f.write("Beams GF\nBar Mark\tBar Diameter\tQuantity\tBar Length\nB1\t20\t4\t6000\n")
+        self.assertAlmostEqual(S.read_schedule(self.p("beams.csv"))["kg"], 4 * 6 * 400 / 162.2, places=1)
 
     def test_not_a_schedule(self):
         with open(self.p("notes.csv"), "w") as f:

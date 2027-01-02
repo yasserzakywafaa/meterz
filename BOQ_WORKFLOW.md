@@ -55,7 +55,8 @@ The workflow connects: **project context** → **DWG upload & quantity takeoff (
 1. **New takeoff** (the project is made from the files), or the **Quantity Takeoff** tab of a project.
 2. **Upload files:**
    - **DWG or DXF:** drag-and-drop or select one or more drawing files (up to 30).
-   - **ZIP:** upload a single ZIP archive; the server extracts and processes each file inside .
+   - **ZIP:** upload a single ZIP archive; the server extracts and processes each file inside. A ZIP with only bar schedules (Excel / CSV) works too.
+   - **Revit:** a `.rvt` file gives concrete, but not the sizes of its bars. Export the rebar schedules from Revit to Excel or CSV and add them; for exact slab volumes export IFC.
 3. **Review staged files** in the list; remove any or clear all, then click **Get quantities**.
 
 ### Step 2: Takeoff runs
@@ -110,6 +111,15 @@ Upload **vector PDF** drawings instead of DWG/DXF, or together with them in one 
 Sheets without a scale are not measured. Thickness defaults (slab 200 mm, beam depth 500 mm, foundation 500 mm) are flagged low-confidence; a default storey height is never counted. The same plan on two sheets is counted once and typical floors are multiplied. Steel comes from bar schedules (no uplift) and mesh callouts (with the project's uplift factors); types with neither get a clearly labelled provisional kg/m³ line. The BOQ also lists formwork, blinding, excavation and backfill.
 
 **Technical:** `POST .../qto/pdf-takeoff` (multipart `pdfFiles`, optional `options` JSON) starts a background job (`qtoJobs.ts`); the page polls `GET .../qto/jobs/:jobId` every 3 s, the progress bar moves per sheet with a message ("Read sheet 5 of 12"), and the result comes from `.../result`; reloading the page, or closing it and coming back, resumes the running takeoff → `PdfTakeoffService.processPdfFiles()` → `pdfTakeoff/pdfExtractor.ts` (spawns `python/pdf_takeoff/pdf_extractor.py`) → `pdfTakeoff/sheetLabeller.ts` (OpenRouter, `OPENROUTER_VISION_MODEL_NAME`) → `pdfTakeoff/PdfQuantityCalculator.ts`. Review edits go to `POST .../qto/pdf-takeoff/recompute`. Details: `server/python/docs/PDF_TAKEOFF.md`.
+
+### Sharing a takeoff
+
+**Share**, beside Excel and Save to project, makes a link to the numbers as they are now (signed-in users, in a project or in the demo). Anyone with the link can open it without an account for 7, 30 or 90 days.
+
+1. Choose what the link holds: answers and comments on or off, the steel rules awaiting confirmation (only for those who may see the rules), one real bar for each rule, the names of the files. The last two are off until ticked. Drawings, pictures of them, notes and corrections are never in it.
+2. The reader sees steel, concrete, steel by element, what is not counted, the BOQ, and each rule with its formula, defaults, example and weight here. For a rule they say **Right as it is**, **Should change** (with what is right instead) or leave a comment.
+3. The answers stay with the link; everyone who has it can read them. They change no number and no rule: an admin confirms or changes a rule on the steel rules page.
+4. **Your shared links** (in the same dialog and on the projects page) shows how many answers each has, copies it or stops it. A stopped or expired link is deleted with its answers.
 
 ---
 

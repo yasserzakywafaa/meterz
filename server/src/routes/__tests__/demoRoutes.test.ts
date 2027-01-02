@@ -118,6 +118,14 @@ describe("demo takeoff", () => {
     expect(h.zip).not.toHaveBeenCalled();
   });
 
+  it("takes bar schedules on top of the drawings", async () => {
+    const sheets = (n: number): Array<[string, string]> => Array.from({ length: n }, (_, i) => [`bars ${i}.xlsx`, "a"]);
+    const plans = (n: number): Array<[string, string]> => Array.from({ length: n }, (_, i) => [`plan ${i}.dwg`, "a"]);
+    expect((await post("bulk-upload", "dwgFiles", [["model.rvt", "a"], ...sheets(13)])).status).toBe(200);
+    expect((await post("bulk-upload", "dwgFiles", plans(11))).status).toBe(400);
+    expect((await post("bulk-upload", "dwgFiles", sheets(21))).status).toBe(400);
+  });
+
   it("holds the place until the files are in S3", async () => {
     let done: () => void = () => undefined;
     h.s3Wait = new Promise<void>((r) => (done = r));

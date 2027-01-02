@@ -577,7 +577,8 @@
       "modelOnly": "model only",
       "excluded_one": "{{count}} element not measured:",
       "excluded_other": "{{count}} elements not measured:",
-      "failed": "The BIM model could not be read: {{error}}"
+      "failed": "The BIM model could not be read: {{error}}",
+      "modelBars": "The Revit model holds {{n}} sets of bars, but a .rvt file does not give their sizes. In Revit, export the rebar schedules to Excel or CSV and add them to the takeoff."
     },
     "steel": {
       "partial_one": "Partial: {{count}} kind of bars still open",
@@ -952,11 +953,33 @@
         "Beams": "beams",
         "Suspended slabs": "suspended slabs",
         "Plain concrete": "plain concrete",
-        "Other": "other"
+        "Other": "other",
+        "Other reinforcement": "other reinforcement"
       },
       "share": "Share of counted steel",
       "element": "Element",
-      "byDiaPart": "By bar size, for the {{t}} t taken off bar by bar:"
+      "byDiaPart": "By bar size, for the {{t}} t taken off bar by bar:",
+      "floor": {
+        "Foundation": "Foundation",
+        "Basement": "Basement",
+        "Ground floor": "Ground floor",
+        "First floor": "First floor",
+        "Second floor": "Second floor",
+        "Third floor": "Third floor",
+        "Fourth floor": "Fourth floor",
+        "Roof": "Roof"
+      },
+      "calculated_one": "{{count}} row has no weight in the sheet: {{t}} t calculated from number and length, and counted.",
+      "calculated_other": "{{count}} rows have no weight in the sheet: {{t}} t calculated from number and length, and counted.",
+      "gapByDia": "By bar size: {{list}}.",
+      "gaps": {
+        "label": "Partial: bars missing",
+        "none": "No bars found for: {{list}}",
+        "some": "{{element}}: no bars for {{floors}}",
+        "links": "{{element}}, {{floors}}: only links up to {{dia}} are listed, the main bars are missing",
+        "summary": "{{element}}: the summary schedule has {{t}} t more than the detailed ones",
+        "share": "{{element}}: no bars for members with {{percent}}% of the concrete"
+      }
     },
     "progress": {
       "title": {
@@ -1098,7 +1121,8 @@
       "saveFailed": "The quantities could not be saved. They are still on this page; please try again.",
       "recalculateFailed": "The takeoff could not be calculated again. Nothing was changed; please try again.",
       "more_one": "{{count}} more file was not added.",
-      "more_other": "{{count}} more files were not added."
+      "more_other": "{{count}} more files were not added.",
+      "tooManySchedules": "At most {{n}} bar schedules in one takeoff."
     },
     "both": {
       "label": "Which files the numbers come from",
@@ -1184,5 +1208,88 @@
     "withoutDrawings": "Start a project without drawings",
     "demoKept": "Your demo takeoff is saved in this project.",
     "demoNotKept": "Your demo takeoff could not be saved yet. Reload this page to try again."
+  },
+  "share": {
+    "button": "Share",
+    "title": "Share this takeoff",
+    "pageTitle": "Shared takeoff",
+    "intro": "You get a link to these numbers as they are now. Anyone who has the link can open it without signing in. It never holds the drawings or pictures of them.",
+    "name": "Name of the takeoff",
+    "nameHint": "Shown to readers. It can stay empty.",
+    "works": "Link works for",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "choice": {
+      "open": "Readers can answer and comment",
+      "openHint": "Without this, the page is for reading only.",
+      "rules": "Steel rules awaiting confirmation",
+      "rulesHint": "Each with its formula, defaults, an example and its weight in this takeoff.",
+      "examples": "One real bar for each rule",
+      "examplesHint": "Shows its bar note and sizes from your drawing.",
+      "files": "Names of the files",
+      "filesHint": "They often hold the name of the project or client."
+    },
+    "create": "Create link",
+    "made": "Your link is ready. When its time is over, the link and its answers are deleted.",
+    "link": "Link",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "copyFailed": "The link could not be copied. Open it and copy its address.",
+    "stop": "Stop sharing",
+    "stopFailed": "Sharing could not be stopped. Please try again.",
+    "mine": "Your shared links",
+    "mineHint": "Takeoffs that others can open by link. If you stop sharing one, its answers are deleted too.",
+    "answers_one": "{{count}} answer",
+    "answers_other": "{{count}} answers",
+    "until": "until {{date}}",
+    "untitled": "Takeoff quantities",
+    "error": {
+      "rulesChanged": "The steel rules changed since this takeoff was calculated. Reload the page and try again.",
+      "tooMany": "You have too many links. Stop sharing one of them first.",
+      "failed": "The link could not be created. Please try again."
+    },
+    "asOf": "Quantities as they were on {{date}}.",
+    "untilSentence": "This link works until {{date}}.",
+    "files": "From the files:",
+    "preliminary": "Preliminary: {{percent}}% of the counted steel ({{t}} t) uses Meterz rules awaiting confirmation.",
+    "openTitle": "Not counted: bars the drawings do not fully describe",
+    "sections": "Steel drawn in sections",
+    "sectionsText": "Shown only in sections, and not compared with the plans yet",
+    "answersStay": "Answers and comments stay with this link. Everyone who has the link can read them. They change neither these numbers nor the steel rules.",
+    "rules": "Steel rules to confirm",
+    "answered": "{{answered}} of {{total}} answered",
+    "rulesIntro": "The rules awaiting confirmation, those with the most steel first.",
+    "rulesAsk": "Open a rule and say whether it is right.",
+    "overlap": "One bar can rest on two rules, so the weights do not add up to a total.",
+    "rulesChanged": "The steel rules were changed after this link was made. The page shows them as they were when these numbers were calculated.",
+    "counted": "{{kg}} in the total",
+    "assumed": "{{kg}} assumed beside it",
+    "notUsed": "Not used in this takeoff",
+    "noAnswer": "No answer yet",
+    "onlyComments": "Comments only",
+    "example": "The heaviest bars it was used for here:",
+    "meaningCounted": "This steel is already in the total. If the rule is right, the total stays. If not, it has to be calculated again.",
+    "meaningAssumed": "This steel is not in the total. If the rule is right, it can be counted. If not, these bars stay open.",
+    "meaningUnused": "This takeoff has no bars for the rule. Your answer still helps.",
+    "yourName": "Your name",
+    "nameNeeded": "Please write your name",
+    "ruleText": "Comment or correction",
+    "ruleTextHint": "Needed if the rule should change: say what is right instead.",
+    "comment": "Your comment",
+    "textNeeded": "Please write a few words",
+    "verdict": {
+      "agree": "Right as it is",
+      "change": "Should change",
+      "comment": "Comment only"
+    },
+    "send": "Send comment",
+    "sendFailed": "Your answer could not be saved. Please try again.",
+    "comments": "Comments on the takeoff",
+    "gone": "This link does not work any more",
+    "goneText": "Sharing was stopped, its time is over, or the address is not complete. Ask the person who sent it for a new link.",
+    "home": "Go to Meterz",
+    "loadFailed": "The takeoff could not be loaded",
+    "loadFailedText": "Please check your connection and try again.",
+    "retry": "Try again"
   }
 }

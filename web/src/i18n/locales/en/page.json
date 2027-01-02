@@ -496,7 +496,7 @@
     "title": "Try Meterz on your own drawings",
     "subtitle": "Upload a drawing or a model and get the steel, the concrete and a bill of quantities. No account needed.",
     "publicNotice": "Demo files may be public. Don't upload confidential drawings.",
-    "fileLimits": "Up to 10 files and 200 MB in total",
+    "fileLimits": "Up to 10 drawings or models, 20 bar schedules (Excel) and 200 MB in total",
     "cta": {
       "keep": "Create an account to save",
       "projects": "Save to a new project"

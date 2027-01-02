@@ -80,6 +80,8 @@ export interface BimModel {
   warnings: string[];
   tie_beam_clips: Record<string, { total: number; inner: number; outer: number }>;
   counts: Record<string, number>;
+  /** sets of bars modelled in a Revit file: they can be counted, their sizes cannot be read */
+  rebar_objects?: number;
   error?: string;
 }
 
@@ -97,6 +99,8 @@ export interface BimTakeoff {
   /** groups with no reinforcement in the model */
   missing: string[];
   warnings: string[];
+  /** sets of bars modelled in a Revit file whose sizes cannot be read */
+  modelBars?: number;
 }
 
 export interface CrossCheckRow {
@@ -301,6 +305,7 @@ export const takeoffFromModel = (model: BimModel): BimTakeoff => {
     excluded,
     missing,
     warnings,
+    ...(model.rebar_objects ? { modelBars: model.rebar_objects } : {}),
   };
 };
 

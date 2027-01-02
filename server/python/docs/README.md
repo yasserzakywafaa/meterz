@@ -367,10 +367,26 @@ position, the geometry source, and the reinforcement written in parameters (`10T
   areas flagged as upper bounds (an L-shaped or cut slab is over-measured). The reader can also
   export meshes for Revit 2023+ files; using them for slab outlines is the next step.
 - IFC: volumes from base quantities or the geometry, so L-shaped slabs are exact.
+- Bars: a Revit file gives the number of modelled bar sets (`rebar_objects`), not their sizes. Export the
+  rebar schedules from Revit to Excel or CSV and upload them with the model or alone (`rebar_schedule.py`).
 - Checks: masonry walls are left out; a floor lying on top of another floor of the same level is
   left out and flagged; bar values repeated unchanged across 3+ types of different sizes are the
   family's defaults and are dropped; a member typed as a tie beam but framing an upper floor is a beam;
   tie beam lengths outside the RC footings / plain concrete are measured in plan.
+
+### Rebar schedules (`../bim_takeoff/rebar_schedule.py`)
+
+- Each row goes to its own element: partition, comment and mark come before the file's name, so a core wall,
+  stair or beam listed in a column sheet is not counted as a column. Mesh layers without a mark there are
+  "Other reinforcement".
+- A row without a weight is calculated (number × length × members × d²/162.2), counted and reported
+  (`calculated_rows`, `calculated_kg`).
+- Copies are counted once. A summary is compared only with the bars it lists itself (same comment), per bar
+  size (`gap_by_dia`); more steel in the summary than in the details means bars are missing.
+- `links_only`: floors whose columns or core walls list nothing thicker than Ø10 while other floors do.
+
+`bimTakeoff/steelGaps.ts` then names the elements and floors with concrete but without bars. The steel total
+is labelled partial while there are any.
 
 Tests: `cd server/python/bim_takeoff && python3 -m unittest discover -s tests -v` and
 `cd server && yarn test:bim-takeoff`.

@@ -38,6 +38,8 @@ export const routes = {
   blogPost: (slug: string) => `blog/${slug}`,
   /** Public takeoff without login (one URL for all languages). */
   demo: "/demo",
+  /** A takeoff behind a link. The id is a key: the path is kept out of the statistics (`isPrivatePath`). */
+  share: (shareId: string) => `/share/${shareId}`,
   unauthorized: `/unauthorized`,
   notfound: `/notfound`,
   auth: {
@@ -118,3 +120,6 @@ export const isPrerenderedPath = (pathname: string): boolean => {
   const path = pathname.replace(/\/+$/, "") || routes.root;
   return path === routes.root || parseLocalizedPathname(path).locale !== null;
 };
+
+/** Pages whose address is a key to what they show: never sent to Google Analytics. */
+export const isPrivatePath = (pathname: string): boolean => pathname.startsWith(routes.share(""));

@@ -64,6 +64,17 @@ GROUPS = [  # (BOQ group, pattern on the schedule's title and partition)
     ("Suspended slabs", r"(SLAB|سقف|بلاط|اسقف)"),
 ]
 
+# One sheet often holds several elements: a "columns" schedule with the cores, the stairs beside them
+# and mesh layers. The member's mark and the row's comment are more exact than the sheet's title.
+MEMBERS = [  # (group, pattern on the mark, pattern on the comment)
+    ("Core walls", r"^\s*(CORE|SHEAR|SW)[-_ ]?\d", r"(\bCORES?\b|SHEAR)"),
+    ("Stairs", r"^\s*(STAIR|ST[-_ ]?\d)", r"(STAIR|سلم|سلالم|درج)"),
+    ("Tie beams", None, r"(TIE[-_ ]?BEAM|ميد|سمل)"),
+    ("Beams", None, r"(BEAM|كمر)"),
+]
+# B1, T2, B2-STAG, ADD-B-X, TOP: layers of a mesh, never bars of a column
+LAYER = re.compile(r"^\s*([BT][12]|TOP|BOTTOM|ADD[-_ ][BT])(?![A-Z0-9])", re.I)
+
 FLOORS = [  # (floor, pattern) – Arabic schedule titles name the floor in words
     ("Foundation", r"(لبش|RAFT|FOUND|قواعد)"),
     ("Basement", r"(بدروم|BASEMENT|\bB\d?\b)"),
@@ -128,7 +139,8 @@ def _sheets(path: str) -> List[Tuple[str, List[List[Any]]]]:
     if ext == ".csv":
         with open(path, "rb") as fh:
             raw = fh.read()
-        text = raw.decode("utf-8-sig", errors="replace")
+        # Revit writes its schedules as UTF-16
+        text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", errors="replace")
         try:
             dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t") if text.strip() else csv.excel
         except csv.Error:
@@ -187,30 +199,45 @@ def _match(table, text: str, default: str) -> str:
     return default
 
 
-def _split_by_partition(s: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """A detail sheet whose Partition column names several element groups (a Revit export of beams
-    and columns together) becomes one schedule per group, "file.xlsx › Beams"; rows with a blank or
-    unknown partition stay with the sheet's own group."""
+def _member_group(part: str, comment: str, mark: str, sheet_group: str) -> str:
+    """The element group one row names; "" when it names none and the sheet's own counts."""
+    own = _match(GROUPS, part, "") if part and not VARIES.search(part) else ""
+    if (own or sheet_group) in ("Columns", "Walls", "Suspended slabs", "Raft", "Other reinforcement"):
+        for group, by_mark, by_comment in MEMBERS:
+            if (by_mark and re.search(by_mark, mark, re.I)) or re.search(by_comment, comment, re.I):
+                return group
+    if (own or sheet_group) == "Columns" and LAYER.match(comment) and (not mark or LAYER.match(mark)):
+        return "Other reinforcement"
+    return own
+
+
+def _split_by_member(s: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """A detail sheet whose rows name several element groups (a Revit export of beams and columns
+    together) becomes one schedule per group, "file.xlsx › Beams"; rows that name none stay with the
+    sheet's own group."""
     rows = s.pop("_rows", [])
-    named = {g for g, *_ in rows if g}
-    if s.get("kind") != "detail" or len(named | {s["group"]}) < 2 or not named:
+    s["sheet_group"] = s["group"]
+    if s.get("kind") != "detail":
         return [s]
-    by: Dict[str, List[Tuple[str, int, float, int]]] = collections.defaultdict(list)
-    for r in rows:
-        by[r[0] or s["group"]].append(r)
+    by: Dict[str, List[int]] = collections.defaultdict(list)
+    for i, r in enumerate(rows):
+        by[r["group"] or s["group"]].append(i)
     if len(by) < 2:
         return [s]
     out = []
-    for g, rs in by.items():
+    # the sheet's own group first: it carries what is said about the whole sheet
+    for g, idx in sorted(by.items(), key=lambda kv: kv[0] != s["group"]):
+        mine = [rows[i] for i in idx]
         dia: Dict[int, float] = collections.defaultdict(float)
-        for _, d, kg, _i in rs:
-            dia[d] += kg
+        for r in mine:
+            dia[r["dia"]] += r["kg"]
+        calc = [r["kg"] for r in mine if r["calculated"]]
         t = dict(s)
-        t.update(file=f"{s['file']} › {g}", group=g, rows=len(rs), kg=round(sum(dia.values()), 2),
+        t.update(file=s["file"] if g == s["group"] else f"{s['file']} › {g}", group=g, rows=len(mine), kg=round(sum(dia.values()), 2),
                  by_dia={str(k): round(v, 2) for k, v in sorted(dia.items())}, given_total_kg=None,
-                 unmeasured_rows=sum(1 for r in rs if r[2] <= 0),
-                 signatures=[s["signatures"][i] for *_, i in rs], row_kg=[s["row_kg"][i] for *_, i in rs],
-                 notes=list(s["notes"]) + [f"rows of partition {g} in {s['file']}"])
+                 unmeasured_rows=sum(1 for r in mine if r["unmeasured"]), calculated_rows=len(calc), calculated_kg=round(sum(calc), 2),
+                 signatures=[s["signatures"][i] for i in idx], row_kg=[s["row_kg"][i] for i in idx], scope=[s["scope"][i] for i in idx],
+                 notes=[] if out else list(s["notes"]))
         out.append(t)
     return out
 
@@ -218,7 +245,7 @@ def _split_by_partition(s: Dict[str, Any]) -> List[Dict[str, Any]]:
 def read_schedules(path: str) -> List[Dict[str, Any]]:
     """One schedule per sheet with data (and per element group when a sheet's partitions name
     several); a workbook with several sheets is named "file.xlsx › sheet"."""
-    return [t for s in _read_sheets(path) for t in _split_by_partition(s)]
+    return [t for s in _read_sheets(path) for t in _split_by_member(s)]
 
 
 def _read_sheets(path: str) -> List[Dict[str, Any]]:
@@ -244,7 +271,8 @@ def read_schedule(path: str) -> Dict[str, Any]:
 
 def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
     out: Dict[str, Any] = {"file": name, "title": "", "rows": 0, "kind": "detail", "kg": 0.0, "given_total_kg": None,
-                           "by_dia": {}, "unmeasured_rows": 0, "group": "", "floor": "", "signatures": [], "row_kg": [], "_rows": [], "notes": []}
+                           "by_dia": {}, "unmeasured_rows": 0, "group": "", "floor": "", "signatures": [], "row_kg": [], "scope": [],
+                           "calculated_rows": 0, "calculated_kg": 0.0, "_rows": [], "notes": []}
     hi, cols = _header(rows)
     if hi < 0:
         out["kind"] = "not_a_schedule"
@@ -325,19 +353,32 @@ def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
         tl = _num(cell(r, "total_length"))
         if tl is not None and total_mm:
             tl /= 1000
+        # a set repeated over 0 members has no steel; no number there means one member
+        times = 1 if mem is None else mem
+        calculated = unmeasured = False
         if w is not None and w > 0:
             kg = w * w_kg
         elif tl:
             # already quantity x length: only the members it repeats over multiply it
-            kg = tl * (mem or 1) * kg_per_m(d)
+            kg = tl * times * kg_per_m(d)
+            calculated = True
         elif q and ln:
-            kg = q * ln * (mem or 1) * kg_per_m(d)
+            kg = q * ln * times * kg_per_m(d)
+            calculated = True
         else:
             out["unmeasured_rows"] += 1
+            unmeasured = True
             kg = 0.0
+        # a sheet with weights leaves some rows empty: its own total misses them
+        calculated = calculated and kg > 0 and "weight" in cols
+        if calculated:
+            out["calculated_rows"] += 1
+            out["calculated_kg"] += kg
         by_dia[d] += kg
         out["row_kg"].append(kg)
-        out["_rows"].append((_match(GROUPS, part, "") if part and not VARIES.search(part) else "", d, kg, len(out["signatures"])))
+        comment, mark = (str(cell(r, f) or "").strip() for f in ("comments", "mark"))
+        out["_rows"].append({"part": part, "comment": comment, "mark": mark, "dia": d, "kg": kg, "calculated": calculated, "unmeasured": unmeasured})
+        out["scope"].append((part, comment, d))
         out["signatures"].append("|".join(str(x) for x in (part, cell(r, "rebar_no"), d, ln and round(ln, 3), q, cell(r, "mark"))))
     out["rows"] = n
     out["kg"] = round(sum(by_dia.values()), 2)
@@ -350,9 +391,13 @@ def _read(name: str, sheet: str, rows: List[List[Any]]) -> Dict[str, Any]:
     text = f"{out['title']} {part} {stem}"
     out["partition"] = part
     out["group"] = _match(GROUPS, text, "Other reinforcement")
+    for row in out["_rows"]:
+        row["group"] = _member_group(row["part"], row["comment"], row["mark"], out["group"])
     out["floor"] = _match(FLOORS, out["title"], "") or _match(FLOORS, stem, "") or _match(FLOORS, part, "")
     out["level"] = _level(out["floor"], out["title"], stem, part)
-    if out["given_total_kg"] and out["kg"] and abs(out["given_total_kg"] - out["kg"]) > max(5, 0.01 * out["kg"]):
+    out["calculated_kg"] = round(out["calculated_kg"], 2)
+    weighed = out["kg"] - out["calculated_kg"]
+    if out["given_total_kg"] and out["kg"] and min(abs(out["given_total_kg"] - v) for v in (out["kg"], weighed)) > max(5, 0.01 * out["kg"]):
         out["notes"].append(f"rows add up to {out['kg']:.0f} kg, the sheet's total says {out['given_total_kg']:.0f} kg")
     return out
 
@@ -450,10 +495,32 @@ def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
     for s in schedules:
         if s["kind"] != "summary":
             continue
-        same = [c for c in counted if c["group"] == s["group"]]
-        total = sum(c["kg"] for c in same)
-        checks.append({"summary": s["file"], "summary_kg": round(s["kg"] or s["given_total_kg"] or 0, 1), "group": s["group"],
-                       "detail_kg": round(total, 1), "detail_files": [c["file"] for c in same]})
+        # only the bars the summary is about: its comments ("COLUMN STARTERS") against those of the detail
+        # sheets, so that stairs listed in a columns sheet do not hide missing column bars
+        about = {c.lower() for _, c, _ in s.get("scope") or [] if c and not VARIES.search(c)}
+        same = [c for c in counted if s["group"] in (c["group"], c.get("sheet_group"))]
+        detail: Dict[int, float] = collections.defaultdict(float)
+        files = []
+        for c in same:
+            used = [(d, kg) for (part, com, d), kg in zip(c.get("scope") or [], c.get("row_kg") or []) if not about or {part.lower(), com.lower()} & about]
+            for d, kg in used:
+                detail[d] += kg
+            name = c["file"].split(" › ")[0] if c["group"] != c.get("sheet_group") else c["file"]
+            if used and name not in files:
+                files.append(name)
+        given = s["kg"] or s["given_total_kg"] or 0
+        gaps = {d: float(s["by_dia"].get(str(d), 0)) - detail.get(d, 0) for d in sorted({*map(int, s["by_dia"]), *detail})} if s["kg"] else {}
+        checks.append({"summary": s["file"], "summary_kg": round(given, 1), "group": s["group"], "detail_kg": round(sum(detail.values()), 1), "detail_files": files,
+                       "gap_by_dia": {str(d): round(v, 1) for d, v in gaps.items() if abs(v) > max(50, 0.01 * given) / 5}})
+    # a floor whose columns have links only, while other floors list bigger bars: its main bars are missing
+    links_only = []
+    for g in ("Columns", "Core walls"):
+        floors: Dict[str, int] = collections.defaultdict(int)
+        for c in counted:
+            if c["group"] == g and c["kg"] > 0:
+                floors[c["floor"]] = max(floors[c["floor"]], *(int(d) for d, kg in c["by_dia"].items() if kg > 0))
+        if max(floors.values(), default=0) >= 12:
+            links_only += [{"group": g, "floor": f, "max_dia": d} for f, d in floors.items() if d <= 10]
     order = [g for g, _ in GROUPS] + ["Other reinforcement"]
     floors = [f for f, _ in FLOORS] + [""]
     out_lines = sorted(lines.values(), key=lambda l: (order.index(l["group"]), floors.index(l["floor"]) if l["floor"] in floors else 99))
@@ -463,6 +530,7 @@ def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
     for s in schedules:
         s.pop("signatures", None)
         s.pop("row_kg", None)
+        s.pop("scope", None)
         s.pop("_rows", None)
     return {
         "schedules": schedules,
@@ -470,6 +538,7 @@ def combine(schedules: List[Dict[str, Any]]) -> Dict[str, Any]:
         "by_dia": {d: round(v, 1) for d, v in sorted(by_dia.items(), key=lambda kv: int(kv[0]))},
         "total_kg": round(sum(l["kg"] for l in out_lines), 1),
         "checks": checks,
+        "links_only": links_only,
     }
 
 
